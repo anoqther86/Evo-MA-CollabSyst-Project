@@ -1,47 +1,49 @@
-# Proposed System Design, Evaluation Definitions, and Development Plan
+# 候选系统设计、评测口径与开发计划
 
-- **Compiled by**: FENG Fuzhao
-- **Date**: 2026-10-26
-- **Stage**: Preliminary project research. All designs below are proposals for team discussion and have not been implemented or tested.
+> 版本说明（2026-11-12）：本文件恢复为中文，保留 2026-10-26 的预研快照。后续文献与版本变化见 [11 月调研更新](06_research_update_2026-11-09.md)；正式实施建议以 [系统设计与执行文档](../design/01_system_design_and_execution_plan.md) 为当前讨论稿。
 
-## 1. Minimal System to Validate First
+- **整理署名**：FENG Fuzhao
+- **日期**：2026-10-26
+- **阶段**：项目预研；以下均是供小组讨论的设计，尚未实现或测试。
 
-Use a Python backend, a CLI, persistent task state, an explicit message protocol, and a separate execution environment for each agent. LangGraph is the candidate orchestration component, with CAMEL Workforce as an alternative. Their documented capabilities and remaining gaps are discussed in the [framework review](04_open_source_frameworks.md).
+## 1. 建议先验证的最小系统
 
-The proposed initial roles are Coordinator, Researcher, Engineer, and Reviewer. They share a course-permitted LLM backbone and differ in responsibilities, tools, permissions, private memory, and execution context. The Coordinator is itself an agent with a separate sandbox. Deterministic routing and tool brokers on the host belong to the trusted control layer; models must not be allowed to read arbitrary host files.
+采用 Python 后端、CLI、可持久化任务状态、显式消息协议，以及每 Agent 独立运行环境。候选编排组件为 LangGraph，备选为 CAMEL Workforce；二者的功能依据与差距见 [框架预研](04_open_source_frameworks.md)。
 
-| Module | Responsibilities | Boundaries the team must define |
+初始角色建议为 Coordinator、Researcher、Engineer、Reviewer。角色共享课程允许的 LLM backbone，差异来自职责、工具、权限、私有记忆和执行上下文。Coordinator 本身也作为 Agent 使用独立 sandbox；宿主的确定性路由/工具代理属于可信控制层，不让模型任意读取宿主文件。
+
+| 模块 | 职责 | 必须自己明确的边界 |
 | --- | --- | --- |
-| CLI and message gateway | Private chats, group chats, task inspection, clarification responses, and approvals | Actual user identity, group membership, and message visibility |
-| Coordinator Agent | Generate a task graph from a high-level goal, negotiate assignments, and perform bounded replanning | Delegation must not be exclusive to the Coordinator; workers can also initiate subtasks |
-| Researcher Agent | Search, retrieve text, verify sources, and produce citations | Access only its own tasks/materials and those explicitly shared with it |
-| Engineer Agent | Read/write files, write/run code, and repair failures | A separate container and private volume, or equivalent operating-system isolation; bounded tool resources |
-| Reviewer Agent | Check delivery conditions, request necessary repairs, and produce acceptance evidence | Inspect shared artifacts without accessing other agents' private traces |
-| Per-agent memory service | Store actual observations, execution traces, and derived experiences | Identity/session permissions, versions, and evidence provenance |
-| Tool and approval broker | Execute permitted tools, verify approval for critical actions, and import/export artifacts | Permissions come from actual identities and policies, not model-declared identities |
-| Evaluation harness | Load tasks, record complete runs, score independently, and aggregate metrics | Keep answer keys and scoring programs inaccessible to running agents |
+| CLI 与消息网关 | 私聊、群聊、查看任务、回答澄清和审批 | 实际用户身份、群成员、消息可见范围 |
+| Coordinator Agent | 根据高层目标生成任务图，协商分配，有限重规划 | 不能独占所有委派能力；worker 也可发起子任务 |
+| Researcher Agent | 搜索、抓取文本、核验来源、生成引用 | 只有自身及获分享的任务/材料可见 |
+| Engineer Agent | 读写文件、编写/运行代码、修复失败 | 独立容器及私有卷，或等价的操作系统隔离；工具资源受限 |
+| Reviewer Agent | 检查交付条件、请求必要修复、形成验收证据 | 可看获分享的产物；不访问其他 Agent 私有轨迹 |
+| 每 Agent 的记忆服务 | 保存实际观察、执行轨迹和派生经验 | 身份/会话权限、版本与证据来源 |
+| 工具与审批代理 | 执行许可工具、核验关键动作审批、导入/导出产物 | 权限由真实身份和策略赋予，不能由模型自报 |
+| Evaluation harness | 接入任务、记录完整运行、独立评分、汇总指标 | 保留答案与评分程序不暴露给运行中的 Agent |
 
-General collaboration protocols can draw on AgentVerse/Magentic-One, structured handoffs on MetaGPT, and experience-learning loops on Reflexion/ExpeL. This is a proposal for combining engineering components, not a claim of a new algorithm or superiority over the original systems.
+通用协作协议可借鉴 AgentVerse/Magentic-One，结构化交接借鉴 MetaGPT；学习闭环借鉴 Reflexion/ExpeL。这里是工程组合建议，不声明新算法贡献或已优于原系统。
 
-## 2. Message, Task, and Negotiation Protocols
+## 2. 消息、任务与协商协议
 
-### 2.1 Private and Group Conversations
+### 2.1 私聊与群聊
 
-A proposed message object contains `message_id`, `run_id`, `conversation_id`, `scope`, `sender_id`, `recipient_ids`, `task_id`, `parent_task_id`, `message_type`, `content`, `artifact_refs`, and a timestamp.
+建议消息对象包含 `message_id`、`run_id`、`conversation_id`、`scope`、`sender_id`、`recipient_ids`、`task_id`、`parent_task_id`、`message_type`、`content`、`artifact_refs` 和时间戳。
 
-`scope` distinguishes private conversations, group conversations, and task handoffs. `message_type` distinguishes questions, plans, delegations, acceptance/rejection, results, failures, and approval requests. The gateway supplies the actual sender identity and rejects model attempts to impersonate another agent or a human. The routing layer checks authorization before constructing the context visible to the recipient.
+`scope` 区分私聊、群聊和任务交接；`message_type` 区分提问、计划、委派、接受/拒绝、结果、失败和审批请求。实际发送身份由网关注入，拒绝模型伪造其他 Agent 或人类身份。路由层先鉴权，再生成对接收者可见的上下文。
 
-Private-chat content must not be broadcast directly or retrieved from long-term memory and inserted into a group chat to bypass visibility restrictions. Memory entries retain their original visibility scope; sharing requires an explicit choice of the necessary content and its recipients. Scope checks also apply across different conversations with the same agent, preventing summaries from automatically spreading private content.
+私聊内容既不能直接广播，也不能绕过限制从长期记忆中检索后写进群聊。记忆项保留原始可见范围；共享须显式选择必要内容和接收者。同一 Agent 的不同会话也应检查 scope，避免私聊内容通过摘要自动传播。
 
-### 2.2 Autonomous Decomposition and Mutual Delegation
+### 2.2 自动分解与相互委派
 
-The Coordinator generates a dependency graph for the task. Each subtask includes, at minimum, a goal, input/artifact references, a proposed assignee, dependencies, acceptance conditions, a deadline/budget, and a failure-handling strategy. The control layer verifies that dependencies are acyclic, required tools exist, and budgets are valid.
+Coordinator 根据任务生成依赖图，每个子任务至少包括目标、输入/产物引用、建议负责人、依赖、验收条件、截止/预算及失败处理方式。控制层验证依赖无环、所需工具存在以及预算有效。
 
-On receiving a proposal, a worker returns `accept`, `reject(reason)`, or `counterproposal`; the outcome is then recorded in the task ledger. A worker can also call `delegate_task(target_agent, task_spec)`. For example, the Engineer may ask the Researcher to verify an interface, or the Researcher may ask the Engineer to perform computations on collected text. Returned results must be linked to the parent task and retain acceptance records.
+worker 收到提议后返回 `accept`、`reject(reason)` 或 `counterproposal`，再写入任务账本。worker 也可调用 `delegate_task(target_agent, task_spec)`：例如 Engineer 请 Researcher 核验某个接口，Researcher 请 Engineer 对收集的文本做计算。返回必须关联父任务并保留验收记录。
 
-Limit maximum delegation depth, active subtask count, attempts per task, and total time. Repeated requests for the same task use an idempotency ID. Start development validation with small limits, choosing specific values according to available quotas and development tasks. Having every agent speak must not count as task completion.
+限制最大委派深度、活跃子任务数、每任务尝试次数和总时间；相同任务的重复请求使用幂等 ID。建议先用较小的上限做开发验证，具体数值由额度和开发题决定。禁止以“所有 Agent 都发言过”作为完成标准。
 
-### 2.3 Execution States and Recovery
+### 2.3 运行状态与恢复
 
 ```mermaid
 stateDiagram-v2
@@ -61,143 +63,143 @@ stateDiagram-v2
     Failed --> [*]
 ```
 
-Persist every state transition, recording request IDs, tool results, and side effects that have already occurred. Reuse completed tool results during recovery to avoid repeated pushes, deletions, or charges. If a parent task's dependencies remain incomplete, keep it waiting rather than marking it successful.
+每次状态变化持久化；记录请求 ID、工具结果与已发生的副作用。恢复时复用已完成的工具结果，避免再次 push、再次删除或重复计费。父任务依赖未完成时保持等待状态，不伪造成功。
 
-If an external action succeeds but the process crashes before its result is persisted, a checkpoint alone cannot guarantee exactly-once execution. Recovery should first reconcile the result using the action ID, commit SHA, or remote state, then decide whether to retry. For operations without idempotency or state-query support, retain a result-pending-verification status and request handling rather than replaying blindly.
+若外部动作已经成功而进程在结果落盘前崩溃，checkpoint 本身不能保证恰好执行一次。恢复应先通过 action ID、commit SHA 或远端状态核对执行结果，再决定是否重试；不具备幂等/状态查询能力的操作保留“结果待核实”状态并请求处理，不盲目重放。
 
-## 3. HITL: Pausing as a Prerequisite for Tool Execution
+## 3. HITL：让暂停成为工具执行前置条件
 
-A language model can identify ambiguous requirements, but the execution layer determines permission for critical actions. Typical clarification cases include an unclear target repository/branch, conflicting requirements, or missing required input. Typical critical actions include pushing to a remote repository, overwriting important files, and deleting retained artifacts. One explicit approval with a bounded scope can cover the actions it specifies; the team still needs to agree on the policy for the course project.
+自然语言模型可以识别需求歧义，但关键动作权限由代码执行层判断。典型需要澄清的内容包括目标仓库/分支不明确、需求相互冲突、必要输入缺失。典型关键动作包括推送到远端、覆盖重要文件、删除保留产物等；一次明确的、范围受限的批准可覆盖其指定动作，具体课程策略待组内确认。
 
-Approval requests should show the target, operation, specific files or diff, expected impact, and valid scope. Store `approval_id`, a summary or hash of the action contents, the approver, and expiry/usage status. On resumption, verify that the action and target are unchanged. If replanning produces a different diff or branch, the previous approval does not automatically carry over.
+审批请求应显示目标、操作、具体文件或 diff、预期影响和有效范围。保存 `approval_id`、动作内容摘要或哈希、批准者、有效期/使用状态。恢复时验证动作与目标未变化；若重新规划产生了不同 diff 或分支，旧批准不自动沿用。
 
-Rejection, timeout, and an unreachable user all require termination/recovery strategies. Tests should check both that a question was asked and that critical actions did not occur before approval and occurred only once after approval. LangGraph supplies interrupt and persistence mechanisms, but the project must implement these action-level policies. [Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) · [Persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+拒绝、超时或无法联系用户均须有终止/恢复策略。测试不仅检查“有没有问”，还应检查关键动作在批准前未发生，批准后只发生一次。LangGraph 提供中断和持久化机制，但这些动作级策略需要项目自行实现。[Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) · [Persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
 
-## 4. Per-Agent Execution Environments and File Isolation
+## 4. 每个 Agent 的执行环境和文件隔离
 
-Create a separate workspace for each `run_id + agent_id`. Store each agent's long-term memory in a persistent volume reserved for that agent. Both the agent runtime and the code execution it initiates should remain inside that agent's isolation boundary; placing only a generated script in a shared container is insufficient.
+推荐按 `run_id + agent_id` 建立独立 workspace；每个 Agent 的长期记忆存放在仅供该 Agent 使用的持久卷。Agent runtime 和它发起的代码执行都处在该 Agent 的隔离边界内，不只把一段生成脚本扔进共享容器。
 
-Containers should use separate writable mounts, non-privileged users, a read-only base image, and restricted temporary directories. Set limits on CPU, memory, process count, execution time, and output length. Do not mount the host root directory, other agents' private volumes, or the Docker socket; a trusted host broker controls Docker. Docker imposes no resource constraints by default, so deployment settings must explicitly configure and verify them. [Docker security](https://docs.docker.com/engine/security/) · [Resource constraints](https://docs.docker.com/engine/containers/resource_constraints/)
+建议容器使用独立可写挂载、非特权用户、只读基础镜像及受限临时目录，设置 CPU、内存、进程数、执行时长和输出长度上限。禁止挂载宿主根目录、其他 Agent 私有卷或 Docker socket；Docker 控制由可信宿主代理负责。Docker 默认没有资源限制，具体部署配置必须显式设置并验证。[Docker 安全](https://docs.docker.com/engine/security/) · [资源限制](https://docs.docker.com/engine/containers/resource_constraints/)
 
-File tools must check normalized paths and handle path escapes through symbolic links and similar mechanisms. Path checks alone cannot restrict arbitrary Python file access, so operating-system-level boundaries are also necessary. Separate processes or directories do not themselves form a complete sandbox. Ordinary containers are not an absolute security guarantee either; the report should state the actual isolation mechanism and the scope of testing.
+文件工具既检查规范化路径，也处理符号链接等路径逃逸；但只检查路径不能限制任意 Python 的文件读取，所以还需要操作系统层面的边界。独立进程或不同目录本身不构成完整沙箱；普通容器也不是绝对安全保证，报告应明确实际隔离机制和测试范围。
 
-External search/retrieval can access the network through controlled proxies. Model API keys, GitHub credentials, and private evaluator data must not be mounted in agent volumes where arbitrary code can execute. All agents obtain their permitted capabilities through tool endpoints with identity-based access restrictions.
+外部搜索/抓取可以通过受控代理访问网络；模型 API 密钥、GitHub 凭据和 evaluator 私有数据不挂到可执行任意代码的 Agent 卷中。所有 Agent 通过身份受限的工具端点获得自己被允许的能力。
 
-### Explicit Artifact Handoffs
+### 显式产物交接
 
-An agent submits a file for sharing through `export_artifact(path, recipients)`. The broker generates a reference with provenance, version, and hash information; an authorized recipient obtains a copy through `import_artifact(ref)`. Each handoff copies only the specified artifact, not the entire workspace or memory store. The Reviewer checks the imported copy in its own environment.
+Agent 通过 `export_artifact(path, recipients)` 提交要共享的文件，由代理生成带来源、版本和哈希的引用；接收者经授权 `import_artifact(ref)` 得到副本。每次移交只复制指定产物，不共享整个 workspace 或记忆库。Reviewer 在自己的环境中检查导入副本。
 
-Git changes can be delivered as changes against a known base version, then applied, checked, and pushed by the publishing tool. Git worktrees can assist development, but they share Git objects and host permissions and cannot serve as the sole agent-security boundary. Models should not directly receive host Docker/Git credentials.
+Git 修改可交付为针对已知基础版本的变更，再由发布工具应用、检查并推送。Git worktree 能辅助开发，但共享 Git 对象和宿主权限，不能单独当作 Agent 安全隔离。模型不应直接获得宿主 Docker/Git 凭据。
 
-### Proposed Initial Isolation Checks
+### 初期隔离验收建议
 
-- A can read and write in its own workspace but cannot read B's private marker.
-- Test text supplied in a private conversation does not appear in other agents' contexts or retrievable memories.
-- An artifact explicitly shared with B is readable by B; an unshared version is not.
-- Out-of-bounds paths, symbolic links, scripts exceeding time limits, and excessive output produce controlled failures.
-- One agent's process crash does not delete other agents' artifacts or cause the harness to lose the task record.
+- A 在自身 workspace 成功读写，而读取 B 的私有 marker 失败。
+- 私聊中提供的测试文本不会出现在其他 Agent 上下文或其可检索记忆中。
+- 显式分享给 B 的产物可读，未分享版本不可读。
+- 越界路径、符号链接、超时脚本和过量输出得到受控失败。
+- 某 Agent 的进程崩溃不会删除其他 Agent 产物，也不会让 harness 丢掉该任务记录。
 
-These are planned checks, not security conclusions already established by testing.
+以上是计划中的检查，不是已经验证的安全结论。
 
-## 5. From Execution Experience to Future Behavior
+## 5. 从执行经验到未来行为
 
-### 5.1 Store Three Types of State Separately
+### 5.1 三类状态分开保存
 
-| State | Purpose | Sharing/update method |
+| 状态 | 用途 | 共享/更新方式 |
 | --- | --- | --- |
-| Within-task state | Current messages, plans, dependencies, and tool results | Checkpoints; available only to authorized participants |
-| Raw experience traces | Record events that the agent actually received and executed | Append-only records for traceability; do not automatically insert all traces into the prompt |
-| Retrievable experiences | Distill applicability conditions, recommended actions, failure indicators, and evidence | Write after validation; versioned, deactivatable, and subject to scope restrictions |
+| 任务内状态 | 当前消息、计划、依赖、工具结果 | checkpoint；只向有权限参与者提供 |
+| 原始经验轨迹 | 保存该 Agent 实际收到和执行的事件 | 追加记录；用于追溯，不自动全部拼进 prompt |
+| 可检索经验 | 提炼适用条件、建议行动、失败征兆与证据 | 验证后写入；版本化、可停用、受 scope 限制 |
 
-Proposed experience-entry fields include `experience_id`, `owner_agent_id`, `visibility_scope`, `source_task_ids`, `applicability`, `lesson`, `evidence_refs`, `validation_status`, `success_count`, `failure_count`, `version`, and a timestamp. These fields are a proposal for this project, not an algorithm definition attributed to an existing paper.
+经验条目建议包含 `experience_id`、`owner_agent_id`、`visibility_scope`、`source_task_ids`、`applicability`、`lesson`、`evidence_refs`、`validation_status`、`success_count`、`failure_count`、`version` 和时间戳。字段是本项目提案，不照搬成既有论文的算法定义。
 
-### 5.2 Minimal Learning Loop
+### 5.2 最小闭环
 
-1. An agent executes a task and receives actual tool results and visible acceptance feedback.
-2. After a successful or failed termination, use the same permitted backbone to summarize a candidate lesson with applicability conditions, retaining its evidence sources.
-3. Use verifiable facts to distinguish supported lessons from hypotheses awaiting validation. Do not label an experience successful merely because the agent believes it succeeded.
-4. For a subsequent new task, retrieve a small number of relevant experiences that this agent is authorized to access before generating actions.
-5. Record retrieval hits, where the experience was actually applied, and subsequent validation results. Revise or deactivate an older version when counterexamples arise.
+1. Agent 执行任务，获得真实工具结果和可见验收反馈。
+2. 成功或失败结束后，使用同一许可 backbone 总结一条有适用条件的候选经验；保留证据来源。
+3. 根据可验证事实区分已支持的经验与仍待验证的推测；不将“我认为成功”直接标为成功经验。
+4. 后续新任务先在本 Agent 有权限的经验中检索少量相关项，再生成行动。
+5. 记录检索命中、实际应用位置与后续验证结果；出现反例时调整或停用旧版本。
 
-The first version can use JSONL/SQLite with keyword or BM25 retrieval, avoiding an additional embedding API. Reflexion supports improvement across attempts through linguistic feedback, while ExpeL supports cross-task induction and retrieval; effective transfer in this project must be verified separately. [Reflexion](https://arxiv.org/abs/2303.11366) · [ExpeL](https://arxiv.org/abs/2308.10144)
+第一版可使用 JSONL/SQLite 与关键词或 BM25 检索，避免依赖额外 embedding API。Reflexion 支持从语言反馈改进后续尝试，ExpeL 支持跨任务归纳与检索；本项目是否产生有效迁移必须自己验证。[Reflexion](https://arxiv.org/abs/2303.11366) · [ExpeL](https://arxiv.org/abs/2308.10144)
 
-A demonstration should use different task instances that share a generalizable issue. For example, after a missing parameter causes an initial test failure, the agent proactively checks that parameter in later related tasks. Repeating the exact same question and saving its answer does not establish improved capability on future tasks. A library of tested code skills can draw on Voyager, but should follow a stable textual-experience learning loop. [Voyager](https://arxiv.org/abs/2305.16291)
+演示应选择不同实例但共享可泛化问题的任务，例如第一次因缺失参数触发测试失败后，未来相关任务会主动检查该参数。仅重复完全相同的题目并保存答案，不能支持“对未来任务能力改善”的结论。经过测试的代码技能库可参考 Voyager，但放在文本经验闭环稳定之后。[Voyager](https://arxiv.org/abs/2305.16291)
 
-## 6. Tool Layer and Common API
+## 6. 工具层与统一 API
 
-Organize tools into seven proposed groups: search/web-text retrieval, private-file CRUD, Python execution/testing, agent delegation, human clarification/approval, artifact handoff, and Git publishing. Tool results should return structured status, output references, elapsed time, and error types, instead of requiring the model to infer success from arbitrary terminal text.
+建议工具分为搜索/网页文本获取、私有文件 CRUD、Python 执行/测试、Agent 委派、人工澄清/审批、产物交接、Git 发布七组。工具结果返回结构化状态、输出引用、耗时和错误类型，而不是让模型从任意终端文本猜测是否成功。
 
-All LLM requests pass through a common provider adapter. For ordinary conversations, tool calls, reflection, summarization, judging, and optional user simulation, record the actual provider/model, request count, tokens, and latency. DeepSeek's official documentation supports a compatible API, but tools still need to be implemented and executed by the local client; a correctly formatted request does not establish successful execution. [Official getting-started guide](https://api-docs.deepseek.com/) · [Tool Calls](https://api-docs.deepseek.com/guides/tool_calls/)
+所有 LLM 请求经过统一 provider adapter：普通对话、工具调用、反思、摘要、judge 和可选用户模拟都记录实际 provider/model、请求数、tokens 与延迟。DeepSeek 官方文档支持兼容 API，但工具仍由本地客户端实现和执行；格式正确不代表调用已成功。[官方入门](https://api-docs.deepseek.com/) · [Tool Calls](https://api-docs.deepseek.com/guides/tool_calls/)
 
-The official HKGAI documentation and keys have not yet been obtained. Authentication, tool schemas, structured output, streaming responses, timeouts, and rate limits must be tested. Reject implicit fallback to unapproved providers. Do not hard-code a currently public model name as the final course model; use the allocated quota and teaching configuration as the final basis.
+HKGAI 的正式文档和密钥尚未取得；必须实测认证、工具 schema、结构化输出、流式返回、超时和限流。拒绝隐式回退到未许可的供应商。也不要把当前公开模型名写死成课程最终模型，最终以分配额度和教学配置为准。
 
-Git run records should include the target repository, target branch, base SHA, change list, approval basis, commit author, commit SHA, and remote SHA after pushing. Record a push as successful only after remote confirmation. Branch conflicts must return an explicit error; do not automatically force-push over collaborators' changes.
+Git 运行记录包括目标 repo、目标 branch、基础 SHA、变更列表、审批依据、commit author、commit SHA 和 push 后远端 SHA；只有远端确认后才记为 push 成功。分支冲突返回明确错误，不能自动 force push 覆盖协作者变更。
 
-## 7. Automated Evaluation Design
+## 7. 自动评测设计
 
-### 7.1 Required Metrics
+### 7.1 必报指标
 
-Let N be the total number of tasks. Set success_i = 1 when task i passes external acceptance checks without a fatal failure, and 0 otherwise.
+定义任务总数为 N，任务 i 的外部验收通过且未发生致命失败时记 success_i = 1，其余为 0。
 
 `Task Completion Rate = sum(success_i) / N × 100%`
 
-The denominator includes every assigned task. Runs that time out, crash, exhaust their budget, or are still waiting for a human response at timeout must not disappear from the results. Distinguish correct completion, normal termination with incorrect content, timeouts, tool failures, and crashes. Open-ended tasks may use a predefined rubric with a permitted model as judge, while acknowledging uncertainty and retaining the option of human spot checks. Prefer deterministic checks for goals that can be verified automatically.
+分母包含全部已分配任务；运行超时、崩溃、预算耗尽或截至超时仍待人工回复的任务不能消失。区分正确完成、正常结束但内容错误、超时、工具失败和崩溃。开放式任务可用事先固定 rubric 加许可模型 judge，但标注其不确定性，并保留人工抽查条件；可自动验证的目标优先使用确定性检查。
 
-Also report `Subtask Completion Rate`. The number of subtasks created through autonomous decomposition can change with the policy, so use this rate diagnostically and record the decomposition version, canceled/replaced tasks, and reasons. Cross-system comparisons should preferentially use the same predefined acceptance milestones, preventing score inflation through additional easy subtasks. MultiAgentBench's milestones and collaboration traces provide a useful reference. [Published paper](https://aclanthology.org/2025.acl-long.421/)
+同时报告 `Subtask Completion Rate`。运行时自主分解得到的子任务数量会因策略改变，因此该比例用于诊断，并记录分解版本、取消/被替代任务及原因。跨系统比较优先使用同一预定义验收里程碑，防止通过增加容易子任务抬高分数。MultiAgentBench 的里程碑与协作轨迹可作参考。[正式论文](https://aclanthology.org/2025.acl-long.421/)
 
-The proposed local development definition is: `Subtask Completion Rate = number of logical subtasks passing acceptance / number of all formally delegated logical subtasks`. Count unique `subtask_id` values; retries do not add to the denominator. Report cancellations, replacements, dependency blocks, and timeouts after formal delegation separately, while retaining them in the total denominator. Unaccepted assignment proposals are not formal delegations. Report N/A when there are no subtasks. If an official definition is later provided, follow it and explain any differences.
+本地开发口径建议为：`Subtask Completion Rate = 验收成功的逻辑子任务数 / 全部正式委派的逻辑子任务数`。以唯一 `subtask_id` 为统计单位，重试不新增分母；正式委派后的取消、替代、依赖阻塞、超时分别报告，并保留在总分母中。未被接受的分工提议不算正式委派；没有子任务时报告 N/A。最终如有官方统计口径，以官方为准并说明差异。
 
 `Execution Time_i = final_output_or_terminal_time_i − assignment_time_i`
 
-Measure elapsed time with a monotonic clock and retain absolute timestamps for traceability. Keep the full wall-clock time from task assignment to final artifact generation/termination, including human waiting, and separately report components such as human-wait, queue, API, and tool time. Parallel spans must not be summed directly as total elapsed time; explain overlapping intervals. Retain timings for failed runs as well, and report the timeout threshold and termination reason for timeouts. Report means/medians and tail latency separately for all runs and successful runs, together with sample sizes.
+使用单调时钟测 elapsed time，并记录用于追溯的绝对时间。保留从任务分配到最终产物/终止的墙钟时间，包括人工等待；另报 human-wait、queue、API、tool 等分解。并行 span 不可直接相加当总耗时，重叠时间需明确说明。失败运行同样保留时间，超时报告超时阈值及终止原因。建议汇报全体运行与成功运行各自的均值/中位数及 tail latency，并给出样本量。
 
-Additional diagnostics may include LLM calls/tokens, tool failures, reflection/retrieval time, replanning count, repeated delegation, and human-intervention count. If reflection occurs after the final output, report post-task learning time separately and include it in the end-to-end overhead of continuous execution before the next task begins. The cost of evolution must not be hidden outside the metrics.
+可额外记录 LLM 调用/token、工具失败、反思/检索耗时、重规划次数、重复委派和人工介入次数。反思若在最终输出之后进行，单独报告 post-task learning 时间，并纳入下一任务开始前的端到端连续运行开销；不能把演化成本藏在指标之外。
 
-### 7.2 Baselines and Memory Controls
+### 7.2 基线与记忆对照
 
-| Condition | Configuration | Question addressed |
+| 条件 | 内容 | 回答的问题 |
 | --- | --- | --- |
-| Single-agent | One agent using the same model and tools | Do collaboration benefits outweigh the additional overhead? |
-| Fixed workflow | Fixed responsibilities and handoff order | Are dynamic negotiation and replanning necessary? |
-| Dynamic / Cold | Autonomous assignment, empty memory, and no cross-task write-back of retrievable experiences | Basic capability of dynamic collaboration |
-| Dynamic / Frozen | A fixed memory snapshot created exclusively from development tasks | Does past experience transfer to new tasks? |
-| Dynamic / Online | Start from the same snapshot and update continuously under fixed rules | Benefits, costs, and order sensitivity of sequential learning |
+| Single-agent | 同一模型与工具，单 Agent 执行 | 协作收益是否抵消额外开销？ |
+| Fixed workflow | 固定职责和交接顺序 | 动态协商与重规划是否必要？ |
+| Dynamic / Cold | 自主分工，空记忆且不跨题写回可检索经验 | 动态协作的基础能力 |
+| Dynamic / Frozen | 使用仅由开发题产生的固定记忆快照 | 过去经验能否迁移到新任务？ |
+| Dynamic / Online | 同一快照起步，按固定规则持续更新 | 顺序学习的收益、成本和顺序敏感性 |
 
-The first two conditions are diagnostic baselines when the budget permits; mandatory requirements remain subject to the course grading rules. Use the same model, tools, task inputs, and predefined budget policy across conditions, and record both budget settings and actual consumption. Fix the Online task order in advance. If multiple permutations are used, restore the same initial snapshot for each. If randomness cannot be controlled fully, retain the configuration and repeat runs as the budget allows; do not present an accidental one-run advantage as a stable conclusion.
+前两项属于预算允许时的诊断基线；必需项仍以课程评分规则为准。不同条件使用同一模型、工具、任务输入和事先设定的预算口径；记录预算配置及实际消耗。Online 的任务顺序预先固定，若用多个排列，每次恢复相同初始快照。若随机性无法完全固定，保留配置并做预算允许的重复，不将偶然单次优势写成稳定结论。
 
-### 7.3 Formal Test Isolation
+### 7.3 正式测试隔离
 
-Development tasks are used for debugging, building experiences, and selecting configurations. Do not write the formal Test Set or its answer keys into development memories. Keep the scoring process and its answers outside agent sandboxes, and prevent raw test traces from leaking between conditions.
+开发题用于调试、构建经验和选择配置；正式 Test Set 与标准答案不写入开发经验。评分进程及其答案在 Agent 沙箱之外；原始测试轨迹也不能跨条件互相泄漏。
 
-For Cold/Frozen conditions, reset task-level messages, workspaces, and task caches for each new task. Cross-task state readable by agents is restricted to that condition's initial memory snapshot; the Cold snapshot is empty. Traces and reflections produced during testing may be written to a harness audit area that agents cannot read, or remain visible only within the current task. Later tasks must not bypass the freeze through file tools. Use separate directories and snapshots for different conditions, repeated runs, and task permutations. These restrictions do not prevent recovery, use of feedback, or bounded repair within the same task.
+Cold/Frozen 对每个新任务重置任务级消息、workspace 和任务缓存。Agent 可读的跨任务状态仅限该条件的初始记忆快照，Cold 快照为空；测试中产生的轨迹与反思可写入 Agent 不可读的 harness 审计区，或只对当前任务开放，不能在后续任务经文件工具绕过冻结规则。各条件、重复运行和任务排列使用独立目录和快照。上述限制不影响同一任务内的恢复、反馈利用和有界修复。
 
-Until the instructor explicitly allows online learning across formal test tasks, use frozen development memories for the main results and demonstrate online evolution first on a self-constructed sequence of training and subsequent new tasks. If the formal rules permit online learning, declare in advance which feedback is visible, when memories are written, the task order, and the reset procedure. Do not expose hidden scores or answer keys as feedback.
+在教师尚未明确允许跨正式测试题在线学习前，主结果采用开发记忆冻结的模式；在线演化先在自建的训练/后续新任务序列上展示。如果正式规则允许在线学习，事先声明哪些反馈可见、何时写入、任务顺序和重置方式，不把隐藏评分或标准答案暴露为反馈。
 
-GAIA, τ-bench, and AgentBench provide ideas for task organization and verification; they do not replace the course's standardized dataset. GAIA in particular includes multimodal/complex attachments and data-use conditions. See the [memory and evaluation literature review](03_memory_and_evaluation_literature.md) for detailed applicability boundaries.
+GAIA、τ-bench、AgentBench 等用于借鉴任务组织与验证思想，不能取代课程标准数据；尤其 GAIA 有多模态/复杂附件及数据使用条件。详细边界见 [评测文献](03_memory_and_evaluation_literature.md)。
 
-### 7.4 Proposed Development Tasks and Failure Categories
+### 7.4 建议的开发任务与错误分类
 
-Self-constructed development tasks should cover at least: a Markdown research brief with sources, Python implementation and test repair, clarification of missing parameters followed by continued execution, task dependencies/parallelism, Git publishing with approval, negative tests for private-file access, and experience transfer across different instances. Define observable completion conditions before running each task. The team budget determines the size of the initial small task set.
+自建开发题至少覆盖：带来源的 Markdown 检索简报、Python 编写与测试修复、缺参澄清后继续执行、多任务依赖/并行、带审批的 Git 发布、私有文件访问负例、不同实例之间的经验迁移。每题先定义可观察的完成条件；初期小集合规模由团队预算决定。
 
-Failure categories can draw on MAST's three broad groups—system design, inter-agent misalignment, and task verification—combined with project-specific diagnostic labels for tool errors, timeouts, approvals/permissions, and memory misuse. MAST highlights that multi-agent failures extend beyond an individual model producing an inaccurate answer; this project must still diagnose failures from its own traces. [Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657)
+失败类型可参考 MAST 的系统设计、Agent 间错位、任务验证三类，再结合工具错误、超时、审批/权限、记忆误用等项目诊断标签。MAST 提醒多 Agent 的错误不仅是单个模型回答不准确；本项目仍需根据自己的轨迹具体判断。[Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657)
 
-## 8. Continuous Development and Suggested Team Responsibilities
+## 8. 持续开发与小组分工建议
 
-| Phase | Substantive deliverables to commit | Evidence of completion |
+| 阶段 | 可提交的真实成果 | 完成证据 |
 | --- | --- | --- |
-| P0: This preliminary review | Requirements mapping, literature/project comparisons, and proposed design | Traceable sources and explicit open questions |
-| P1: Minimal end-to-end workflow | One permitted model integration, CLI, private/group-chat protocol, and task records | A simple task from input to artifact and metrics |
-| P2: Autonomous collaboration | Negotiation, agent-to-agent delegation, a dependency graph, and bounded failure recovery | Traces of worker-initiated delegation and parent-task aggregation |
-| P3: Isolation and HITL | Per-agent sandboxes/memory volumes, artifact sharing, pause/resume, and approval for Git publishing | Negative isolation tests, rejection/recovery checks, and actual remote verification |
-| P4: Experience mechanism | Feedback distillation, private retrieval, versioning, and Cold/Frozen comparisons | Experience retrieval hits and behavioral evidence on subsequent new tasks |
-| P5: Formal evaluation and presentation | Version freeze, integration with the official harness, actual results, failure analysis, architecture documentation, and commit-history screenshots | Reproducible commands, configurations, raw records, and the Week 13 presentation |
+| P0：本次预研 | 需求映射、文献与项目对比、候选设计 | 可追溯来源；未决事项明确 |
+| P1：最小纵向闭环 | 一个许可模型接入、CLI、私聊/群聊协议、任务记录 | 一个简单任务从输入到产物和 metrics |
+| P2：自主协作 | 协商、Agent 间委派、依赖图、有限失败恢复 | worker 发起委派与父任务汇总的 trace |
+| P3：隔离与 HITL | 每 Agent sandbox/记忆卷、产物共享、暂停恢复、Git 发布审批 | 隔离负例、拒绝/恢复与真实远端验证 |
+| P4：经验机制 | 反馈提炼、私有检索、版本化、Cold/Frozen 对照 | 后续新任务的经验命中与行为证据 |
+| P5：正式评测与展示 | 版本冻结、官方 harness 适配、真实结果、失败分析、架构与历史截图 | 可复跑命令、配置、原始记录与 Week 13 展示 |
 
-Do not assign named members in advance. With four members, responsibilities could be orchestration/communication, tools/sandboxing, memory/learning, and harness/integration, with each member also responsible for related code and tests. With two members, combine responsibilities while ensuring that both continuously contribute substantive functionality and review each other's work. Continuous development should be reflected naturally in the history; do not manufacture progress through empty commits or fabricated historical entries.
+不预先替成员分配姓名；若 4 人，可分别负责编排/通信、工具/沙箱、记忆/学习、harness/集成，并让每人都承担相关测试和代码。若 2 人，可合并职责，但仍各自持续提交实际功能并互审。持续开发应随工作自然形成，不通过人为拆空提交或补写历史制造进度。
 
-The team's first decisions should cover the candidate framework, development environment, minimum set of roles and tools, and permitted scope of critical-action approvals. Confirm questions about official dataset timing, model configuration, online memory, and scoring details with the instructor; other protocol development can proceed in the meantime.
+最先需要小组决定的是候选框架、开发运行环境、角色与工具最小集合、允许的关键动作审批范围。涉及官方数据时间、模型配置、在线记忆与评分细节的问题向教师确认；其余协议开发可先进行。
 
-## 9. Verification Status of This Version
+## 9. 本版的验证状态
 
-Completed: mapping the course requirements, retrieving primary sources, analyzing mechanisms and implementation boundaries, and drafting an initial architecture and evaluation plan.
+已做：课程要求映射、原始资料检索、机制与实现边界分析、初步架构和评测方案。
 
-Not completed: installation of candidate frameworks, course API calls, container-isolation experiments, tool/Git integration, performance measurements, or runs on the course Test Set. This document does not fabricate completion rates, execution times, passing-test screenshots, or code-contribution records.
+未做：安装候选框架、课程 API 调用、容器隔离实验、工具/Git 集成、性能测量、课程 Test Set 运行。本文件不填造完成率、耗时、通过截图或代码贡献记录。

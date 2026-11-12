@@ -1,61 +1,60 @@
-# Literature Review and Preliminary Project Research
+# 文献调研、项目预研与实施文档导航
 
-- **Course**: ARIN 5202 — Machine Learning for Natural Language Processing
-- **Project**: Evolutionary Multi-Agent Collaboration System
-- **Prepared by**: FENG Fuzhao
-- **Research date**: 2026-10-26 (Asia/Shanghai)
-- **Stage**: Initial literature review and engineering feasibility study for team discussion; the final approach has not yet been selected.
-- **Repository language**: English. Documentation, comments, commit messages, issues, and pull request descriptions should be written in English.
+- **课程**：ARIN 5202 — Machine Learning for Natural Language Processing
+- **项目**：Evolutionary Multi-Agent Collaboration System
+- **整理署名**：FENG Fuzhao
+- **初次调研**：2026-10-26；本次文档整理：2026-11-12
+- **当前阶段**：准备召开三人小组启动会议；系统设计是待小组审阅的实施提案。
 
-## Scope of This Research
+## 1. 摘要与阅读顺序
 
-This review maps the course requirements to multi-agent communication and autonomous delegation, human intervention, individual memory and learning from experience, isolated execution environments, tool integration, and automated evaluation. It prioritizes original papers, official conference pages, authors' official repositories, and official framework documentation. For each area, it distinguishes mechanisms described in the literature, designs that could be adapted for this course, and components that the team would still need to implement.
+本目录保留第一轮文献与工程预研，并补入截至 **2026-11-09** 的研究更新。进入开发阶段后，建议先看 [系统设计与执行文档](../design/01_system_design_and_execution_plan.md) 的第一节摘要，再由三位成员分别阅读自己负责模块的详细设计。
 
-This submission contains research only. It does not include a system implementation, framework installation tests, or reproduced performance results. There are no experimental results on the course Test Set, and no candidate architecture is claimed to satisfy all requirements already. All implementation steps and numerical limits are proposals for discussion, not additional requirements imposed by the instructor.
+建议路线为 **Python + LangGraph + 自有消息路由/任务账本 + 每 Agent 独立 Docker 运行环境 + 私有经验记忆 + CLI + 独立评测器**。第一版使用四种系统角色，由三名同学按后端模块分工；不按“一人扮演一个 Agent”分工。所有模型调用限定为课程允许的 DeepSeek 或 HKGAI。具体技术选型、接口、资源上限和验收门槛均为小组提案，须通过开发验证后再定版。
 
-## Document Guide
+截至本次提交，仓库中的这些文件属于调研与设计成果，**不代表系统已经实现、框架已经跑通或课程 Test Set 已经完成测试**。
 
-| Document | Contents | Suggested readers |
+| 阅读顺序 | 文档 | 内容 |
 | --- | --- | --- |
-| [01_requirements_and_scope.md](01_requirements_and_scope.md) | Requirement mapping, acceptance evidence, and ambiguities in the original specification | All team members; read first |
-| [02_collaboration_literature.md](02_collaboration_literature.md) | AutoGen, AgentVerse, Magentic-One, MetaGPT, ChatDev/2.0, CAMEL, EvoAgent, and Evolving Orchestration | Collaboration and scheduling module owners |
-| [03_memory_and_evaluation_literature.md](03_memory_and_evaluation_literature.md) | Reflexion, ExpeL, Voyager, Generative Agents, A-MEM; MultiAgentBench, AgentBench, τ-bench, and GAIA | Memory and evaluation module owners |
-| [04_open_source_frameworks.md](04_open_source_frameworks.md) | Comparison of LangGraph, AutoGen, Microsoft Agent Framework, CAMEL, CrewAI, and OpenHands SDK, including compatibility risks | Engineering and framework selection owners |
-| [05_preliminary_system_design.md](05_preliminary_system_design.md) | Candidate architecture, private/group messaging, peer delegation, per-agent isolation, experience feedback loop, metrics, and phased development plan | All team members for discussion and implementation planning |
+| 1 | [系统设计与执行文档](../design/01_system_design_and_execution_plan.md) | 摘要与目录、架构、协议、沙箱、记忆、HITL、评测、三人分工、里程碑及会议决策清单 |
+| 2 | [06_research_update_2026-11-09.md](06_research_update_2026-11-09.md) | 新论文、旧作补录、框架更新、源码可用性与对本项目的影响 |
+| 3 | [01_requirements_and_scope.md](01_requirements_and_scope.md) | 课程逐条要求、验收证据与仍需教师确认的事项 |
+| 4 | [02_collaboration_literature.md](02_collaboration_literature.md) | AutoGen、AgentVerse、Magentic-One、MetaGPT、ChatDev、CAMEL 等协作机制 |
+| 5 | [03_memory_and_evaluation_literature.md](03_memory_and_evaluation_literature.md) | Reflexion、ExpeL、Voyager、A-MEM 等记忆机制及评测研究 |
+| 6 | [04_open_source_frameworks.md](04_open_source_frameworks.md) | 第一轮框架比较与课程适配风险 |
+| 7 | [05_preliminary_system_design.md](05_preliminary_system_design.md) | 2026-10-26 的早期设计快照，用于理解方案演进 |
 
-## Current Recommendations
+## 2. 开发阶段的语言约定
 
-First validate a focused implementation route: **Python + LangGraph orchestration + custom message/task protocols + a separate Docker environment and memory for each agent + a CLI + automated acceptance checks**. CAMEL Workforce is an alternative for rapid prototyping. This recommendation reflects the course's inspectable requirements and a manageable engineering scope; it has not been validated by comparing frameworks on identical tasks. See the [framework feasibility review](04_open_source_frameworks.md) for the rationale and limitations.
+根据小组 2026-11-12 的调整，**项目开发过程中的文档使用中文**，包括设计、调研、实验分析、会议记录和面向组员的说明。提交课程最终成果前，统一翻译并核对英文版。
 
-For the initial evolution mechanism, draw on **Reflexion + ExpeL**: extract lessons with explicit applicability conditions from actual execution feedback, store them separately for each agent, and retrieve and reuse them on future tasks. Model weight updates are not required at this stage. Later, compare runs without historical memory, runs with frozen development-set memory, and online learning where permitted to determine whether memory improves completion rate and execution time. See the [memory and evaluation review](03_memory_and_evaluation_literature.md) for the original papers and the limits of their applicability.
+- **Git commit message 继续使用英文**，沿用已有约定。
+- 代码标识符、文件路径、协议字段、命令和论文正式名称保留英文；这不影响中文文档的阅读。
+- 最终英文翻译作为独立交付阶段：术语统一、命令核验、链接检查、实现与报告一致性检查同时进行。
+- 许可证和上游引用保留原文，不把法律文本翻译后替换原有许可证。
 
-### Six Recommended Starting Points
+此次通过新增提交恢复中文并增加新内容，保留原始调研和英文翻译的提交记录，不重写协作历史。历史文件仍保留其原核验日期；新版建议不会被伪装成原先已作出的结论。
 
-| Reading | Question to answer |
-| --- | --- |
-| AgentVerse | How can agents negotiate, accept, or adjust roles for the current task? |
-| Magentic-One | How can the system maintain a task plan, detect stalled progress, and replan within a fixed limit? |
-| Reflexion | How can execution feedback become useful experience for a later attempt? |
-| ExpeL | How can we distinguish retries on the same task from experience transfer to new tasks? |
-| MultiAgentBench / MARBLE | How can we assess both task artifacts and the collaboration process? |
-| Official LangGraph persistence and interrupt documentation | How can we implement resumable execution state and human intervention? |
+## 3. 本轮更新对实施方案的影响
 
-This is a suggested reading order for this project, not a performance ranking of the papers or frameworks.
+| 关注点 | 本轮吸收的内容 | 首版的具体处理 |
+| --- | --- | --- |
+| 自主协作 | MAC-Bench、Collaborative Intelligence、MA-Mesh | 明确依赖、接手/拒绝/反提议、阻塞处理、外部验收和有界重派 |
+| 个体演化 | CoEvolve、EvolveMAS、MEMOIR | 每个 Agent 的经验独立存储，记录适用范围、证据、检索、应用、反例和版本 |
+| 记忆误用 | Memory Trap | 记忆不能新增权限；私聊信息不能经经验摘要泄漏到群聊 |
+| 执行可靠性 | LangGraph 版本更新、OpenSandbox 的执行能力 | 持久化中断、绑定具体动作的审批、私有执行环境；OpenSandbox 先保留为可替换后端 |
+| 工程范围 | AG2、DeepSeek Harness 等新版本 | 借鉴机制，暂不同时引入多个编排框架，也不因为品牌或新版本直接更换架构 |
 
-## Key Distinctions Identified in the Review
+论文与版本的准确日期、源码核验状态以及方法限制，见 [本轮更新](06_research_update_2026-11-09.md)。这些材料是设计依据，不构成本系统性能改善的实验结论。
 
-1. **Evaluate persistence and learning separately**: Saving a conversation does not establish that experience changes later actions. Track each lesson's source, the tasks that retrieve it, and the resulting validation outcomes.
-2. **Isolation must cover every agent**: Running generated code inside one shared container is insufficient to demonstrate that each agent has a private execution environment and file system.
-3. **Success requires external evidence**: A process finishing without a crash, an agent claiming completion, or all subtasks being marked `done` does not, by itself, establish that the top-level goal was achieved.
-4. **The standardized model restriction also covers auxiliary calls**: Check planners, reflection agents, judges, user simulators, and model calls hidden inside frameworks. The HKGAI integration must follow the actual documentation supplied by the course.
-5. **Record papers and current code versions separately**: AutoGen's official documentation currently recommends Microsoft Agent Framework for new projects; ChatDev's main branch has moved to 2.0; the MARBLE repository location and AgentBench main development line have also changed. See the corresponding documents for details.
+## 4. 贡献记录与后续交付
 
-## Development Records
+本批文件署名 FENG Fuzhao，记录真实的文献整理与设计工作。后续三位成员都需要持续提交自己负责的实质性代码、相应测试和集成修复；调研、翻译和设计提交不能替代代码贡献。最终文档应保存真实 Git 历史截图，不补写或伪造过去的开发记录。
 
-This material can form one genuine research commit, using the requested English commit message: `Literature review and preliminary project research`. It does not replace the course requirement for each team member to make substantial code contributions continuously during subsequent development.
+小组会议确认后，将主要决策记入会议记录，按 [执行计划](../design/01_system_design_and_execution_plan.md#execution) 建立任务并开展开发。正式日期、API 配额、课程测试集规则等未确定内容，继续明确标为待确认。
 
-Make further commits around small, verifiable features, preserving the actual contributor identities, test evidence, and related discussions. Include screenshots of the genuine Git history in the final documentation. No member contributions, test scores, or historical screenshots have been prefilled here. See the [preliminary design](05_preliminary_system_design.md) for the phased work plan.
+## 5. 来源与验证范围
 
-## Sources and Verification Scope
+第一轮五份专题文档保留 2026-10-26 的资料快照；新增更新的研究截止日为 2026-11-09，整理日期为 2026-11-12。实现设计中的官方组件文档另在设计文档末尾列出。引用优先使用原论文、作者仓库、官方发布记录与文档。
 
-Links to papers and official projects accompany each literature entry; framework sources are collected at the end of the framework review. The source access date is 2026-10-26 throughout. Primary sources and key mechanisms were checked, but this is not an exhaustive survey and does not claim a line-by-line reading of every paper. Implementation will still require pinning dependency versions, checking licenses and default model settings, and validating integration with the actual course API.
+本次未进行课程 API 接入、容器运行测试、模型性能复现或正式测试集评测。进入实施后，应锁定依赖版本与镜像、核对许可证，并以真实运行结果更新文档。
