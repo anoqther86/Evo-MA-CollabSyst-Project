@@ -4,6 +4,8 @@ ARIN 5202 · FENG Fuzhao · v0.3 · 2026-11-13
 
 本文是实施计划；功能是否完成，以代码和实际测试为准。
 
+**开发指导：** 公共接口、三人实施步骤和 Codex 开工提示词见 [详细开发指南](02_development_guide_for_codex.md)。
+
 <a id="overview"></a>
 ## 1. 摘要与目录
 
