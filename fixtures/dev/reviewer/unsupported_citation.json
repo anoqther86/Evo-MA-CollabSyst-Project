@@ -1,0 +1,121 @@
+{
+  "mode": "mock",
+  "task": {
+    "schema_version": "1",
+    "task_id": "review-task",
+    "run_id": "review-run",
+    "assigned_agent": "reviewer",
+    "scope_id": "group-test",
+    "task_kind": "review",
+    "goal": "Review this exact submitted version.",
+    "inputs": [
+      {
+        "artifact_id": "report",
+        "version": 1,
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "The explanation is supported by the source."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "observations": [
+      {
+        "request_id": "read-event-request",
+        "type": "tool",
+        "status": "success",
+        "evidence_event_ids": [
+          "read-event"
+        ],
+        "payload": {
+          "request_id": "read-event-request",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "checked_artifacts": [
+              {
+                "artifact_id": "report",
+                "version": 1,
+                "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                "media_type": "text/markdown"
+              }
+            ],
+            "text": "The API accepts parameter foo."
+          },
+          "artifact_refs": []
+        }
+      },
+      {
+        "request_id": "source-event-request",
+        "type": "tool",
+        "status": "success",
+        "evidence_event_ids": [
+          "source-event"
+        ],
+        "payload": {
+          "request_id": "source-event-request",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "checked_artifacts": [],
+            "text": "The documented API accepts x and y only.",
+            "url": "https://example.org/api"
+          },
+          "artifact_refs": []
+        }
+      }
+    ]
+  },
+  "model_responses": [
+    {
+      "schema_version": "1",
+      "task_id": "review-task",
+      "kind": "submit",
+      "payload": {
+        "result_type": "review",
+        "summary": "Review grounded in fixed development receipts.",
+        "artifact_refs": [],
+        "evidence_event_ids": [
+          "read-event",
+          "source-event"
+        ],
+        "verdict": "changes_requested",
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "report",
+            "version": 1,
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "media_type": "text/markdown"
+          }
+        ],
+        "issues": [
+          {
+            "criterion": "The explanation is supported by the source.",
+            "location": "main.py:4",
+            "expected": "The public requirement is met.",
+            "observed": "The observed output contradicts the public requirement.",
+            "severity": "error",
+            "evidence_event_ids": [
+              "read-event",
+              "source-event"
+            ]
+          }
+        ]
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "The explanation is supported by the source.",
+            "evidence_event_ids": [
+              "read-event",
+              "source-event"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

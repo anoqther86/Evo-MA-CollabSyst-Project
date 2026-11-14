@@ -1,0 +1,118 @@
+{
+  "mode": "mock",
+  "task": {
+    "schema_version": "1",
+    "task_id": "review-task",
+    "run_id": "review-run",
+    "assigned_agent": "reviewer",
+    "scope_id": "group-test",
+    "task_kind": "review",
+    "goal": "Review this exact submitted version.",
+    "inputs": [
+      {
+        "artifact_id": "report",
+        "version": 2,
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "media_type": "text/x-python"
+      }
+    ],
+    "acceptance": [
+      "Public tests pass."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "observations": [
+      {
+        "request_id": "read-event-request",
+        "type": "tool",
+        "status": "success",
+        "evidence_event_ids": [
+          "read-event"
+        ],
+        "payload": {
+          "request_id": "read-event-request",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "checked_artifacts": [
+              {
+                "artifact_id": "report",
+                "version": 2,
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+                "media_type": "text/x-python"
+              }
+            ],
+            "text": "def first(xs): return xs[0] if xs else None"
+          },
+          "artifact_refs": []
+        }
+      },
+      {
+        "request_id": "test-event-request",
+        "type": "tool",
+        "status": "error",
+        "evidence_event_ids": [
+          "test-event"
+        ],
+        "payload": {
+          "request_id": "test-event-request",
+          "ok": false,
+          "data": {
+            "checked_artifacts": [
+              {
+                "artifact_id": "report",
+                "version": 2,
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+                "media_type": "text/x-python"
+              }
+            ],
+            "tool_name": "code.test"
+          },
+          "artifact_refs": [],
+          "error": {
+            "message": "Public test runner is unavailable.",
+            "code": "TOOL_ERROR"
+          }
+        }
+      }
+    ]
+  },
+  "model_responses": [
+    {
+      "schema_version": "1",
+      "task_id": "review-task",
+      "kind": "submit",
+      "payload": {
+        "result_type": "review",
+        "summary": "Review grounded in fixed development receipts.",
+        "artifact_refs": [],
+        "evidence_event_ids": [
+          "read-event",
+          "test-event"
+        ],
+        "verdict": "pass",
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "report",
+            "version": 2,
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "media_type": "text/x-python"
+          }
+        ],
+        "issues": []
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "Public tests pass.",
+            "evidence_event_ids": [
+              "read-event",
+              "test-event"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

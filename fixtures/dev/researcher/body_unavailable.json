@@ -1,0 +1,91 @@
+{
+  "task": {
+    "inputs": [],
+    "scope_id": "group-research",
+    "goal": "Record available evidence when the official page cannot be retrieved.",
+    "run_id": "researcher-cases",
+    "schema_version": "1",
+    "task_id": "research-body-unavailable",
+    "assigned_agent": "researcher",
+    "acceptance": [
+      "Use visible source evidence and state uncertainty."
+    ],
+    "task_kind": "work"
+  },
+  "mode": "mock",
+  "model_responses": [
+    {
+      "resume_state": {
+        "stage": "await_report_write"
+      },
+      "payload": {
+        "tool_name": "files.write",
+        "arguments": {
+          "content": "Only a search snippet is available. The page body could not be retrieved, so version-specific behavior remains unverified. Source: https://docs.python.org/3/library/json.html",
+          "path": "research.md",
+          "mode": "create"
+        }
+      },
+      "kind": "tool"
+    }
+  ],
+  "context": {
+    "observations": [
+      {
+        "payload": {
+          "request_id": "req-search",
+          "data": {
+            "sources": [
+              {
+                "url": "https://docs.python.org/3/library/json.html",
+                "title": "Python JSON documentation",
+                "source_id": "source-1",
+                "snippet": "JSON encoding and decoding."
+              }
+            ]
+          },
+          "ok": true,
+          "artifact_refs": [],
+          "truncated": false,
+          "elapsed_ms": 1.0,
+          "error": null
+        },
+        "evidence_event_ids": [
+          "event-search"
+        ],
+        "request_id": "req-search",
+        "type": "tool",
+        "status": "success"
+      },
+      {
+        "payload": {
+          "request_id": "req-fetch",
+          "data": {},
+          "ok": false,
+          "artifact_refs": [],
+          "truncated": false,
+          "elapsed_ms": 1.0,
+          "error": {
+            "recoverable": true,
+            "code": "TIMEOUT",
+            "message": "Source retrieval timed out."
+          }
+        },
+        "evidence_event_ids": [
+          "event-fetch"
+        ],
+        "request_id": "req-fetch",
+        "type": "tool",
+        "status": "timeout"
+      }
+    ],
+    "memories": [],
+    "remaining_budget": {
+      "remaining_seconds": 60.0,
+      "steps_remaining": 10
+    },
+    "messages": [],
+    "resume_state": {},
+    "phase": "work"
+  }
+}

@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Run one fixed Role B worker in the local WSL Apptainer installation."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import signal
+import stat
+import subprocess
+import sys
+import time
+import uuid
+
+SANDBOX_ROOT = Path("/home/aurora/evocollab-sandbox")
+IMAGE = SANDBOX_ROOT / "images/role-b-python311.sif"
+MAX_CASE_BYTES = 1024 * 1024
+OUTPUT_LIMIT = 1024 * 1024
+TIMEOUT = 90.0
+IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z")
+SECRET_FIELDS = {"apikey", "credentials", "credential", "password", "secret",
+                 "authorization", "accesstoken", "refreshtoken", "bearertoken"}
+
+
+def reject_secret_fields(value):
+    """Reject explicit credential fields before creating any on-disk snapshot."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            normalized = re.sub(r"[^a-z0-9]", "", key.lower())
+            if normalized in SECRET_FIELDS or normalized.endswith("apikey"):
+                raise ValueError("Case files cannot carry credential fields.")
+            reject_secret_fields(child)
+    elif isinstance(value, list):
+        for child in value:
+            reject_secret_fields(child)
+
+
+def _invalid_constant(_):
+    raise ValueError("Case JSON must contain finite values.")
+
+
+def read_case(path: Path, real: bool) -> tuple[dict, str, str]:
+    if path.is_symlink():
+        raise ValueError("Case must be a regular file.")
+    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    with os.fdopen(descriptor, "rb") as handle:
+        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            raise ValueError("Case must be a regular file.")
+        raw = handle.read(MAX_CASE_BYTES + 1)
+    if len(raw) > MAX_CASE_BYTES:
+        raise ValueError("Case exceeds the byte limit.")
+    case = json.loads(raw, parse_constant=_invalid_constant)
+    reject_secret_fields(case)
+    if not isinstance(case, dict) or not isinstance(case.get("task"), dict) or not isinstance(case.get("context"), dict):
+        raise ValueError("Case requires task and context objects.")
+    task, context = case["task"], case["context"]
+    role, scope = task.get("assigned_agent"), task.get("scope_id")
+    if role not in {"researcher", "reviewer"}:
+        raise ValueError("Only Researcher and Reviewer may use this launcher.")
+    if not isinstance(scope, str) or IDENTIFIER.fullmatch(scope) is None:
+        raise ValueError("Invalid task scope.")
+    for name in ("task_id", "run_id"):
+        if not isinstance(task.get(name), str) or IDENTIFIER.fullmatch(task[name]) is None:
+            raise ValueError("Invalid task identity.")
+    for name in ("messages", "memories"):
+        entries = context.get(name, [])
+        if not isinstance(entries, list):
+            raise ValueError("Invalid scoped context.")
+        for entry in entries:
+            if not isinstance(entry, dict) or entry.get("scope_id") != scope:
+                raise ValueError("Context crosses the bound task scope.")
+            if name == "memories" and entry.get("owner_agent") != role:
+                raise ValueError("Memory crosses the bound role identity.")
+    snapshot = {"task": task, "context": context}
+    if not real:
+        responses = case.get("model_responses", case.get("replies", []))
+        if not isinstance(responses, list):
+            raise ValueError("Mock responses must be a list.")
+        snapshot["model_responses"] = responses
+    return snapshot, role, scope
+
+
+def _inside_root(path: Path) -> Path:
+    """The trusted root and every existing mount component must be non-symlinks."""
+    if not path.is_relative_to(SANDBOX_ROOT):
+        raise ValueError("Mount escapes the fixed sandbox root.")
+    for candidate in (path, *path.parents):
+        if candidate.is_symlink():
+            raise ValueError("Sandbox paths cannot contain symbolic links.")
+    resolved = path.resolve()
+    if not resolved.is_relative_to(SANDBOX_ROOT.resolve()):
+        raise ValueError("Mount escapes the fixed sandbox root.")
+    if any(character in str(resolved) for character in (":", ",", "\n", "\r")):
+        raise ValueError("Unsupported mount path.")
+    return resolved
+
+
+def launcher_environment(real: bool) -> dict[str, str]:
+    import pwd
+
+    account = pwd.getpwuid(os.getuid())
+    runtime_dir = f"/run/user/{os.getuid()}"
+    environment = {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                   "HOME": account.pw_dir, "USER": account.pw_name, "LOGNAME": account.pw_name,
+                   "LANG": "C.UTF-8", "XDG_RUNTIME_DIR": runtime_dir,
+                   "DBUS_SESSION_BUS_ADDRESS": f"unix:path={runtime_dir}/bus"}
+    if real:
+        key = os.environ.get("EVO_LLM_API_KEY", "")
+        if not 8 <= len(key) <= 4096 or not all(33 <= ord(char) <= 126 for char in key):
+            raise ValueError("Real startup requires a configured API key.")
+        environment["APPTAINERENV_EVO_LLM_API_KEY"] = key
+    return environment
+
+
+def execution_limits():
+    import resource
+
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (16 * 1024 * 1024, 16 * 1024 * 1024))
+
+
+def kill_group(process):
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
+def capture_bounded(command: list[str], environment: dict[str, str]) -> dict:
+    started = time.monotonic()
+    process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, cwd="/", env=environment,
+                               start_new_session=True, bufsize=0, preexec_fn=execution_limits)
+    selector = selectors.DefaultSelector()
+    buffers = {"stdout": bytearray(), "stderr": bytearray()}
+    total_seen, stop_reason, killed_at = 0, None, None
+    for name, stream in (("stdout", process.stdout), ("stderr", process.stderr)):
+        os.set_blocking(stream.fileno(), False)
+        selector.register(stream, selectors.EVENT_READ, name)
+    try:
+        while selector.get_map() or process.poll() is None:
+            now = time.monotonic()
+            if stop_reason is None and now - started >= TIMEOUT:
+                stop_reason, killed_at = "TIMEOUT", now
+                kill_group(process)
+            if killed_at is not None and now - killed_at > 2:
+                break
+            for key, _ in selector.select(0.05):
+                chunk = os.read(key.fd, 16384)
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    key.fileobj.close()
+                    continue
+                total_seen += len(chunk)
+                remaining = OUTPUT_LIMIT - sum(len(value) for value in buffers.values())
+                buffers[key.data].extend(chunk[:max(0, remaining)])
+                if total_seen > OUTPUT_LIMIT and stop_reason is None:
+                    stop_reason, killed_at = "OUTPUT_LIMIT", time.monotonic()
+                    kill_group(process)
+        process.wait(timeout=2)
+    finally:
+        kill_group(process)
+        selector.close()
+        for stream in (process.stdout, process.stderr):
+            if not stream.closed:
+                stream.close()
+        if process.poll() is None:
+            process.wait(timeout=2)
+    output = {name: buffer.decode("utf-8", errors="replace") for name, buffer in buffers.items()}
+    secret = environment.get("APPTAINERENV_EVO_LLM_API_KEY")
+    if secret:
+        output = {name: value.replace(secret, "[redacted]") for name, value in output.items()}
+    return {"ok": stop_reason is None and process.returncode == 0,
+            "status": stop_reason or ("OK" if process.returncode == 0 else "FAILED"),
+            "exit_code": process.returncode, "elapsed_seconds": round(time.monotonic() - started, 3),
+            **output, "truncated": total_seen > OUTPUT_LIMIT}
+
+
+def execute(case_file: Path, *, real: bool) -> dict:
+    snapshot, role, scope = read_case(case_file, real)
+    environment = launcher_environment(real)
+    image = _inside_root(IMAGE)
+    if not image.is_file():
+        raise ValueError("The fixed Role B image is not installed.")
+    scope_key = hashlib.sha256(scope.encode("utf-8")).hexdigest()[:24]
+    role_root = SANDBOX_ROOT / "role-b" / role / scope_key
+    work = _inside_root(role_root / "work")
+    inputs = _inside_root(role_root / "inputs" / uuid.uuid4().hex)
+    control = _inside_root(SANDBOX_ROOT / "role-b-control")
+    for directory in (work, inputs, *((control,) if real else ())):
+        directory.mkdir(mode=0o700, parents=True, exist_ok=directory != inputs)
+        directory.chmod(0o700)
+    (inputs / "case.json").write_text(json.dumps(snapshot, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+    command = ["/usr/bin/apptainer", "exec", "--containall", "--cleanenv", "--no-eval",
+               "--no-home", "--no-mount", "home,cwd,hostfs,bind-paths", "--pwd", "/work",
+               "--bind", f"{inputs}:/input:ro", "--bind", f"{work}:/work:rw",
+               "--bind", "/sys/fs/cgroup:/sys/fs/cgroup:ro", "--cpus", "1",
+               "--memory", "512M", "--memory-swap", "512M", "--pids-limit", "64"]
+    if real:
+        command.extend(["--bind", f"{control}:/control:rw",
+                        "--bind", "/etc/resolv.conf:/etc/resolv.conf:ro"])
+    else:
+        command.extend(["--net", "--network", "none"])
+    command.extend([str(image), "python", "-I", "-m", "evo_ma.role_b", "--case", "/input/case.json",
+                    "--real" if real else "--mock"])
+    result = capture_bounded(command, environment)
+    result.update({"role": role, "scope_id": scope, "network": "model-network" if real else "none",
+                   "work_directory": str(work), "input_directory": str(inputs),
+                   "limits": {"cpus": 1, "memory_bytes": 536870912, "pids": 64,
+                              "timeout_seconds": TIMEOUT, "output_bytes": OUTPUT_LIMIT}})
+    return result
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--case", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--mock", action="store_true")
+    mode.add_argument("--real", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        result = execute(args.case, real=args.real)
+    except (OSError, ValueError, TypeError, KeyError, RecursionError, subprocess.SubprocessError):
+        # Input/OS exceptions can include user data. Do not echo them or secrets.
+        result = {"ok": False, "status": "LAUNCH_ERROR", "message": "Role B launch failed input, credential, image, or environment validation."}
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -457,7 +457,9 @@ class Dispatcher:
         self._save()
         payload = request["payload"]
         try:
-            if payload["tool_name"] in {"mock.artifact", "artifacts.export"}:
+            gateway_export = (payload["tool_name"] == "artifacts.export"
+                              and getattr(self._active_tools, "real_artifacts", False) is True)
+            if payload["tool_name"] == "mock.artifact" or (payload["tool_name"] == "artifacts.export" and not gateway_export):
                 args = payload["arguments"]
                 content = args.get("text", "MOCK artifact: " + ",".join(args.get("paths", [])))
                 if not isinstance(content, str) or len(content.encode()) > 65536:
@@ -474,6 +476,30 @@ class Dispatcher:
                     task_id=request["task_id"], caller=task["input"]["assigned_agent"], scope_id=task["input"]["scope_id"], **payload))
             if result.request_id != request["request_id"]:
                 raise ValueError("Tool request_id mismatch")
+            if gateway_export and result.ok and not result.truncated:
+                # Only the explicitly configured export gateway may introduce refs.
+                # Validate the whole receipt before updating the authoritative ledger.
+                additions = {}
+                scope, owner = task["input"]["scope_id"], task["input"]["assigned_agent"]
+                for artifact in result.artifact_refs:
+                    ref = artifact.model_dump(mode="json")
+                    key = f"{ref['artifact_id']}:{ref['version']}"
+                    existing = additions.get(key, self.state["artifacts"].get(key))
+                    if existing:
+                        if existing["ref"] != ref:
+                            raise ValueError("VERSION_CONFLICT: exported artifact")
+                        if scope not in existing["scopes"] or existing["owner_agent"] != owner:
+                            raise ValueError("PERMISSION_DENIED: exported artifact ownership")
+                        continue
+                    for stored in self.state["artifacts"].values():
+                        if stored["ref"]["artifact_id"] == ref["artifact_id"] and (
+                            stored["owner_agent"] != owner or scope not in stored["scopes"]
+                        ):
+                            raise ValueError("PERMISSION_DENIED: exported artifact ownership")
+                    additions[key] = {"ref": ref, "scopes": [scope], "owner_agent": owner,
+                                      "source_task_id": task["input"]["task_id"],
+                                      "mode": "mock", "artifact_io": "gateway"}
+                self.state["artifacts"].update(additions)
             self._check_refs([r.model_dump(mode="json") for r in result.artifact_refs], task["input"]["scope_id"])
             request["result"] = result.model_dump(mode="json")
             request["status"] = "DONE"

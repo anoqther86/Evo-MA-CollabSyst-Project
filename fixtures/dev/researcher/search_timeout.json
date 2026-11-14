@@ -1,0 +1,62 @@
+{
+  "task": {
+    "inputs": [],
+    "scope_id": "group-research",
+    "goal": "Research the JSON API within a limited network budget.",
+    "run_id": "researcher-cases",
+    "schema_version": "1",
+    "task_id": "research-search-timeout",
+    "assigned_agent": "researcher",
+    "acceptance": [
+      "Use visible source evidence and state uncertainty."
+    ],
+    "task_kind": "work"
+  },
+  "mode": "mock",
+  "model_responses": [
+    {
+      "resume_state": {
+        "stage": "network_failed"
+      },
+      "payload": {
+        "error_code": "TIMEOUT",
+        "recoverable": true,
+        "message": "The search timed out; no source-backed answer is available."
+      },
+      "kind": "fail"
+    }
+  ],
+  "context": {
+    "observations": [
+      {
+        "payload": {
+          "request_id": "req-fetch",
+          "data": {},
+          "ok": false,
+          "artifact_refs": [],
+          "truncated": false,
+          "elapsed_ms": 1.0,
+          "error": {
+            "recoverable": true,
+            "code": "TIMEOUT",
+            "message": "Source retrieval timed out."
+          }
+        },
+        "evidence_event_ids": [
+          "event-fetch"
+        ],
+        "request_id": "req-fetch",
+        "type": "tool",
+        "status": "timeout"
+      }
+    ],
+    "memories": [],
+    "remaining_budget": {
+      "remaining_seconds": 60.0,
+      "steps_remaining": 10
+    },
+    "messages": [],
+    "resume_state": {},
+    "phase": "work"
+  }
+}

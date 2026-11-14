@@ -1,0 +1,19 @@
+Bootstrap: localimage
+From: /home/aurora/evocollab-sandbox/images/agent-python311.sif
+
+%files
+    /home/aurora/evocollab-sandbox/build/role-b/src /opt/role-b/src
+    /home/aurora/evocollab-sandbox/build/role-b/pyproject.toml /opt/role-b/pyproject.toml
+
+%post
+    set -eu
+    python -m pip install --no-index --no-cache-dir --no-deps --no-build-isolation /opt/role-b
+    mkdir -p /work /input /control
+    python -m pip check
+
+%labels
+    FrameworkCommit 18093a86ae3ed8b5b049fa7db90919d51ecaef04
+    Purpose Local Role B development validation
+
+%test
+    python -I -c 'from evo_ma.agents.researcher import ResearcherAgent; from evo_ma.agents.reviewer import ReviewerAgent; from evo_ma.providers.budgeted import BudgetedModelClient; from evo_ma.tools.search import SearchTools'

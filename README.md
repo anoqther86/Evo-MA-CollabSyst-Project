@@ -2,11 +2,13 @@
 
 ARIN 5202 · Evolutionary Multi-Agent Collaboration System
 
-当前交付：FENG Fuzhao 的 A0–A6 **mock 骨架及候选接口 v1**。保留 Coordinator、Researcher、Coder、Reviewer 四角色，提供严格 JSON 协议、单步 LangGraph 调度、权威状态、委派、分享批准和保存恢复。B/C 的正式角色、工具、记忆、沙箱及评测后端尚待接入。
+本分支交付：基于 FENG Fuzhao 的 A0–A6 **mock 骨架及候选接口 v1**，增加 Role B 的 **Researcher / Reviewer v1**、搜索、私有记忆、受限模型适配及本地验证入口。保留四角色、公共 JSON 契约、单步调度、委派、分享批准和恢复机制；完整系统接入仍需 FENG/B/C 协作。
 
-该骨架不调用真实模型，不运行生成代码；`DONE` 仅为流程状态，`grading=ungraded`，不代表课程完成率或真实隔离通过。
+原框架默认入口仍为 mock，不运行生成代码。Role B 的独立入口已完成一次真实 DeepSeek 研究/审阅小闭环；285 项离线测试通过。`DONE`、Reviewer `pass` 与 `grading=ungraded` 都不能作为课程独立完成率。
 
 - [安装、CLI 和 B/C 接入](docs/modules/GETTING_STARTED.md)
+- [Role B v1 队友交接入口](docs/modules/ROLE_B_V1_HANDOFF.md)
+- [Role B v1 测试日志、报告与真实联调证据](docs/reports/role_b_v1/README.md)
 - [精简设计](docs/design/01_system_design_and_execution_plan.md)
 - [公共契约与开发指南](docs/design/02_development_guide_for_codex.md)
 - [阶段验证报告](docs/reports/A0_A6_REPORT.md)
