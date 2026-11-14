@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import PurePosixPath
+import time
 
 from pydantic import ValidationError
 
@@ -113,6 +114,19 @@ def _blocked(task: TaskInput, reason: str, evidence: list[str] | None = None) ->
 class ReviewerAgent:
     """Stateless across calls; the controller owns identity, state and execution."""
 
+    system_prompt = SYSTEM_PROMPT
+    prompt_version = PROMPT_VERSION
+    account_repair_time = False
+
+    def _guard_repair_feedback(self, reply, guarded, context, services, attempt):
+        return None
+
+    def _repair_started(self, guarded, services, attempt):
+        pass
+
+    def _repair_finished(self, guarded, services, attempt, code=None):
+        pass
+
     def step(self, task: TaskInput, context: AgentContext, services: AgentServices) -> AgentReply:
         if task.assigned_agent != "reviewer":
             return _failure(task, "PERMISSION_DENIED", "Reviewer requires the bound reviewer identity.")
@@ -128,26 +142,51 @@ class ReviewerAgent:
 
         supplied = context.model_dump(mode="json")
         supplied["memories"] = [memory.model_dump(mode="json") for memory in context.memories if memory.status == "verified"]
-        messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": canonical_json({
+        messages = [{"role": "system", "content": self.system_prompt}, {"role": "user", "content": canonical_json({
             "task": task.model_dump(mode="json"), "context": supplied,
             "available_tools": sorted(set(services.tool_catalog) & READ_ONLY_TOOLS),
-            "prompt_version": PROMPT_VERSION,
+            "prompt_version": self.prompt_version,
         })}]
         reply = None
+        repair_candidate = None
+        started = time.monotonic()
         for attempt in range(2):
-            response = services.model.generate_json(messages, AgentReply.model_json_schema(), context.remaining_budget)
-            services.log("reviewer_model_usage", {"prompt_version": PROMPT_VERSION, "attempt": attempt + 1,
+            budget = context.remaining_budget
+            if self.account_repair_time:
+                remaining = budget.remaining_seconds - (time.monotonic() - started)
+                if remaining <= 0:
+                    if repair_candidate is not None:
+                        self._repair_finished(repair_candidate, services, attempt + 1, "BUDGET_EXCEEDED")
+                    return _failure(task, "BUDGET_EXCEEDED", "Reviewer step time budget is exhausted.")
+                budget = budget.model_copy(update={"remaining_seconds": remaining})
+            response = services.model.generate_json(messages, AgentReply.model_json_schema(), budget)
+            services.log("reviewer_model_usage", {"prompt_version": self.prompt_version, "attempt": attempt + 1,
                                                   "usage": response.usage.model_dump(mode="json")})
             if not response.ok:
+                if repair_candidate is not None:
+                    self._repair_finished(repair_candidate, services, attempt + 1, response.error.code)
                 return _failure(task, response.error.code, response.error.message)
             try:
                 reply = validate_reply(response.content, task, context)
-                break
             except (ValidationError, ValueError, TypeError):
                 messages.append({"role": "user", "content": "The previous response failed the public JSON contract. Return a complete valid AgentReply with the bound task_id and phase. One repair attempt remains."})
+                continue
+            guarded = self._guard(reply, task, context, services)
+            feedback = self._guard_repair_feedback(reply, guarded, context, services, attempt + 1)
+            if feedback is not None and attempt == 0:
+                repair_candidate = guarded
+                self._repair_started(guarded, services, attempt + 1)
+                messages.append({"role": "user", "content": feedback})
+                continue
+            if repair_candidate is not None:
+                self._repair_finished(guarded, services, attempt + 1)
+            return guarded
+        if repair_candidate is not None:
+            self._repair_finished(repair_candidate, services, 2, "INVALID_JSON")
+            return repair_candidate
         if reply is None:
             return _failure(task, "INVALID_REPLY", "Reviewer model output failed validation after one repair.")
-        return self._guard(reply, task, context, services)
+        return _failure(task, "INVALID_REPLY", "Reviewer model output failed validation after one repair.")
 
     def _guard(self, reply: AgentReply, task: TaskInput, context: AgentContext,
                services: AgentServices) -> AgentReply:

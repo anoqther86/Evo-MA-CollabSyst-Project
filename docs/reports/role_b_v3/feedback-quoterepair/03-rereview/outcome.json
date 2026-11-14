@@ -1,0 +1,112 @@
+{
+  "condition": "v3",
+  "case_id": "feedback-rereview",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 1,
+  "execution_time_s": 7.620143285999802,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 4324,
+    "completion_tokens": 776,
+    "total_tokens": 5100
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-3ac64ba58bc34a42-report",
+    "version": 2,
+    "sha256": "752e8b578c103bd62580926e58d8ba3aab9ca9b932b1418fb8ee89790cf8c373",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v3/20261114/feedback-quoterepair/03-rereview/step-01-case.json"
+  ],
+  "review_verdict": "pass",
+  "review_issues": [],
+  "artifact_sha256": "752e8b578c103bd62580926e58d8ba3aab9ca9b932b1418fb8ee89790cf8c373",
+  "artifact_text": "# Client retries\n\n- Retrying: The client retries idempotent GET requests at most 2 times after a transient network failure.\n- Exclusion: POST requests are never retried automatically, even after a transient failure. Authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: The client retries idempotent GET requests at most 2 times after a transient network failure.\n  - Conditions: Source is a synthetic fixture snapshot; no broader applicability stated.\n- **C2** (line 4) → S1\n  - Quote: POST requests are never retried automatically, even after a transient failure.\n  - Conditions: Source is a synthetic fixture snapshot; no broader applicability stated.\n- **C3** (line 4) → S1\n  - Quote: Authentication errors are not retried.\n  - Conditions: Source is a synthetic fixture snapshot; no broader applicability stated.\n\n- S1: <https://reference.example.org/v3/retries>; event: `source-event`; origin: `synthetic_fixture_snapshot`\n\nQuotes establish provenance, not semantic support.\n",
+  "reviewed_sha256": "752e8b578c103bd62580926e58d8ba3aab9ca9b932b1418fb8ee89790cf8c373",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-2b1e2915adc549de",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The report accurately reflects the supplied reference for all claims and cites the source; no contradictions or omitted necessary conditions were found.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ],
+      "verdict": "pass",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-3ac64ba58bc34a42-report",
+          "version": 2,
+          "sha256": "752e8b578c103bd62580926e58d8ba3aab9ca9b932b1418fb8ee89790cf8c373",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": []
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "assessment": "supported",
+          "rationale": "The report's three claims match the source text exactly: retry limit of 2 for idempotent GET requests, no automatic retry for POST requests, and no retry for authentication errors. The report includes the condition 'after a transient network failure' for GET retries and the exclusion for POST and authentication errors.",
+          "counterevidence": "Checked the source text for any additional conditions, exclusions, or uncertainty not reflected in the report. The source contains no other retry-related statements, and no contradiction was found.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        },
+        {
+          "criterion": "The report cites the supplied source and does not invent permissions or guarantees.",
+          "assessment": "supported",
+          "rationale": "The report includes the source URL https://reference.example.org/v3/retries and a source event reference. No additional permissions or guarantees beyond the source are stated.",
+          "counterevidence": "Searched the report for any invented permissions or guarantees; none were found. The report explicitly notes that quotes establish provenance, not semantic support, and does not overstate the source.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "The client retries idempotent GET requests at most 2 times after a transient network failure.",
+          "quote": "The client retries idempotent GET requests at most 2 times after a transient network failure.",
+          "source_request_id": "source-snapshot",
+          "assessment": "supported",
+          "reason": "The exact statement appears in the fetched source text.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "evidence_event_id": "source-event"
+        },
+        {
+          "statement": "POST requests are never retried automatically, even after a transient failure.",
+          "quote": "POST requests are never retried automatically, even after a transient failure.",
+          "source_request_id": "source-snapshot",
+          "assessment": "supported",
+          "reason": "The exact statement appears in the fetched source text.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "evidence_event_id": "source-event"
+        },
+        {
+          "statement": "Authentication errors are not retried.",
+          "quote": "Authentication errors are not retried.",
+          "source_request_id": "source-snapshot",
+          "assessment": "supported",
+          "reason": "The exact statement appears in the fetched source text.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "evidence_event_id": "source-event"
+        }
+      ],
+      "applied_memory_ids": []
+    }
+  },
+  "search_events": [],
+  "report_bytes": 1069
+}

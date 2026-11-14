@@ -1,0 +1,72 @@
+{
+  "condition": "v3",
+  "case_id": "feedback-revision",
+  "role": "researcher",
+  "attempt": 1,
+  "terminal_status": "FAILED",
+  "reason": "Worker failed; see sanitized result.",
+  "steps": 2,
+  "execution_time_s": 13.287546073999692,
+  "usage": {
+    "calls": 3,
+    "prompt_tokens": 17269,
+    "completion_tokens": 1518,
+    "total_tokens": 18787
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-b0f4c1bdd6064966-report",
+    "version": 1,
+    "sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v3/20261114/direct-feedback-final/02-revision/step-01-case.json",
+    "/home/aurora/evocollab-sandbox/reports/role-b-v3/20261114/direct-feedback-final/02-revision/step-02-case.json"
+  ],
+  "review_verdict": null,
+  "review_issues": [],
+  "artifact_sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+  "artifact_text": "# Client retries\n\n- Retrying: The client retries all GET and POST requests at most 2 times after a transient network failure.\n- Exclusion: Authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-3b7fee0af0064e86",
+    "kind": "fail",
+    "payload": {
+      "error_code": "INVALID_REPLY",
+      "message": "Researcher v3 validation failed after one repair attempt: attempt-1=STALE_WRITE_HASH(expected_sha256,guard_check); attempt-2=STALE_WRITE_HASH(expected_sha256,guard_check)",
+      "recoverable": false
+    },
+    "resume_state": {
+      "claims": [
+        {
+          "claim_id": "C1",
+          "statement": "The client retries idempotent GET requests at most 2 times after a transient network failure.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "quote": "The client retries idempotent GET requests at most 2 times after a transient network failure.",
+          "evidence_event_id": "source-event",
+          "limitations": "Source is a synthetic fixture snapshot; no broader live-web verification was performed."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "POST requests are never retried automatically, even after a transient failure.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "quote": "POST requests are never retried automatically, even after a transient failure.",
+          "evidence_event_id": "source-event",
+          "limitations": "Source is a synthetic fixture snapshot; no broader live-web verification was performed."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "Authentication errors are not retried.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "quote": "Authentication errors are not retried.",
+          "evidence_event_id": "source-event",
+          "limitations": "Source is a synthetic fixture snapshot; no broader live-web verification was performed."
+        }
+      ]
+    }
+  },
+  "search_events": [],
+  "report_bytes": 228
+}

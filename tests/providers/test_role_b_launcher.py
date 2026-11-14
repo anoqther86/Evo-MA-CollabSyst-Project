@@ -22,6 +22,15 @@ def launcher(tmp_path, monkeypatch):
     image.write_bytes(b"synthetic image")
     monkeypatch.setattr(module, "SANDBOX_ROOT", root)
     monkeypatch.setattr(module, "IMAGE", image)
+    v2_image = image.parent / "role-b-v2-python311.sif"
+    v2_image.write_bytes(b"synthetic v2 image")
+    monkeypatch.setattr(module, "V2_IMAGE", v2_image)
+    repair_image = image.parent / "role-b-v2-repair-python311.sif"
+    repair_image.write_bytes(b"synthetic repair image")
+    monkeypatch.setattr(module, "REPAIR_IMAGE", repair_image)
+    v3_image = image.parent / "role-b-v3-python311.sif"
+    v3_image.write_bytes(b"synthetic v3 image")
+    monkeypatch.setattr(module, "V3_IMAGE", v3_image)
     monkeypatch.setitem(sys.modules, "pwd", SimpleNamespace(
         getpwuid=lambda uid: SimpleNamespace(pw_dir="/home/test", pw_name="test")))
     monkeypatch.setattr(module.os, "getuid", lambda: 1000, raising=False)
@@ -64,6 +73,7 @@ def test_mock_is_offline_clean_and_fixed(launcher, case_file, monkeypatch):
 def test_real_key_only_in_environment_and_control_shared(launcher, case_file, monkeypatch):
     secret = "synthetic-test-secret"
     monkeypatch.setenv("EVO_LLM_API_KEY", secret)
+    monkeypatch.setenv("EVO_LLM_CREDENTIAL_PROVIDER", "deepseek")
     captured = []
     monkeypatch.setattr(launcher, "capture_bounded", lambda command, environment:
                         captured.append((command, environment)) or {"ok": True, "stdout": "{}"})
@@ -146,6 +156,124 @@ def test_invalid_case_error_does_not_echo_input(launcher, case_file, capsys):
     assert json.loads(output)["status"] == "LAUNCH_ERROR"
 
 
+@pytest.mark.parametrize("provider,source", [
+    ("deepseek", "hkust-deepseek"), ("hkust-deepseek", "deepseek"), ("deepseek", ""),
+])
+def test_credential_source_mismatch_stops_before_snapshot(launcher, case_file, monkeypatch, provider, source):
+    monkeypatch.setenv("EVO_LLM_API_KEY", "synthetic-test-secret")
+    monkeypatch.setenv("EVO_LLM_CREDENTIAL_PROVIDER", source)
+    with pytest.raises(launcher.CredentialSourceError):
+        launcher.execute(case_file, real=True, provider=provider, budget_profile="paired-v2")
+    assert not (launcher.SANDBOX_ROOT / "role-b-paired-v2").exists()
+
+
+def test_cli_credential_mismatch_is_actionable_and_safe(launcher, case_file, monkeypatch, capsys):
+    monkeypatch.setenv("EVO_LLM_API_KEY", "synthetic-test-secret")
+    monkeypatch.setenv("EVO_LLM_CREDENTIAL_PROVIDER", "hkust-deepseek")
+    assert launcher.main(["--case", str(case_file), "--real"]) == 1
+    result = capsys.readouterr().out
+    assert "synthetic-test-secret" not in result
+    data = json.loads(result)
+    assert data["status"] == "CREDENTIAL_MISMATCH" and "Invoke-RoleBWithKey.ps1" in data["message"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Linux mount paths intentionally reject Windows drive colons")
+def test_paired_versions_share_budget_and_image_but_not_work(launcher, case_file, monkeypatch):
+    case = json.loads(case_file.read_text())
+    case.update({"provider": "deepseek", "agent_version": "v1", "base_url": "https://attacker.invalid"})
+    case_file.write_text(json.dumps(case))
+    monkeypatch.setenv("EVO_LLM_API_KEY", "synthetic-test-secret")
+    monkeypatch.setenv("EVO_LLM_CREDENTIAL_PROVIDER", "hkust-deepseek")
+    captured = []
+    monkeypatch.setattr(launcher, "capture_bounded", lambda command, environment:
+                        captured.append((command, environment)) or {"ok": True, "stdout": "{}"})
+    results = [launcher.execute(case_file, real=True, provider="hkust-deepseek",
+                                agent_version=version, budget_profile="paired-v2") for version in ("v1", "v2")]
+    assert results[0]["work_directory"] != results[1]["work_directory"]
+    for version, (command, environment) in zip(("v1", "v2"), captured):
+        assert str(launcher.V2_IMAGE) in command and str(launcher.IMAGE) not in command
+        assert command[-6:] == ["--provider", "hkust-deepseek", "--agent-version", version, "--budget-profile", "paired-v2"]
+        assert f"{launcher.SANDBOX_ROOT / 'role-b-v2-control/hkust-deepseek'}:/control:rw" in command
+        assert environment["APPTAINERENV_EVO_LLM_CREDENTIAL_PROVIDER"] == "hkust-deepseek"
+    for result in results:
+        assert set(json.loads((Path(result["input_directory"]) / "case.json").read_text())) == {"task", "context"}
+
+
+def test_new_routes_cannot_use_legacy_image_or_budget(launcher, case_file):
+    for values in ({"provider": "hkust-deepseek"}, {"agent_version": "v2"}):
+        with pytest.raises(ValueError):
+            launcher.execute(case_file, real=False, **values)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Linux mount paths intentionally reject Windows drive colons")
+def test_repair_platforms_share_control_and_use_new_fixed_image(launcher, case_file, monkeypatch):
+    monkeypatch.setenv("EVO_LLM_API_KEY", "synthetic-test-secret")
+    captured = []
+    monkeypatch.setattr(launcher, "capture_bounded", lambda command, environment, **kwargs:
+                        captured.append((command, environment, kwargs)) or {"ok": True, "stdout": "{}"})
+    results = []
+    for route in ("deepseek", "hkust-deepseek"):
+        monkeypatch.setenv("EVO_LLM_CREDENTIAL_PROVIDER", route)
+        for version in ("v1", "v2"):
+            results.append(launcher.execute(case_file, real=True, provider=route,
+                                            agent_version=version, budget_profile="repair-v2"))
+    for command, environment, kwargs in captured:
+        assert str(launcher.REPAIR_IMAGE) in command
+        assert str(launcher.V2_IMAGE) not in command and str(launcher.IMAGE) not in command
+        assert f"{launcher.SANDBOX_ROOT / 'role-b-v2-repair-control'}:/control:rw" in command
+        assert kwargs == {"timeout": 180.0}
+        assert command[-2:] == ["--budget-profile", "repair-v2"]
+    assert len({result["work_directory"] for result in results}) == 4
+    assert all(result["limits"]["timeout_seconds"] == 180 for result in results)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Linux mount paths intentionally reject Windows drive colons")
+def test_repair_does_not_fallback_to_old_image(launcher, case_file):
+    launcher.REPAIR_IMAGE.unlink()
+    with pytest.raises(ValueError):
+        launcher.execute(case_file, real=False, budget_profile="repair-v2")
+
+
+def test_worker_rejects_wrong_credential_source_before_client(tmp_path, monkeypatch, capsys):
+    from evo_ma import role_b
+
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({"task": {"assigned_agent": "researcher", "scope_id": "private-A",
+                    "task_id": "research-1", "run_id": "run-1", "goal": "Read evidence."}, "context": {}}))
+    monkeypatch.setenv("EVO_LLM_API_KEY", "synthetic-test-secret")
+    monkeypatch.setenv("EVO_LLM_CREDENTIAL_PROVIDER", "deepseek")
+    monkeypatch.setattr(sys, "argv", ["role_b", "--case", str(case), "--real", "--provider", "hkust-deepseek",
+                                     "--budget-profile", "paired-v2"])
+    assert role_b.main() == 1
+    output = capsys.readouterr().out
+    result = json.loads(output)
+    assert result["error"]["code"] == "PERMISSION_DENIED" and result["usage"]["calls"] == 0
+    assert "synthetic-test-secret" not in output
+
+
+def test_worker_selects_v2_only_from_trusted_arguments(tmp_path, monkeypatch, capsys):
+    from evo_ma import role_b
+    from evo_ma.agents import researcher
+
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({"task": {"assigned_agent": "researcher", "scope_id": "private-A",
+                    "task_id": "research-1", "run_id": "run-1", "goal": "Read evidence."}, "context": {},
+                    "agent_version": "v1"}))
+
+    class SelectedV2:
+        def step(self, task, context, services):
+            return {"task_id": task.task_id, "kind": "ask_human", "payload": {
+                "question_type": "clarification", "question": "v2 selected", "options": []}}
+
+    monkeypatch.setattr(researcher, "ResearcherAgentV2", SelectedV2)
+    monkeypatch.setattr(role_b, "ResearcherAgent", lambda: pytest.fail("must select v2"))
+    monkeypatch.setattr(sys, "argv", ["role_b", "--case", str(case), "--mock", "--agent-version", "v2",
+                                     "--budget-profile", "paired-v2"])
+    assert role_b.main() == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["reply"]["payload"]["question"] == "v2 selected" and result["usage"]["calls"] == 0
+
+
 @pytest.mark.skipif(os.name == "nt", reason="Linux subprocess group and selectors boundary")
 def test_capture_enforces_output_deadline_and_redacts(launcher, monkeypatch):
     monkeypatch.setattr(launcher, "OUTPUT_LIMIT", 1024)
@@ -182,3 +310,42 @@ def test_worker_failure_preserves_consumed_usage(tmp_path, monkeypatch, capsys):
     result = json.loads(output)
     assert not result["ok"] and result["usage"]["calls"] == 1 and result["usage"]["total_tokens"] == 12
     assert "synthetic-test-secret" not in output
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Linux mount paths intentionally reject Windows drive colons")
+def test_v3_campaign_fixed_image_budget_and_trusted_reflection(launcher, case_file, monkeypatch):
+    monkeypatch.setenv("EVO_LLM_API_KEY", "synthetic-test-secret")
+    monkeypatch.setenv("EVO_LLM_CREDENTIAL_PROVIDER", "deepseek")
+    data = json.loads(case_file.read_text())
+    data.update({"reflect": True, "reflection": True, "budget_profile": "legacy"})
+    case_file.write_text(json.dumps(data))
+    captured = []
+    monkeypatch.setattr(launcher, "capture_bounded", lambda command, environment, **kwargs:
+                        captured.append((command, environment, kwargs)) or {"ok": True, "stdout": "{}"})
+    first = launcher.execute(case_file, real=True, agent_version="v2", budget_profile="experiment-v3")
+    second = launcher.execute(case_file, real=True, agent_version="v3", budget_profile="experiment-v3", reflection=True)
+    assert first["work_directory"] != second["work_directory"]
+    assert "--reflect" not in captured[0][0] and captured[1][0][-1] == "--reflect"
+    for command, environment, kwargs in captured:
+        assert str(launcher.V3_IMAGE) in command and str(launcher.REPAIR_IMAGE) not in command
+        assert f"{launcher.SANDBOX_ROOT / 'role-b-v3-control'}:/control:rw" in command
+        assert kwargs == {"timeout": 180.0}
+        assert "synthetic-test-secret" not in json.dumps(command)
+    for result in (first, second):
+        assert set(json.loads((Path(result["input_directory"]) / "case.json").read_text())) == {"task", "context"}
+
+
+@pytest.mark.parametrize("version,profile,reflection", [("v1", "experiment-v3", False),
+    ("v3", "repair-v2", False), ("v2", "experiment-v3", True), ("v1", "legacy", True)])
+def test_reflection_and_versions_fail_before_case_read(launcher, monkeypatch, version, profile, reflection):
+    monkeypatch.setattr(launcher, "read_case", lambda *_: pytest.fail("startup must reject first"))
+    with pytest.raises(ValueError):
+        launcher.execute(Path("unused.json"), real=False, agent_version=version,
+                         budget_profile=profile, reflection=reflection)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Linux mount paths intentionally reject Windows drive colons")
+def test_v3_image_missing_never_falls_back(launcher, case_file):
+    launcher.V3_IMAGE.unlink()
+    with pytest.raises(ValueError):
+        launcher.execute(case_file, real=False, agent_version="v3", budget_profile="experiment-v3")

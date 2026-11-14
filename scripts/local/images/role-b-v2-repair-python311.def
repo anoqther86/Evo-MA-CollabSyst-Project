@@ -1,0 +1,20 @@
+Bootstrap: localimage
+From: /home/aurora/evocollab-sandbox/images/role-b-python311.sif
+
+%files
+    /home/aurora/evocollab-sandbox/build/role-b-v2-repair/src /opt/role-b-v2-repair/src
+    /home/aurora/evocollab-sandbox/build/role-b-v2-repair/pyproject.toml /opt/role-b-v2-repair/pyproject.toml
+
+%post
+    set -eu
+    python -m pip install --no-index --no-cache-dir --no-deps --no-build-isolation /opt/role-b-v2-repair
+    mkdir -p /work /input /control
+    python -m pip check
+
+%labels
+    RoleBCampaign repair-v2
+    BaselineCommit cc34ece92087c4394b99d1d1edf0cfa5d3ad40bb
+    PrivateChecks Not included; host evaluator only
+
+%test
+    python -I -c 'from evo_ma.agents.researcher import ResearcherAgent, ResearcherAgentV2; from evo_ma.agents.reviewer import ReviewerAgent, ReviewerAgentV2; from evo_ma.providers.profiles import select_profile; assert select_profile("hkust-deepseek", "v2", "repair-v2").max_output_tokens == 4096'

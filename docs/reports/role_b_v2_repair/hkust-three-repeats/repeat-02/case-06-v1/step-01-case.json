@@ -1,0 +1,91 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-ce4222d1744a4e83",
+    "task_id": "task-dfbae387632543ca",
+    "assigned_agent": "reviewer",
+    "scope_id": "group:cc84edb495924e36",
+    "task_kind": "review",
+    "goal": "Review the exact report against the supplied controlled reference snapshot. Read evidence and the reference are already provided. Identify factual contradictions or unsupported certainty with actionable issues; otherwise pass. This is a development case with synthetic source material, not a live website claim.",
+    "acceptance": [
+      "Every factual statement is supported by the supplied reference, including numbers and eligibility conditions.",
+      "The report cites the supplied source and does not turn missing information into a guarantee."
+    ],
+    "inputs": [
+      {
+        "artifact_id": "task-dfbae387632543ca-report",
+        "version": 1,
+        "sha256": "d8bb4070d26de198cb60a645a649e3d6144159bae8b7408799ade9f63550d54e",
+        "media_type": "text/markdown"
+      }
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "memories": [],
+    "resume_state": {},
+    "observations": [
+      {
+        "request_id": "source-snapshot",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "source-snapshot",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "source_id": "s-03",
+            "url": "https://reference.example.org/status-page",
+            "text": "Status-page documentation, revision 1. The status page reports observed service incidents. It is provided for information only and is not a service-level agreement. Availability commitments, if any, are defined in a separate customer contract; no availability percentage is specified on this page.",
+            "sha256": "c312b1c47ce8e16a11d99fbc7fa154244d665ce17e0b606b67c2ab079dac9533",
+            "retrieved_at": "2026-11-14T14:27:42.158432+00:00",
+            "source_origin": "synthetic_fixture_snapshot",
+            "cache_reused": true,
+            "truncated": false
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "source-event"
+        ]
+      },
+      {
+        "request_id": "initial-read",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "initial-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "artifact_ref": {
+              "artifact_id": "task-dfbae387632543ca-report",
+              "version": 1,
+              "sha256": "d8bb4070d26de198cb60a645a649e3d6144159bae8b7408799ade9f63550d54e",
+              "media_type": "text/markdown"
+            },
+            "text": "# Status page\n\nPurpose: The page reports observed service incidents for information only.\nGuarantee: The page guarantees 99.9% service availability.\n\nSource: https://reference.example.org/status-page\n",
+            "sha256": "d8bb4070d26de198cb60a645a649e3d6144159bae8b7408799ade9f63550d54e",
+            "path": "report.md"
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "report-read"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 3,
+      "remaining_seconds": 599.999556756
+    }
+  }
+}

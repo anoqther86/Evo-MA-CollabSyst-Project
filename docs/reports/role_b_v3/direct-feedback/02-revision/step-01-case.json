@@ -1,0 +1,137 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-1bdcbf6c67f044e5",
+    "task_id": "task-2c12e9a7c6324b3a",
+    "assigned_agent": "researcher",
+    "scope_id": "group:role-b-v3-public-experiment",
+    "task_kind": "work",
+    "goal": "Revise the existing English report.md in response to the real Reviewer feedback. Keep one Retrying: bullet with the supported method restriction and limit, and one Exclusion: bullet. Keep the source URL. Use the actual existing file hash for update, export, then submit.",
+    "acceptance": [
+      "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "The report cites the supplied source and does not invent permissions or guarantees."
+    ],
+    "inputs": [
+      {
+        "artifact_id": "task-7d135412e522468f-report",
+        "version": 1,
+        "sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+        "media_type": "text/markdown"
+      }
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "revision-instruction",
+        "scope_id": "group:role-b-v3-public-experiment",
+        "sender": "coordinator",
+        "content": "Revise the existing report.md using the visible Reviewer issues. Use mode=update and its actual files.read sha256. Export the revised file and submit the new reference. The review is feedback, not independent source evidence."
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "observations": [
+      {
+        "request_id": "source-snapshot",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "source-snapshot",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "source_id": "retry",
+            "url": "https://reference.example.org/v3/retries",
+            "text": "Retry policy revision 2. The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure. Authentication errors are not retried.",
+            "sha256": "e1f6baa8c05ea9fb12e5ab89fbb979dce8a1eac3fe66b434892b08d75a820be5",
+            "retrieved_at": "2026-11-14T15:42:31.902195+00:00",
+            "source_origin": "synthetic_fixture_snapshot",
+            "cache_reused": true,
+            "truncated": false
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "source-event"
+        ]
+      },
+      {
+        "request_id": "revision-read",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "revision-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "artifact_ref": {
+              "artifact_id": "task-7d135412e522468f-report",
+              "version": 1,
+              "sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+              "media_type": "text/markdown"
+            },
+            "text": "# Client retries\n\n- Retrying: The client retries all GET and POST requests at most 2 times after a transient network failure.\n- Exclusion: Authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n",
+            "sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+            "path": "report.md"
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "revision-read-event"
+        ]
+      },
+      {
+        "request_id": "review-feedback",
+        "type": "review",
+        "status": "success",
+        "payload": {
+          "result_type": "review",
+          "summary": "The report contradicts the reference by claiming POST requests are retried, and omits the idempotent-GET condition; it needs a correction to state only idempotent GET requests are retried at most 2 times and POST requests are never retried automatically.",
+          "artifact_refs": [],
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ],
+          "verdict": "changes_requested",
+          "reviewed_artifacts": [
+            {
+              "artifact_id": "task-7d135412e522468f-report",
+              "version": 1,
+              "sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+              "media_type": "text/markdown"
+            }
+          ],
+          "issues": [
+            {
+              "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+              "location": "report.md, bullet 'Retrying'",
+              "expected": "Replace with: 'The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure.'",
+              "observed": "The report states: 'The client retries all GET and POST requests at most 2 times after a transient network failure.'",
+              "severity": "error",
+              "evidence_event_ids": [
+                "report-read",
+                "source-event"
+              ]
+            }
+          ]
+        },
+        "evidence_event_ids": [
+          "review-feedback-event"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 8,
+      "remaining_seconds": 599.9995215050003
+    }
+  }
+}

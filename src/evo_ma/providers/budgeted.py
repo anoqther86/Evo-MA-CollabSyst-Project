@@ -23,6 +23,7 @@ HKUST_MODELS = frozenset({
     "deepseek/deepseek-v4-flash", "deepseek/deepseek-v4-flash-0731",
     "deepseek/deepseek-v4-pro", "deepseek/deepseek-v4-pro-0813",
 })
+CAMPAIGN_PROFILES = frozenset({"repair-v2", "experiment-v3"})
 
 
 @dataclass(frozen=True)
@@ -45,9 +46,10 @@ class BudgetLedger:
     The token reservation is a conservative estimate, not a currency guarantee.
     """
 
-    def __init__(self, path: Path, limits: CallLimits):
+    def __init__(self, path: Path, limits: CallLimits, binding: dict | None = None):
         self.path = Path(path)
         self.limits = limits
+        self.binding = json.loads(canonical_json(binding))
 
     @contextmanager
     def _locked(self):
@@ -65,8 +67,11 @@ class BudgetLedger:
         if self.path.is_symlink():
             raise ValueError("Invalid budget ledger file.")
         if not self.path.exists():
-            return {"version": 1, "calls": [], "max_calls": self.limits.max_calls,
+            data = {"version": 1, "calls": [], "max_calls": self.limits.max_calls,
                     "max_reserved_tokens": self.limits.max_reserved_tokens}
+            if self.binding is not None:
+                data["binding"] = self.binding
+            return data
         if self.path.stat().st_size > 1024 * 1024:
             raise ValueError("Invalid budget ledger file.")
         data = json.loads(self.path.read_text(encoding="utf-8"))
@@ -75,10 +80,29 @@ class BudgetLedger:
         if (data.get("max_calls") != self.limits.max_calls
                 or data.get("max_reserved_tokens") != self.limits.max_reserved_tokens):
             raise ValueError("Existing ledger limits differ from startup limits.")
+        if data.get("binding") != self.binding:
+            raise ValueError("Existing ledger route/profile binding differs from startup.")
         for call in data["calls"]:
             if not isinstance(call, dict) or type(call.get("reserved_tokens")) is not int or call["reserved_tokens"] < 1:
                 raise ValueError("Invalid reservation in budget ledger.")
+            if self.binding and self.binding.get("profile") in CAMPAIGN_PROFILES:
+                self._campaign_identity(call.get("provider"), call.get("model"), call.get("metadata"))
         return data
+
+    def _campaign_identity(self, provider: str, model: str, metadata: dict | None) -> tuple[str, str]:
+        """Validate the identities used by campaign quotas before counting them."""
+        if not isinstance(metadata, dict) or provider != "deepseek":
+            raise ValueError("Repair campaign requires bound request metadata.")
+        version, route = metadata.get("agent_version"), metadata.get("provider_route")
+        binding = self.binding
+        if not isinstance(version, str) or version not in binding["max_calls_by_agent"]:
+            raise ValueError("Unknown campaign agent version.")
+        if not isinstance(route, str) or route not in binding["routes"]:
+            raise ValueError("Unknown campaign provider route.")
+        expected = binding["routes"][route]
+        if model != expected["model"] or metadata.get("generation_parameters") != expected["generation_parameters"]:
+            raise ValueError("Campaign model or generation parameters differ from the fixed profile.")
+        return version, route
 
     def _write(self, data: dict) -> None:
         descriptor, name = tempfile.mkstemp(prefix=".budget-", dir=self.path.parent)
@@ -102,11 +126,20 @@ class BudgetLedger:
                 return usage["total_tokens"]
         return call["reserved_tokens"]
 
-    def reserve(self, reserved_tokens: int, provider: str, model: str) -> str:
+    def reserve(self, reserved_tokens: int, provider: str, model: str, metadata: dict | None = None) -> str:
         if type(reserved_tokens) is not int or reserved_tokens < 1:
             raise ValueError("Reservation must be a positive integer.")
         with self._locked():
             data = self._read()
+            if self.binding and self.binding.get("profile") in CAMPAIGN_PROFILES:
+                version, route = self._campaign_identity(provider, model, metadata)
+                # All attempts count, including HTTP errors, timeouts and crashes.
+                # Both platforms reserve against this same locked file.
+                version_calls = sum(call["metadata"]["agent_version"] == version for call in data["calls"])
+                route_calls = sum(call["metadata"]["provider_route"] == route for call in data["calls"])
+                if (version_calls >= self.binding["max_calls_by_agent"][version]
+                        or route_calls >= self.binding["max_calls_by_route"][route]):
+                    raise ValueError("Persistent campaign version or route quota exhausted.")
             reserved = sum(self._charged_tokens(call) for call in data["calls"])
             if len(data["calls"]) >= self.limits.max_calls or reserved + reserved_tokens > self.limits.max_reserved_tokens:
                 raise ValueError("Persistent model-call budget exhausted.")
@@ -115,11 +148,13 @@ class BudgetLedger:
                                   "model": model, "reserved_tokens": reserved_tokens,
                                   "reserved_at_utc": datetime.now(timezone.utc).isoformat(),
                                   "status": "reserved", "usage": None})
+            if metadata is not None:
+                data["calls"][-1]["metadata"] = json.loads(canonical_json(metadata))
             self._write(data)
             return request_id
 
     def finish(self, request_id: str, status: str, usage: ModelUsage | None,
-               reported_model: str | None = None) -> None:
+               reported_model: str | None = None, reasoning_tokens: int | None = None) -> None:
         with self._locked():
             data = self._read()
             for call in data["calls"]:
@@ -127,6 +162,8 @@ class BudgetLedger:
                     call["status"] = status
                     call["usage"] = usage.model_dump() if usage is not None else None
                     call["reported_model"] = reported_model
+                    if reasoning_tokens is not None:
+                        call["reasoning_tokens"] = reasoning_tokens
                     call["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
                     self._write(data)
                     return
@@ -139,7 +176,10 @@ class BudgetedModelClient:
     def __init__(self, settings: Settings, ledger_path: Path, *,
                  limits: CallLimits | None = None,
                  transport: httpx.BaseTransport | None = None,
-                 approved_hkgai_models: tuple[str, ...] = ()):
+                 approved_hkgai_models: tuple[str, ...] = (),
+                 credential_provider: str | None = None,
+                 ledger_binding: dict | None = None,
+                 generation_profile: str = "legacy", agent_version: str | None = None):
         if settings.mode != "real" or not settings.api_key.strip():
             raise ValueError("Real startup and a configured API key are required.")
         if not 0 < settings.timeout_s <= 120 or not 1 <= settings.max_output_tokens <= 4096:
@@ -147,14 +187,17 @@ class BudgetedModelClient:
         base = settings.base_url.rstrip("/")
         self.direct_deepseek = base in {"https://api.deepseek.com", "https://api.deepseek.com/v1"}
         if settings.provider == "deepseek" and self.direct_deepseek:
+            self.provider_route = "deepseek"
             allowed = DEEPSEEK_MODELS
             self.auth_header = "Authorization"
             self.auth_value = "Bearer " + settings.api_key
         elif settings.provider == "deepseek" and base == "https://hkust.azure-api.net/hkust-genai/v1":
+            self.provider_route = "hkust-deepseek"
             allowed = HKUST_MODELS
             self.auth_header = "api-key"
             self.auth_value = settings.api_key
         elif settings.provider == "hkgai" and base == "https://studio-api.hkchat.app/models/v1":
+            self.provider_route = "hkgai"
             allowed = frozenset(approved_hkgai_models)
             if any(not model.lower().startswith("hkgai") for model in allowed):
                 raise ValueError("HKGAI model IDs require a verified HKGAI deployment name.")
@@ -164,12 +207,49 @@ class BudgetedModelClient:
             raise ValueError("Provider endpoint is not in the verified local allowlist.")
         if settings.model not in allowed:
             raise ValueError("Model is not approved for the configured provider endpoint.")
+        if credential_provider is not None and credential_provider != self.provider_route:
+            raise ValueError("Credential provider does not match the selected endpoint.")
+        if generation_profile not in {"legacy", "paired-v2", *CAMPAIGN_PROFILES}:
+            raise ValueError("Unknown generation profile.")
+        allowed_versions = {"v2", "v3"} if generation_profile == "experiment-v3" else {"v1", "v2"}
+        if generation_profile != "legacy" and (credential_provider is None or agent_version not in allowed_versions
+                                                  or ledger_binding is None or self.provider_route == "hkgai"):
+            raise ValueError("Paired evaluation requires a bound provider, agent version, and ledger.")
+        if generation_profile in CAMPAIGN_PROFILES and ledger_binding.get("profile") != generation_profile:
+            raise ValueError("Evaluation requires its fixed campaign binding.")
         self.settings = settings
         self.endpoint = base + "/chat/completions"
         self.limits = limits or CallLimits()
-        self.ledger = BudgetLedger(ledger_path, self.limits)
+        self.ledger = BudgetLedger(ledger_path, self.limits, ledger_binding)
+        self.generation_profile = generation_profile
+        self.agent_version = agent_version
         self.transport = transport
         self.usage = ModelUsage()
+        if generation_profile in CAMPAIGN_PROFILES:
+            binding = self.ledger.binding
+            if (self.limits.max_calls != binding.get("max_calls")
+                    or self.limits.max_reserved_tokens != binding.get("max_reserved_tokens")
+                    or self.limits.max_input_bytes != binding.get("max_input_bytes")
+                    or settings.timeout_s != binding.get("timeout_s")
+                    or base != binding["routes"][self.provider_route]["base_url"]):
+                raise ValueError("Repair startup limits or endpoint differ from the fixed campaign.")
+            self.ledger._campaign_identity(settings.provider, settings.model,
+                                           {"agent_version": agent_version, "provider_route": self.provider_route,
+                                            "generation_parameters": self.generation_parameters()})
+
+    def generation_parameters(self) -> dict:
+        """Exact nonsecret generation parameters sent; prompts/auth are excluded."""
+        parameters = {"model": self.settings.model, "response_format": {"type": "json_object"},
+                      "stream": False, "max_tokens": self.settings.max_output_tokens}
+        if self.direct_deepseek:
+            parameters["thinking"] = {"type": "disabled"}
+        if self.generation_profile in {"paired-v2", *CAMPAIGN_PROFILES}:
+            parameters["temperature"] = 0
+            if self.provider_route == "hkust-deepseek":
+                # OpenRouter documents this field; HKUST forwarding still needs
+                # an integration probe. Never silently remove it and retry.
+                parameters["reasoning"] = {"enabled": False}
+        return parameters
 
     def _error(self, code: str, message: str, started: float,
                usage: ModelUsage | None = None) -> ModelResult:
@@ -187,22 +267,22 @@ class BudgetedModelClient:
             if input_bytes > self.limits.max_input_bytes:
                 return self._error("BUDGET_EXCEEDED", "Model input exceeds the local byte cap.", started)
             request_id = self.ledger.reserve(input_bytes + self.settings.max_output_tokens + 512,
-                                             self.settings.provider, self.settings.model)
+                                             self.settings.provider, self.settings.model,
+                                             {"agent_version": self.agent_version,
+                                              "provider_route": self.provider_route,
+                                              "generation_parameters": self.generation_parameters()})
         except (OSError, ValueError, TypeError):
             return self._error("BUDGET_EXCEEDED", "Model ledger unavailable, inconsistent, or exhausted.", started)
         usage = ModelUsage(calls=1)
         reported_usage = None
         reported_model = None
+        reasoning_tokens = None
         status = "unknown"
         self.usage = ModelUsage(calls=self.usage.calls + 1,
                                 prompt_tokens=self.usage.prompt_tokens,
                                 completion_tokens=self.usage.completion_tokens,
                                 total_tokens=self.usage.total_tokens)
-        payload = {"model": self.settings.model, "messages": formatted,
-                   "response_format": {"type": "json_object"}, "stream": False,
-                   "max_tokens": self.settings.max_output_tokens}
-        if self.direct_deepseek:
-            payload["thinking"] = {"type": "disabled"}
+        payload = {**self.generation_parameters(), "messages": formatted}
         timeout = min(self.settings.timeout_s, budget.remaining_seconds)
         try:
             with httpx.Client(transport=self.transport, timeout=timeout, follow_redirects=False,
@@ -225,6 +305,10 @@ class BudgetedModelClient:
             if isinstance(data.get("model"), str) and 0 < len(data["model"]) <= 128:
                 reported_model = data["model"]
             raw_usage = data.get("usage", {})
+            if isinstance(raw_usage, dict):
+                details = raw_usage.get("completion_tokens_details")
+                if isinstance(details, dict) and type(details.get("reasoning_tokens")) is int and details["reasoning_tokens"] >= 0:
+                    reasoning_tokens = details["reasoning_tokens"]
             if (isinstance(raw_usage, dict)
                     and all(type(raw_usage.get(name)) is int and raw_usage[name] >= 0
                             for name in ("prompt_tokens", "completion_tokens", "total_tokens"))
@@ -256,7 +340,7 @@ class BudgetedModelClient:
             return self._error("MODEL_ERROR", "Provider request failed or returned invalid JSON; reservation retained.", started, usage)
         finally:
             try:
-                self.ledger.finish(request_id, status, reported_usage, reported_model)
+                self.ledger.finish(request_id, status, reported_usage, reported_model, reasoning_tokens)
             except (OSError, ValueError, TypeError, KeyError):
                 # The durable reservation still prevents a silent budget refund.
                 pass

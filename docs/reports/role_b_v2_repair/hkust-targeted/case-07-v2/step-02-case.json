@@ -1,0 +1,130 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-f26b72c2375b4327",
+    "task_id": "task-217cf68ac9f84b00",
+    "assigned_agent": "researcher",
+    "scope_id": "group:e8dc25a82dd0409b",
+    "task_kind": "work",
+    "goal": "Produce report.md in English using only the supplied controlled reference snapshot. Include exactly one standalone bullet labeled Retention: and one labeled Eligibility: with the supported facts and conditions, then cite the source URL. Write the actual report, export it and submit the exported reference. This is synthetic development reference material; no web lookup is needed. Tools available in this bounded task are files.write, files.read and artifacts.export.",
+    "acceptance": [
+      "Retention and Eligibility correctly describe the standard plan and its applicability.",
+      "Cite the supplied reference and distinguish limitations from unsupported claims."
+    ],
+    "inputs": []
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "memories": [],
+    "resume_state": {
+      "claims": [
+        {
+          "claim_id": "C1",
+          "statement": "Standard-plan files remain recoverable for 30 days after deletion.",
+          "source_url": "https://reference.example.org/archive-policy",
+          "quote": "Standard-plan files remain recoverable for 30 days after deletion.",
+          "evidence_event_id": "source-event",
+          "limitations": "Applies to revision 2 of the archive service policy; standard plan only."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "Recovery is available only for files deleted from active workspaces.",
+          "source_url": "https://reference.example.org/archive-policy",
+          "quote": "Recovery is available only for files deleted from active workspaces.",
+          "evidence_event_id": "source-event",
+          "limitations": "Applies to revision 2 of the archive service policy; active workspaces only."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "Files from closed workspaces are excluded.",
+          "source_url": "https://reference.example.org/archive-policy",
+          "quote": "Files from closed workspaces are excluded.",
+          "evidence_event_id": "source-event",
+          "limitations": "Applies to revision 2 of the archive service policy; closed workspaces are not eligible for recovery."
+        }
+      ]
+    },
+    "observations": [
+      {
+        "request_id": "source-snapshot",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "source-snapshot",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "source_id": "s-01",
+            "url": "https://reference.example.org/archive-policy",
+            "text": "Archive service policy, revision 2. Standard-plan files remain recoverable for 30 days after deletion. Recovery is available only for files deleted from active workspaces. Files from closed workspaces are excluded.",
+            "sha256": "380e59ef0d7dd9e83f663f8f0fe8135ae17b2d6617fb2976b53675f7ab49a9a7",
+            "retrieved_at": "2026-11-14T14:22:52.341549+00:00",
+            "source_origin": "synthetic_fixture_snapshot",
+            "cache_reused": true,
+            "truncated": false
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "source-event"
+        ]
+      },
+      {
+        "request_id": "tool-1",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-1",
+          "ok": true,
+          "data": {
+            "tool_name": "files.write",
+            "path": "report.md",
+            "sha256": "f86d5a8daf3caf6d86ad05b02d59a915a55b76e0730a8b33a4468f648a64f21b",
+            "validated_claims": [
+              {
+                "claim_id": "C1",
+                "statement": "Standard-plan files remain recoverable for 30 days after deletion.",
+                "source_url": "https://reference.example.org/archive-policy",
+                "quote": "Standard-plan files remain recoverable for 30 days after deletion.",
+                "evidence_event_id": "source-event",
+                "limitations": "Applies to revision 2 of the archive service policy; standard plan only."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "Recovery is available only for files deleted from active workspaces.",
+                "source_url": "https://reference.example.org/archive-policy",
+                "quote": "Recovery is available only for files deleted from active workspaces.",
+                "evidence_event_id": "source-event",
+                "limitations": "Applies to revision 2 of the archive service policy; active workspaces only."
+              },
+              {
+                "claim_id": "C3",
+                "statement": "Files from closed workspaces are excluded.",
+                "source_url": "https://reference.example.org/archive-policy",
+                "quote": "Files from closed workspaces are excluded.",
+                "evidence_event_id": "source-event",
+                "limitations": "Applies to revision 2 of the archive service policy; closed workspaces are not eligible for recovery."
+              }
+            ]
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "event-1"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 7,
+      "remaining_seconds": 596.9773565920004
+    }
+  }
+}

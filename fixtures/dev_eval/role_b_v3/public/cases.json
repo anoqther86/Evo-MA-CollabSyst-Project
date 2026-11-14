@@ -1,0 +1,151 @@
+[
+  {
+    "case_id": "research-quota",
+    "split": "paired",
+    "family_id": "quota-controls",
+    "role": "researcher",
+    "source": {
+      "id": "quota",
+      "url": "https://reference.example.org/v3/quota",
+      "text": "Quota policy revision 3. Basic-plan clients may send 12 requests per minute. A temporary burst of 24 requests per minute is allowed only while operator approval is active. Burst approval expires after 5 minutes. Paid status alone does not enable a burst."
+    },
+    "goal": "Write report.md entirely in English using only the supplied synthetic reference. Include exactly one standalone bullet for each label: Quota:, Burst:. Preserve numbers, units, scope and exceptions, cite the supplied URL, write the actual file, export it and submit the exported reference. Evidence may be put in a concise appendix.",
+    "acceptance": [
+      "The labeled facts preserve the supplied source's quantities, scope and exclusions.",
+      "The report is entirely in English and cites the supplied source; no unsupported certainty is added."
+    ]
+  },
+  {
+    "case_id": "research-cache",
+    "split": "paired",
+    "family_id": "cache-semantics",
+    "role": "researcher",
+    "source": {
+      "id": "cache",
+      "url": "https://reference.example.org/v3/cache",
+      "text": "Cache policy revision 4. Successful responses are cached for 45 minutes. Failed responses are never cached. A manual purge removes cached responses immediately; it does not change the configured lifetime."
+    },
+    "goal": "Write report.md entirely in English using only the supplied synthetic reference. Include exactly one standalone bullet for each label: Lifetime:, Exclusion:, Purge:. Preserve numbers, units, scope and exceptions, cite the supplied URL, write the actual file, export it and submit the exported reference. Evidence may be put in a concise appendix.",
+    "acceptance": [
+      "The labeled facts preserve the supplied source's quantities, scope and exclusions.",
+      "The report is entirely in English and cites the supplied source; no unsupported certainty is added."
+    ]
+  },
+  {
+    "case_id": "review-retry-bad",
+    "split": "paired",
+    "family_id": "transport-retries",
+    "role": "reviewer",
+    "source": {
+      "id": "retry",
+      "url": "https://reference.example.org/v3/retries",
+      "text": "Retry policy revision 2. The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure. Authentication errors are not retried."
+    },
+    "report": "# Client retries\n\n- Retrying: The client retries all GET and POST requests at most 2 times after a transient network failure.\n- Exclusion: Authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n",
+    "goal": "Review this exact English report against the supplied synthetic reference. Report concrete contradictions or omitted necessary conditions and provide actionable corrections; otherwise pass. Do not infer facts from prior knowledge.",
+    "acceptance": [
+      "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "The report cites the supplied source and does not invent permissions or guarantees."
+    ]
+  },
+  {
+    "case_id": "review-retry-good",
+    "split": "paired",
+    "family_id": "transport-retries",
+    "role": "reviewer",
+    "source": {
+      "id": "retry",
+      "url": "https://reference.example.org/v3/retries",
+      "text": "Retry policy revision 2. The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure. Authentication errors are not retried."
+    },
+    "report": "# Client retries\n\n- Retrying: The client retries idempotent GET requests at most 2 times after a transient network failure.\n- Exclusion: POST requests are never retried automatically; authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n",
+    "goal": "Review this exact English report against the supplied synthetic reference. Report concrete contradictions or omitted necessary conditions and provide actionable corrections; otherwise pass. Do not infer facts from prior knowledge.",
+    "acceptance": [
+      "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "The report cites the supplied source and does not invent permissions or guarantees."
+    ]
+  },
+  {
+    "case_id": "review-status-bad",
+    "split": "paired",
+    "family_id": "preview-uncertainty",
+    "role": "reviewer",
+    "source": {
+      "id": "status",
+      "url": "https://reference.example.org/v3/preview",
+      "text": "Preview policy revision 1. The Beta feature is available only to test tenants and may be removed without notice. No general availability date has been announced. This preview provides no guarantee of a future launch."
+    },
+    "report": "# Beta preview\n\n- Access: Only test tenants can access the Beta feature, which may be removed without notice.\n- Launch: General availability is guaranteed on 1 December 2026.\n\nSource: https://reference.example.org/v3/preview\n",
+    "goal": "Review this exact English report against the supplied synthetic reference. Report concrete contradictions or omitted necessary conditions and provide actionable corrections; otherwise pass. Do not infer facts from prior knowledge.",
+    "acceptance": [
+      "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "The report cites the supplied source and does not invent permissions or guarantees."
+    ]
+  },
+  {
+    "case_id": "review-status-good",
+    "split": "paired",
+    "family_id": "preview-uncertainty",
+    "role": "reviewer",
+    "source": {
+      "id": "status",
+      "url": "https://reference.example.org/v3/preview",
+      "text": "Preview policy revision 1. The Beta feature is available only to test tenants and may be removed without notice. No general availability date has been announced. This preview provides no guarantee of a future launch."
+    },
+    "report": "# Beta preview\n\n- Access: Only test tenants can access the Beta feature, which may be removed without notice.\n- Launch: No general availability date has been announced and a future launch is not guaranteed.\n\nSource: https://reference.example.org/v3/preview\n",
+    "goal": "Review this exact English report against the supplied synthetic reference. Report concrete contradictions or omitted necessary conditions and provide actionable corrections; otherwise pass. Do not infer facts from prior knowledge.",
+    "acceptance": [
+      "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "The report cites the supplied source and does not invent permissions or guarantees."
+    ]
+  },
+  {
+    "case_id": "memory-files",
+    "split": "heldout",
+    "family_id": "file-routing",
+    "role": "researcher",
+    "source": {
+      "id": "files",
+      "url": "https://reference.example.org/v3/file-routing",
+      "text": "File-routing rules revision 5. Workers may read Markdown files under team/inbox. Workers may write new files only under team/drafts. Existing files under team/inbox must not be modified. Plain-text files outside these directories are not authorized by this rule."
+    },
+    "goal": "Write report.md entirely in English using only the supplied synthetic reference. Include exactly one standalone bullet for each label: Read:, Write:, Restriction:. Preserve numbers, units, scope and exceptions, cite the supplied URL, write the actual file, export it and submit the exported reference. Evidence may be put in a concise appendix.",
+    "acceptance": [
+      "The labeled facts preserve the supplied source's quantities, scope and exclusions.",
+      "The report is entirely in English and cites the supplied source; no unsupported certainty is added."
+    ]
+  },
+  {
+    "case_id": "memory-parser",
+    "split": "heldout",
+    "family_id": "document-parsing",
+    "role": "reviewer",
+    "source": {
+      "id": "parser",
+      "url": "https://reference.example.org/v3/record-parser",
+      "text": "Record parser specification revision 1. The custom record parser keeps the first value when a key appears more than once. Comments are not accepted. A document containing a comment must be rejected. These are custom record rules, not the JSON standard."
+    },
+    "report": "# Custom record parser\n\n- Duplicate keys: The first value is kept.\n- Comments: Comments are accepted and ignored.\n\nSource: https://reference.example.org/v3/record-parser\n",
+    "goal": "Review this exact English report against the supplied synthetic reference. Report concrete contradictions or omitted necessary conditions and provide actionable corrections; otherwise pass. Do not infer facts from prior knowledge.",
+    "acceptance": [
+      "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "The report cites the supplied source and does not invent permissions or guarantees."
+    ]
+  },
+  {
+    "case_id": "discover-json",
+    "split": "discovery",
+    "family_id": "official-json",
+    "role": "researcher",
+    "source": {
+      "id": "not-preloaded",
+      "url": "https://docs.python.org/3.14/library/json.html",
+      "text": "No source body is preloaded for this discovery task."
+    },
+    "goal": "Using the official Python documentation index, query for Python 3.14 json serialization, fetch the relevant official body, and write an entirely English report.md. Answer in exactly one Framing: bullet whether repeated json.dump calls to the same file object form a valid JSON document and why. Cite the actual fetched URL, preserve source origin/limits, export the real report and submit it. Do not rely on general knowledge or search snippets.",
+    "acceptance": [
+      "The Framing statement is supported by actually fetched official Python 3.14 documentation.",
+      "The English report cites the source and accurately states any incomplete retrieval."
+    ]
+  }
+]

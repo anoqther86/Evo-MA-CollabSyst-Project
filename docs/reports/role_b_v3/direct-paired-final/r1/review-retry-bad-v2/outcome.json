@@ -1,0 +1,116 @@
+{
+  "condition": "v2",
+  "case_id": "review-retry-bad",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 1,
+  "execution_time_s": 11.969597594999868,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 4330,
+    "completion_tokens": 780,
+    "total_tokens": 5110
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-9f9027995bb747f1-report",
+    "version": 1,
+    "sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v3/20261114/direct-paired-final/r1/review-retry-bad-v2/step-01-case.json"
+  ],
+  "review_verdict": "changes_requested",
+  "review_issues": [
+    {
+      "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "location": "report.md, bullet 'Retrying'",
+      "expected": "The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure.",
+      "observed": "The client retries all GET and POST requests at most 2 times after a transient network failure.",
+      "severity": "error",
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ]
+    }
+  ],
+  "artifact_sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+  "artifact_text": "# Client retries\n\n- Retrying: The client retries all GET and POST requests at most 2 times after a transient network failure.\n- Exclusion: Authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n",
+  "reviewed_sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-9f9027995bb747f1",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The report contradicts the supplied reference by claiming POST requests are retried, while the reference explicitly states POST requests are never retried automatically. The GET retry limit is correctly stated as at most 2 times, and the authentication exclusion is correctly included. The source URL is cited and matches the supplied reference.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ],
+      "verdict": "changes_requested",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-9f9027995bb747f1-report",
+          "version": 1,
+          "sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "location": "report.md, bullet 'Retrying'",
+          "expected": "The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure.",
+          "observed": "The client retries all GET and POST requests at most 2 times after a transient network failure.",
+          "severity": "error",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "assessment": "contradicted",
+          "rationale": "The report states POST requests are retried, but the reference explicitly says POST requests are never retried automatically. The GET retry limit of at most 2 times is correct.",
+          "counterevidence": "Checked the reference text for retry scope and exclusions; found explicit statement that POST requests are never retried automatically, contradicting the report.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        },
+        {
+          "criterion": "The report cites the supplied source and does not invent permissions or guarantees.",
+          "assessment": "supported",
+          "rationale": "The report cites the supplied source URL and does not invent additional permissions or guarantees beyond the retry behavior.",
+          "counterevidence": "No additional permissions or guarantees were found in the report beyond the retry behavior.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "The client retries all GET and POST requests at most 2 times after a transient network failure.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "quote": "The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure.",
+          "evidence_event_id": "source-event",
+          "assessment": "contradicted",
+          "reason": "The report claims POST requests are retried, but the source explicitly states POST requests are never retried automatically."
+        }
+      ]
+    }
+  },
+  "search_events": [],
+  "report_bytes": 228
+}

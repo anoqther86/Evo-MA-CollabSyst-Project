@@ -212,6 +212,16 @@ def _guard(reply: AgentReply, task: TaskInput, context: AgentContext,
 class ResearcherAgent:
     """Stateless model-driven role; all task progress is passed through public JSON."""
 
+    system_prompt = SYSTEM_PROMPT
+    prompt_version = PROMPT_VERSION
+    guard = staticmethod(_guard)
+
+    def validation_diagnostic(self, error: Exception) -> dict | None:
+        return None
+
+    def invalid_reply_message(self, diagnostics: list[dict]) -> str:
+        return "Researcher action failed validation after one repair attempt."
+
     def step(self, task: TaskInput, context: AgentContext, services: AgentServices) -> AgentReply:
         if task.assigned_agent != "researcher":
             raise ValueError("Researcher requires a researcher task assignment.")
@@ -226,9 +236,10 @@ class ResearcherAgent:
                 "tool_catalog": sorted(set(services.tool_catalog).intersection(TOOLS))}
         if len(canonical_json(data).encode("utf-8")) > 131072:
             return self._fail(task, context, "BUDGET_EXCEEDED", "Research context exceeds the 128 KiB prompt limit.")
-        messages = [{"role": "system", "content": SYSTEM_PROMPT},
+        messages = [{"role": "system", "content": self.system_prompt},
                     {"role": "user", "content": canonical_json(data)}]
         started = time.monotonic()
+        diagnostics = []
         for attempt in range(2):
             remaining = budget.remaining_seconds - (time.monotonic() - started)
             if remaining <= 0:
@@ -238,7 +249,7 @@ class ResearcherAgent:
                     Budget(steps_remaining=budget.steps_remaining, remaining_seconds=remaining))
             except Exception:
                 return self._fail(task, context, "MODEL_ERROR", "Model client failed to return a response.", True)
-            services.log("researcher_model_call", {"prompt_version": PROMPT_VERSION,
+            services.log("researcher_model_call", {"prompt_version": self.prompt_version,
                          "attempt": attempt + 1, "usage": result.usage.model_dump(mode="json")})
             if not result.ok:
                 return self._fail(task, context, result.error.code, result.error.message, result.error.recoverable)
@@ -247,12 +258,19 @@ class ResearcherAgent:
                 raw.setdefault("schema_version", "1")
                 raw.setdefault("task_id", task.task_id)
                 raw.setdefault("resume_state", deepcopy(context.resume_state))
-                return _guard(validate_reply(raw, task, context), task, context, services)
+                return self.guard(validate_reply(raw, task, context), task, context, services)
             except (ValueError, TypeError, KeyError) as error:
                 # Do not copy Pydantic error input or the invalid model response into logs.
-                reason = str(error) if type(error) is ValueError else "Response does not match the public action schema."
+                diagnostic = self.validation_diagnostic(error)
+                if diagnostic is None:
+                    reason = str(error) if type(error) is ValueError else "Response does not match the public action schema."
+                else:
+                    diagnostics.append(diagnostic)
+                    services.log("researcher_validation_failure", {"prompt_version": self.prompt_version,
+                                 "attempt": attempt + 1, **diagnostic})
+                    reason = diagnostic["code"] + ": " + diagnostic["repair_hint"]
                 messages.append({"role": "user", "content": "Return one corrected JSON action. " + reason[:240]})
-        return self._fail(task, context, "INVALID_REPLY", "Researcher action failed validation after one repair attempt.")
+        return self._fail(task, context, "INVALID_REPLY", self.invalid_reply_message(diagnostics))
 
     @staticmethod
     def _fail(task: TaskInput, context: AgentContext, code: str, message: str,

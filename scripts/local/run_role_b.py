@@ -19,12 +19,35 @@ import uuid
 
 SANDBOX_ROOT = Path("/home/aurora/evocollab-sandbox")
 IMAGE = SANDBOX_ROOT / "images/role-b-python311.sif"
+V2_IMAGE = SANDBOX_ROOT / "images/role-b-v2-python311.sif"
+REPAIR_IMAGE = SANDBOX_ROOT / "images/role-b-v2-repair-python311.sif"
+V3_IMAGE = SANDBOX_ROOT / "images/role-b-v3-quoterepair-python311.sif"
+PROVIDERS = ("deepseek", "hkust-deepseek")
+AGENT_VERSIONS = ("v1", "v2", "v3")
+BUDGET_PROFILES = ("legacy", "paired-v2", "repair-v2", "experiment-v3")
 MAX_CASE_BYTES = 1024 * 1024
 OUTPUT_LIMIT = 1024 * 1024
 TIMEOUT = 90.0
+REPAIR_TIMEOUT = 180.0
 IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z")
 SECRET_FIELDS = {"apikey", "credentials", "credential", "password", "secret",
                  "authorization", "accesstoken", "refreshtoken", "bearertoken"}
+
+
+class CredentialSourceError(ValueError):
+    """Safe startup error without credential contents."""
+
+
+def validate_startup(provider: str, agent_version: str, budget_profile: str, reflection: bool = False):
+    if provider not in PROVIDERS or agent_version not in AGENT_VERSIONS or budget_profile not in BUDGET_PROFILES:
+        raise ValueError("Unsupported trusted startup profile.")
+    if budget_profile == "legacy" and (provider != "deepseek" or agent_version != "v1"):
+        raise ValueError("HKUST or agent v2 requires an explicit paired-v2 or repair-v2 profile.")
+    if ((budget_profile == "experiment-v3" and agent_version not in {"v2", "v3"})
+            or (budget_profile != "experiment-v3" and agent_version == "v3")):
+        raise ValueError("Agent v3 requires experiment-v3; that campaign only compares v2 and v3.")
+    if reflection and (budget_profile != "experiment-v3" or agent_version != "v3"):
+        raise ValueError("Reflection requires trusted experiment-v3 and agent v3 startup.")
 
 
 def reject_secret_fields(value):
@@ -100,7 +123,7 @@ def _inside_root(path: Path) -> Path:
     return resolved
 
 
-def launcher_environment(real: bool) -> dict[str, str]:
+def launcher_environment(real: bool, provider: str = "deepseek") -> dict[str, str]:
     import pwd
 
     account = pwd.getpwuid(os.getuid())
@@ -110,10 +133,13 @@ def launcher_environment(real: bool) -> dict[str, str]:
                    "LANG": "C.UTF-8", "XDG_RUNTIME_DIR": runtime_dir,
                    "DBUS_SESSION_BUS_ADDRESS": f"unix:path={runtime_dir}/bus"}
     if real:
+        if os.environ.get("EVO_LLM_CREDENTIAL_PROVIDER") != provider:
+            raise CredentialSourceError("Credential source does not match --provider; use Invoke-RoleBWithKey.ps1 with the same provider.")
         key = os.environ.get("EVO_LLM_API_KEY", "")
         if not 8 <= len(key) <= 4096 or not all(33 <= ord(char) <= 126 for char in key):
-            raise ValueError("Real startup requires a configured API key.")
+            raise CredentialSourceError("API key is unavailable; run Set-RoleBKey.ps1 and use its credential helper.")
         environment["APPTAINERENV_EVO_LLM_API_KEY"] = key
+        environment["APPTAINERENV_EVO_LLM_CREDENTIAL_PROVIDER"] = provider
     return environment
 
 
@@ -131,7 +157,8 @@ def kill_group(process):
         pass
 
 
-def capture_bounded(command: list[str], environment: dict[str, str]) -> dict:
+def capture_bounded(command: list[str], environment: dict[str, str], *, timeout: float | None = None) -> dict:
+    timeout = TIMEOUT if timeout is None else timeout
     started = time.monotonic()
     process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, cwd="/", env=environment,
@@ -145,7 +172,7 @@ def capture_bounded(command: list[str], environment: dict[str, str]) -> dict:
     try:
         while selector.get_map() or process.poll() is None:
             now = time.monotonic()
-            if stop_reason is None and now - started >= TIMEOUT:
+            if stop_reason is None and now - started >= timeout:
                 stop_reason, killed_at = "TIMEOUT", now
                 kill_group(process)
             if killed_at is not None and now - killed_at > 2:
@@ -181,17 +208,25 @@ def capture_bounded(command: list[str], environment: dict[str, str]) -> dict:
             **output, "truncated": total_seen > OUTPUT_LIMIT}
 
 
-def execute(case_file: Path, *, real: bool) -> dict:
+def execute(case_file: Path, *, real: bool, provider: str = "deepseek",
+            agent_version: str = "v1", budget_profile: str = "legacy", reflection: bool = False) -> dict:
+    validate_startup(provider, agent_version, budget_profile, reflection)
     snapshot, role, scope = read_case(case_file, real)
-    environment = launcher_environment(real)
-    image = _inside_root(IMAGE)
+    environment = launcher_environment(real, provider)
+    image = _inside_root({"legacy": IMAGE, "paired-v2": V2_IMAGE, "repair-v2": REPAIR_IMAGE,
+                          "experiment-v3": V3_IMAGE}[budget_profile])
     if not image.is_file():
         raise ValueError("The fixed Role B image is not installed.")
     scope_key = hashlib.sha256(scope.encode("utf-8")).hexdigest()[:24]
-    role_root = SANDBOX_ROOT / "role-b" / role / scope_key
+    role_root = SANDBOX_ROOT / "role-b" / role / scope_key if budget_profile == "legacy" else (
+        SANDBOX_ROOT / {"paired-v2": "role-b-paired-v2", "repair-v2": "role-b-repair-v2",
+                        "experiment-v3": "role-b-experiment-v3"}[budget_profile]
+        / agent_version / provider / role / scope_key)
     work = _inside_root(role_root / "work")
     inputs = _inside_root(role_root / "inputs" / uuid.uuid4().hex)
-    control = _inside_root(SANDBOX_ROOT / "role-b-control")
+    control = _inside_root(SANDBOX_ROOT / "role-b-control" if budget_profile == "legacy" else (
+        SANDBOX_ROOT / "role-b-v2-control" / provider if budget_profile == "paired-v2" else
+        SANDBOX_ROOT / ("role-b-v2-repair-control" if budget_profile == "repair-v2" else "role-b-v3-control")))
     for directory in (work, inputs, *((control,) if real else ())):
         directory.mkdir(mode=0o700, parents=True, exist_ok=directory != inputs)
         directory.chmod(0o700)
@@ -208,11 +243,19 @@ def execute(case_file: Path, *, real: bool) -> dict:
         command.extend(["--net", "--network", "none"])
     command.extend([str(image), "python", "-I", "-m", "evo_ma.role_b", "--case", "/input/case.json",
                     "--real" if real else "--mock"])
-    result = capture_bounded(command, environment)
+    if budget_profile != "legacy":
+        command.extend(["--provider", provider, "--agent-version", agent_version,
+                        "--budget-profile", budget_profile])
+    if reflection:
+        command.append("--reflect")
+    worker_timeout = REPAIR_TIMEOUT if budget_profile in {"repair-v2", "experiment-v3"} else TIMEOUT
+    result = capture_bounded(command, environment, timeout=worker_timeout) if budget_profile in {"repair-v2", "experiment-v3"} else (
+        capture_bounded(command, environment))
     result.update({"role": role, "scope_id": scope, "network": "model-network" if real else "none",
+                   "provider": provider, "agent_version": agent_version, "budget_profile": budget_profile,
                    "work_directory": str(work), "input_directory": str(inputs),
                    "limits": {"cpus": 1, "memory_bytes": 536870912, "pids": 64,
-                              "timeout_seconds": TIMEOUT, "output_bytes": OUTPUT_LIMIT}})
+                              "timeout_seconds": worker_timeout, "output_bytes": OUTPUT_LIMIT}})
     return result
 
 
@@ -222,9 +265,16 @@ def main(argv=None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--mock", action="store_true")
     mode.add_argument("--real", action="store_true")
+    parser.add_argument("--provider", choices=PROVIDERS, default="deepseek")
+    parser.add_argument("--agent-version", choices=AGENT_VERSIONS, default="v1")
+    parser.add_argument("--budget-profile", choices=BUDGET_PROFILES, default="legacy")
+    parser.add_argument("--reflect", action="store_true", help="Trusted v3 learning-phase reflection only.")
     args = parser.parse_args(argv)
     try:
-        result = execute(args.case, real=args.real)
+        result = execute(args.case, real=args.real, provider=args.provider,
+                         agent_version=args.agent_version, budget_profile=args.budget_profile, reflection=args.reflect)
+    except CredentialSourceError as error:
+        result = {"ok": False, "status": "CREDENTIAL_MISMATCH", "message": str(error)}
     except (OSError, ValueError, TypeError, KeyError, RecursionError, subprocess.SubprocessError):
         # Input/OS exceptions can include user data. Do not echo them or secrets.
         result = {"ok": False, "status": "LAUNCH_ERROR", "message": "Role B launch failed input, credential, image, or environment validation."}

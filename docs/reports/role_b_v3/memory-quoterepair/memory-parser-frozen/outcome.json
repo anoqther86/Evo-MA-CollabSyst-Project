@@ -1,0 +1,127 @@
+{
+  "condition": "v3",
+  "case_id": "memory-parser",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 1,
+  "execution_time_s": 7.3954785380010435,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 4349,
+    "completion_tokens": 738,
+    "total_tokens": 5087
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-f20dc196273247fe-report",
+    "version": 1,
+    "sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v3/20261114/memory-quoterepair/memory-parser-frozen/step-01-case.json"
+  ],
+  "review_verdict": "changes_requested",
+  "review_issues": [
+    {
+      "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "location": "report.md, bullet 'Comments: Comments are accepted and ignored.'",
+      "expected": "Change the bullet to state that comments are not accepted and that a document containing a comment must be rejected.",
+      "observed": "The report states comments are accepted and ignored, but the reference says 'A document containing a comment must be rejected.'",
+      "severity": "blocking",
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ]
+    }
+  ],
+  "artifact_sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+  "artifact_text": "# Custom record parser\n\n- Duplicate keys: The first value is kept.\n- Comments: Comments are accepted and ignored.\n\nSource: https://reference.example.org/v3/record-parser\n",
+  "reviewed_sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-f20dc196273247fe",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The report contradicts the reference on comment handling: the reference requires rejection of documents containing comments, while the report states comments are accepted and ignored. The duplicate-key claim is supported.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ],
+      "verdict": "changes_requested",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-f20dc196273247fe-report",
+          "version": 1,
+          "sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "location": "report.md, bullet 'Comments: Comments are accepted and ignored.'",
+          "expected": "Change the bullet to state that comments are not accepted and that a document containing a comment must be rejected.",
+          "observed": "The report states comments are accepted and ignored, but the reference says 'A document containing a comment must be rejected.'",
+          "severity": "blocking",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "assessment": "contradicted",
+          "rationale": "The report's comment-handling claim directly contradicts the reference's requirement to reject documents with comments.",
+          "counterevidence": "Checked the duplicate-key claim against the reference; no contradiction found for that claim.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        },
+        {
+          "criterion": "The report cites the supplied source and does not invent permissions or guarantees.",
+          "assessment": "supported",
+          "rationale": "The report includes the supplied source URL and does not add any permissions or guarantees beyond the reference.",
+          "counterevidence": "Searched the report for invented permissions or guarantees; none found.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "Comments: Comments are accepted and ignored.",
+          "quote": "A document containing a comment must be rejected.",
+          "source_request_id": "source-snapshot",
+          "assessment": "contradicted",
+          "reason": "The source explicitly requires rejection of documents with comments, contradicting the report's claim that comments are accepted.",
+          "source_url": "https://reference.example.org/v3/record-parser",
+          "evidence_event_id": "source-event"
+        },
+        {
+          "statement": "Duplicate keys: The first value is kept.",
+          "quote": "The custom record parser keeps the first value when a key appears more than once.",
+          "source_request_id": "source-snapshot",
+          "assessment": "supported",
+          "reason": "The source states the first value is kept, matching the report's claim.",
+          "source_url": "https://reference.example.org/v3/record-parser",
+          "evidence_event_id": "source-event"
+        }
+      ],
+      "applied_memory_ids": []
+    }
+  },
+  "search_events": [],
+  "report_bytes": 170
+}

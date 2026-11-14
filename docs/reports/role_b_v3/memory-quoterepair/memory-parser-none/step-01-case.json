@@ -1,0 +1,91 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-5e36736bd5d648d9",
+    "task_id": "task-7d58c5f5ec3942aa",
+    "assigned_agent": "reviewer",
+    "scope_id": "group:role-b-v3-public-experiment",
+    "task_kind": "review",
+    "goal": "Review this exact English report against the supplied synthetic reference. Report concrete contradictions or omitted necessary conditions and provide actionable corrections; otherwise pass. Do not infer facts from prior knowledge.",
+    "acceptance": [
+      "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "The report cites the supplied source and does not invent permissions or guarantees."
+    ],
+    "inputs": [
+      {
+        "artifact_id": "task-7d58c5f5ec3942aa-report",
+        "version": 1,
+        "sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+        "media_type": "text/markdown"
+      }
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "observations": [
+      {
+        "request_id": "source-snapshot",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "source-snapshot",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "source_id": "parser",
+            "url": "https://reference.example.org/v3/record-parser",
+            "text": "Record parser specification revision 1. The custom record parser keeps the first value when a key appears more than once. Comments are not accepted. A document containing a comment must be rejected. These are custom record rules, not the JSON standard.",
+            "sha256": "3c32432118261198cb365a1b8c8af559c3caa992a7db062cf8b24c195e48aca4",
+            "retrieved_at": "2026-11-14T16:24:45.964129+00:00",
+            "source_origin": "synthetic_fixture_snapshot",
+            "cache_reused": true,
+            "truncated": false
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "source-event"
+        ]
+      },
+      {
+        "request_id": "initial-read",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "initial-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "artifact_ref": {
+              "artifact_id": "task-7d58c5f5ec3942aa-report",
+              "version": 1,
+              "sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+              "media_type": "text/markdown"
+            },
+            "text": "# Custom record parser\n\n- Duplicate keys: The first value is kept.\n- Comments: Comments are accepted and ignored.\n\nSource: https://reference.example.org/v3/record-parser\n",
+            "sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+            "path": "report.md"
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "report-read"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 3,
+      "remaining_seconds": 599.9975570990027
+    }
+  }
+}

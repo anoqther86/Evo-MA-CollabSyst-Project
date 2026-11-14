@@ -1,0 +1,103 @@
+{
+  "condition": "v3",
+  "case_id": "review-retry-good",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 1,
+  "execution_time_s": 8.470622823999292,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 4119,
+    "completion_tokens": 741,
+    "total_tokens": 4860
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-d61852463ad041a5-report",
+    "version": 1,
+    "sha256": "d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v3/20261114/direct-paired-final/r1/review-retry-good-v3/step-01-case.json"
+  ],
+  "review_verdict": "pass",
+  "review_issues": [],
+  "artifact_sha256": "d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142",
+  "artifact_text": "# Client retries\n\n- Retrying: The client retries idempotent GET requests at most 2 times after a transient network failure.\n- Exclusion: POST requests are never retried automatically; authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n",
+  "reviewed_sha256": "d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-d61852463ad041a5",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The report accurately reflects the reference's retry policy, including quantities, conditions, and exclusions, and cites the supplied source without inventing permissions.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ],
+      "verdict": "pass",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-d61852463ad041a5-report",
+          "version": 1,
+          "sha256": "d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": []
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "assessment": "supported",
+          "rationale": "The report states retries for idempotent GET requests at most 2 times after transient network failure, matching the reference exactly. It also states POST requests are never retried automatically and authentication errors are not retried, matching the reference's exclusions.",
+          "counterevidence": "Checked the full report text and the full reference text; no contradiction found. The report does not add any claims beyond the reference.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        },
+        {
+          "criterion": "The report cites the supplied source and does not invent permissions or guarantees.",
+          "assessment": "supported",
+          "rationale": "The report includes the source URL https://reference.example.org/v3/retries, which matches the fetched reference. No additional permissions or guarantees are mentioned.",
+          "counterevidence": "Checked the report for any extra claims or permissions; none found. The source URL is present and correct.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "The client retries idempotent GET requests at most 2 times after a transient network failure.",
+          "quote": "The client retries idempotent GET requests at most 2 times after a transient network failure.",
+          "source_request_id": "source-snapshot",
+          "assessment": "supported",
+          "reason": "The report statement is identical to the reference sentence, preserving quantity (2 times), condition (transient network failure), and scope (idempotent GET requests).",
+          "source_url": "https://reference.example.org/v3/retries",
+          "evidence_event_id": "source-event"
+        },
+        {
+          "statement": "POST requests are never retried automatically; authentication errors are not retried.",
+          "quote": "POST requests are never retried automatically, even after a transient failure. Authentication errors are not retried.",
+          "source_request_id": "source-snapshot",
+          "assessment": "supported",
+          "reason": "The report's exclusion of POST retries and authentication errors matches the reference. The report omits 'even after a transient failure' but this does not change the meaning; the reference's condition is preserved.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "evidence_event_id": "source-event"
+        }
+      ],
+      "applied_memory_ids": []
+    }
+  },
+  "search_events": [],
+  "report_bytes": 273
+}

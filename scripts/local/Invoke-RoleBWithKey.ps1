@@ -18,18 +18,21 @@ if ($record.version -ne 1 -or $record.provider -ne $Provider) { throw 'Credentia
 $secret = ConvertTo-SecureString -String $record.ciphertext
 $pointer = [IntPtr]::Zero
 $previousKey = [Environment]::GetEnvironmentVariable('EVO_LLM_API_KEY', 'Process')
+$previousProvider = [Environment]::GetEnvironmentVariable('EVO_LLM_CREDENTIAL_PROVIDER', 'Process')
 $previousWslEnv = [Environment]::GetEnvironmentVariable('WSLENV', 'Process')
 try {
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
     $env:EVO_LLM_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
-    $entries = @($previousWslEnv -split ':' | Where-Object { $_ -and $_ -notmatch '^EVO_LLM_API_KEY(?:/|$)' })
-    $env:WSLENV = ($entries + 'EVO_LLM_API_KEY/u') -join ':'
+    $env:EVO_LLM_CREDENTIAL_PROVIDER = $Provider
+    $entries = @($previousWslEnv -split ':' | Where-Object { $_ -and $_ -notmatch '^EVO_LLM_(?:API_KEY|CREDENTIAL_PROVIDER)(?:/|$)' })
+    $env:WSLENV = ($entries + 'EVO_LLM_API_KEY/u' + 'EVO_LLM_CREDENTIAL_PROVIDER/u') -join ':'
     # WslArguments is a trusted human/controller launch configuration. The key
     # travels only in the child environment, never in arguments or a JSON task.
     & "$env:SystemRoot\System32\wsl.exe" @WslArguments
     $code = $LASTEXITCODE
 } finally {
     [Environment]::SetEnvironmentVariable('EVO_LLM_API_KEY', $previousKey, 'Process')
+    [Environment]::SetEnvironmentVariable('EVO_LLM_CREDENTIAL_PROVIDER', $previousProvider, 'Process')
     [Environment]::SetEnvironmentVariable('WSLENV', $previousWslEnv, 'Process')
     if ($pointer -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
     $secret.Dispose()

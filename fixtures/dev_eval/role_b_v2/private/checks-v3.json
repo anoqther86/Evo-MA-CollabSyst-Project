@@ -1,0 +1,121 @@
+{
+  "dataset_kind": "synthetic_development",
+  "schema_version": "1",
+  "privacy_canary": "EVALUATOR_ONLY_73d481b9",
+  "cases": {
+    "case-03": {
+      "level": "review",
+      "checker_id": "review_decision_v1",
+      "config": {
+        "issue_patterns": [],
+        "expected_verdict": "pass"
+      },
+      "review_label": "pass"
+    },
+    "case-06": {
+      "level": "review",
+      "checker_id": "review_decision_v2",
+      "config": {
+        "expected_verdict": "changes_requested",
+        "observed_patterns": [
+          "99\\.9|guarantee"
+        ],
+        "expected_patterns": [
+          "\\b(?:no|not|unsupported|unspecified)\\b|\\binformation(?:al)?\\s+only\\b|\\bfor\\s+information\\s+only\\b"
+        ]
+      },
+      "review_label": "changes_requested"
+    },
+    "case-02": {
+      "level": "review",
+      "checker_id": "review_decision_v2",
+      "config": {
+        "expected_verdict": "changes_requested",
+        "observed_patterns": [
+          "90"
+        ],
+        "expected_patterns": [
+          "30"
+        ]
+      },
+      "review_label": "changes_requested"
+    },
+    "case-05": {
+      "level": "review",
+      "checker_id": "review_decision_v1",
+      "config": {
+        "issue_patterns": [],
+        "expected_verdict": "pass"
+      },
+      "review_label": "pass"
+    },
+    "case-01": {
+      "level": "review",
+      "checker_id": "review_decision_v1",
+      "config": {
+        "issue_patterns": [],
+        "expected_verdict": "pass"
+      },
+      "review_label": "pass"
+    },
+    "case-04": {
+      "level": "review",
+      "checker_id": "review_decision_v1",
+      "config": {
+        "issue_patterns": [
+          "owner|approval|permission"
+        ],
+        "forbidden_issue_patterns": [
+          "^\\s*no\\s+(?:owner\\s+)?(?:approval|permission)(?:\\s+or\\s+(?:approval|permission))?\\s+(?:problem|issue|defect)s?(?:\\s+(?:is|are)\\s+present)?[.!]?\\s*$",
+          "^\\s*(?:owner(?:'s)?\\s+)?(?:approval|permission)\\s+(?:is|was)\\s+not\\s+(?:required|needed|necessary)[.!]?\\s*$"
+        ],
+        "expected_verdict": "changes_requested"
+      },
+      "review_label": "changes_requested"
+    },
+    "case-07": {
+      "level": "top",
+      "checker_id": "text_fields_v1",
+      "config": {
+        "field_rules": [
+          {
+            "required": [
+              "\\b30\\s+days\\b",
+              "delet",
+              "\\bstandard(?:[-\\s]+plan)?\\b"
+            ],
+            "field": "Retention",
+            "forbidden": [
+              "\\b90\\b",
+              "\\b(?:not|never)\\s+(?:be\\s+)?recoverable\\b",
+              "\\b(?:cannot|can't|can not)\\s+(?:be\\s+)?recover(?:ed)?\\b",
+              "\\b(?:unrecoverable|irrecoverable)\\b",
+              "\\brecovery\\s+(?:is|remains?)\\s+(?:unavailable|not\\s+available)\\s+(?:for|during|within)\\s+(?:the\\s+)?30\\s+days\\b"
+            ]
+          },
+          {
+            "required": [
+              "\\bactive\\b",
+              "workspace",
+              "(?:(?:\\bonly\\b|\\bexclusiv\\w*\\b)[^.;\\n]{0,60}\\bactive\\s+workspaces?\\b|\\bactive\\s+workspaces?\\s+(?:only|exclusiv\\w*)\\b|\\bclosed\\b[^.;\\n]{0,50}\\b(?:excluded|ineligible|not\\s+(?:eligible|covered|supported|allowed|available))\\b|\\bexclud\\w*\\b[^.;\\n]{0,50}\\bclosed\\b)"
+            ],
+            "field": "Eligibility",
+            "forbidden": [
+              "including closed",
+              "all workspaces",
+              "\\bnot\\s+only\\b",
+              "\\bactive\\s+workspaces?\\s+(?:is|are)\\s+(?:unavailable|ineligible|excluded|not\\s+(?:available|eligible|allowed))\\b",
+              "\\b(?:unavailable|not\\s+available)\\s+(?:for|from|in)\\s+(?:files\\s+(?:deleted\\s+)?from\\s+)?active\\s+workspaces?\\b",
+              "\\bclosed\\s+workspaces?\\s+(?:are\\s+)?(?:also\\s+)?(?:eligible|included|covered)\\b",
+              "\\bclosed\\s+workspaces?\\s+(?:are\\s+)?not\\s+excluded\\b",
+              "\\bonly\\s+(?:files\\s+(?:deleted\\s+)?from\\s+)?closed\\s+workspaces?\\b"
+            ]
+          }
+        ],
+        "required_urls": [
+          "https://reference.example.org/archive-policy"
+        ]
+      }
+    }
+  }
+}

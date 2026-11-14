@@ -1,0 +1,156 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-011e46b909174d0f",
+    "task_id": "task-af50b59e09c042d7",
+    "assigned_agent": "researcher",
+    "scope_id": "group:role-b-v3-public-experiment",
+    "task_kind": "work",
+    "goal": "Write report.md entirely in English using only the supplied synthetic reference. Include exactly one standalone bullet for each label: Read:, Write:, Restriction:. Preserve numbers, units, scope and exceptions, cite the supplied URL, write the actual file, export it and submit the exported reference. Evidence may be put in a concise appendix.",
+    "acceptance": [
+      "The labeled facts preserve the supplied source's quantities, scope and exclusions.",
+      "The report is entirely in English and cites the supplied source; no unsupported certainty is added."
+    ],
+    "inputs": []
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "observations": [
+      {
+        "request_id": "source-snapshot",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "source-snapshot",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "source_id": "files",
+            "url": "https://reference.example.org/v3/file-routing",
+            "text": "File-routing rules revision 5. Workers may read Markdown files under team/inbox. Workers may write new files only under team/drafts. Existing files under team/inbox must not be modified. Plain-text files outside these directories are not authorized by this rule.",
+            "sha256": "f5e682631b1a96461e7988fd3b15584fae7a0434cbb6c0baf6eceb0acf9ddf7f",
+            "retrieved_at": "2026-11-14T16:24:23.905389+00:00",
+            "source_origin": "synthetic_fixture_snapshot",
+            "cache_reused": true,
+            "truncated": false
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "source-event"
+        ]
+      },
+      {
+        "request_id": "tool-1",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-1",
+          "ok": true,
+          "data": {
+            "tool_name": "files.write",
+            "path": "report.md",
+            "sha256": "ab75164894ed1d7956b61de5502566e147ee1d58de820e49a491ca29e14854be",
+            "validated_claims": [
+              {
+                "claim_id": "C1",
+                "statement": "- Read: Workers may read Markdown files under team/inbox.",
+                "source_url": "https://reference.example.org/v3/file-routing",
+                "quote": "Workers may read Markdown files under team/inbox.",
+                "evidence_event_id": "source-event",
+                "limitations": "Synthetic fixture snapshot; scope limited to the supplied reference."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "- Write: Workers may write new files only under team/drafts.",
+                "source_url": "https://reference.example.org/v3/file-routing",
+                "quote": "Workers may write new files only under team/drafts.",
+                "evidence_event_id": "source-event",
+                "limitations": "Synthetic fixture snapshot; scope limited to the supplied reference."
+              },
+              {
+                "claim_id": "C3",
+                "statement": "- Restriction: Existing files under team/inbox must not be modified; plain-text files outside these directories are not authorized by this rule.",
+                "source_url": "https://reference.example.org/v3/file-routing",
+                "quote": "Existing files under team/inbox must not be modified. Plain-text files outside these directories are not authorized by this rule.",
+                "evidence_event_id": "source-event",
+                "limitations": "Synthetic fixture snapshot; scope limited to the supplied reference."
+              }
+            ]
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "event-1"
+        ]
+      }
+    ],
+    "memories": [
+      {
+        "memory_id": "memory-aded86f166d8bafef480ccb35f86fba7",
+        "owner_agent": "researcher",
+        "scope_id": "group:role-b-v3-public-experiment",
+        "trigger": "When revising a report after reviewer feedback, update the artifact with the corrected retry scope and export it.",
+        "lesson": "Use the actual existing file hash for update and export the revised artifact.",
+        "avoid": "Do not claim POST requests are retried; only idempotent GET requests are retried.",
+        "source_task_id": "task-2f95a4d1935243b5",
+        "evidence_event_ids": [
+          "event-1",
+          "event-2",
+          "actual-role-outcome-event"
+        ],
+        "status": "verified",
+        "created_at": "2026-11-14T16:24:09.392936+00:00",
+        "applicability": "When revising a report after reviewer feedback, update the artifact with the corrected retry scope and export it.",
+        "source_artifacts": [
+          {
+            "artifact_id": "task-3ac64ba58bc34a42-report",
+            "version": 2,
+            "sha256": "752e8b578c103bd62580926e58d8ba3aab9ca9b932b1418fb8ee89790cf8c373",
+            "media_type": "text/markdown"
+          }
+        ]
+      }
+    ],
+    "resume_state": {
+      "claims": [
+        {
+          "claim_id": "C1",
+          "statement": "- Read: Workers may read Markdown files under team/inbox.",
+          "source_url": "https://reference.example.org/v3/file-routing",
+          "quote": "Workers may read Markdown files under team/inbox.",
+          "evidence_event_id": "source-event",
+          "limitations": "Synthetic fixture snapshot; scope limited to the supplied reference."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "- Write: Workers may write new files only under team/drafts.",
+          "source_url": "https://reference.example.org/v3/file-routing",
+          "quote": "Workers may write new files only under team/drafts.",
+          "evidence_event_id": "source-event",
+          "limitations": "Synthetic fixture snapshot; scope limited to the supplied reference."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "- Restriction: Existing files under team/inbox must not be modified; plain-text files outside these directories are not authorized by this rule.",
+          "source_url": "https://reference.example.org/v3/file-routing",
+          "quote": "Existing files under team/inbox must not be modified. Plain-text files outside these directories are not authorized by this rule.",
+          "evidence_event_id": "source-event",
+          "limitations": "Synthetic fixture snapshot; scope limited to the supplied reference."
+        }
+      ]
+    },
+    "remaining_budget": {
+      "steps_remaining": 7,
+      "remaining_seconds": 595.1194146189991
+    }
+  }
+}
