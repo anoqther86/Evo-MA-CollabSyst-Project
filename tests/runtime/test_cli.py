@@ -124,6 +124,34 @@ def test_agent_test_rejects_role_impersonation(tmp_path, capsys):
     assert code == 2 and "match task.assigned_agent" in output["error"]["message"]
 
 
+def test_custom_role_receives_fixed_model_responses_via_cli(tmp_path):
+    fixture = REPOSITORY / "fixtures/dev/end_to_end/model_backed_agent.json"
+    process_env = {key: value for key, value in os.environ.items() if key not in SETTING_NAMES}
+    result = subprocess.run([
+        sys.executable, "-m", "evo_ma", "agent-test", "--agent", "researcher",
+        "--case", str(fixture), "--mock", "--implementation", "evo_ma.examples:ModelReplyExample",
+        "--data-dir", str(tmp_path / "data"),
+    ], cwd=tmp_path, env=process_env, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr
+    output = json.loads(result.stdout)
+    assert output["ok"] is True and output["mode"] == "mock"
+    assert output["reply"]["kind"] == "submit"
+    assert output["reply"]["task_id"] == "example-research-task"
+    assert "reached the custom role" in output["reply"]["payload"]["summary"]
+    assert output["usage"]["calls"] == 1
+    assert output["isolation_verified"] is False
+
+
+def test_model_response_fixture_cannot_override_bound_task(tmp_path, capsys):
+    case = json.loads((REPOSITORY / "fixtures/dev/end_to_end/model_backed_agent.json").read_text())
+    case["model_responses"][0]["task_id"] = "another-task"
+    fixture = case_file(tmp_path, case)
+    code, output = invoke(capsys, "agent-test", "--agent", "researcher", "--case", fixture,
+                          "--mock", "--implementation", "evo_ma.examples:ModelReplyExample")
+    assert code == 1 and output["ok"] is False
+    assert output["error"]["code"] == "INVALID_REPLY"
+
+
 def test_agent_test_cannot_select_implementation_from_task_json(tmp_path, capsys):
     path = case_file(tmp_path, {"implementation": "os:system", "task": {}, "context": {}})
     code, _ = invoke(capsys, "agent-test", "--agent", "coder", "--case", path, "--mock")

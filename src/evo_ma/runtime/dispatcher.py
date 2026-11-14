@@ -265,6 +265,8 @@ class Dispatcher:
                 raise ValueError("Duplicate local_key")
             if item["proposed_agent"] not in self.state["scopes"][scope]:
                 raise ValueError("Private scope needs a share-approved delegate")
+            if item["proposed_agent"] == task["input"]["assigned_agent"]:
+                raise ValueError("Self-delegation is forbidden")
             child = self._new_task(item["proposed_agent"], item["goal"], scope, task_id,
                                    item["input_refs"], item["acceptance"])
             local[item["local_key"]] = child["input"]["task_id"]
@@ -286,6 +288,8 @@ class Dispatcher:
                 child["dependencies"] = [resolve(x) for x in update["depends_on"]]
             if child["input"]["assigned_agent"] not in self.state["scopes"][scope]:
                 raise ValueError("Role is outside this scope")
+            if child["input"]["assigned_agent"] == task["input"]["assigned_agent"]:
+                raise ValueError("Self-delegation is forbidden")
             self._check_refs(child["input"]["inputs"], scope)
             TaskInput.model_validate(child["input"])
             if old_role != child["input"]["assigned_agent"]:
@@ -309,7 +313,10 @@ class Dispatcher:
                 return
             visiting.add(task_id)
             task = self.state["tasks"][task_id]
-            for dependency in task["dependencies"]:
+            waits = task["dependencies"] + task["children"]
+            if task["review_task_id"]:
+                waits = waits + [task["review_task_id"]]
+            for dependency in waits:
                 if dependency not in self.state["tasks"]:
                     raise ValueError("Missing dependency")
                 ancestor = task["input"]["parent_task_id"]
@@ -404,6 +411,8 @@ class Dispatcher:
         task["summary"] = payload["summary"]
         if task["review_of"]:
             reviewed = self.state["tasks"][task["review_of"]]
+            if reviewed["status"] != "WAITING_REVIEW" or reviewed["review_task_id"] != task["input"]["task_id"]:
+                raise ValueError("VERSION_CONFLICT: review no longer applies to a waiting task")
             if payload.get("reviewed_artifacts") != reviewed["artifact_refs"]:
                 raise ValueError("VERSION_CONFLICT: stale review")
             verdict = payload["verdict"]
@@ -475,6 +484,7 @@ class Dispatcher:
         except Exception as exc:
             request["status"] = "FAILED"
             self._observation(task, request["request_id"], "tool", "error", {"code": "TOOL_ERROR", "message": str(exc)})
+            task["pending_request_id"] = None
             task["status"] = "READY"
         self._save()
 
@@ -554,6 +564,10 @@ class Dispatcher:
                     and task["status"] not in TERMINAL):
                 self._finish(task, "CANCELLED", "Parent task terminated")
                 changed = True
+            if (task["review_of"] and task["status"] not in TERMINAL
+                    and self.state["tasks"][task["review_of"]]["status"] in TERMINAL - {"DONE"}):
+                self._finish(task, "CANCELLED", "Reviewed task terminated")
+                changed = True
             if task["review_of"] and task["status"] in TERMINAL and task["status"] != "DONE":
                 reviewed = self.state["tasks"][task["review_of"]]
                 if reviewed["status"] not in TERMINAL:
@@ -602,18 +616,19 @@ class Dispatcher:
         from evo_ma.runtime.fakes import FakeSandboxBackend, FakeToolGateway
         with self.store.lock(run_id):
             self.state = self.store.load(run_id)
+            try:
+                projected = [json.loads(x) for x in (self.store.run_dir(run_id) / "events.jsonl").read_text().splitlines() if x]
+            except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
+                projected = []
+            if projected != self.state["events"]:
+                self.state["audit_gaps"] += 1
+                self._event("audit_gap", expected_events=len(self.state["events"]), found_events=len(projected))
+                self._save()
             if self.state["status"] in TERMINAL:
                 return self._public()
             registry = self.registry or default_registry(self.state["scripts"])
             self._active_sandbox = self.sandbox or FakeSandboxBackend(registry)
             self._active_tools = self.tools or FakeToolGateway()
-            try:
-                projected = [json.loads(x) for x in (self.store.run_dir(run_id) / "events.jsonl").read_text().splitlines() if x]
-            except (FileNotFoundError, json.JSONDecodeError):
-                projected = []
-            if projected != self.state["events"]:
-                self.state["audit_gaps"] += 1
-                self._event("audit_gap", expected_events=len(self.state["events"]), found_events=len(projected))
             for task in self.state["tasks"].values():
                 if task["status"] == "RUNNING":
                     task["status"] = "READY" if task["accepted"] else "OFFERED"
@@ -654,6 +669,9 @@ class Dispatcher:
                     self.state["status"] = "BLOCKED"
                 break
             if self.state["status"] in TERMINAL:
+                for request in self.state["requests"].values():
+                    if request["status"] == "PENDING":
+                        request["status"] = "TIMED_OUT" if self.state["status"] == "TIMED_OUT" else "CANCELLED"
                 self.state["finished_at"] = now()
                 self.state["execution_time_s"] = max(0., time.time() - self.state["started_epoch"])
             self._save()

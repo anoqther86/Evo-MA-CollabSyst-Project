@@ -61,6 +61,7 @@ CLI 输出结构化 JSON。退出码 `0` 表示命令正常处理，也可能处
 | `fixtures/dev/end_to_end/reoffer.json` | Researcher 先拒绝，Coder 调整后沿用同一子任务 ID 重新邀请 |
 | `fixtures/dev/end_to_end/clarification.json` | 澄清请求落盘，真实 CLI 回复后恢复 |
 | `fixtures/dev/end_to_end/private_share.json` | 私聊委派前准备具体分享动作，批准后才创建受限子任务 |
+| `fixtures/dev/end_to_end/model_backed_agent.json` | 用 `agent-test` 给自定义角色注入固定模型回复；不是 `run` 案例 |
 
 `mock.artifact` 使用 `{ "paths": ["report.md"], "text": "固定 mock 文本" }` 登记内容 hash 和产物引用。它不会读取这些路径或执行文件，是替身工具，不是 C 的真实产物导出实现。
 
@@ -128,6 +129,14 @@ class MyResearcher:
 ```
 
 类需可无参数实例化；复杂依赖可在自己的类中绑定，或用 Python 测试直接构造。`--implementation` 是开发者显式指定的可信启动入口，不能由模型、任务 JSON 或工作区文件决定。集成时调用 `AgentRegistry.register(role, instance, replace=True)`，无需修改 dispatcher。B 的两个角色必须分别注册，不能共享可变角色状态或私有上下文。
+
+仓库自带一个可直接运行的公共接入示例 `evo_ma.examples.ModelReplyExample`。它调用 `services.model.generate_json`，再校验并返回结构化动作；不承担 Researcher 的正式实现：
+
+```bash
+.venv/bin/python -m evo_ma agent-test --agent researcher --case fixtures/dev/end_to_end/model_backed_agent.json --mock --implementation evo_ma.examples:ModelReplyExample
+```
+
+`agent-test` 的 fixture 可包含 `model_responses` 数组，每项是一份预先固定的 JSON 模型输出。CLI 通过 `services_factory` 为这一次角色 step 注入 `MockModelClient`；自定义角色可像正式实现一样使用统一 ModelClient。`replies` 则用于直接驱动 ScriptedAgent，两者含义不同。没有配置模型回复时，MockModelClient 明确报队列耗尽错误，不伪造输出或连接真实 API。示例结果中的 `usage.calls=1` 是一次模拟调用，不代表消耗了模型额度。
 
 运行完整流程可向 `Dispatcher` 注入 registry、sandbox、tools 和已绑定 memory 服务。首次接入优先使用 FakeSandboxBackend、FakeToolGateway、MockModelClient 和固定队友回复，不等待其他正式后端就绪。真实沙箱实现就绪后，C 应复用相同 `RoleExecutionRequest/Result`，JSON 通过固定 `role_worker` 入口交换，凭据通过可信启动环境注入而非进入请求。
 

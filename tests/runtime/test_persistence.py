@@ -64,6 +64,8 @@ def test_deadline_includes_human_wait_and_cannot_be_reset(tmp_path, monkeypatch)
     state = runtime.store.load("expiry")
     assert state["execution_time_s"] == original["budget"]["timeout_s"] + 5
     assert all(t["status"] == "TIMED_OUT" for t in state["tasks"].values())
+    assert all(r["status"] == "TIMED_OUT" for r in state["requests"].values())
+    assert runtime.status("expiry")["pending_requests"] == []
 
 
 class SimulatedProcessDeath(BaseException):
@@ -109,6 +111,21 @@ def test_recorded_tool_receipt_survives_restart(tmp_path):
     assert resumed.store.load("receipt")["requests"][tool_id] == receipt
 
 
+def test_failed_tool_does_not_leave_pending_pointer(tmp_path):
+    class BrokenGateway:
+        def execute(self, request):
+            raise OSError("mock infrastructure failure")
+    runtime = Dispatcher(tmp_path, tools=BrokenGateway())
+    runtime.create_run({"goal": "Tool failure feedback", "scripts": {"coordinator": [
+        action("tool", {"tool_name": "mock.echo", "arguments": {}}), answer()]}}, "tool-error")
+    runtime.advance("tool-error")
+    state = runtime.store.load("tool-error")
+    root = state["tasks"][state["root_task_id"]]
+    assert root["pending_request_id"] is None
+    assert next(iter(state["requests"].values()))["status"] == "FAILED"
+    assert any(o["payload"].get("code") == "TOOL_ERROR" for o in root["observations"])
+
+
 def test_atomic_replace_failure_leaves_previous_snapshot(tmp_path, monkeypatch):
     target = tmp_path / "state.json"
     atomic_json(target, {"revision": 1})
@@ -143,6 +160,22 @@ def test_audit_gap_does_not_erase_tasks(tmp_path):
     assert after["tasks"] == before["tasks"]
     assert after["started_at"] == before["started_at"]
     assert len(after["events"]) > len(before["events"])
+    projection = [json.loads(line) for line in (runtime.store.run_dir("audit") / "events.jsonl").read_text().splitlines()]
+    assert projection == after["events"]
+    assert Dispatcher(tmp_path).advance("audit")["audit_gaps"] == 1
+
+
+def test_terminal_audit_repair_does_not_rerun_task(tmp_path):
+    runtime = Dispatcher(tmp_path)
+    runtime.create_run({"goal": "Complete mock"}, "terminal-audit")
+    runtime.advance("terminal-audit")
+    before = runtime.store.load("terminal-audit")
+    (runtime.store.run_dir("terminal-audit") / "events.jsonl").unlink()
+    assert Dispatcher(tmp_path).advance("terminal-audit")["audit_gaps"] == 1
+    after = runtime.store.load("terminal-audit")
+    assert before["tasks"] == after["tasks"]
+    assert before["finished_at"] == after["finished_at"]
+    assert before["execution_time_s"] == after["execution_time_s"]
 
 
 @pytest.mark.parametrize("name", ["../other", "/tmp/other", ".", "a/../../b", "x..y"])

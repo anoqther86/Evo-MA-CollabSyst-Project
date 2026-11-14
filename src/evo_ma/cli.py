@@ -121,17 +121,21 @@ def doctor(settings: Settings) -> dict[str, Any]:
 
 
 def agent_test(args: argparse.Namespace, settings: Settings) -> tuple[dict[str, Any], int]:
-    from evo_ma.contracts import AgentContext, RoleExecutionRequest, TaskInput
+    from evo_ma.contracts import AgentContext, AgentServices, RoleExecutionRequest, TaskInput
+    from evo_ma.providers import MockModelClient
     from evo_ma.runtime.fakes import FakeSandboxBackend
     from evo_ma.runtime.registry import default_registry
 
     require_mock(args, settings)
     case = load_json(args.case)
-    allowed = {"task", "context", "replies", "offer_reply", "mode"}
+    allowed = {"task", "context", "replies", "offer_reply", "model_responses", "mode"}
     if set(case) - allowed:
         raise ValueError("Unknown agent-test case fields")
     if case.get("mode", "mock") != "mock":
         raise ValueError("agent-test fixture must declare mock mode")
+    model_responses = case.get("model_responses", [])
+    if not isinstance(model_responses, list) or not all(isinstance(item, dict) for item in model_responses):
+        raise ValueError("model_responses must be a list of JSON objects")
     task = TaskInput.model_validate(case["task"])
     context = AgentContext.model_validate(case["context"])
     if task.assigned_agent != args.agent:
@@ -151,7 +155,15 @@ def agent_test(args: argparse.Namespace, settings: Settings) -> tuple[dict[str, 
         registry.register(args.agent, implementation, replace=True)
     request = RoleExecutionRequest(execution_id="agent-test-step", task=task, context=context,
                                    step_seq=0, revision=0)
-    result = FakeSandboxBackend(registry).run_role(request)
+
+    def services_factory(bound_request: RoleExecutionRequest) -> AgentServices:
+        return AgentServices(
+            model=MockModelClient(model_responses),
+            memories=[memory.model_copy(deep=True) for memory in bound_request.context.memories],
+            tool_catalog=["mock.echo", "mock.fail"],
+        )
+
+    result = FakeSandboxBackend(registry, services_factory=services_factory).run_role(request)
     output = result.model_dump(mode="json")
     output["mode"] = "mock"
     output["agent"] = args.agent

@@ -81,13 +81,19 @@ class StateStore:
         # state owns event IDs. A crash between writes is detected and repaired
         # from that authoritative snapshot, not used to infer task success.
         path = self.run_dir(state["run_id"]) / "events.jsonl"
+        malformed = False
         try:
-            existing = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
-        except (FileNotFoundError, json.JSONDecodeError):
+            contents = path.read_text(encoding="utf-8")
+            existing = [json.loads(line) for line in contents.splitlines() if line]
+            malformed = bool(contents) and not contents.endswith("\n")
+        except FileNotFoundError:
             existing = []
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            existing, malformed = [], True
         events = state["events"]
-        if existing == events[:len(existing)] and len(existing) <= len(events):
+        if not malformed and existing == events[:len(existing)] and len(existing) <= len(events):
             with path.open("a", encoding="utf-8") as handle:
+                os.fchmod(handle.fileno(), 0o600)
                 for event in events[len(existing):]:
                     handle.write(json.dumps(event, ensure_ascii=False, allow_nan=False) + "\n")
                 handle.flush()
@@ -97,11 +103,17 @@ class StateStore:
             damaged = path.with_name("events.inconsistent.jsonl")
             if path.exists() and not damaged.exists():
                 damaged.write_bytes(path.read_bytes())
-            with path.open("w", encoding="utf-8") as handle:
-                for event in events:
-                    handle.write(json.dumps(event, ensure_ascii=False, allow_nan=False) + "\n")
-                handle.flush()
-                os.fsync(handle.fileno())
+            fd, replacement = tempfile.mkstemp(prefix=".audit-", dir=path.parent)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                    for event in events:
+                        handle.write(json.dumps(event, ensure_ascii=False, allow_nan=False) + "\n")
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(replacement, path)
+            finally:
+                if os.path.exists(replacement):
+                    os.unlink(replacement)
 
     def inbox_dir(self, run_id: str) -> Path:
         return self.data_dir / "inbox" / safe_id(run_id)
