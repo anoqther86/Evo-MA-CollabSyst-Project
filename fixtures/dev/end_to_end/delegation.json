@@ -1,0 +1,42 @@
+{
+  "mode": "mock",
+  "goal": "Coder 委派 Researcher 核对一个开发问题，再恢复原任务。",
+  "assigned_agent": "coder",
+  "scope_id": "group:delegation-demo",
+  "acceptance": ["执行 Agent 发起子任务", "保留关联请求及父任务恢复轨迹"],
+  "scripts": {
+    "coder": [
+      {
+        "kind": "delegate",
+        "payload": {
+          "target_agent": "researcher",
+          "goal": "返回一条明确标为 mock 的资料占位结论。",
+          "input_refs": [],
+          "acceptance": ["明确没有执行真实搜索"],
+          "reason": "演示执行 Agent 向队友委派并恢复。"
+        },
+        "resume_state": {"stage": "await_research"}
+      },
+      {
+        "kind": "submit",
+        "payload": {
+          "result_type": "code",
+          "summary": "Mock：已接收子任务 Observation；没有编写或执行真实生成代码。",
+          "artifact_refs": "$OBSERVATION_ARTIFACTS",
+          "evidence_event_ids": []
+        }
+      }
+    ],
+    "researcher": [
+      {
+        "kind": "submit",
+        "payload": {
+          "result_type": "research",
+          "summary": "Mock：固定开发资料占位，没有联网搜索或核验来源。",
+          "artifact_refs": [],
+          "evidence_event_ids": []
+        }
+      }
+    ]
+  }
+}

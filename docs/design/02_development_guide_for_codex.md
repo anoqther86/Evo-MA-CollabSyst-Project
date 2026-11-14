@@ -1,10 +1,10 @@
 # 项目开发指南：公共契约、三人实施步骤与 Codex 工作说明
 
-ARIN 5202 · FENG Fuzhao · v0.1 · 2026-11-13
+ARIN 5202 · FENG Fuzhao · v0.2 · 2026-11-14
 
 **用途：** 供三位组员及各自的 Codex 会话执行开发。小组讨论先读 [精简设计与执行计划](01_system_design_and_execution_plan.md)。本文把该计划展开为可分开实现、测试和集成的工程任务。
 
-**状态：** 这是待实施规范，不是完成报告。下文的目录、类型、命令和测试均为目标接口；必须在代码实现后才能运行。不能把示例输出、mock 通过或本文中的验收要求写成真实实验结果。
+**状态：** 本文保留完整课程系统的目标规范；当前实施范围仅为 §6.1 A0–A6 的候选接口 v1 和 mock 骨架。实际入口和接入方式见 [骨架接入说明](../modules/GETTING_STARTED.md)。是否通过以阶段报告和对应版本的真实测试输出为准；B/C 尚未接入时不能称为全组三人共同冻结。不得把 mock 通过写成真实 API、工具、隔离或正式评测结果。
 
 <a id="reading"></a>
 ## 1. 如何使用本文
@@ -170,7 +170,7 @@ Agent.step(task: TaskInput, context: AgentContext,
 | `accept` | 可选 `reason` | 接受当前邀请，等待依赖满足后运行 |
 | `decline` | `reason`，可选 `counterproposal` | 通知分配者调整；不自行扩大范围 |
 | `tool` | `tool_name`, `arguments` | 权限检查，生成请求 ID，调用已注册工具 |
-| `delegate` | `target_agent`, `goal`, `input_refs`, `acceptance`, `reason` | 创建子任务，保存父任务状态并让出执行位置 |
+| `delegate` | `target_agent`, `goal`, `input_refs`, `acceptance`, `reason`；可选 `existing_child_task_id` | 创建子任务或重新邀请未接受的直接子任务，保存父任务状态并让出执行位置 |
 | `ask_human` | `question_type`, `question`, `options`；审批另需 `action_ref` | 创建澄清/审批请求，等待匹配回复 |
 | `submit` | `result_type`, `summary`, `artifact_refs`, `evidence_event_ids`；审查附 review 字段 | 检查引用，进入审查或结束对应阶段 |
 | `fail` | `error_code`, `message`, `recoverable` | 记录原因，按预算决定恢复或结束，并通知请求方 |
@@ -188,6 +188,10 @@ Agent.step(task: TaskInput, context: AgentContext,
 - 父任务提交最终结果前，必须收尾所有已登记的必要子任务；不能通过少列 `wait_for` 隐去未完成工作。
 
 `submit.result_type` 取 `answer/research/code/review`。只有 Reviewer 可提交审查结论。`ask_human.question_type` 取 `clarification/approval`；审批的 `action_ref` 必须引用已经准备好的具体动作。
+
+**2026-11-14 已确认的协议补充：** `delegate.existing_child_task_id` 只能指向调用任务自己委派、仍为 OFFERED 且尚未接受的直接子任务。重新邀请保留 task_id、首次分配时间、步骤预算和拒绝记录，增加 invitation_round/revision；新的邀请请求有新 request_id，旧请求明确收尾为 DECLINED。同角色保留其恢复状态，换角色时清空角色私有恢复状态。不能借此重置已接受或终态任务。
+
+**邀请调度：** 未回应的 OFFERED 与 READY 均可被调度；decline 后标记本轮邀请已回应，等待分配者调整或明确收尾，不能自动重复邀请。
 
 ### 4.3 完整委派样例
 
@@ -236,6 +240,19 @@ Agent.step(task: TaskInput, context: AgentContext,
 | Evaluator | `evaluate(case, final_artifacts, run_record)` | B，复用 C 的隔离检查能力 |
 
 基础错误码固定为：`INVALID_REPLY`、`PERMISSION_DENIED`、`NOT_FOUND`、`VERSION_CONFLICT`、`DEPENDENCY_FAILED`、`BUDGET_EXCEEDED`、`MODEL_ERROR`、`TOOL_ERROR`、`TIMEOUT`、`SANDBOX_UNAVAILABLE`、`PUBLICATION_UNKNOWN`。错误必须带简明原因；不能把空字符串或空文件当成功。
+
+### 4.6 候选接口 v1 的序列化外壳
+
+所有公共类型及 Protocol 从 `evo_ma.contracts` 导入；`python -m evo_ma.contracts` 输出实际 JSON Schema。嵌套类型、枚举和正反样例以该包及 `fixtures/contracts/` 为准，不由各角色复制定义。
+
+- `RoleExecutionRequest`：schema_version、execution_id、task、context、step_seq、revision、mode。
+- `RoleExecutionResult`：execution_id、ok、reply/error、usage、elapsed_ms、mode；成功与错误互斥，回执必须匹配 execution_id。
+- `ModelResult/ModelUsage`：结构化内容或明确错误，调用和 token 用量；mock 的计数不代表实际计费。
+- `BoundToolRequest`：框架绑定 request_id、run_id、task_id、caller、scope_id，加工具名称和参数；任务文本不能替换 caller。
+- `HumanReply`：reply_id、run_id、request_id、scope_id，加 answer 或 decision；批准必须包含 action_hash。
+- `PreparedAction`：action_ref、kind、run/task/scope、recipient、message_excerpts、artifact_refs、purpose、details、action_hash。摘要绑定完整规范 JSON，状态由权威账本另存。
+
+固定 worker 使用一行 JSON 输入和 JSON 输出，日志不混入 stdout。`AgentServices` 在 worker 内构造；不序列化 Python 活对象。A0–A6 的 FakeSandbox 仅执行可信固定角色，最多 60 秒/step 且受剩余 run 预算约束；它不构成隔离证明，也不执行生成代码。
 
 <a id="runtime"></a>
 ## 5. 调度、恢复、会话与审批规则
@@ -307,6 +324,8 @@ Reviewer 拒绝、返回 blocked、崩溃或超时时，控制层把原因发给
 
 私聊中需要找另一个 Agent 帮忙时，先取得对具体信息/产物的分享授权，再创建受限子任务；不默认把整段私聊历史搬进群聊。首版的经验只在同 Agent、同 scope 的不同任务间复用；跨 scope 自动共享不实现。
 
+**2026-11-14 已确认的分享准备流程：** 当 delegate 的接收角色不在当前 scope 内，可信框架先准备 `PreparedAction(kind=share)`，绑定接收者、显式子目标/验收条件、指定输入产物版本及用途，生成批准请求。批准前不登记该子任务。有效批准后从摘要绑定的内容创建受限 `share:<request_id>` scope 并转交指定输入；不复制原私聊消息和记忆。拒绝后只向原任务返回 denied Observation。A0–A6 先验证这一 mock 路径；其他跨 scope 审查入口仍须遵守同一规则，不自动扩大访问。
+
 ### 5.6 HITL 与预算
 
 澄清请求保存：request_id、发起任务、scope、问题、可选答案和超时。审批请求另保存具体 action_ref。人类回复必须匹配仍有效的请求、scope 和动作版本；重复回复只消费一次。
@@ -331,6 +350,8 @@ Reviewer 拒绝、返回 blocked、崩溃或超时时，控制层把原因发给
 | A6 | 与 B/C 冻结接口 v1，提交小型骨架版本 | 三人能在各自分支启动自己的模块 |
 
 首日交付的是可用骨架，不要求 FENG 先写完搜索、沙箱、记忆与评测。B/C 同时准备自己的 fixtures、平台检查及工具小样。
+
+A0–A6 的交付范围：可安装包、公共 Schema/Protocol、四角色替身、固定 worker、CLI 和持久化模拟协作链。完整模型驱动 Coordinator、真实适配器、B/C 正式模块、真实隔离和课程评测在后续阶段实现。`review=true` 的开发案例用于验证指定版本及返工流程，普通 mock 演示不默认伪造审查通过。CLI `chat` 在此阶段以一条输入建立一个 run；完整多轮对话体验另行完成。
 
 ### 6.2 模型适配
 

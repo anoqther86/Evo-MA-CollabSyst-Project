@@ -1,0 +1,13 @@
+{
+  "mode": "mock",
+  "cases": [
+    {"name": "unknown_action", "reply": {"task_id": "task-1", "kind": "execute_shell", "payload": {"command": "do not execute"}}},
+    {"name": "forged_identity", "reply": {"task_id": "task-1", "kind": "accept", "payload": {}, "assigned_agent": "coordinator"}},
+    {"name": "unknown_payload_field", "reply": {"task_id": "task-1", "kind": "accept", "payload": {"scope_id": "someone-else"}}},
+    {"name": "missing_plan_wait_arrays", "reply": {"task_id": "task-1", "kind": "plan", "payload": {"items": []}}},
+    {"name": "ambiguous_dependency", "reply": {"task_id": "task-1", "kind": "plan", "payload": {"items": [], "updates": [], "wait_for": [{"task_id": "existing", "local_key": "new"}]}}},
+    {"name": "unbound_approval", "reply": {"task_id": "task-1", "kind": "ask_human", "payload": {"question_type": "approval", "question": "允许执行吗？", "options": ["approve", "deny"]}}},
+    {"name": "review_without_version", "reply": {"task_id": "task-1", "kind": "submit", "payload": {"result_type": "review", "summary": "没有产物却声称通过", "artifact_refs": [], "evidence_event_ids": [], "verdict": "pass", "reviewed_artifacts": [], "issues": []}}},
+    {"name": "invalid_schema_version", "reply": {"schema_version": "2", "task_id": "task-1", "kind": "accept", "payload": {}}}
+  ]
+}

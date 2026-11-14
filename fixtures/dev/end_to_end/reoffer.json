@@ -1,0 +1,23 @@
+{
+  "mode": "mock",
+  "goal": "Coder 根据 Researcher 的拒绝调整请求，沿用同一个子任务 ID 重新邀请。",
+  "assigned_agent": "coder",
+  "scope_id": "group:reoffer-demo",
+  "acceptance": ["子任务只有一个稳定 ID", "拒绝历史保留，第二轮邀请可继续"],
+  "scripts": {
+    "coder": [
+      {"kind": "delegate", "payload": {"target_agent": "researcher", "goal": "给出开发资料。", "input_refs": [], "acceptance": ["mock"], "reason": "需要资料。"}},
+      {"kind": "delegate", "payload": {"target_agent": "researcher", "goal": "给出一条明确标记 mock 的开发资料，不做真实搜索。", "input_refs": [], "acceptance": ["注明固定回复"], "reason": "根据拒绝意见澄清范围。", "existing_child_task_id": "$LAST_CHILD_TASK_ID"}},
+      {"kind": "submit", "payload": {"result_type": "answer", "summary": "Mock：同 ID 子任务在调整后完成。", "artifact_refs": "$OBSERVATION_ARTIFACTS", "evidence_event_ids": []}}
+    ],
+    "researcher": {
+      "offer_reply": [
+        {"kind": "decline", "payload": {"reason": "请明确是否只需 mock 资料。", "counterproposal": {"goal": "明确只返回固定开发资料。"}}},
+        {"kind": "accept", "payload": {"reason": "范围明确，接受 mock 开发任务。"}}
+      ],
+      "replies": [
+        {"kind": "submit", "payload": {"result_type": "research", "summary": "Mock：一条固定开发资料。", "artifact_refs": [], "evidence_event_ids": []}}
+      ]
+    }
+  }
+}

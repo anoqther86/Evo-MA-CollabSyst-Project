@@ -4,13 +4,13 @@
 - **项目**：Evolutionary Multi-Agent Collaboration System
 - **整理署名**：FENG Fuzhao
 - **初次调研**：2026-10-26；本次文档整理：2026-11-12
-- **当前阶段**：准备召开三人小组启动会议；系统设计是待小组审阅的实施提案。
+- **当前阶段**：已进入 FENG 的 A0–A6 mock 骨架实施；本目录保留历史调研，不代表完整课程系统已经完成。
 
 ## 1. 摘要与阅读顺序
 
 本目录保留第一轮文献与工程预研，并补入截至 **2026-11-09** 的研究更新。进入开发阶段后，建议先看 [系统设计与执行文档](../design/01_system_design_and_execution_plan.md) 的第一节摘要，再由三位成员分别阅读自己负责模块的详细设计。
 
-建议路线为 **Python + LangGraph + 自有消息路由/任务账本 + 每 Agent 独立 Docker 运行环境 + 私有经验记忆 + CLI + 独立评测器**。第一版使用四种系统角色，由三名同学按后端模块分工；不按“一人扮演一个 Agent”分工。所有模型调用限定为课程允许的 DeepSeek 或 HKGAI。具体技术选型、接口、资源上限和验收门槛均为小组提案，须通过开发验证后再定版。
+现行实施依据为 [详细开发指南](../design/02_development_guide_for_codex.md)：Python 3.11、LangGraph 有界单步、权威 `state.json`、JSONL 私有记忆与 CLI；真实隔离优先验证学校允许的 Apptainer 路线，尚不能声称已通过。固定四角色；FENG 管框架/Coordinator，B 管 Researcher/Reviewer/记忆/评测，C 管 Coder/沙箱/产物/Git。下列历史材料中的 Docker、旧 A/B/C 模块编号和三组记忆对照不覆盖现行方案；当前主比较只安排无记忆与冻结经验两组。
 
 截至本次提交，仓库中的这些文件属于调研与设计成果，**不代表系统已经实现、框架已经跑通或课程 Test Set 已经完成测试**。
 

@@ -1,0 +1,54 @@
+{
+  "mode": "mock",
+  "schema_version": "1",
+  "cases": [
+    {
+      "name": "coordinator_plan",
+      "task": {"run_id": "fixture-run", "task_id": "goal-1", "assigned_agent": "coordinator", "scope_id": "team", "task_kind": "goal", "goal": "准备公开资料摘要", "inputs": [], "acceptance": ["有可核验的来源"]},
+      "context": {"phase": "work"},
+      "reply": {"task_id": "goal-1", "kind": "plan", "payload": {"items": [{"local_key": "research", "proposed_agent": "researcher", "goal": "核实官方说明", "input_refs": [], "acceptance": ["说明证据来源"], "depends_on": []}], "updates": [], "wait_for": [{"local_key": "research"}]}, "resume_state": {"stage": "await_research"}}
+    },
+    {
+      "name": "researcher_accept",
+      "task": {"run_id": "fixture-run", "task_id": "research-1", "assigned_agent": "researcher", "scope_id": "team", "goal": "核实官方说明"},
+      "context": {"phase": "offer"},
+      "reply": {"task_id": "research-1", "kind": "accept", "payload": {"reason": "范围清楚"}, "resume_state": {}}
+    },
+    {
+      "name": "coder_decline",
+      "task": {"run_id": "fixture-run", "task_id": "code-1", "assigned_agent": "coder", "scope_id": "team", "goal": "生成未知格式的文件"},
+      "context": {"phase": "offer"},
+      "reply": {"task_id": "code-1", "kind": "decline", "payload": {"reason": "需要明确输出格式", "counterproposal": {"goal": "生成 Markdown 文件"}}, "resume_state": {}}
+    },
+    {
+      "name": "coder_tool_request",
+      "task": {"run_id": "fixture-run", "task_id": "code-2", "assigned_agent": "coder", "scope_id": "team", "goal": "运行公开测试"},
+      "context": {"phase": "work"},
+      "reply": {"task_id": "code-2", "kind": "tool", "payload": {"tool_name": "code.test", "arguments": {"entry": "tests/test_example.py"}}, "resume_state": {"stage": "await_test"}}
+    },
+    {
+      "name": "coder_delegate",
+      "task": {"run_id": "fixture-run", "task_id": "code-3", "assigned_agent": "coder", "scope_id": "team", "goal": "编写数据导出程序"},
+      "context": {"phase": "work"},
+      "reply": {"task_id": "code-3", "kind": "delegate", "payload": {"target_agent": "researcher", "goal": "核实官方导出接口", "input_refs": [], "acceptance": ["包含官方来源"], "reason": "当前证据不足"}, "resume_state": {"stage": "await_child"}}
+    },
+    {
+      "name": "coordinator_clarification",
+      "task": {"run_id": "fixture-run", "task_id": "goal-2", "assigned_agent": "coordinator", "scope_id": "team", "task_kind": "goal", "goal": "整理资料"},
+      "context": {"phase": "work"},
+      "reply": {"task_id": "goal-2", "kind": "ask_human", "payload": {"question_type": "clarification", "question": "交付语言是中文还是英文？", "options": ["中文", "英文"]}, "resume_state": {"stage": "await_language"}}
+    },
+    {
+      "name": "coder_submission",
+      "task": {"run_id": "fixture-run", "task_id": "code-4", "assigned_agent": "coder", "scope_id": "team", "goal": "准备示例产物"},
+      "context": {"phase": "work"},
+      "reply": {"task_id": "code-4", "kind": "submit", "payload": {"result_type": "code", "summary": "仅为 mock 协议产物，未执行真实代码", "artifact_refs": [{"artifact_id": "mock-artifact", "version": 1, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "media_type": "text/x-python"}], "evidence_event_ids": ["mock-event-1"]}, "resume_state": {}}
+    },
+    {
+      "name": "researcher_failure",
+      "task": {"run_id": "fixture-run", "task_id": "research-2", "assigned_agent": "researcher", "scope_id": "team", "goal": "核实不可访问的资料"},
+      "context": {"phase": "work"},
+      "reply": {"task_id": "research-2", "kind": "fail", "payload": {"error_code": "TOOL_ERROR", "message": "mock 搜索失败，没有可核验正文", "recoverable": false}, "resume_state": {}}
+    }
+  ]
+}

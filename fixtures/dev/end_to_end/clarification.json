@@ -1,0 +1,29 @@
+{
+  "mode": "mock",
+  "goal": "选择报告语言，收到真实人类回复后完成模拟提交。",
+  "assigned_agent": "coder",
+  "scope_id": "group:clarification-demo",
+  "acceptance": ["先询问语言，再继续原任务", "所有结果标明 mock"],
+  "scripts": {
+    "coder": [
+      {
+        "kind": "ask_human",
+        "payload": {
+          "question_type": "clarification",
+          "question": "这个开发样例的报告使用中文还是英文？",
+          "options": ["中文", "English"]
+        },
+        "resume_state": {"stage": "waiting_for_language"}
+      },
+      {
+        "kind": "submit",
+        "payload": {
+          "result_type": "answer",
+          "summary": "Mock：框架已交付匹配的人类回复，原任务恢复并完成模拟提交。",
+          "artifact_refs": [],
+          "evidence_event_ids": []
+        }
+      }
+    ]
+  }
+}

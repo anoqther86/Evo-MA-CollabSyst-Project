@@ -1,0 +1,31 @@
+{
+  "mode": "mock",
+  "goal": "只与 Coder 私聊，演示委派前对具体分享内容请求授权。",
+  "assigned_agent": "coder",
+  "scope_id": "private:coder:share-demo",
+  "participants": ["human", "coder"],
+  "acceptance": ["未经授权不创建 Researcher 子任务", "不传播完整私聊消息"],
+  "scripts": {
+    "coder": [
+      {
+        "kind": "delegate",
+        "payload": {
+          "target_agent": "researcher",
+          "goal": "只接收这句公开问题：报告标题应使用什么格式？",
+          "input_refs": [],
+          "acceptance": ["仅对这个具体问题返回 mock 建议"],
+          "reason": "需要取得对具体问题的分享批准。"
+        }
+      },
+      {
+        "kind": "submit",
+        "payload": {
+          "result_type": "answer",
+          "summary": "Mock：分享审批流程已返回；真实判断与后续内容由正式 Coder 实现。",
+          "artifact_refs": [],
+          "evidence_event_ids": []
+        }
+      }
+    ]
+  }
+}

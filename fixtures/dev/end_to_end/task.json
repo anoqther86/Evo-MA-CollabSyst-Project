@@ -1,0 +1,38 @@
+{
+  "mode": "mock",
+  "goal": "通过固定 mock 回复演示研究、编码、审查和汇总的四角色协议。",
+  "assigned_agent": "coordinator",
+  "scope_id": "group:team-demo",
+  "acceptance": ["四角色均被调用", "固定文本产物按引用交接", "全流程标记 mock 且不产生正式成绩"],
+  "review": true,
+  "scripts": {
+    "coordinator": [
+      {
+        "kind": "plan",
+        "payload": {
+          "items": [
+            {"local_key": "research", "proposed_agent": "researcher", "goal": "生成 mock 研究说明。", "input_refs": [], "acceptance": ["输出明确标记 mock"], "depends_on": []},
+            {"local_key": "code", "proposed_agent": "coder", "goal": "接收研究引用并生成 mock 编码说明。", "input_refs": [], "acceptance": ["不声称执行了真实代码"], "depends_on": [{"local_key": "research"}]}
+          ],
+          "updates": [],
+          "wait_for": [{"local_key": "research"}, {"local_key": "code"}]
+        }
+      },
+      {
+        "kind": "submit",
+        "payload": {"result_type": "answer", "summary": "Mock 四角色工作流完成；这是固定回复协议验证，未独立评分。", "artifact_refs": "$OBSERVATION_ARTIFACTS", "evidence_event_ids": []}
+      }
+    ],
+    "researcher": [
+      {"kind": "tool", "payload": {"tool_name": "mock.artifact", "arguments": {"paths": ["research.md"], "text": "# Mock research\n固定开发证据，没有联网搜索。\n"}}},
+      {"kind": "submit", "payload": {"result_type": "research", "summary": "Mock 研究产物已登记。", "artifact_refs": "$OBSERVATION_ARTIFACTS", "evidence_event_ids": []}}
+    ],
+    "coder": [
+      {"kind": "tool", "payload": {"tool_name": "mock.artifact", "arguments": {"paths": ["coding-notes.md"], "text": "# Mock coding notes\n接收授权研究引用；没有运行生成代码或测试。\n"}}},
+      {"kind": "submit", "payload": {"result_type": "code", "summary": "Mock 编码说明已登记。", "artifact_refs": "$OBSERVATION_ARTIFACTS", "evidence_event_ids": []}}
+    ],
+    "reviewer": [
+      {"kind": "submit", "payload": {"result_type": "review", "summary": "Mock 固定 pass，用于验证指定版本审查协议，不是真实审查结论。", "artifact_refs": [], "evidence_event_ids": [], "verdict": "pass", "reviewed_artifacts": "$INPUTS", "issues": []}}
+    ]
+  }
+}
