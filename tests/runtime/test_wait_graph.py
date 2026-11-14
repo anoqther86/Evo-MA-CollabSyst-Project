@@ -30,7 +30,8 @@ def test_indirect_wait_cycle_is_rejected_before_registering_child(tmp_path):
                 records = runtime.store.load("wait-cycle")["tasks"]
                 blocked = next(key for key, value in records.items() if value["input"]["goal"] == "second")
                 raw = plan([item("would-create-cycle", "researcher", [{"task_id": blocked}])])
-            return AgentReply.model_validate({**raw, "task_id": task.task_id, "resume_state": {"called": True}})
+            resume = context.resume_state if context.phase == "offer" else {"called": True}
+            return AgentReply.model_validate({**raw, "task_id": task.task_id, "resume_state": resume})
 
     registry = default_registry()
     registry.register("coordinator", CoordinatorFixture(), replace=True)

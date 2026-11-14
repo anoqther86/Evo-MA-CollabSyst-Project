@@ -11,7 +11,7 @@
 ```bash
 python3.11 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock
-.venv/bin/python -m pip install --no-deps -e .
+.venv/bin/python -m pip install --no-deps --no-build-isolation -e .
 ```
 
 运行时数据位于仓库外，可用 `EVO_DATA_DIR` 或每条命令的 `--data-dir` 指定。源码 checkout 的默认位置是仓库父目录中的 `runtime_data/`。当前 SuperPOD 路径为 `/home/ffengad/projects/NLP_Project/runtime_data/`。不要把该目录、私聊、记忆、`.env` 或环境目录提交到 Git。
