@@ -23,7 +23,61 @@ HKUST_MODELS = frozenset({
     "deepseek/deepseek-v4-flash", "deepseek/deepseek-v4-flash-0731",
     "deepseek/deepseek-v4-pro", "deepseek/deepseek-v4-pro-0813",
 })
-CAMPAIGN_PROFILES = frozenset({"repair-v2", "experiment-v3"})
+CAMPAIGN_PROFILES = frozenset({"repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"})
+CACHE_TELEMETRY_PROFILES = frozenset({"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"})
+
+
+def validated_cache_usage(raw_usage) -> tuple[dict, dict]:
+    """Keep optional cache telemetry independent of ordinary token accounting.
+
+    Missing values remain unknown. Never infer a miss count from a hit count, or
+    accept bools, strings, negatives, contradictory totals, or arbitrary provider
+    text. This makes these diagnostics safe to persist and expose to evaluators.
+    """
+    provider_usage = {}
+    result = {"status": "unknown", "hit_tokens": None, "miss_tokens": None,
+              "cached_tokens": None, "prompt_tokens": None}
+    if not isinstance(raw_usage, dict):
+        return provider_usage, result
+    for name in ("prompt_tokens", "completion_tokens", "total_tokens"):
+        value = raw_usage.get(name)
+        if type(value) is int and value >= 0:
+            provider_usage[name] = value
+    fields = {"hit_tokens": raw_usage.get("prompt_cache_hit_tokens"),
+              "miss_tokens": raw_usage.get("prompt_cache_miss_tokens")}
+    present = {"hit_tokens": "prompt_cache_hit_tokens" in raw_usage,
+               "miss_tokens": "prompt_cache_miss_tokens" in raw_usage}
+    details = raw_usage.get("prompt_tokens_details")
+    present["cached_tokens"] = isinstance(details, dict) and "cached_tokens" in details
+    fields["cached_tokens"] = details.get("cached_tokens") if isinstance(details, dict) else None
+    invalid = any(present[name] and (type(value) is not int or value < 0)
+                  for name, value in fields.items())
+    for name, value in fields.items():
+        if present[name] and type(value) is int and value >= 0:
+            if name == "cached_tokens":
+                provider_usage["prompt_tokens_details"] = {"cached_tokens": value}
+            else:
+                provider_usage["prompt_cache_" + name] = value
+    prompt = provider_usage.get("prompt_tokens")
+    result["prompt_tokens"] = prompt
+    observed = [value for name, value in fields.items() if present[name]]
+    if not observed:
+        return provider_usage, result
+    if prompt is None:
+        invalid = True
+    if not invalid:
+        hit, miss, cached = (fields[name] for name in ("hit_tokens", "miss_tokens", "cached_tokens"))
+        invalid = (any(value > prompt for value in observed)
+                   or (hit is not None and miss is not None and hit + miss > prompt)
+                   or (hit is not None and cached is not None and hit != cached)
+                   or (miss is not None and cached is not None and miss + cached > prompt))
+    if invalid:
+        result["status"] = "invalid"
+        return provider_usage, result
+    result.update(fields)
+    complete = fields["hit_tokens"] is not None and fields["miss_tokens"] is not None
+    result["status"] = "known" if complete and fields["hit_tokens"] + fields["miss_tokens"] == prompt else "partial"
+    return provider_usage, result
 
 
 @dataclass(frozen=True)
@@ -154,7 +208,8 @@ class BudgetLedger:
             return request_id
 
     def finish(self, request_id: str, status: str, usage: ModelUsage | None,
-               reported_model: str | None = None, reasoning_tokens: int | None = None) -> None:
+               reported_model: str | None = None, reasoning_tokens: int | None = None,
+               provider_usage: dict | None = None, cache_usage: dict | None = None) -> None:
         with self._locked():
             data = self._read()
             for call in data["calls"]:
@@ -164,6 +219,10 @@ class BudgetLedger:
                     call["reported_model"] = reported_model
                     if reasoning_tokens is not None:
                         call["reasoning_tokens"] = reasoning_tokens
+                    if provider_usage is not None:
+                        call["provider_usage"] = provider_usage
+                    if cache_usage is not None:
+                        call["cache_usage"] = cache_usage
                     call["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
                     self._write(data)
                     return
@@ -211,7 +270,9 @@ class BudgetedModelClient:
             raise ValueError("Credential provider does not match the selected endpoint.")
         if generation_profile not in {"legacy", "paired-v2", *CAMPAIGN_PROFILES}:
             raise ValueError("Unknown generation profile.")
-        allowed_versions = {"v2", "v3"} if generation_profile == "experiment-v3" else {"v1", "v2"}
+        allowed_versions = ({"v4"} if generation_profile in {"reviewer-repair-v4", "application-v4", "application-repair-v4"} else
+                            {"v3", "v4"} if generation_profile == "experiment-v4" else
+                            {"v2", "v3"} if generation_profile == "experiment-v3" else {"v1", "v2"})
         if generation_profile != "legacy" and (credential_provider is None or agent_version not in allowed_versions
                                                   or ledger_binding is None or self.provider_route == "hkgai"):
             raise ValueError("Paired evaluation requires a bound provider, agent version, and ledger.")
@@ -225,6 +286,7 @@ class BudgetedModelClient:
         self.agent_version = agent_version
         self.transport = transport
         self.usage = ModelUsage()
+        self.cache_usage = []
         if generation_profile in CAMPAIGN_PROFILES:
             binding = self.ledger.binding
             if (self.limits.max_calls != binding.get("max_calls")
@@ -277,6 +339,7 @@ class BudgetedModelClient:
         reported_usage = None
         reported_model = None
         reasoning_tokens = None
+        provider_usage, cache_usage = validated_cache_usage(None)
         status = "unknown"
         self.usage = ModelUsage(calls=self.usage.calls + 1,
                                 prompt_tokens=self.usage.prompt_tokens,
@@ -305,6 +368,8 @@ class BudgetedModelClient:
             if isinstance(data.get("model"), str) and 0 < len(data["model"]) <= 128:
                 reported_model = data["model"]
             raw_usage = data.get("usage", {})
+            if self.generation_profile in CACHE_TELEMETRY_PROFILES:
+                provider_usage, cache_usage = validated_cache_usage(raw_usage)
             if isinstance(raw_usage, dict):
                 details = raw_usage.get("completion_tokens_details")
                 if isinstance(details, dict) and type(details.get("reasoning_tokens")) is int and details["reasoning_tokens"] >= 0:
@@ -339,8 +404,13 @@ class BudgetedModelClient:
             status = "invalid_or_failed_response"
             return self._error("MODEL_ERROR", "Provider request failed or returned invalid JSON; reservation retained.", started, usage)
         finally:
+            if self.generation_profile in CACHE_TELEMETRY_PROFILES:
+                self.cache_usage.append({"request_id": request_id, "status": status,
+                                         "provider_usage": provider_usage, "cache_usage": cache_usage})
             try:
-                self.ledger.finish(request_id, status, reported_usage, reported_model, reasoning_tokens)
+                self.ledger.finish(request_id, status, reported_usage, reported_model, reasoning_tokens,
+                                   provider_usage if self.generation_profile in CACHE_TELEMETRY_PROFILES else None,
+                                   cache_usage if self.generation_profile in CACHE_TELEMETRY_PROFILES else None)
             except (OSError, ValueError, TypeError, KeyError):
                 # The durable reservation still prevents a silent budget refund.
                 pass

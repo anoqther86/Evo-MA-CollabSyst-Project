@@ -1,0 +1,95 @@
+{
+  "request_id": "tool-6",
+  "ok": true,
+  "data": {
+    "tool_name": "files.write",
+    "path": "report.md",
+    "sha256": "034f426856496283676369a6cca79fe969d903aae9643309920ee4f1f7422986",
+    "validated_claims": [
+      {
+        "claim_id": "C1",
+        "statement": "`urllib.parse.urlsplit(url)` returns a five-item named tuple with `scheme`, `netloc`, `path`, `query`, and `fragment`; percent-encoded sequences are not decoded during splitting.",
+        "source_url": "https://docs.python.org/3/library/urllib.parse.html",
+        "quote": "Parse a URL into five components, returning a 5-item named tuple SplitResult or SplitResultBytes . This corresponds to the general structure of a URL: scheme://netloc/path?query#fragment .",
+        "evidence_event_id": "event-2",
+        "limitations": "Fetched page is current Python documentation, not a Python 3.11-specific snapshot."
+      },
+      {
+        "claim_id": "C2",
+        "statement": "`urllib.parse.urlunsplit(parts)` constructs a URL from a five-item iterable such as a `SplitResult`; it may produce a slightly different but equivalent URL when unnecessary delimiters were present.",
+        "source_url": "https://docs.python.org/3/library/urllib.parse.html",
+        "quote": "Construct a URL from a tuple as returned by urlsplit() . The parts argument can be any five-item iterable. This may result in a slightly different, but equivalent URL, if the URL that was parsed originally had unnecessary delimiters",
+        "evidence_event_id": "event-2",
+        "limitations": "Fetched page is current Python documentation, not a Python 3.11-specific snapshot."
+      },
+      {
+        "claim_id": "C3",
+        "statement": "`urllib.parse.parse_qsl(qs, keep_blank_values=True)` returns a list of name/value pairs in order; with `keep_blank_values=True`, blank values are retained as blank strings.",
+        "source_url": "https://docs.python.org/3/library/urllib.parse.html",
+        "quote": "Parse a query string given as a string argument (data of type application/x-www-form-urlencoded ). Data are returned as a list of name, value pairs. The optional argument keep_blank_values is a flag indicating whether blank values in percent-encoded queries should be treated as blank strings.",
+        "evidence_event_id": "event-2",
+        "limitations": "Fetched page is current Python documentation, not a Python 3.11-specific snapshot."
+      },
+      {
+        "claim_id": "C4",
+        "statement": "`urllib.parse.urlencode(query, doseq=False, quote_via=quote_plus)` converts a sequence of two-element tuples to a percent-encoded ASCII string of `key=value` pairs separated by `&`; the order of parameters in the encoded string matches the order of parameter tuples in the sequence.",
+        "source_url": "https://docs.python.org/3/library/urllib.parse.html",
+        "quote": "The resulting string is a series of key=value pairs separated by '&' characters, where both key and value are quoted using the quote_via function.",
+        "evidence_event_id": "event-3",
+        "limitations": "Fetched page is current Python documentation, not a Python 3.11-specific snapshot."
+      },
+      {
+        "claim_id": "C5",
+        "statement": "By default `urlencode` uses `quote_plus`, which replaces spaces with `+` and encodes `/` as `%2F`, following `application/x-www-form-urlencoded` for GET requests.",
+        "source_url": "https://docs.python.org/3/library/urllib.parse.html",
+        "quote": "By default, quote_plus() is used to quote the values, which means spaces are quoted as a '+' character and ‘/’ characters are encoded as %2F , which follows the standard for GET requests ( application/x-www-form-urlencoded ).",
+        "evidence_event_id": "event-3",
+        "limitations": "Fetched page is current Python documentation, not a Python 3.11-specific snapshot."
+      },
+      {
+        "claim_id": "C6",
+        "statement": "`urllib.parse.unquote_plus(string)` replaces `%xx` escapes and plus signs with spaces, as required for unquoting HTML form values.",
+        "source_url": "https://docs.python.org/3/library/urllib.parse.html",
+        "quote": "Like unquote() , but also replace plus signs with spaces, as required for unquoting HTML form values.",
+        "evidence_event_id": "event-3",
+        "limitations": "Fetched page is current Python documentation, not a Python 3.11-specific snapshot."
+      }
+    ],
+    "requirements_fingerprint": "85be5aa05b6ba38a0ad9e1968427d88b80231802f43681184198f9e24b07ca02",
+    "validated_handoff": {
+      "status": "partial",
+      "addressed_criteria": [
+        "Explain URL component parsing/reassembly and query-pair handling with repeated keys, blank values and correct encoding."
+      ],
+      "gaps": [
+        {
+          "criterion": "Use actually fetched documentation applicable to Python 3.11 and distinguish documented behavior from application policy.",
+          "reason": "The fetched page is the current Python documentation and includes Python 3.15 additions; it is not a Python 3.11-specific snapshot. Core functions are documented as available in Python 3.11, but version-specific applicability remains partly inferred.",
+          "next_action": "Fetch a Python 3.11-specific documentation snapshot or changelog entry to verify the exact signatures and behavior."
+        },
+        {
+          "criterion": "Provide actionable implementation guidance and edge cases with honest source limits; do not claim unexecuted code was tested.",
+          "reason": "Implementation and test proposals are provided but are unexecuted application design, not tested code.",
+          "next_action": "No further research required for this criterion; coding agent must execute and test the proposed design."
+        }
+      ],
+      "implementation_steps": [
+        "Split the input URL with urllib.parse.urlsplit(url).",
+        "Decode the existing query with urllib.parse.parse_qsl(parts.query, keep_blank_values=True).",
+        "Append the supplied params list to the decoded pairs.",
+        "Encode the combined ordered pairs with urllib.parse.urlencode(combined, doseq=True).",
+        "Reassemble with urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path, new_query, parts.fragment))."
+      ],
+      "test_ideas": [
+        "Existing query with repeated keys and blank values preserves order and blanks.",
+        "Values containing &, =, +, spaces, /, and Unicode are encoded so they do not become URL structure.",
+        "Empty params preserves existing query pairs.",
+        "Fragment and authority are preserved."
+      ]
+    }
+  },
+  "artifact_refs": [],
+  "error": null,
+  "truncated": false,
+  "elapsed_ms": 0.0
+}

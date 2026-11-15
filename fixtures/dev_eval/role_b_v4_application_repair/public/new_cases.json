@@ -1,0 +1,42 @@
+[
+  {
+    "case_id": "app-json-config",
+    "language": "Python 3.11",
+    "interface": "parse_config(text: str) -> dict",
+    "goal": "Implement parse_config(text) in solution.py using only the Python 3.11 standard library. Parse a JSON configuration whose root must be an object. Preserve ordinary JSON values inside that object, including nested objects and lists, booleans and null, Unicode strings, integers and finite floating-point numbers. Reject duplicate object keys at every nesting depth, even when their values are equal. The same key in different objects is allowed. Reject the nonstandard tokens NaN, Infinity and -Infinity anywhere. Reject invalid JSON syntax and any non-object root with ValueError. Inputs are strings and their ordinary numeric literals fit Python's JSON numeric conversion; do not add filesystem or network access.",
+    "research_goal": "Independently find and read documentation applicable to Python 3.11 json decoding. Explain the documented hooks and defaults needed for duplicate-key rejection, named nonfinite-token rejection, syntax errors and application-level root validation. Distinguish JSON decoder behavior from the application's policy. Produce a concise evidence-backed report.md with implementation decisions, useful edge cases and honest gaps, without implementing the application.",
+    "acceptance": [
+      "Implement parse_config(text) with Python 3.11 standard-library facilities and no filesystem or network access.",
+      "Accept a JSON object root and preserve its ordinary nested JSON values, Unicode strings and numerical values.",
+      "Reject duplicate keys within each object at every nesting depth with ValueError; allow the same key in separate objects.",
+      "Reject NaN, Infinity and -Infinity tokens, malformed JSON and non-object roots with ValueError.",
+      "The current implementation must pass the available executable public tests; evaluate all requirements because smoke tests are not exhaustive."
+    ],
+    "research_acceptance": [
+      "Use actually fetched documentation applicable to Python 3.11 and distinguish decoder defaults from application policy.",
+      "Explain duplicate-object-key handling, named nonfinite tokens, errors and root validation using source-backed API facts.",
+      "Provide concrete implementation guidance and edge cases; clearly identify unavailable evidence and do not claim unexecuted code was tested."
+    ],
+    "public_test_file": "public/test_json_public.py"
+  },
+  {
+    "case_id": "app-url-query",
+    "language": "Python 3.11",
+    "interface": "add_query(url: str, params: list[tuple[str, str]]) -> str",
+    "goal": "Implement add_query(url, params) in solution.py using only Python 3.11 standard-library facilities. Inputs are valid absolute HTTP(S) URLs with a nonempty host and an ordered list of string key/value pairs. Append params after all existing query pairs, preserving existing and new pair order, repeated keys and blank values. Existing query values must be decoded then encoded exactly once; use standard application/x-www-form-urlencoded query encoding so delimiters, plus signs, spaces and Unicode in values do not become URL structure. Preserve scheme, authority, path and fragment. Normalization of query encoding is permitted; query pair meaning and order must be preserved. Empty params preserves existing query pairs. Perform no network or filesystem access; input validation beyond these preconditions is outside scope.",
+    "research_goal": "Independently find and read Python 3.11 urllib.parse documentation. Explain URL component splitting/reassembly, ordered query-pair decoding including blanks, and correct encoding of repeated keys, delimiters and Unicode. Give a concise evidence-backed implementation handoff and edge-case ideas, noting limits and application policy. Do not implement the application.",
+    "acceptance": [
+      "Implement add_query(url, params) with Python 3.11 standard-library facilities and no filesystem or network access.",
+      "Append new pairs after existing query pairs while preserving order, repeated keys and blank values.",
+      "Encode query keys and values correctly so spaces, plus signs, delimiters and Unicode round-trip without changing pair meaning.",
+      "Preserve the URL scheme, authority, path and fragment; empty params preserves all existing query pairs.",
+      "The current implementation must pass the available executable public tests; evaluate all requirements because smoke tests are not exhaustive."
+    ],
+    "research_acceptance": [
+      "Use actually fetched documentation applicable to Python 3.11 and distinguish documented behavior from application policy.",
+      "Explain URL component parsing/reassembly and query-pair handling with repeated keys, blank values and correct encoding.",
+      "Provide actionable implementation guidance and edge cases with honest source limits; do not claim unexecuted code was tested."
+    ],
+    "public_test_file": "public/test_url_public.py"
+  }
+]

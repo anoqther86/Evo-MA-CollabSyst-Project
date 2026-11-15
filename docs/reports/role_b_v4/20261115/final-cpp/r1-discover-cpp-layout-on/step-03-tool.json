@@ -1,0 +1,63 @@
+{
+  "request_id": "tool-3",
+  "ok": true,
+  "data": {
+    "tool_name": "files.write",
+    "path": "report.md",
+    "sha256": "f897096af75e87e7e9593f70489b496cf37006529e917f6db496a6e5a0c99baa",
+    "validated_claims": [
+      {
+        "claim_id": "C1",
+        "statement": "std::unique_ptr is a smart pointer that owns and manages another object via a pointer. The unique_ptr itself is the owner; it is responsible for disposing of the managed object when the unique_ptr goes out of scope.",
+        "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+        "quote": "std::unique_ptr is a smart pointer that owns (is responsible for) and manages another object via a pointer and subsequently disposes of that object when the unique_ptr goes out of scope.",
+        "evidence_event_id": "event-2",
+        "limitations": "Source is cppreference documentation for C++11 and later; wording is paraphrased in the report."
+      },
+      {
+        "claim_id": "C2",
+        "statement": "The managed object is disposed of using the associated deleter when either of the following happens: the managing unique_ptr object is destroyed; the managing unique_ptr object is assigned another pointer via operator= or reset().",
+        "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+        "quote": "The object is disposed of, using the associated deleter, when either of the following happens: the managing unique_ptr object is destroyed. the managing unique_ptr object is assigned another pointer via operator= or reset() .",
+        "evidence_event_id": "event-2",
+        "limitations": "Source is cppreference documentation for C++11 and later."
+      },
+      {
+        "claim_id": "C3",
+        "statement": "The default deleter (std::default_delete) uses the delete operator, which destroys the object and deallocates the memory.",
+        "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+        "quote": "The default deleter ( std::default_delete ) uses the delete operator, which destroys the object and deallocates the memory.",
+        "evidence_event_id": "event-2",
+        "limitations": "Source is cppreference documentation for C++11 and later."
+      },
+      {
+        "claim_id": "C4",
+        "statement": "std::unique_ptr satisfies the requirements of MoveConstructible and MoveAssignable, but not CopyConstructible or CopyAssignable. Therefore, ownership can be moved but not copied.",
+        "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+        "quote": "The class satisfies the requirements of MoveConstructible and MoveAssignable , but of neither CopyConstructible nor CopyAssignable .",
+        "evidence_event_id": "event-2",
+        "limitations": "Source is cppreference documentation for C++11 and later. The inference that ownership can be moved but not copied follows from these requirements."
+      },
+      {
+        "claim_id": "C5",
+        "statement": "Only non-const unique_ptr can transfer ownership to another unique_ptr. A const std::unique_ptr limits the managed object's lifetime to the scope in which the pointer was created.",
+        "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+        "quote": "Only non-const unique_ptr can transfer the ownership of the managed object to another unique_ptr . If an object's lifetime is managed by a const std :: unique_ptr , it is limited to the scope in which the pointer was created.",
+        "evidence_event_id": "event-2",
+        "limitations": "Source is cppreference documentation for C++11 and later."
+      },
+      {
+        "claim_id": "C6",
+        "statement": "If T is a derived class of base B, unique_ptr<T> is implicitly convertible to unique_ptr<B>. The default deleter of the resulting unique_ptr<B> will use operator delete for B, leading to undefined behavior unless B's destructor is virtual.",
+        "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+        "quote": "If T is a derived class of some base B , then unique_ptr < T > is implicitly convertible to unique_ptr < B > . The default deleter of the resulting unique_ptr < B > will use operator delete for B , leading to undefined behavior unless the destructor of B is virtual .",
+        "evidence_event_id": "event-2",
+        "limitations": "Source is cppreference documentation for C++11 and later."
+      }
+    ]
+  },
+  "artifact_refs": [],
+  "error": null,
+  "truncated": false,
+  "elapsed_ms": 0.0
+}

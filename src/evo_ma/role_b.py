@@ -26,6 +26,8 @@ def _diagnostic_log(event, data):
         fields = ("prompt_version", "attempt", "code", "field", "violation")
     elif event in {"reviewer_validation_failure", "reviewer_repair", "reviewer_repair_exhausted"}:
         fields = ("prompt_version", "attempt", "code", "check_index", "repairable")
+    elif event == "reviewer_contract_failure":
+        fields = ("prompt_version", "errors")  # v4 emits only masked field paths and error type codes.
     else:
         return
     print(json.dumps({"event": event, **{key: data.get(key) for key in fields}}), file=sys.stderr)
@@ -54,6 +56,8 @@ def main():
     parser.add_argument("--agent-version", choices=AGENT_VERSIONS, default="v1")
     parser.add_argument("--budget-profile", choices=BUDGET_PROFILES, default="legacy")
     parser.add_argument("--reflect", action="store_true", help="Trusted v3 learning-phase reflection only.")
+    parser.add_argument("--cache-layout", choices=("on", "off"), default="on",
+                        help="Trusted v4 prompt-layout ablation; never read from case JSON.")
     args = parser.parse_args()
     started = time.monotonic()
     execution_id = "role-b-step"
@@ -62,6 +66,8 @@ def main():
     selected_mode = "real" if args.real else "mock"
     try:
         profile = select_profile(args.provider, args.agent_version, args.budget_profile)
+        if args.cache_layout == "off" and (args.budget_profile not in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"} or args.agent_version != "v4"):
+            raise ValueError("Cache-layout ablation requires a v4 campaign and agent v4.")
         if args.reflect and (args.budget_profile != "experiment-v3" or args.agent_version != "v3"):
             raise ValueError("Reflection requires trusted experiment-v3 and agent v3 startup.")
         if args.budget_ledger is not None and args.budget_profile != "legacy":
@@ -73,6 +79,8 @@ def main():
         context = AgentContext.model_validate(case["context"])
         if task.assigned_agent not in {"researcher", "reviewer"}:
             raise ValueError("Only B roles are available in this fixed worker.")
+        if args.budget_profile == "reviewer-repair-v4" and task.assigned_agent != "reviewer":
+            raise ValueError("Reviewer repair v4 is restricted to reviewer tasks.")
         if args.real:
             model = build_client(profile, os.environ, Path("/control"), legacy_ledger_path=args.budget_ledger)
         else:
@@ -89,7 +97,12 @@ def main():
                                  "error": None, "usage": model.usage.model_dump(mode="json"),
                                  "elapsed_ms": (time.monotonic() - started) * 1000, "mode": selected_mode}
         else:
-            if args.agent_version == "v3":
+            if args.agent_version == "v4":
+                from evo_ma.agents.researcher import ResearcherAgentV4
+                from evo_ma.agents.reviewer import ReviewerAgentV4
+                agent_type = ResearcherAgentV4 if task.assigned_agent == "researcher" else ReviewerAgentV4
+                agent = agent_type(cache_layout=args.cache_layout == "on")
+            elif args.agent_version == "v3":
                 from evo_ma.agents.researcher import ResearcherAgentV3
                 from evo_ma.agents.reviewer import ReviewerAgentV3
                 agent = ResearcherAgentV3() if task.assigned_agent == "researcher" else ReviewerAgentV3()
@@ -114,6 +127,9 @@ def main():
                                      error=ErrorInfo(code="INVALID_REPLY", message="Role B startup or step failed validation."),
                                      usage=model.usage if model is not None else ModelUsage(),
                                      elapsed_ms=(time.monotonic() - started) * 1000)
+    if args.budget_profile in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"}:
+        print(json.dumps({"event": "provider_cache_usage", "cache_usage": getattr(model, "cache_usage", [])},
+                         ensure_ascii=False, allow_nan=False), file=sys.stderr)
     if args.reflect:
         if reflection_result is None:
             reflection_result = {"execution_id": execution_id, "ok": False, "reflection": None,

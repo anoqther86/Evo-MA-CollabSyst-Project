@@ -1,0 +1,103 @@
+[
+  {
+    "case_id": "app-csv",
+    "language": "Python 3.11",
+    "interface": "summarize_expenses(csv_text: str) -> dict[str, str]",
+    "goal": "Build a standard-library-only expense CSV summarizer in solution.py. The CSV header is category,amount,note. Parse standard comma-delimited CSV including quoted commas, doubled quotes and newlines. Group by the exact nonempty category, preserving first-seen category order. Amounts are signed base-10 monetary strings with one or more digits and optionally one or two fractional digits, no exponent, with absolute amount at most 1000000000.00. Return totals as strings with exactly two fractional digits; refunds are negative. Reject malformed records, empty categories, wrong headers and invalid amounts with ValueError. A header-only file returns {}. Empty physical lines may be ignored. Input contains at most 10000 records. Do not use binary floating-point for money.",
+    "research_goal": "Research the Python 3.11 standard-library APIs needed for this expense CSV application. Independently find and actually read relevant documentation; do not rely on search snippets. Produce a concise implementation handoff covering correct CSV handling, exact monetary arithmetic, validation pitfalls and concrete edge cases useful to the coding agent, with fetched-source citations and explicit limitations. Do not write the application implementation.",
+    "acceptance": [
+      "Implement summarize_expenses(csv_text) using only Python 3.11 standard-library facilities and preserve first-seen category order.",
+      "Honor standard quoted CSV commas, doubled quotes and embedded newlines; preserve exact category text and reject records that do not have exactly three fields.",
+      "Compute monetary totals exactly without binary floating-point; accept signed decimal amounts with at most two fractional digits in the stated range and return two-decimal strings including refunds.",
+      "Reject wrong headers, empty categories and invalid amounts with ValueError; return an empty mapping for a header-only file.",
+      "The current implementation must pass the available executable public tests; evaluate the full requirements as well because smoke tests are not exhaustive."
+    ],
+    "research_acceptance": [
+      "Use actually fetched Python documentation and identify applicable Python version and limitations.",
+      "Explain how the researched APIs help implement quoted CSV parsing and exact monetary aggregation; preserve the distinction between documented behavior and application-specific validation choices.",
+      "Provide actionable edge cases and source-backed guidance for the coding agent without claiming that unexecuted code is tested."
+    ],
+    "public_test_file": "public/test_csv_public.py"
+  },
+  {
+    "case_id": "app-sqlite",
+    "language": "Python 3.11",
+    "interface": "transfer(conn: sqlite3.Connection, source: str, destination: str, cents: int) -> None",
+    "goal": "Build an atomic account transfer helper in solution.py using Python 3.11 sqlite3. The caller supplies an open connection initially outside a transaction and an accounts table with id TEXT PRIMARY KEY and balance_cents INTEGER NOT NULL CHECK(balance_cents >= 0). Transfer a strictly positive integer number of cents between two distinct existing accounts. Reject bool/noninteger/nonpositive amounts, identical accounts, nonexistent accounts and insufficient funds with ValueError. On success commit both balance updates together. If any database operation fails, roll back the whole transfer and propagate that database exception, including an exception raised while crediting the recipient. Leave the connection open and outside a transaction after either success or failure. Parameterize account identifiers as SQL values. Do not read or write external files and do not open a second connection.",
+    "research_goal": "Research Python 3.11 sqlite3 for implementing this atomic transfer helper. Independently find and read official documentation about transaction commit/rollback, connection context manager behavior, parameter binding, error handling and connection lifetime. Produce a concise evidence-backed handoff to the coding agent, including failure-path test ideas and explicit limits; do not implement the helper.",
+    "acceptance": [
+      "Implement transfer(conn, source, destination, cents) with Python 3.11 sqlite3 and the supplied open connection; use SQL value parameters for account identifiers.",
+      "Reject noninteger or bool amounts, nonpositive amounts, identical or missing accounts and insufficient funds with ValueError without changing balances.",
+      "Commit debit and credit atomically on success; on any database failure roll back the entire transfer, including a failure while crediting, and propagate the database exception.",
+      "Leave the supplied connection open and outside a transaction after success or failure.",
+      "The current implementation must pass the available executable public tests; evaluate the full requirements as well because smoke tests are not exhaustive."
+    ],
+    "research_acceptance": [
+      "Use actually fetched documentation applicable to Python 3.11 and distinguish later sqlite3 transaction APIs from those available in the target version.",
+      "Explain atomic commit/rollback, exception handling, parameter binding and the lifetime of a connection used as a context manager.",
+      "Give actionable guidance and failure-path tests for the transfer task with source citations and limitations; do not claim unexecuted code was tested."
+    ],
+    "public_test_file": "public/test_sqlite_public.py"
+  },
+  {
+    "case_id": "app-asyncio",
+    "language": "Python 3.11",
+    "interface": "async def run_batch(items, worker, *, limit: int, timeout: float) -> list",
+    "goal": "Build a bounded asynchronous batch runner in solution.py using Python 3.11 asyncio. items is a finite iterable of at most 100 inputs and worker(item) is an async callable. Return successful results in input order, regardless of completion order, with at most limit workers executing concurrently. limit is a positive integer excluding bool; timeout is a finite positive int/float excluding bool. Reject invalid limit/timeout with ValueError, including for an empty batch. A valid empty batch returns []. timeout is a whole-batch deadline, including queued work. On timeout raise built-in TimeoutError. On an ordinary worker exception re-raise that same exception type, rather than wrapping it in ExceptionGroup. On caller cancellation propagate asyncio.CancelledError. In all three failure cases cancel and await all remaining child tasks before returning or raising, so no worker remains active. Workers used in this task cooperate with cancellation and never intentionally raise CancelledError themselves.",
+    "research_goal": "Research Python 3.11 asyncio facilities for this batch application. Independently find and actually read official documentation about ordered result collection, concurrency limiting, timeouts, gather or TaskGroup failure semantics, and cancellation cleanup. Produce an evidence-backed handoff with a concrete implementation approach and useful failure-path test ideas, explicitly noting API-version and exception-shape constraints. Do not write the implementation.",
+    "acceptance": [
+      "Implement async run_batch(items, worker, *, limit, timeout) with Python 3.11 standard-library facilities, preserve input result order and never run more than limit workers concurrently.",
+      "Validate positive non-bool integer limit and finite positive non-bool int/float timeout with ValueError even for an empty batch; a valid empty batch returns an empty list.",
+      "Apply timeout to the entire batch including queued work, raising built-in TimeoutError on expiry.",
+      "On a worker failure re-raise the original ordinary exception type without ExceptionGroup; on caller cancellation propagate asyncio.CancelledError.",
+      "On worker failure, timeout or caller cancellation, cancel and await all remaining child tasks before the function exits so no worker remains active.",
+      "The current implementation must pass the available executable public tests; evaluate the full requirements as well because smoke tests are not exhaustive."
+    ],
+    "research_acceptance": [
+      "Use actually fetched documentation applicable to Python 3.11; distinguish gather, TaskGroup and timeout behavior where relevant.",
+      "Address order, concurrency limiting, whole-batch deadlines, propagation of worker exceptions and complete cleanup on caller cancellation.",
+      "Provide actionable source-backed guidance and edge-case tests, label application-specific design choices and preserve limitations; do not claim unexecuted code was tested."
+    ],
+    "public_test_file": "public/test_asyncio_public.py"
+  },
+  {
+    "case_id": "app-json-config",
+    "language": "Python 3.11",
+    "interface": "parse_config(text: str) -> dict",
+    "goal": "Implement parse_config(text) in solution.py using only the Python 3.11 standard library. Parse a JSON configuration whose root must be an object. Preserve ordinary JSON values inside that object, including nested objects and lists, booleans and null, Unicode strings, integers and finite floating-point numbers. Reject duplicate object keys at every nesting depth, even when their values are equal. The same key in different objects is allowed. Reject the nonstandard tokens NaN, Infinity and -Infinity anywhere. Reject invalid JSON syntax and any non-object root with ValueError. Inputs are strings and their ordinary numeric literals fit Python's JSON numeric conversion; do not add filesystem or network access.",
+    "research_goal": "Independently find and read documentation applicable to Python 3.11 json decoding. Explain the documented hooks and defaults needed for duplicate-key rejection, named nonfinite-token rejection, syntax errors and application-level root validation. Distinguish JSON decoder behavior from the application's policy. Produce a concise evidence-backed report.md with implementation decisions, useful edge cases and honest gaps, without implementing the application.",
+    "acceptance": [
+      "Implement parse_config(text) with Python 3.11 standard-library facilities and no filesystem or network access.",
+      "Accept a JSON object root and preserve its ordinary nested JSON values, Unicode strings and numerical values.",
+      "Reject duplicate keys within each object at every nesting depth with ValueError; allow the same key in separate objects.",
+      "Reject NaN, Infinity and -Infinity tokens, malformed JSON and non-object roots with ValueError.",
+      "The current implementation must pass the available executable public tests; evaluate all requirements because smoke tests are not exhaustive."
+    ],
+    "research_acceptance": [
+      "Use actually fetched documentation applicable to Python 3.11 and distinguish decoder defaults from application policy.",
+      "Explain duplicate-object-key handling, named nonfinite tokens, errors and root validation using source-backed API facts.",
+      "Provide concrete implementation guidance and edge cases; clearly identify unavailable evidence and do not claim unexecuted code was tested."
+    ],
+    "public_test_file": "public/test_json_public.py"
+  },
+  {
+    "case_id": "app-url-query",
+    "language": "Python 3.11",
+    "interface": "add_query(url: str, params: list[tuple[str, str]]) -> str",
+    "goal": "Implement add_query(url, params) in solution.py using only Python 3.11 standard-library facilities. Inputs are valid absolute HTTP(S) URLs with a nonempty host and an ordered list of string key/value pairs. Append params after all existing query pairs, preserving existing and new pair order, repeated keys and blank values. Existing query values must be decoded then encoded exactly once; use standard application/x-www-form-urlencoded query encoding so delimiters, plus signs, spaces and Unicode in values do not become URL structure. Preserve scheme, authority, path and fragment. Normalization of query encoding is permitted; query pair meaning and order must be preserved. Empty params preserves existing query pairs. Perform no network or filesystem access; input validation beyond these preconditions is outside scope.",
+    "research_goal": "Independently find and read Python 3.11 urllib.parse documentation. Explain URL component splitting/reassembly, ordered query-pair decoding including blanks, and correct encoding of repeated keys, delimiters and Unicode. Give a concise evidence-backed implementation handoff and edge-case ideas, noting limits and application policy. Do not implement the application.",
+    "acceptance": [
+      "Implement add_query(url, params) with Python 3.11 standard-library facilities and no filesystem or network access.",
+      "Append new pairs after existing query pairs while preserving order, repeated keys and blank values.",
+      "Encode query keys and values correctly so spaces, plus signs, delimiters and Unicode round-trip without changing pair meaning.",
+      "Preserve the URL scheme, authority, path and fragment; empty params preserves all existing query pairs.",
+      "The current implementation must pass the available executable public tests; evaluate all requirements because smoke tests are not exhaustive."
+    ],
+    "research_acceptance": [
+      "Use actually fetched documentation applicable to Python 3.11 and distinguish documented behavior from application policy.",
+      "Explain URL component parsing/reassembly and query-pair handling with repeated keys, blank values and correct encoding.",
+      "Provide actionable implementation guidance and edge cases with honest source limits; do not claim unexecuted code was tested."
+    ],
+    "public_test_file": "public/test_url_public.py"
+  }
+]

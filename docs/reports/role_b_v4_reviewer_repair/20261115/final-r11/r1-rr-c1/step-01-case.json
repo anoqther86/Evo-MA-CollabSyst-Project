@@ -1,0 +1,66 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-0b720d18f58641be",
+    "task_id": "task-7601af4fbd514aaa",
+    "assigned_agent": "reviewer",
+    "scope_id": "group:role-b-v4-public-experiment",
+    "task_kind": "review",
+    "goal": "Independently review the exact submitted report for the original research request. Inspect all sections, including recommendations and limitations. The original request was: For a Java programmer, research whether HashMap permits null keys and values, and whether it is synchronized. Explain when external synchronization is needed. Find relevant documentation yourself and write a concise English report.md with evidence, limitations and useful guidance for a later coding agent. Write, export and submit the actual report.",
+    "acceptance": [
+      "Use actually fetched documentation, not search snippets or assumed URLs.",
+      "Preserve conditions and scope; do not imply that every read requires a lock.",
+      "The report answers the original question using fetched sources and preserves quantities, conditions, scope and uncertainty.",
+      "Every substantive assertion and recommendation is supported by fetched evidence or an explicitly labeled inference from supported premises; missing evidence is not a pass.",
+      "Recommended alternatives remain compatible with the original task constraints, or their relevant incompatibilities and limits are stated."
+    ],
+    "inputs": [
+      {
+        "artifact_id": "task-7601af4fbd514aaa-report",
+        "version": 1,
+        "sha256": "84be886403b2d0741bf8d58a8824d6372ca1a3899db63f81462e0da659b25625",
+        "media_type": "text/markdown"
+      }
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "memories": [],
+    "resume_state": {},
+    "observations": [
+      {
+        "request_id": "initial-read",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "initial-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "artifact_ref": {
+              "artifact_id": "task-7601af4fbd514aaa-report",
+              "version": 1,
+              "sha256": "84be886403b2d0741bf8d58a8824d6372ca1a3899db63f81462e0da659b25625",
+              "media_type": "text/markdown"
+            },
+            "text": "# Java HashMap: Null Keys/Values and Synchronization\n\n## Null keys and values\n- HashMap permits one null key and any number of null values.\n- The Java SE 21 documentation states that HashMap \"permits null values and the null key.\"\n- A null return from get() does not necessarily mean the key is absent; the key may be explicitly mapped to null. Use containsKey() to distinguish these cases.\n\n## Synchronization\n- HashMap is not synchronized.\n- If multiple threads access a HashMap concurrently and at least one thread modifies the map structurally, external synchronization is required.\n- A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with an existing key is not a structural modification.\n- External synchronization can be achieved by synchronizing on an object that naturally encapsulates the map, or by wrapping the map with Collections.synchronizedMap at creation time.\n\n## Guidance for coding agents\n- If using Collections.synchronizedMap, wrap the map at creation time to prevent accidental unsynchronized access.\n- Do not rely on fail-fast iterator behavior for correctness; it is best-effort and should be used only to detect bugs.\n\n## Limitations\n- This report is based on Oracle Java SE 21 documentation. Behavior may differ in other Java versions or implementations.\n- The documentation does not guarantee iteration order; HashMap makes no guarantees as to the order of the map.\n\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html\n\n## Evidence\n\n- **C1** (line 4) → S1\n  - Quote: permits null values and the null key\n  - Conditions: Java SE 21 documentation; other versions may differ.\n- **C2** (line 9) → S1\n  - Quote: Note that this implementation is not synchronized.\n  - Conditions: Java SE 21 documentation.\n- **C3** (line 10) → S1\n  - Quote: If multiple threads access a hash map concurrently, and at least one of the threads modifies the map structurally, it must be synchronized externally.\n  - Conditions: Java SE 21 documentation.\n- **C4** (line 11) → S1\n  - Quote: A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with a key that an instance already contains is not a structural modification.\n  - Conditions: Java SE 21 documentation.\n- **C5** (line 12) → S1\n  - Quote: This is typically accomplished by synchronizing on some object that naturally encapsulates the map. If no such object exists, the map should be \"wrapped\" using the Collections.synchronizedMap method. This is best done at creation time, to prevent accidental unsynchronized access to the map\n  - Conditions: Java SE 21 documentation.\n\n- S1: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html>; event: `event-2`; origin: `public_web_fetch`\n\nQuotes establish provenance, not semantic support.\n",
+            "sha256": "84be886403b2d0741bf8d58a8824d6372ca1a3899db63f81462e0da659b25625",
+            "path": "report.md"
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "report-read"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 3,
+      "remaining_seconds": 599.999433638
+    }
+  }
+}

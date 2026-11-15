@@ -8,14 +8,25 @@ from evo_ma.config import Settings
 from .budgeted import BudgetedModelClient, CallLimits
 
 PROVIDERS = ("deepseek", "hkust-deepseek")
-AGENT_VERSIONS = ("v1", "v2", "v3")
-BUDGET_PROFILES = ("legacy", "paired-v2", "repair-v2", "experiment-v3")
+AGENT_VERSIONS = ("v1", "v2", "v3", "v4")
+BUDGET_PROFILES = ("legacy", "paired-v2", "repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4")
 REPAIR_MAX_CALLS = 200
 REPAIR_MAX_INPUT_BYTES = 128 * 1024
 REPAIR_MAX_OUTPUT_TOKENS = 4096
 REPAIR_MAX_RESERVED_TOKENS = REPAIR_MAX_CALLS * (REPAIR_MAX_INPUT_BYTES + REPAIR_MAX_OUTPUT_TOKENS + 512)
 V3_MAX_CALLS = 124
 V3_MAX_RESERVED_TOKENS = V3_MAX_CALLS * (REPAIR_MAX_INPUT_BYTES + REPAIR_MAX_OUTPUT_TOKENS + 512)
+V4_MAX_CALLS = 150
+V4_MAX_RESERVED_TOKENS = V4_MAX_CALLS * (REPAIR_MAX_INPUT_BYTES + REPAIR_MAX_OUTPUT_TOKENS + 512)
+V4_REVIEWER_REPAIR_MAX_CALLS = 100
+V4_REVIEWER_REPAIR_MAX_RESERVED_TOKENS = V4_REVIEWER_REPAIR_MAX_CALLS * (
+    REPAIR_MAX_INPUT_BYTES + REPAIR_MAX_OUTPUT_TOKENS + 512)
+APPLICATION_REPAIR_V4_MAX_CALLS = 150
+APPLICATION_REPAIR_V4_MAX_RESERVED_TOKENS = APPLICATION_REPAIR_V4_MAX_CALLS * (
+    REPAIR_MAX_INPUT_BYTES + REPAIR_MAX_OUTPUT_TOKENS + 512)
+APPLICATION_V4_MAX_CALLS = 48
+APPLICATION_V4_MAX_RESERVED_TOKENS = APPLICATION_V4_MAX_CALLS * (
+    REPAIR_MAX_INPUT_BYTES + REPAIR_MAX_OUTPUT_TOKENS + 512)
 
 
 def _repair_routes() -> dict:
@@ -48,6 +59,48 @@ class TrustedProfile:
     def binding(self) -> dict | None:
         if self.budget_profile == "legacy":
             return None
+        if self.budget_profile == "application-repair-v4":
+            return {"profile": "application-repair-v4", "profile_revision": 1,
+                    "routes": {"deepseek": _repair_routes()["deepseek"]},
+                    "max_calls_by_agent": {"v4": APPLICATION_REPAIR_V4_MAX_CALLS},
+                    "max_calls_by_route": {"deepseek": APPLICATION_REPAIR_V4_MAX_CALLS},
+                    "max_calls": APPLICATION_REPAIR_V4_MAX_CALLS,
+                    "max_reserved_tokens": APPLICATION_REPAIR_V4_MAX_RESERVED_TOKENS,
+                    "max_input_bytes": REPAIR_MAX_INPUT_BYTES, "max_output_tokens": REPAIR_MAX_OUTPUT_TOKENS,
+                    "timeout_s": 60.0, "generation_profile": "application-repair-v4",
+                    "allowed_roles": ["researcher", "reviewer"],
+                    "budget_scope": "Application workflow repairs, generalization and human amendments; both roles, all failures and repairs share 150 calls"}
+        if self.budget_profile == "application-v4":
+            return {"profile": "application-v4", "profile_revision": 1,
+                    "routes": {"deepseek": _repair_routes()["deepseek"]},
+                    "max_calls_by_agent": {"v4": APPLICATION_V4_MAX_CALLS},
+                    "max_calls_by_route": {"deepseek": APPLICATION_V4_MAX_CALLS},
+                    "max_calls": APPLICATION_V4_MAX_CALLS,
+                    "max_reserved_tokens": APPLICATION_V4_MAX_RESERVED_TOKENS,
+                    "max_input_bytes": REPAIR_MAX_INPUT_BYTES, "max_output_tokens": REPAIR_MAX_OUTPUT_TOKENS,
+                    "timeout_s": 60.0, "generation_profile": "application-v4",
+                    "allowed_roles": ["researcher", "reviewer"],
+                    "budget_scope": "Local coding application workflow evaluation; both roles, failures and repairs share 48 calls"}
+        if self.budget_profile == "reviewer-repair-v4":
+            return {"profile": "reviewer-repair-v4", "profile_revision": 1,
+                    "routes": {"deepseek": _repair_routes()["deepseek"]},
+                    "max_calls_by_agent": {"v4": V4_REVIEWER_REPAIR_MAX_CALLS},
+                    "max_calls_by_route": {"deepseek": V4_REVIEWER_REPAIR_MAX_CALLS},
+                    "max_calls": V4_REVIEWER_REPAIR_MAX_CALLS,
+                    "max_reserved_tokens": V4_REVIEWER_REPAIR_MAX_RESERVED_TOKENS,
+                    "max_input_bytes": REPAIR_MAX_INPUT_BYTES, "max_output_tokens": REPAIR_MAX_OUTPUT_TOKENS,
+                    "timeout_s": 60.0, "generation_profile": "reviewer-repair-v4",
+                    "allowed_roles": ["reviewer"],
+                    "budget_scope": "Additional reviewer citation-repair development and good/bad report comparisons; failures and repairs share 100 calls"}
+        if self.budget_profile == "experiment-v4":
+            return {"profile": "experiment-v4", "profile_revision": 1,
+                    "routes": {"deepseek": _repair_routes()["deepseek"]},
+                    "max_calls_by_agent": {"v3": V4_MAX_CALLS, "v4": V4_MAX_CALLS},
+                    "max_calls_by_route": {"deepseek": V4_MAX_CALLS},
+                    "max_calls": V4_MAX_CALLS, "max_reserved_tokens": V4_MAX_RESERVED_TOKENS,
+                    "max_input_bytes": REPAIR_MAX_INPUT_BYTES, "max_output_tokens": REPAIR_MAX_OUTPUT_TOKENS,
+                    "timeout_s": 60.0, "generation_profile": "experiment-v4",
+                    "budget_scope": "v4 development including v3 controls, failures and repairs; one shared 150-call cap"}
         if self.budget_profile == "experiment-v3":
             return {"profile": "experiment-v3", "profile_revision": 1,
                     "routes": _repair_routes(), "max_calls_by_agent": {"v2": 24, "v3": 100},
@@ -75,6 +128,43 @@ def select_profile(provider: str = "deepseek", agent_version: str = "v1",
                    budget_profile: str = "legacy") -> TrustedProfile:
     if provider not in PROVIDERS or agent_version not in AGENT_VERSIONS or budget_profile not in BUDGET_PROFILES:
         raise ValueError("Unsupported trusted startup profile.")
+    if budget_profile == "application-repair-v4":
+        if provider != "deepseek" or agent_version != "v4":
+            raise ValueError("Application repair v4 uses official DeepSeek and agent v4 only.")
+        route = _repair_routes()[provider]
+        return TrustedProfile(provider, agent_version, budget_profile, route["base_url"], route["model"],
+                              CallLimits(max_calls=APPLICATION_REPAIR_V4_MAX_CALLS,
+                                         max_reserved_tokens=APPLICATION_REPAIR_V4_MAX_RESERVED_TOKENS,
+                                         max_input_bytes=REPAIR_MAX_INPUT_BYTES),
+                              REPAIR_MAX_OUTPUT_TOKENS, "application-repair-v4-pro.json", timeout_s=60.0)
+    if budget_profile == "application-v4":
+        if provider != "deepseek" or agent_version != "v4":
+            raise ValueError("Application v4 uses official DeepSeek and agent v4 only.")
+        route = _repair_routes()[provider]
+        return TrustedProfile(provider, agent_version, budget_profile, route["base_url"], route["model"],
+                              CallLimits(max_calls=APPLICATION_V4_MAX_CALLS,
+                                         max_reserved_tokens=APPLICATION_V4_MAX_RESERVED_TOKENS,
+                                         max_input_bytes=REPAIR_MAX_INPUT_BYTES),
+                              REPAIR_MAX_OUTPUT_TOKENS, "application-v4-pro.json", timeout_s=60.0)
+    if budget_profile == "reviewer-repair-v4":
+        if provider != "deepseek" or agent_version != "v4":
+            raise ValueError("Reviewer repair v4 uses official DeepSeek and agent v4 only.")
+        route = _repair_routes()[provider]
+        return TrustedProfile(provider, agent_version, budget_profile, route["base_url"], route["model"],
+                              CallLimits(max_calls=V4_REVIEWER_REPAIR_MAX_CALLS,
+                                         max_reserved_tokens=V4_REVIEWER_REPAIR_MAX_RESERVED_TOKENS,
+                                         max_input_bytes=REPAIR_MAX_INPUT_BYTES),
+                              REPAIR_MAX_OUTPUT_TOKENS, "reviewer-repair-v4-pro-0813.json", timeout_s=60.0)
+    if budget_profile == "experiment-v4":
+        if provider != "deepseek" or agent_version not in {"v3", "v4"}:
+            raise ValueError("Experiment v4 uses official DeepSeek and v3/v4 agents only.")
+        route = _repair_routes()[provider]
+        return TrustedProfile(provider, agent_version, budget_profile, route["base_url"], route["model"],
+                              CallLimits(max_calls=V4_MAX_CALLS, max_reserved_tokens=V4_MAX_RESERVED_TOKENS,
+                                         max_input_bytes=REPAIR_MAX_INPUT_BYTES),
+                              REPAIR_MAX_OUTPUT_TOKENS, "experiment-v4-pro-0813.json", timeout_s=60.0)
+    if agent_version == "v4":
+        raise ValueError("Agent v4 requires experiment-v4.")
     if ((budget_profile == "experiment-v3" and agent_version not in {"v2", "v3"})
             or (budget_profile != "experiment-v3" and agent_version == "v3")):
         raise ValueError("Agent v3 requires experiment-v3; that campaign only compares v2 and v3.")

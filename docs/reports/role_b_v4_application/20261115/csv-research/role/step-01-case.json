@@ -1,0 +1,35 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-e3413ff9eb2c4a64",
+    "task_id": "task-8c705b425c714cd8",
+    "assigned_agent": "researcher",
+    "scope_id": "group:role-b-v4-application",
+    "task_kind": "work",
+    "goal": "Research the Python 3.11 standard-library APIs needed for this expense CSV application. Independently find and actually read relevant documentation; do not rely on search snippets. Produce a concise implementation handoff covering correct CSV handling, exact monetary arithmetic, validation pitfalls and concrete edge cases useful to the coding agent, with fetched-source citations and explicit limitations. Do not write the application implementation.\nApplication requirements: Build a standard-library-only expense CSV summarizer in solution.py. The CSV header is category,amount,note. Parse standard comma-delimited CSV including quoted commas, doubled quotes and newlines. Group by the exact nonempty category, preserving first-seen category order. Amounts are signed base-10 monetary strings with one or more digits and optionally one or two fractional digits, no exponent, with absolute amount at most 1000000000.00. Return totals as strings with exactly two fractional digits; refunds are negative. Reject malformed records, empty categories, wrong headers and invalid amounts with ValueError. A header-only file returns {}. Empty physical lines may be ignored. Input contains at most 10000 records. Do not use binary floating-point for money.\nInterface: summarize_expenses(csv_text: str) -> dict[str, str]\nWrite a concise English report.md with at most six evidence claims, export it, then submit. Allocate claims to useful implementation decisions; state uncovered requirements honestly.",
+    "acceptance": [
+      "Use actually fetched Python documentation and identify applicable Python version and limitations.",
+      "Explain how the researched APIs help implement quoted CSV parsing and exact monetary aggregation; preserve the distinction between documented behavior and application-specific validation choices.",
+      "Provide actionable edge cases and source-backed guidance for the coding agent without claiming that unexecuted code is tested."
+    ],
+    "inputs": []
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "search-coverage",
+        "scope_id": "group:role-b-v4-application",
+        "sender": "coordinator",
+        "content": "search.query offers public web discovery with documentation and encyclopedia fallbacks. Inspect returned relevance, backend and failure diagnostics; adjust queries when needed. Fetch real bodies before making source claims. No source or answer is preloaded."
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "observations": [],
+    "remaining_budget": {
+      "steps_remaining": 12,
+      "remaining_seconds": 899.999591169
+    }
+  }
+}

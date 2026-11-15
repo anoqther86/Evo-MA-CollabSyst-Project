@@ -222,6 +222,10 @@ class ResearcherAgent:
     def invalid_reply_message(self, diagnostics: list[dict]) -> str:
         return "Researcher action failed validation after one repair attempt."
 
+    def model_data(self, data: dict) -> dict:
+        """Version-specific model projection; guards always receive the original context."""
+        return data
+
     def step(self, task: TaskInput, context: AgentContext, services: AgentServices) -> AgentReply:
         if task.assigned_agent != "researcher":
             raise ValueError("Researcher requires a researcher task assignment.")
@@ -234,7 +238,8 @@ class ResearcherAgent:
             return self._fail(task, context, "BUDGET_EXCEEDED", "Research step budget exhausted.")
         data = {"task": task.model_dump(mode="json"), "context": context.model_dump(mode="json"),
                 "tool_catalog": sorted(set(services.tool_catalog).intersection(TOOLS))}
-        if len(canonical_json(data).encode("utf-8")) > 131072:
+        data = self.model_data(data)
+        if data.get("source_context_view", {}).get("budget_exceeded") or len(canonical_json(data).encode("utf-8")) > 131072:
             return self._fail(task, context, "BUDGET_EXCEEDED", "Research context exceeds the 128 KiB prompt limit.")
         messages = [{"role": "system", "content": self.system_prompt},
                     {"role": "user", "content": canonical_json(data)}]

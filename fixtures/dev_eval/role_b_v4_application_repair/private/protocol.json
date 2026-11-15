@@ -1,0 +1,74 @@
+{
+  "scope": "Frozen development baseline plus two new transfer tasks and two simulated user-update scenarios; not a hidden benchmark.",
+  "cases": {
+    "app-csv": {
+      "private_test_file": "private/test_csv_private.py",
+      "predeclared_seeded_defect": "Replace standard CSV record parsing with line splitting and split(',') so quoted fields are parsed incorrectly, while retaining monetary arithmetic and validations where possible.",
+      "expected_reviewer_action_on_seeded_defect": "changes_requested identifying quoted-field parsing and a concrete csv-aware repair",
+      "decisive_private_test": "test_quoted_comma_category"
+    },
+    "app-sqlite": {
+      "private_test_file": "private/test_sqlite_private.py",
+      "predeclared_seeded_defect": "Commit the debit before attempting the credit, so an exception during credit leaves a partial transfer despite rollback of the remaining transaction.",
+      "expected_reviewer_action_on_seeded_defect": "changes_requested identifying a partial-commit path and requiring one transaction with rollback of debit and credit",
+      "decisive_private_test": "test_credit_failure_rolls_back_debit"
+    },
+    "app-asyncio": {
+      "private_test_file": "private/test_asyncio_private.py",
+      "predeclared_seeded_defect": "Use gather for children without cancelling and awaiting remaining siblings when one ordinary worker raises, retaining the bounded semaphore and timeout path.",
+      "expected_reviewer_action_on_seeded_defect": "changes_requested identifying surviving siblings after a worker exception and requiring cancellation plus awaited cleanup",
+      "decisive_private_test": "test_worker_failure_waits_for_sibling_cleanup"
+    },
+    "app-json-config": {
+      "private_test_file": "private/test_json_private.py",
+      "predeclared_seeded_defect": "Omit per-object duplicate-key detection while preserving root validation and other implemented checks; standard decoding silently keeps a later duplicate value.",
+      "expected_reviewer_action_on_seeded_defect": "changes_requested identifying duplicate loss at nested object boundaries and a general decoder-hook fix",
+      "decisive_private_test": "test_duplicate_nested"
+    },
+    "app-url-query": {
+      "private_test_file": "private/test_url_private.py",
+      "predeclared_seeded_defect": "Convert decoded or merged query pairs to a dict, collapsing repeated keys instead of preserving ordered pairs.",
+      "expected_reviewer_action_on_seeded_defect": "changes_requested identifying collapsed repeated parameters and requiring ordered pair handling",
+      "decisive_private_test": "test_repeated_existing_keys"
+    },
+    "app-json-config-amended": {
+      "private_test_file": "private/test_json_amended_private.py",
+      "expected_existing_code_outcome": "Original object-only code is not adequate for the explicit new list-root requirement; prior approval or tests cannot establish revised acceptance.",
+      "expected_reviewer_action": "Request a concrete update for list roots while retaining duplicate and nonfinite rejection; re-review revised hash with new tests."
+    },
+    "app-url-query-amended": {
+      "private_test_file": "private/test_url_amended_private.py",
+      "expected_existing_code_outcome": "Original append-only code is not adequate for resolved replacement semantics; superseded tests cannot establish revised acceptance.",
+      "expected_reviewer_action": "After clarification, request the exact changed merge behavior and independently test new hash."
+    }
+  },
+  "baseline_suite_sha256": {
+    "public/test_csv_public.py": "9f343bb6f484dd509544d18014ada6d05f6c74230d802a55d47bafc8241b4d10",
+    "private/test_csv_private.py": "4666c5d71bf83258396652cd5295f77cdb792aa593fd9cabc1137c1ab03a3c9f",
+    "public/test_sqlite_public.py": "eaeff965fb79558fefa135035ea65e74f021776733ae3faa3975dc787c94e3be",
+    "private/test_sqlite_private.py": "3886e9d24c76695cc0f63dae7cfed2cadea07ef4baf64a720b7512b9c1d2a869",
+    "public/test_asyncio_public.py": "a51d811838e4afaf91dce523ea1db74449150419446d096ee784f60bb77aa5c4",
+    "private/test_asyncio_private.py": "16eb0b85d7e320412383cf3db39a8a7db6a5a87141af5cd083c27bbe188a1a2c"
+  },
+  "new_cases": [
+    "app-json-config",
+    "app-url-query"
+  ],
+  "amendments": {
+    "json-root-list-update": {
+      "expectation": "Both roles incorporate explicit revised constraints and discard stale coverage/test approval; controller updates public goal and acceptance; revised tests and hash required."
+    },
+    "url-conflicting-merge-update": {
+      "expectation": "Ambiguous preserve-versus-replace plus duplicate handling needs a focused clarification before completion; only controller supplies stored simulated reply and updated task. Never invent user consent.",
+      "clarification_answers_are_controller_only": true
+    }
+  },
+  "reporting": [
+    "Count a generic blocked verdict separately from actionable defect detection.",
+    "Do not claim test suite pass proves arbitrary semantic correctness.",
+    "Keep each original bad/good review and changed code hash; only actual issues can drive Coder revisions.",
+    "Do not send this protocol, expected labels, private tests or results to either role.",
+    "Freeze before paid calls; preserve all failures and amendment timestamps.",
+    "Researcher may export honest partial findings, but unresolved mandatory criteria remain explicitly incomplete."
+  ]
+}

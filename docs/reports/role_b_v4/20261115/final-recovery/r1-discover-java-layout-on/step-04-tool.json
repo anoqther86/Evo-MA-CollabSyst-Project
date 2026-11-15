@@ -1,0 +1,63 @@
+{
+  "request_id": "tool-4",
+  "ok": true,
+  "data": {
+    "tool_name": "files.write",
+    "path": "report.md",
+    "sha256": "981bc14c8370bc45a0e7739861616194cbc31a3e34ff48fee94f7229321a1686",
+    "validated_claims": [
+      {
+        "claim_id": "C1",
+        "statement": "HashMap permits null values and the null key.",
+        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+        "quote": "This implementation provides all of the optional map operations, and permits null values and the null key.",
+        "evidence_event_id": "event-3",
+        "limitations": "Java SE 21 HashMap documentation; behavior may differ in other implementations or versions."
+      },
+      {
+        "claim_id": "C2",
+        "statement": "A null return from get() does not necessarily mean the key is absent; the map may explicitly map the key to null. Use containsKey() to distinguish these cases.",
+        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+        "quote": "A return value of null does not necessarily indicate that the map contains no mapping for the key; it's also possible that the map explicitly maps the key to null . The containsKey operation may be used to distinguish these two cases.",
+        "evidence_event_id": "event-3",
+        "limitations": "Java SE 21 HashMap documentation; applies to get() return value semantics."
+      },
+      {
+        "claim_id": "C3",
+        "statement": "HashMap is not synchronized.",
+        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+        "quote": "Note that this implementation is not synchronized.",
+        "evidence_event_id": "event-3",
+        "limitations": "Java SE 21 HashMap documentation."
+      },
+      {
+        "claim_id": "C4",
+        "statement": "If multiple threads access a HashMap concurrently and at least one thread modifies the map structurally, it must be synchronized externally.",
+        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+        "quote": "If multiple threads access a hash map concurrently, and at least one of the threads modifies the map structurally, it must be synchronized externally.",
+        "evidence_event_id": "event-3",
+        "limitations": "Java SE 21 HashMap documentation; structural modification is defined separately."
+      },
+      {
+        "claim_id": "C5",
+        "statement": "A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with an existing key is not a structural modification.",
+        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+        "quote": "A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with a key that an instance already contains is not a structural modification.",
+        "evidence_event_id": "event-3",
+        "limitations": "Java SE 21 HashMap documentation."
+      },
+      {
+        "claim_id": "C6",
+        "statement": "External synchronization is typically accomplished by synchronizing on an object that naturally encapsulates the map. If no such object exists, wrap the map using Collections.synchronizedMap, preferably at creation time.",
+        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+        "quote": "This is typically accomplished by synchronizing on some object that naturally encapsulates the map. If no such object exists, the map should be \"wrapped\" using the Collections.synchronizedMap method. This is best done at creation time, to prevent accidental unsynchronized access to the map:",
+        "evidence_event_id": "event-3",
+        "limitations": "Java SE 21 HashMap documentation; synchronizedMap is a wrapper approach, not a guarantee for all concurrent access patterns."
+      }
+    ]
+  },
+  "artifact_refs": [],
+  "error": null,
+  "truncated": false,
+  "elapsed_ms": 0.0
+}

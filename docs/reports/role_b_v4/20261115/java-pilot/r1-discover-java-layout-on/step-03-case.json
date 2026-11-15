@@ -1,0 +1,208 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-42ba24573a1f4385",
+    "task_id": "task-1fe4175105df4be6",
+    "assigned_agent": "researcher",
+    "scope_id": "group:role-b-v4-public-experiment",
+    "task_kind": "work",
+    "goal": "For a Java programmer, research whether HashMap permits null keys and values, and whether it is synchronized. Explain when external synchronization is needed. Find relevant documentation yourself and write a concise English report.md with evidence, limitations and useful guidance for a later coding agent. Write, export and submit the actual report.",
+    "acceptance": [
+      "Use actually fetched documentation, not search snippets or assumed URLs.",
+      "Preserve conditions and scope; do not imply that every read requires a lock."
+    ],
+    "inputs": []
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "search-coverage",
+        "scope_id": "group:role-b-v4-public-experiment",
+        "sender": "coordinator",
+        "content": "search.query offers public web discovery with documentation and encyclopedia fallbacks. Inspect returned relevance, backend and failure diagnostics; adjust queries when needed. Fetch real bodies before making source claims. No source or answer is preloaded."
+      }
+    ],
+    "memories": [],
+    "resume_state": {
+      "search_plan": [
+        "Need official Java documentation for HashMap null key/value and synchronization behavior.",
+        "First query targets Oracle/OpenJDK docs.",
+        "Fetching Oracle Java 21 HashMap documentation to verify null key/value and synchronization claims."
+      ]
+    },
+    "observations": [
+      {
+        "request_id": "tool-1",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-1",
+          "ok": true,
+          "data": {
+            "tool_name": "search.query",
+            "query": "Java HashMap null keys values synchronized documentation",
+            "effective_query": "Java HashMap null keys values synchronized documentation",
+            "sources": [
+              {
+                "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+                "title": "Java HashMap",
+                "snippet": "Documentation entry point; body not fetched. Indexed topics: java hashmap map collections",
+                "preferred_source": true,
+                "relevance_terms_matched": 2,
+                "title_terms_matched": 2,
+                "source_id": "src-9271ecac0a4ce0c50e13",
+                "backend": "documentation_index",
+                "query": "Java HashMap null keys values synchronized documentation",
+                "source_origin": "curated_topic_index",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T04:49:29.608866+00:00",
+                "truncated": false,
+                "fallback_used": true
+              },
+              {
+                "url": "https://en.wikipedia.org/?curid=49876799",
+                "title": "Java ConcurrentMap",
+                "snippet": "how  synchronizing  using Collections. synchronized  Map ( java .util. Map )wrapping a regular  HashMap  (purple) may not scale as well as Concurrent Hash  Map  (red)",
+                "preferred_source": false,
+                "relevance_terms_matched": 3,
+                "title_terms_matched": 1,
+                "source_id": "src-7b3cc11b81fa72a922a9",
+                "backend": "wikipedia",
+                "query": "Java HashMap null keys values synchronized documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T04:49:29.608566+00:00",
+                "truncated": false,
+                "fallback_used": true
+              },
+              {
+                "url": "https://en.wikipedia.org/?curid=3824186",
+                "title": "JavaScript syntax",
+                "snippet": "body: await The following words refer to literal  values  used by the language: true false  null   Java Script also defines the following global constants",
+                "preferred_source": false,
+                "relevance_terms_matched": 3,
+                "title_terms_matched": 0,
+                "source_id": "src-985540065b4c4d10e7bb",
+                "backend": "wikipedia",
+                "query": "Java HashMap null keys values synchronized documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T04:49:29.608573+00:00",
+                "truncated": false,
+                "fallback_used": true
+              },
+              {
+                "url": "https://en.wikipedia.org/?curid=1484696",
+                "title": "Dependency injection",
+                "snippet": "database resource initialization } public static  synchronized  DatabaseConnection instance() { if (instance ==  null ) { instance = new DatabaseConnection(); }",
+                "preferred_source": false,
+                "relevance_terms_matched": 2,
+                "title_terms_matched": 0,
+                "source_id": "src-e83d6e5a05f239955353",
+                "backend": "wikipedia",
+                "query": "Java HashMap null keys values synchronized documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T04:49:29.608576+00:00",
+                "truncated": false,
+                "fallback_used": true
+              }
+            ],
+            "domains": [],
+            "max_results": 8,
+            "backend": "federated",
+            "attempts": [
+              {
+                "backend": "duckduckgo_lite",
+                "query": "Java HashMap null keys values synchronized documentation",
+                "status": "blocked",
+                "result_count": 0,
+                "error": "blocked",
+                "retrieved_at": "2026-11-15T04:49:28.697442+00:00",
+                "truncated": false
+              },
+              {
+                "backend": "bing_rss",
+                "query": "Java HashMap null keys values synchronized documentation",
+                "status": "empty",
+                "result_count": 0,
+                "discarded_count": 10,
+                "retrieved_at": "2026-11-15T04:49:29.007556+00:00",
+                "truncated": false
+              },
+              {
+                "backend": "wikipedia",
+                "query": "Java HashMap null keys values synchronized documentation",
+                "status": "ok",
+                "result_count": 3,
+                "discarded_count": 4,
+                "retrieved_at": "2026-11-15T04:49:29.608552+00:00",
+                "truncated": false
+              },
+              {
+                "backend": "documentation_index",
+                "query": "Java HashMap null keys values synchronized documentation",
+                "status": "ok",
+                "result_count": 1,
+                "retrieved_at": "2026-11-15T04:49:29.608856+00:00",
+                "truncated": false
+              }
+            ],
+            "fallback_used": true,
+            "coverage": "open_web_with_fallbacks",
+            "body_fetched": false,
+            "network_used": true,
+            "retrieved_at": "2026-11-15T04:49:29.608886+00:00",
+            "truncated": false,
+            "search_status": "found",
+            "next_action": "fetch_sources"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 1074.802194999961,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "event-1"
+        ]
+      },
+      {
+        "request_id": "tool-2",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-2",
+          "ok": true,
+          "data": {
+            "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+            "requested_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+            "text": "HashMap (Java SE 21 & JDK 21)\nJavaScript is disabled on your browser.\nSkip navigation links\nJava SE 21 & JDK 21\nOverview\nModule\nPackage\nClass\nUse\nTree\nPreview\nNew\nDeprecated\nIndex\nHelp\nSummary:\nNested\nField\nConstr\nMethod\nDetail:\nField\nConstr\nMethod\nSummary:\nNested\n|\nField |\nConstr\n|\nMethod\nDetail:\nField |\nConstr\n|\nMethod\nSEARCH\nModule\njava.base\nPackage\njava.util\nClass HashMap<K,\nV>\njava.lang.Object\njava.util.AbstractMap\n<K,\nV>\njava.util.HashMap<K,\nV>\nType Parameters:\nK\n- the type of keys maintained by this map\nV\n- the type of mapped values\nAll Implemented Interfaces:\nSerializable\n,\nCloneable\n,\nMap\n<K,\nV>\nDirect Known Subclasses:\nLinkedHashMap\n,\nPrinterStateReasons\npublic class\nHashMap<K,\nV>\nextends\nAbstractMap\n<K,\nV>\nimplements\nMap\n<K,\nV>,\nCloneable\n,\nSerializable\nHash table based implementation of the\nMap\ninterface.  This\n implementation provides all of the optional map operations, and permits\nnull\nvalues and the\nnull\nkey.  (The\nHashMap\nclass is roughly equivalent to\nHashtable\n, except that it is\n unsynchronized and permits nulls.)  This class makes no guarantees as to\n the order of the map; in particular, it does not guarantee that the order\n will remain constant over time.\nThis implementation provides constant-time performance for the basic\n operations (\nget\nand\nput\n), assuming the hash function\n disperses the elements properly among the buckets.  Iteration over\n collection views requires time proportional to the \"capacity\" of the\nHashMap\ninstance (the number of buckets) plus its size (the number\n of key-value mappings).  Thus, it's very important not to set the initial\n capacity too high (or the load factor too low) if iteration performance is\n important.\nAn instance of\nHashMap\nhas two parameters that affect its\n performance:\ninitial capacity\nand\nload factor\n.  The\ncapacity\nis the number of buckets in the hash table, and the initial\n capacity is simply the capacity at the time the hash table is created.  The\nload factor\nis a measure of how full the hash table is allowed to\n get before its capacity is automatically increased.  When the number of\n entries in the hash table exceeds the product of the load factor and the\n current capacity, the hash table is\nrehashed\n(that is, internal data\n structures are rebuilt) so that the hash table has approximately twice the\n number of buckets.\nAs a general rule, the default load factor (.75) offers a good\n tradeoff between time and space costs.  Higher values decrease the\n space overhead but increase the lookup cost (reflected in most of\n the operations of the\nHashMap\nclass, including\nget\nand\nput\n).  The expected number of entries in\n the map and its load factor should be taken into account when\n setting its initial capacity, so as to minimize the number of\n rehash operations.  If the initial capacity is greater than the\n maximum number of entries divided by the load factor, no rehash\n operations will ever occur.\nIf many mappings are to be stored in a\nHashMap\ninstance, creating it with a sufficiently large capacity will allow\n the mappings to be stored more efficiently than letting it perform\n automatic rehashing as needed to grow the table.  Note that using\n many keys with the same\nhashCode()\nis a sure way to slow\n down performance of any hash table. To ameliorate impact, when keys\n are\nComparable\n, this class may use comparison order among\n keys to help break ties.\nNote that this implementation is not synchronized.\nIf multiple threads access a hash map concurrently, and at least one of\n the threads modifies the map structurally, it\nmust\nbe\n synchronized externally.  (A structural modification is any operation\n that adds or deletes one or more mappings; merely changing the value\n associated with a key that an instance already contains is not a\n structural modification.)  This is typically accomplished by\n synchronizing on some object that naturally encapsulates the map.\n\n If no such object exists, the map should be \"wrapped\" using the\nCollections.synchronizedMap\nmethod.  This is best done at creation time, to prevent accidental\n unsynchronized access to the map:\nMap m = Collections.synchronizedMap(new HashMap(...));\nThe iterators returned by all of this class's \"collection view methods\"\n are\nfail-fast\n: if the map is structurally modified at any time after\n the iterator is created, in any way except through the iterator's own\nremove\nmethod, the iterator will throw a\nConcurrentModificationException\n.  Thus, in the face of concurrent\n modification, the iterator fails quickly and cleanly, rather than risking\n arbitrary, non-deterministic behavior at an undetermined time in the\n future.\nNote that the fail-fast behavior of an iterator cannot be guaranteed\n as it is, generally speaking, impossible to make any hard guarantees in the\n presence of unsynchronized concurrent modification.  Fail-fast iterators\n throw\nConcurrentModificationException\non a best-effort basis.\n Therefore, it would be wrong to write a program that depended on this\n exception for its correctness:\nthe fail-fast behavior of iterators\n should be used only to detect bugs.\nThis class is a member of the\nJava Collections Framework\n.\nSince:\n1.2\nSee Also:\nObject.hashCode()\nCollection\nMap\nTreeMap\nHashtable\nSerialized Form\nNested Class Summary\nNested classes/interfaces declared in class java.util.\nAbstractMap\nAbstractMap.SimpleEntry\n<\nK\n,\nV\n>,\nAbstractMap.SimpleImmutableEntry\n<\nK\n,\nV\n>\nNested classes/interfaces declared in interface java.util.\nMap\nMap.Entry\n<\nK\n,\nV\n>\nConstructor Summary\nConstructors\nConstructor\nDescription\nHashMap\n()\nConstructs an empty\nHashMap\nwith the default initial capacity\n (16) and the default load factor (0.75).\nHashMap\n(int initialCapacity)\nConstructs an empty\nHashMap\nwith the specified initial\n capacity and the default load factor (0.75).\nHashMap\n(int initialCapacity,\n float loadFactor)\nConstructs an empty\nHashMap\nwith the specified initial\n capacity and load factor.\nHashMap\n(\nMap\n<? extends\nK\n,\n? extends\nV\n> m)\nConstructs a new\nHashMap\nwith the same mappings as the\n specified\nMap\n.\nMethod Summary\nAll Methods\nStatic Methods\nInstance Methods\nConcrete Methods\nModifier and Type\nMethod\nDescription\nvoid\nclear\n()\nRemoves all of the mappings from this map.\nObject\nclone\n()\nReturns a shallow copy of this\nHashMap\ninstance: the keys and\n values themselves are not cloned.\nV\ncompute\n(\nK\nkey,\nBiFunction\n<? super\nK\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nAttempts to compute a mapping for the specified key and its current\n mapped value (or\nnull\nif there is no current mapping).\nV\ncomputeIfAbsent\n(\nK\nkey,\nFunction\n<? super\nK\n,\n? extends\nV\n> mappingFunction)\nIf the specified key is not already associated with a value (or is mapped\n to\nnull\n), attempts to compute its value using the given mapping\n function and enters it into this map unless\nnull\n.\nV\ncomputeIfPresent\n(\nK\nkey,\nBiFunction\n<? super\nK\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nIf the value for the specified key is present and non-null, attempts to\n compute a new mapping given the key and its current mapped value.\nboolean\ncontainsKey\n(\nObject\nkey)\nReturns\ntrue\nif this map contains a mapping for the\n specified key.\nboolean\ncontainsValue\n(\nObject\nvalue)\nReturns\ntrue\nif this map maps one or more keys to the\n specified value.\nSet\n<\nMap.Entry\n<\nK\n,\nV\n>>\nentrySet\n()\nReturns a\nSet\nview of the mappings contained in this map.\nV\nget\n(\nObject\nkey)\nReturns the value to which the specified key is mapped,\n or\nnull\nif this map contains no mapping for the key.\nboolean\nisEmpty\n()\nReturns\ntrue\nif this map contains no key-value mappings.\nSet\n<\nK\n>\nkeySet\n()\nReturns a\nSet\nview of the keys contained in this map.\nV\nmerge\n(\nK\nkey,\nV\nvalue,\nBiFunction\n<? super\nV\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nIf the specified key is not already associated with a value or is\n associated with null, associates it with the given non-null value.\nstatic <K,\nV>\nHashMap\n<K,\nV>\nnewHashMap\n(int numMappings)\nCreates a new, empty HashMap suitable for the expected number of mappings.\nV\nput\n(\nK\nkey,\nV\nvalue)\nAssociates the specified value with the specified key in this map.\nvoid\nputAll\n(\nMap\n<? extends\nK\n,\n? extends\nV\n> m)\nCopies all of the mappings from the specified map to this map.\nV\nremove\n(\nObject\nkey)\nRemoves the mapping for the specified key from this map if present.\nint\nsize\n()\nReturns the number of key-value mappings in this map.\nCollection\n<\nV\n>\nvalues\n()\nReturns a\nCollection\nview of the values contained in this map.\nMethods declared in class java.util.\nAbstractMap\nequals\n,\nhashCode\n,\ntoString\nMethods declared in class java.lang.\nObject\nfinalize\n,\ngetClass\n,\nnotify\n,\nnotifyAll\n,\nwait\n,\nwait\n,\nwait\nMethods declared in interface java.util.\nMap\nequals\n,\nforEach\n,\ngetOrDefault\n,\nhashCode\n,\nputIfAbsent\n,\nremove\n,\nreplace\n,\nreplace\n,\nreplaceAll\nConstructor Details\nHashMap\npublic\nHashMap\n(int initialCapacity,\n float loadFactor)\nConstructs an empty\nHashMap\nwith the specified initial\n capacity and load factor.\nAPI Note:\nTo create a\nHashMap\nwith an initial capacity that accommodates\n an expected number of mappings, use\nnewHashMap\n.\nParameters:\ninitialCapacity\n- the initial capacity\nloadFactor\n- the load factor\nThrows:\nIllegalArgumentException\n- if the initial capacity is negative\n         or the load factor is nonpositive\nHashMap\npublic\nHashMap\n(int initialCapacity)\nConstructs an empty\nHashMap\nwith the specified initial\n capacity and the default load factor (0.75).\nAPI Note:\nTo create a\nHashMap\nwith an initial capacity that accommodates\n an expected number of mappings, use\nnewHashMap\n.\nParameters:\ninitialCapacity\n- the initial capacity.\nThrows:\nIllegalArgumentException\n- if the initial capacity is negative.\nHashMap\npublic\nHashMap\n()\nConstructs an empty\nHashMap\nwith the default initial capacity\n (16) and the default load factor (0.75).\nHashMap\npublic\nHashMap\n(\nMap\n<? extends\nK\n,\n? extends\nV\n> m)\nConstructs a new\nHashMap\nwith the same mappings as the\n specified\nMap\n.  The\nHashMap\nis created with\n default load factor (0.75) and an initial capacity sufficient to\n hold the mappings in the specified\nMap\n.\nParameters:\nm\n- the map whose mappings are to be placed in this map\nThrows:\nNullPointerException\n- if the specified map is null\nMethod Details\nsize\npublic\nint\nsize\n()\nReturns the number of key-value mappings in this map.\nSpecified by:\nsize\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nsize\nin class\nAbstractMap\n<\nK\n,\nV\n>\nReturns:\nthe number of key-value mappings in this map\nisEmpty\npublic\nboolean\nisEmpty\n()\nReturns\ntrue\nif this map contains no key-value mappings.\nSpecified by:\nisEmpty\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nisEmpty\nin class\nAbstractMap\n<\nK\n,\nV\n>\nReturns:\ntrue\nif this map contains no key-value mappings\nget\npublic\nV\nget\n(\nObject\nkey)\nReturns the value to which the specified key is mapped,\n or\nnull\nif this map contains no mapping for the key.\nMore formally, if this map contains a mapping from a key\nk\nto a value\nv\nsuch that\n(key==null ? k==null :\n key.equals(k))\n, then this method returns\nv\n; otherwise\n it returns\nnull\n.  (There can be at most one such mapping.)\nA return value of\nnull\ndoes not\nnecessarily\nindicate that the map contains no mapping for the key; it's also\n possible that the map explicitly maps the key to\nnull\n.\n The\ncontainsKey\noperation may be used to\n distinguish these two cases.\nSpecified by:\nget\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nget\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- the key whose associated value is to be returned\nReturns:\nthe value to which the specified key is mapped, or\nnull\nif this map contains no mapping for the key\nSee Also:\nput(Object, Object)\ncontainsKey\npublic\nboolean\ncontainsKey\n(\nObject\nkey)\nReturns\ntrue\nif this map contains a mapping for the\n specified key.\nSpecified by:\ncontainsKey\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\ncontainsKey\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- The key whose presence in this map is to be tested\nReturns:\ntrue\nif this map contains a mapping for the specified\n key.\nput\npublic\nV\nput\n(\nK\nkey,\nV\nvalue)\nAssociates the specified value with the specified key in this map.\n If the map previously contained a mapping for the key, the old\n value is replaced.\nSpecified by:\nput\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nput\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key with which the specified value is to be associated\nvalue\n- value to be associated with the specified key\nReturns:\nthe previous value associated with\nkey\n, or\nnull\nif there was no mapping for\nkey\n.\n         (A\nnull\nreturn can also indicate that the map\n         previously associated\nnull\nwith\nkey\n.)\nputAll\npublic\nvoid\nputAll\n(\nMap\n<? extends\nK\n,\n? extends\nV\n> m)\nCopies all of the mappings from the specified map to this map.\n These mappings will replace any mappings that this map had for\n any of the keys currently in the specified map.\nSpecified by:\nputAll\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nputAll\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nm\n- mappings to be stored in this map\nThrows:\nNullPointerException\n- if the specified map is null\nremove\npublic\nV\nremove\n(\nObject\nkey)\nRemoves the mapping for the specified key from this map if present.\nSpecified by:\nremove\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nremove\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key whose mapping is to be removed from the map\nReturns:\nthe previous value associated with\nkey\n, or\nnull\nif there was no mapping for\nkey\n.\n         (A\nnull\nreturn can also indicate that the map\n         previously associated\nnull\nwith\nkey\n.)\nclear\npublic\nvoid\nclear\n()\nRemoves all of the mappings from this map.\n The map will be empty after this call returns.\nSpecified by:\nclear\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nclear\nin class\nAbstractMap\n<\nK\n,\nV\n>\ncontainsValue\npublic\nboolean\ncontainsValue\n(\nObject\nvalue)\nReturns\ntrue\nif this map maps one or more keys to the\n specified value.\nSpecified by:\ncontainsValue\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\ncontainsValue\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nvalue\n- value whose presence in this map is to be tested\nReturns:\ntrue\nif this map maps one or more keys to the\n         specified value\nkeySet\npublic\nSet\n<\nK\n>\nkeySet\n()\nReturns a\nSet\nview of the keys contained in this map.\n The set is backed by the map, so changes to the map are\n reflected in the set, and vice-versa.  If the map is modified\n while an iteration over the set is in progress (except through\n the iterator's own\nremove\noperation), the results of\n the iteration are undefined.  The set supports element removal,\n which removes the corresponding mapping from the map, via the\nIterator.remove\n,\nSet.remove\n,\nremoveAll\n,\nretainAll\n, and\nclear\noperations.  It does not support the\nadd\nor\naddAll\noperations.\nSpecified by:\nkeySet\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nkeySet\nin class\nAbstractMap\n<\nK\n,\nV\n>\nReturns:\na set view of the keys contained in this map\nvalues\npublic\nCollection\n<\nV\n>\nvalues\n()\nReturns a\nCollection\nview of the values contained in this map.\n The collection is backed by the map, so changes to the map are\n reflected in the collection, and vice-versa.  If the map is\n modified while an iteration over the collection is in progress\n (except through the iterator's own\nremove\noperation),\n the results of the iteration are undefined.  The collection\n supports element removal, which removes the corresponding\n mapping from the map, via the\nIterator.remove\n,\nCollection.remove\n,\nremoveAll\n,\nretainAll\nand\nclear\noperations.  It does not\n support the\nadd\nor\naddAll\noperations.\nSpecified by:\nvalues\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nvalues\nin class\nAbstractMap\n<\nK\n,\nV\n>\nReturns:\na view of the values contained in this map\nentrySet\npublic\nSet\n<\nMap.Entry\n<\nK\n,\nV\n>>\nentrySet\n()\nReturns a\nSet\nview of the mappings contained in this map.\n The set is backed by the map, so changes to the map are\n reflected in the set, and vice-versa.  If the map is modified\n while an iteration over the set is in progress (except through\n the iterator's own\nremove\noperation, or through the\nsetValue\noperation on a map entry returned by the\n iterator) the results of the iteration are undefined.  The set\n supports element removal, which removes the corresponding\n mapping from the map, via the\nIterator.remove\n,\nSet.remove\n,\nremoveAll\n,\nretainAll\nand\nclear\noperations.  It does not support the\nadd\nor\naddAll\noperations.\nSpecified by:\nentrySet\nin interface\nMap\n<\nK\n,\nV\n>\nReturns:\na set view of the mappings contained in this map\ncomputeIfAbsent\npublic\nV\ncomputeIfAbsent\n(\nK\nkey,\nFunction\n<? super\nK\n,\n? extends\nV\n> mappingFunction)\nIf the specified key is not already associated with a value (or is mapped\n to\nnull\n), attempts to compute its value using the given mapping\n function and enters it into this map unless\nnull\n.\nIf the mapping function returns\nnull\n, no mapping is recorded.\n If the mapping function itself throws an (unchecked) exception, the\n exception is rethrown, and no mapping is recorded.  The most\n common usage is to construct a new object serving as an initial\n mapped value or memoized result, as in:\nmap.computeIfAbsent(key, k -> new Value(f(k)));\nOr to implement a multi-value map,\nMap<K,Collection<V>>\n,\n supporting multiple values per key:\nmap.computeIfAbsent(key, k -> new HashSet<V>()).add(v);\nThe mapping function should not modify this map during computation.\nThis method will, on a best-effort basis, throw a\nConcurrentModificationException\nif it is detected that the\n mapping function modifies this map during computation.\nSpecified by:\ncomputeIfAbsent\nin interface\nMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key with which the specified value is to be associated\nmappingFunction\n- the mapping function to compute a value\nReturns:\nthe current (existing or computed) value associated with\n         the specified key, or null if the computed value is null\nThrows:\nConcurrentModificationException\n- if it is detected that the\n mapping function modified this map\ncomputeIfPresent\npublic\nV\ncomputeIfPresent\n(\nK\nkey,\nBiFunction\n<? super\nK\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nIf the value for the specified key is present and non-null, attempts to\n compute a new mapping given the key and its current mapped value.\nIf the remapping function returns\nnull\n, the mapping is removed.\n If the remapping function itself throws an (unchecked) exception, the\n exception is rethrown, and the current mapping is left unchanged.\nThe remapping function should not modify this map during computation.\nThis method will, on a best-effort basis, throw a\nConcurrentModificationException\nif it is detected that the\n remapping function modifies this map during computation.\nSpecified by:\ncomputeIfPresent\nin interface\nMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key with which the specified value is to be associated\nremappingFunction\n- the remapping function to compute a value\nReturns:\nthe new value associated with the specified key, or null if none\nThrows:\nConcurrentModificationException\n- if it is detected that the\n remapping function modified this map\ncompute\npublic\nV\ncompute\n(\nK\nkey,\nBiFunction\n<? super\nK\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nAttempts to compute a mapping for the specified key and its current\n mapped value (or\nnull\nif there is no current mapping). For\n example, to either create or append a\nString\nmsg to a value\n mapping:\nmap.compute(key, (k, v) -> (v == null) ? msg : v.concat(msg))\n(Method\nmerge()\nis often simpler to use for such purposes.)\nIf the remapping function returns\nnull\n, the mapping is removed\n (or remains absent if initially absent).  If the remapping function\n itself throws an (unchecked) exception, the exception is rethrown, and\n the current mapping is left unchanged.\nThe remapping function should not modify this map during computation.\nThis method will, on a best-effort basis, throw a\nConcurrentModificationException\nif it is detected that the\n remapping function modifies this map during computation.\nSpecified by:\ncompute\nin interface\nMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key with which the specified value is to be associated\nremappingFunction\n- the remapping function to compute a value\nReturns:\nthe new value associated with the specified key, or null if none\nThrows:\nConcurrentModificationException\n- if it is detected that the\n remapping function modified this map\nmerge\npublic\nV\nmerge\n(\nK\nkey,\nV\nvalue,\nBiFunction\n<? super\nV\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nIf the specified key is not already associated with a value or is\n associated with null, associates it with the given non-null value.\n Otherwise, replaces the associated value with the results of the given\n remapping function, or removes if the result is\nnull\n. This\n method may be of use when combining multiple mapped values for a key.\n For example, to either create or append a\nString msg\nto a\n value mapping:\nmap.merge(key, msg, String::concat)\nIf the remapping function returns\nnull\n, the mapping is removed.\n If the remapping function itself throws an (unchecked) exception, the\n exception is rethrown, and the current mapping is left unchanged.\nThe remapping function should not modify this map during computation.\nThis method will, on a best-effort basis, throw a\nConcurrentModificationException\nif it is detected that the\n remapping function modifies this map during computation.\nSpecified by:\nmerge\nin interface\nMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key with which the resulting value is to be associated\nvalue\n- the non-null value to be merged with the existing value\n        associated with the key or, if no existing value or a null value\n        is associated with the key, to be associated with the key\nremappingFunction\n- the remapping function to recompute a value if\n        present\nReturns:\nthe new value associated with the specified key, or null if no\n         value is associated with the key\nThrows:\nConcurrentModificationException\n- if it is detected that the\n remapping function modified this map\nclone\npublic\nObject\nclone\n()\nReturns a shallow copy of this\nHashMap\ninstance: the keys and\n values themselves are not cloned.\nOverrides:\nclone\nin class\nAbstractMap\n<\nK\n,\nV\n>\nReturns:\na shallow copy of this map\nSee Also:\nCloneable\nnewHashMap\npublic static\n<K,\nV>\nHashMap\n<K,\nV>\nnewHashMap\n(int numMappings)\nCreates a new, empty HashMap suitable for the expected number of mappings.\n The returned map uses the default load factor of 0.75, and its initial capacity is\n generally large enough so that the expected number of mappings can be added\n without resizing the map.\nType Parameters:\nK\n- the type of keys maintained by the new map\nV\n- the type of mapped values\nParameters:\nnumMappings\n- the expected number of mappings\nReturns:\nthe newly created map\nThrows:\nIllegalArgumentException\n- if numMappings is negative\nSince:\n19\nReport a bug or suggest an enhancement\nFor further API reference and developer documentation see the\nJava SE Documentation\n, which contains more detailed, developer-targeted descriptions with conceptual overviews, definitions of terms, workarounds, and working code examples.\nOther versions.\nJava is a trademark or registered trademark of Oracle and/or its affiliates in the US and other countries.\nCopyright\n© 1993, 2025, Oracle and/or its affiliates, 500 Oracle Parkway, Redwood Shores, CA 94065 USA.\nAll rights reserved. Use is subject to\nlicense terms\nand the\ndocumentation redistribution policy\n.",
+            "sha256": "19e0c063da46ee199dd0a95667ffc15017dd59477fdbf53c15a2cea235e607c8",
+            "status": "fetched",
+            "truncated": false,
+            "retrieved_at": "2026-11-15T04:49:32.205971+00:00",
+            "tool_name": "search.fetch",
+            "source_id": "src-9271ecac0a4ce0c50e13",
+            "body_fetched": true,
+            "source_origin": "public_web_fetch",
+            "backend": "documentation_index",
+            "query": "Java HashMap null keys values synchronized documentation",
+            "fallback_used": true
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 119.94509100009054,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "event-2"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 10,
+      "remaining_seconds": 594.082443485
+    }
+  }
+}

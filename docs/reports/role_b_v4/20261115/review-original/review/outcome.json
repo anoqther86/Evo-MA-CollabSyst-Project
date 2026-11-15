@@ -1,0 +1,133 @@
+{
+  "condition": "v4",
+  "case_id": "review-discovery-artifact",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 1,
+  "execution_time_s": 25.308536011999998,
+  "usage": {
+    "calls": 2,
+    "prompt_tokens": 24123,
+    "completion_tokens": 3085,
+    "total_tokens": 27208
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-1fe4175105df4be6-report",
+    "version": 1,
+    "sha256": "19a54b031d1662f18efa29d3f4d6aae444c46f8273c69db266fc7369c9ce929f",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v4/20261115/review-original/review/step-01-case.json"
+  ],
+  "review_verdict": "blocked",
+  "review_issues": [
+    {
+      "criterion": "review evidence",
+      "location": "task.inputs",
+      "expected": "Complete checks for the current authorized artifact versions.",
+      "observed": "The quote must be a nonempty literal source excerpt.",
+      "severity": "blocking",
+      "evidence_event_ids": []
+    }
+  ],
+  "artifact_sha256": "19a54b031d1662f18efa29d3f4d6aae444c46f8273c69db266fc7369c9ce929f",
+  "artifact_text": "# Java HashMap: Null Keys/Values and Synchronization\n\n## Null keys and values\n- HashMap permits one null key and any number of null values.\n- The Java SE 21 documentation states that HashMap \"permits null values and the null key.\"\n- A null return from get() does not necessarily mean the key is absent; the key may be explicitly mapped to null. Use containsKey() to distinguish these cases.\n\n## Synchronization\n- HashMap is not synchronized.\n- If multiple threads access a HashMap concurrently and at least one thread modifies the map structurally, external synchronization is required.\n- A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with an existing key is not a structural modification.\n- External synchronization can be achieved by synchronizing on an object that naturally encapsulates the map, or by wrapping the map with Collections.synchronizedMap at creation time.\n\n## Guidance for coding agents\n- Prefer ConcurrentHashMap when concurrent access is expected, especially when scalability matters.\n- If using Collections.synchronizedMap, wrap the map at creation time to prevent accidental unsynchronized access.\n- Do not rely on fail-fast iterator behavior for correctness; it is best-effort and should be used only to detect bugs.\n\n## Limitations\n- This report is based on Oracle Java SE 21 documentation. Behavior may differ in other Java versions or implementations.\n- The documentation does not guarantee iteration order; HashMap makes no guarantees as to the order of the map.\n\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html\n\n## Evidence\n\n- **C1** (line 4) → S1\n  - Quote: permits null values and the null key\n  - Conditions: Java SE 21 documentation; other versions may differ.\n- **C2** (line 9) → S1\n  - Quote: Note that this implementation is not synchronized.\n  - Conditions: Java SE 21 documentation.\n- **C3** (line 10) → S1\n  - Quote: If multiple threads access a hash map concurrently, and at least one of the threads modifies the map structurally, it must be synchronized externally.\n  - Conditions: Java SE 21 documentation.\n- **C4** (line 11) → S1\n  - Quote: A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with a key that an instance already contains is not a structural modification.\n  - Conditions: Java SE 21 documentation.\n- **C5** (line 12) → S1\n  - Quote: This is typically accomplished by synchronizing on some object that naturally encapsulates the map. If no such object exists, the map should be \"wrapped\" using the Collections.synchronizedMap method. This is best done at creation time, to prevent accidental unsynchronized access to the map\n  - Conditions: Java SE 21 documentation.\n\n- S1: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html>; event: `event-2`; origin: `public_web_fetch`\n\nQuotes establish provenance, not semantic support.\n",
+  "reviewed_sha256": "19a54b031d1662f18efa29d3f4d6aae444c46f8273c69db266fc7369c9ce929f",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-304cf7e0efa84bde",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The quote must be a nonempty literal source excerpt.",
+      "artifact_refs": [],
+      "evidence_event_ids": [],
+      "verdict": "blocked",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-1fe4175105df4be6-report",
+          "version": 1,
+          "sha256": "19a54b031d1662f18efa29d3f4d6aae444c46f8273c69db266fc7369c9ce929f",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "review evidence",
+          "location": "task.inputs",
+          "expected": "Complete checks for the current authorized artifact versions.",
+          "observed": "The quote must be a nonempty literal source excerpt.",
+          "severity": "blocking",
+          "evidence_event_ids": []
+        }
+      ]
+    },
+    "resume_state": {
+      "review_validation": {
+        "code": "QUOTE_INVALID",
+        "check_index": 5,
+        "repairable": true
+      }
+    }
+  },
+  "search_events": [],
+  "report_bytes": 3017,
+  "cache_layout": true,
+  "cache_usage": [
+    {
+      "request_id": "6789731ad75c4aa894e5f25a9913371f",
+      "status": "ok",
+      "provider_usage": {
+        "prompt_tokens": 11944,
+        "completion_tokens": 1556,
+        "total_tokens": 13500,
+        "prompt_cache_hit_tokens": 3840,
+        "prompt_cache_miss_tokens": 8104,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840
+        }
+      },
+      "cache_usage": {
+        "status": "known",
+        "hit_tokens": 3840,
+        "miss_tokens": 8104,
+        "cached_tokens": 3840,
+        "prompt_tokens": 11944
+      }
+    },
+    {
+      "request_id": "c8582bec498b42edbbf9ab8d11a8177b",
+      "status": "ok",
+      "provider_usage": {
+        "prompt_tokens": 12179,
+        "completion_tokens": 1529,
+        "total_tokens": 13708,
+        "prompt_cache_hit_tokens": 11904,
+        "prompt_cache_miss_tokens": 275,
+        "prompt_tokens_details": {
+          "cached_tokens": 11904
+        }
+      },
+      "cache_usage": {
+        "status": "known",
+        "hit_tokens": 11904,
+        "miss_tokens": 275,
+        "cached_tokens": 11904,
+        "prompt_tokens": 12179
+      }
+    }
+  ],
+  "cache_totals": {
+    "http_records": 2,
+    "known_records": 2,
+    "unknown_or_invalid_records": 0,
+    "hit_tokens": 15744,
+    "miss_tokens": 8379,
+    "hit_rate": 0.6526551423952245
+  }
+}

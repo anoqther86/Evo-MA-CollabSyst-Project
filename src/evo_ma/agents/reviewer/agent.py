@@ -121,11 +121,18 @@ class ReviewerAgent:
     def _guard_repair_feedback(self, reply, guarded, context, services, attempt):
         return None
 
+    def _json_repair_feedback(self, error, task, context, services):
+        return "The previous response failed the public JSON contract. Return a complete valid AgentReply with the bound task_id and phase. One repair attempt remains."
+
     def _repair_started(self, guarded, services, attempt):
         pass
 
     def _repair_finished(self, guarded, services, attempt, code=None):
         pass
+
+    def _model_data(self, data):
+        """Prompt-only view; guards and identity checks always receive the original."""
+        return data
 
     def step(self, task: TaskInput, context: AgentContext, services: AgentServices) -> AgentReply:
         if task.assigned_agent != "reviewer":
@@ -142,11 +149,16 @@ class ReviewerAgent:
 
         supplied = context.model_dump(mode="json")
         supplied["memories"] = [memory.model_dump(mode="json") for memory in context.memories if memory.status == "verified"]
-        messages = [{"role": "system", "content": self.system_prompt}, {"role": "user", "content": canonical_json({
+        data = {
             "task": task.model_dump(mode="json"), "context": supplied,
             "available_tools": sorted(set(services.tool_catalog) & READ_ONLY_TOOLS),
             "prompt_version": self.prompt_version,
-        })}]
+        }
+        model_data = self._model_data(data)
+        if model_data.get("source_context_view", {}).get("budget_exceeded"):
+            return _failure(task, "BUDGET_EXCEEDED", "Complete artifact or control context exceeds the model input budget; no current artifact text was omitted.")
+        messages = [{"role": "system", "content": self.system_prompt},
+                    {"role": "user", "content": canonical_json(model_data)}]
         reply = None
         repair_candidate = None
         started = time.monotonic()
@@ -168,8 +180,8 @@ class ReviewerAgent:
                 return _failure(task, response.error.code, response.error.message)
             try:
                 reply = validate_reply(response.content, task, context)
-            except (ValidationError, ValueError, TypeError):
-                messages.append({"role": "user", "content": "The previous response failed the public JSON contract. Return a complete valid AgentReply with the bound task_id and phase. One repair attempt remains."})
+            except (ValidationError, ValueError, TypeError) as error:
+                messages.append({"role": "user", "content": self._json_repair_feedback(error, task, context, services)})
                 continue
             guarded = self._guard(reply, task, context, services)
             feedback = self._guard_repair_feedback(reply, guarded, context, services, attempt + 1)

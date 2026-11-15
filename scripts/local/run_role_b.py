@@ -22,9 +22,13 @@ IMAGE = SANDBOX_ROOT / "images/role-b-python311.sif"
 V2_IMAGE = SANDBOX_ROOT / "images/role-b-v2-python311.sif"
 REPAIR_IMAGE = SANDBOX_ROOT / "images/role-b-v2-repair-python311.sif"
 V3_IMAGE = SANDBOX_ROOT / "images/role-b-v3-quoterepair-python311.sif"
+V4_IMAGE = SANDBOX_ROOT / "images/role-b-v4-r6-python311.sif"
+V4_REVIEWER_REPAIR_IMAGE = SANDBOX_ROOT / "images/role-b-v4-reviewer-r12-python311.sif"
+APPLICATION_REPAIR_V4_IMAGE = SANDBOX_ROOT / "images/role-b-application-repair-v4-r6-python311.sif"
+APPLICATION_V4_IMAGE = SANDBOX_ROOT / "images/role-b-application-v4-r1-python311.sif"
 PROVIDERS = ("deepseek", "hkust-deepseek")
-AGENT_VERSIONS = ("v1", "v2", "v3")
-BUDGET_PROFILES = ("legacy", "paired-v2", "repair-v2", "experiment-v3")
+AGENT_VERSIONS = ("v1", "v2", "v3", "v4")
+BUDGET_PROFILES = ("legacy", "paired-v2", "repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4")
 MAX_CASE_BYTES = 1024 * 1024
 OUTPUT_LIMIT = 1024 * 1024
 TIMEOUT = 90.0
@@ -38,13 +42,26 @@ class CredentialSourceError(ValueError):
     """Safe startup error without credential contents."""
 
 
-def validate_startup(provider: str, agent_version: str, budget_profile: str, reflection: bool = False):
+def validate_startup(provider: str, agent_version: str, budget_profile: str, reflection: bool = False,
+                     cache_layout: bool = True):
     if provider not in PROVIDERS or agent_version not in AGENT_VERSIONS or budget_profile not in BUDGET_PROFILES:
         raise ValueError("Unsupported trusted startup profile.")
     if budget_profile == "legacy" and (provider != "deepseek" or agent_version != "v1"):
         raise ValueError("HKUST or agent v2 requires an explicit paired-v2 or repair-v2 profile.")
+    if type(cache_layout) is not bool:
+        raise ValueError("Cache layout must be a trusted boolean.")
+    if not cache_layout and (budget_profile not in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"} or agent_version != "v4"):
+        raise ValueError("Cache-layout ablation requires a v4 campaign and agent v4.")
+    if budget_profile in {"application-v4", "application-repair-v4"} and (provider != "deepseek" or agent_version != "v4"):
+        raise ValueError("Application v4 uses official DeepSeek and agent v4 only.")
+    if budget_profile == "reviewer-repair-v4" and (provider != "deepseek" or agent_version != "v4"):
+        raise ValueError("Reviewer repair v4 uses official DeepSeek and agent v4 only.")
+    if budget_profile == "experiment-v4" and (provider != "deepseek" or agent_version not in {"v3", "v4"}):
+        raise ValueError("Experiment v4 uses official DeepSeek and v3/v4 agents only.")
+    if agent_version == "v4" and budget_profile not in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"}:
+        raise ValueError("Agent v4 requires an explicit v4 campaign.")
     if ((budget_profile == "experiment-v3" and agent_version not in {"v2", "v3"})
-            or (budget_profile != "experiment-v3" and agent_version == "v3")):
+            or (budget_profile not in {"experiment-v3", "experiment-v4"} and agent_version == "v3")):
         raise ValueError("Agent v3 requires experiment-v3; that campaign only compares v2 and v3.")
     if reflection and (budget_profile != "experiment-v3" or agent_version != "v3"):
         raise ValueError("Reflection requires trusted experiment-v3 and agent v3 startup.")
@@ -209,24 +226,37 @@ def capture_bounded(command: list[str], environment: dict[str, str], *, timeout:
 
 
 def execute(case_file: Path, *, real: bool, provider: str = "deepseek",
-            agent_version: str = "v1", budget_profile: str = "legacy", reflection: bool = False) -> dict:
-    validate_startup(provider, agent_version, budget_profile, reflection)
+            agent_version: str = "v1", budget_profile: str = "legacy", reflection: bool = False,
+            cache_layout: bool = True) -> dict:
+    validate_startup(provider, agent_version, budget_profile, reflection, cache_layout)
     snapshot, role, scope = read_case(case_file, real)
+    if budget_profile == "reviewer-repair-v4" and role != "reviewer":
+        raise ValueError("Reviewer repair v4 is restricted to reviewer tasks.")
     environment = launcher_environment(real, provider)
     image = _inside_root({"legacy": IMAGE, "paired-v2": V2_IMAGE, "repair-v2": REPAIR_IMAGE,
-                          "experiment-v3": V3_IMAGE}[budget_profile])
+                          "experiment-v3": V3_IMAGE, "experiment-v4": V4_IMAGE,
+                          "reviewer-repair-v4": V4_REVIEWER_REPAIR_IMAGE,
+                          "application-v4": APPLICATION_V4_IMAGE,
+                          "application-repair-v4": APPLICATION_REPAIR_V4_IMAGE}[budget_profile])
     if not image.is_file():
         raise ValueError("The fixed Role B image is not installed.")
     scope_key = hashlib.sha256(scope.encode("utf-8")).hexdigest()[:24]
     role_root = SANDBOX_ROOT / "role-b" / role / scope_key if budget_profile == "legacy" else (
         SANDBOX_ROOT / {"paired-v2": "role-b-paired-v2", "repair-v2": "role-b-repair-v2",
-                        "experiment-v3": "role-b-experiment-v3"}[budget_profile]
+                        "experiment-v3": "role-b-experiment-v3", "experiment-v4": "role-b-experiment-v4",
+                        "reviewer-repair-v4": "role-b-reviewer-repair-v4",
+                        "application-v4": "role-b-application-v4",
+                        "application-repair-v4": "role-b-application-repair-v4"}[budget_profile]
         / agent_version / provider / role / scope_key)
     work = _inside_root(role_root / "work")
     inputs = _inside_root(role_root / "inputs" / uuid.uuid4().hex)
     control = _inside_root(SANDBOX_ROOT / "role-b-control" if budget_profile == "legacy" else (
         SANDBOX_ROOT / "role-b-v2-control" / provider if budget_profile == "paired-v2" else
-        SANDBOX_ROOT / ("role-b-v2-repair-control" if budget_profile == "repair-v2" else "role-b-v3-control")))
+        SANDBOX_ROOT / {"repair-v2": "role-b-v2-repair-control", "experiment-v3": "role-b-v3-control",
+                        "experiment-v4": "role-b-v4-control",
+                        "reviewer-repair-v4": "role-b-v4-reviewer-repair-control",
+                        "application-v4": "role-b-application-v4-control",
+                        "application-repair-v4": "role-b-application-repair-v4-control"}[budget_profile]))
     for directory in (work, inputs, *((control,) if real else ())):
         directory.mkdir(mode=0o700, parents=True, exist_ok=directory != inputs)
         directory.chmod(0o700)
@@ -248,9 +278,21 @@ def execute(case_file: Path, *, real: bool, provider: str = "deepseek",
                         "--budget-profile", budget_profile])
     if reflection:
         command.append("--reflect")
-    worker_timeout = REPAIR_TIMEOUT if budget_profile in {"repair-v2", "experiment-v3"} else TIMEOUT
-    result = capture_bounded(command, environment, timeout=worker_timeout) if budget_profile in {"repair-v2", "experiment-v3"} else (
+    if budget_profile in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"} and agent_version == "v4":
+        command.extend(["--cache-layout", "on" if cache_layout else "off"])
+    worker_timeout = REPAIR_TIMEOUT if budget_profile in {"repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"} else TIMEOUT
+    result = capture_bounded(command, environment, timeout=worker_timeout) if budget_profile in {"repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"} else (
         capture_bounded(command, environment))
+    if budget_profile in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"}:
+        result["cache_layout"] = cache_layout if agent_version == "v4" else None
+        result["cache_usage"] = []
+        for line in result.get("stderr", "").splitlines():
+            try:
+                event = json.loads(line)
+            except (ValueError, TypeError):
+                continue
+            if isinstance(event, dict) and event.get("event") == "provider_cache_usage" and isinstance(event.get("cache_usage"), list):
+                result["cache_usage"] = event["cache_usage"]
     result.update({"role": role, "scope_id": scope, "network": "model-network" if real else "none",
                    "provider": provider, "agent_version": agent_version, "budget_profile": budget_profile,
                    "work_directory": str(work), "input_directory": str(inputs),
@@ -269,10 +311,13 @@ def main(argv=None) -> int:
     parser.add_argument("--agent-version", choices=AGENT_VERSIONS, default="v1")
     parser.add_argument("--budget-profile", choices=BUDGET_PROFILES, default="legacy")
     parser.add_argument("--reflect", action="store_true", help="Trusted v3 learning-phase reflection only.")
+    parser.add_argument("--cache-layout", choices=("on", "off"), default="on",
+                        help="Trusted v4 prompt-layout ablation; case JSON cannot change it.")
     args = parser.parse_args(argv)
     try:
         result = execute(args.case, real=args.real, provider=args.provider,
-                         agent_version=args.agent_version, budget_profile=args.budget_profile, reflection=args.reflect)
+                         agent_version=args.agent_version, budget_profile=args.budget_profile, reflection=args.reflect,
+                         cache_layout=args.cache_layout == "on")
     except CredentialSourceError as error:
         result = {"ok": False, "status": "CREDENTIAL_MISMATCH", "message": str(error)}
     except (OSError, ValueError, TypeError, KeyError, RecursionError, subprocess.SubprocessError):

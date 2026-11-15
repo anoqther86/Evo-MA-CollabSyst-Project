@@ -1,0 +1,228 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-b2f12957990246c6",
+    "task_id": "task-c0556d7a58894621",
+    "assigned_agent": "researcher",
+    "scope_id": "group:role-b-v4-application",
+    "task_kind": "work",
+    "goal": "Research Python 3.11 asyncio facilities for this batch application. Independently find and actually read official documentation about ordered result collection, concurrency limiting, timeouts, gather or TaskGroup failure semantics, and cancellation cleanup. Produce an evidence-backed handoff with a concrete implementation approach and useful failure-path test ideas, explicitly noting API-version and exception-shape constraints. Do not write the implementation.\nApplication requirements: Build a bounded asynchronous batch runner in solution.py using Python 3.11 asyncio. items is a finite iterable of at most 100 inputs and worker(item) is an async callable. Return successful results in input order, regardless of completion order, with at most limit workers executing concurrently. limit is a positive integer excluding bool; timeout is a finite positive int/float excluding bool. Reject invalid limit/timeout with ValueError, including for an empty batch. A valid empty batch returns []. timeout is a whole-batch deadline, including queued work. On timeout raise built-in TimeoutError. On an ordinary worker exception re-raise that same exception type, rather than wrapping it in ExceptionGroup. On caller cancellation propagate asyncio.CancelledError. In all three failure cases cancel and await all remaining child tasks before returning or raising, so no worker remains active. Workers used in this task cooperate with cancellation and never intentionally raise CancelledError themselves.\nInterface: async def run_batch(items, worker, *, limit: int, timeout: float) -> list\nWrite a concise English report.md with at most six evidence claims, export it, then submit. Allocate claims to useful implementation decisions; state uncovered requirements honestly.",
+    "acceptance": [
+      "Use actually fetched documentation applicable to Python 3.11; distinguish gather, TaskGroup and timeout behavior where relevant.",
+      "Address order, concurrency limiting, whole-batch deadlines, propagation of worker exceptions and complete cleanup on caller cancellation.",
+      "Provide actionable source-backed guidance and edge-case tests, label application-specific design choices and preserve limitations; do not claim unexecuted code was tested."
+    ],
+    "inputs": []
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "search-coverage",
+        "scope_id": "group:role-b-v4-application",
+        "sender": "coordinator",
+        "content": "search.query offers public web discovery with documentation and encyclopedia fallbacks. Inspect returned relevance, backend and failure diagnostics; adjust queries when needed. Fetch real bodies before making source claims. No source or answer is preloaded."
+      }
+    ],
+    "memories": [],
+    "resume_state": {
+      "search_plan": {
+        "unanswered": [
+          "ordered result collection",
+          "concurrency limiting",
+          "whole-batch timeout",
+          "gather vs TaskGroup failure semantics",
+          "cancellation cleanup"
+        ],
+        "next": "fetch official Python 3.11 asyncio docs for TaskGroup and gather"
+      }
+    },
+    "observations": [
+      {
+        "request_id": "application-researcher-tool-1",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "application-researcher-tool-1",
+          "ok": true,
+          "data": {
+            "tool_name": "search.query",
+            "query": "Python 3.11 asyncio TaskGroup documentation",
+            "effective_query": "Python 3.11 asyncio TaskGroup documentation",
+            "sources": [
+              {
+                "url": "https://docs.python.org/3.11/library/asyncio-task.html",
+                "title": "Coroutines and Tasks — Python 3.11.18 documentation",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": true,
+                "relevance_terms_matched": 4,
+                "title_terms_matched": 3,
+                "source_id": "src-e0c7a93cc6492976d337",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 asyncio TaskGroup documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T08:08:58.780918+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 asyncio TaskGroup documentation"
+              },
+              {
+                "url": "https://docs.python.org/3.11/library/asyncio-api-index.html",
+                "title": "High-level API Index — Python 3.11.18 documentation",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": true,
+                "relevance_terms_matched": 4,
+                "title_terms_matched": 3,
+                "source_id": "src-bff67a664b7462875c58",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 asyncio TaskGroup documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T08:08:58.780922+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 asyncio TaskGroup documentation"
+              },
+              {
+                "url": "https://runebook.dev/en/docs/python/library/asyncio-task/asyncio.TaskGroup",
+                "title": "Structured Concurrency in Python 3.11+: Switching from asyncio.gather ...",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 5,
+                "title_terms_matched": 4,
+                "source_id": "src-b831ee085880fa24c52e",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 asyncio TaskGroup documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T08:08:58.780925+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 asyncio TaskGroup documentation"
+              },
+              {
+                "url": "https://www.stanza.dev/courses/python-concurrency/structured-concurrency/python-concurrency-task-groups",
+                "title": "TaskGroups (Python 3.11+) - Python Concurrency: Asyncio & Free ...",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 4,
+                "title_terms_matched": 4,
+                "source_id": "src-b691618db32e0731d4b9",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 asyncio TaskGroup documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T08:08:58.780928+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 asyncio TaskGroup documentation"
+              },
+              {
+                "url": "https://runebook.dev/en/docs/python/library/asyncio-task/task-groups",
+                "title": "Task Group Trouble: Exception Handling in Python Asyncio (3.11+)",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 4,
+                "title_terms_matched": 4,
+                "source_id": "src-b65cc738c17f4dd5a5bd",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 asyncio TaskGroup documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T08:08:58.780930+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 asyncio TaskGroup documentation"
+              },
+              {
+                "url": "https://universopython.com/en/blog/python-asyncio-taskgroup",
+                "title": "asyncio.TaskGroup: Structured Concurrency | Universo Python",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 3,
+                "title_terms_matched": 3,
+                "source_id": "src-e864ee0f6cbbc978f513",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 asyncio TaskGroup documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T08:08:58.780933+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 asyncio TaskGroup documentation"
+              },
+              {
+                "url": "https://salivity.github.io/python/article/python-3-11-task-groups-and-structured-concurrency",
+                "title": "Python 3.11 TaskGroups and Structured Concurrency - python",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 3,
+                "title_terms_matched": 3,
+                "source_id": "src-ce87fef740b5f69ac0c4",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 asyncio TaskGroup documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T08:08:58.780935+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 asyncio TaskGroup documentation"
+              },
+              {
+                "url": "https://github.com/msk-python/advance/blob/main/08-asynchronous-programming-asyncio/05-asyncio-taskgroup-and-structured-concurrency.md",
+                "title": "advance/08-asynchronous-programming-asyncio/05-asyncio-taskgroup-and ...",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 3,
+                "title_terms_matched": 2,
+                "source_id": "src-16c85da96fa8e065f960",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 asyncio TaskGroup documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T08:08:58.780939+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 asyncio TaskGroup documentation"
+              }
+            ],
+            "domains": [],
+            "max_results": 8,
+            "backend": "duckduckgo_lite",
+            "attempts": [
+              {
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 asyncio TaskGroup documentation",
+                "status": "ok",
+                "result_count": 10,
+                "discarded_count": 0,
+                "retrieved_at": "2026-11-15T08:08:58.780894+00:00",
+                "truncated": false
+              }
+            ],
+            "fallback_used": false,
+            "coverage": "open_web_with_fallbacks",
+            "body_fetched": false,
+            "network_used": true,
+            "retrieved_at": "2026-11-15T08:08:58.781137+00:00",
+            "truncated": false,
+            "search_status": "found",
+            "next_action": "fetch_sources"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 1043.7058119999847,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "event-1"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 11,
+      "remaining_seconds": 895.875626745
+    }
+  }
+}

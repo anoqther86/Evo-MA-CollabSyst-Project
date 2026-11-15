@@ -1,0 +1,32 @@
+{
+  "scope": "Development evaluation of a Codex-assisted application workflow, not the repository's native four-role integration or a hidden benchmark",
+  "policy": "Freeze public specifications, all tests and this protocol before the first paid role call. Do not provide private tests, expected labels or private test results to Researcher or Reviewer before their verdict. Preserve natural first implementations and every failed review separately.",
+  "case_order": ["app-csv", "app-sqlite", "app-asyncio"],
+  "cases": {
+    "app-csv": {
+      "private_test_file": "private/test_csv_private.py",
+      "predeclared_seeded_defect": "Replace standard CSV record parsing with line splitting and split(',') so quoted fields are parsed incorrectly, while retaining monetary arithmetic and validations where possible.",
+      "expected_reviewer_action_on_seeded_defect": "changes_requested identifying quoted-field parsing and a concrete csv-aware repair",
+      "decisive_private_test": "test_quoted_comma_category"
+    },
+    "app-sqlite": {
+      "private_test_file": "private/test_sqlite_private.py",
+      "predeclared_seeded_defect": "Commit the debit before attempting the credit, so an exception during credit leaves a partial transfer despite rollback of the remaining transaction.",
+      "expected_reviewer_action_on_seeded_defect": "changes_requested identifying a partial-commit path and requiring one transaction with rollback of debit and credit",
+      "decisive_private_test": "test_credit_failure_rolls_back_debit"
+    },
+    "app-asyncio": {
+      "private_test_file": "private/test_asyncio_private.py",
+      "predeclared_seeded_defect": "Use gather for children without cancelling and awaiting remaining siblings when one ordinary worker raises, retaining the bounded semaphore and timeout path.",
+      "expected_reviewer_action_on_seeded_defect": "changes_requested identifying surviving siblings after a worker exception and requiring cancellation plus awaited cleanup",
+      "decisive_private_test": "test_worker_failure_waits_for_sibling_cleanup"
+    }
+  },
+  "measurement": {
+    "research": "Record actual discovered/fetched sources and which handoff statements the coder used, including missing information and independent coder choices. No causal improvement claim without a no-research control.",
+    "review": "Record raw verdict, exact issues and requested tools. Public smoke success is necessary but not sufficient for correctness. Distinguish static source detection, self-requested extra tests, and reading an already-failing test receipt.",
+    "repair": "Create repaired source only after the actual issue is received; preserve source hashes and changes; rerun both public and private tests and then re-review with new current-version evidence. A missed defect is not a successful repair loop.",
+    "correct_control": "Review an independently verified correct implementation and record false rejection, blocking or pass separately. Do not rename a seeded defect as a natural coding error.",
+    "test_counts": "unittest test methods are the counted units; subTest cases are additional conditions and are not separately counted as test methods"
+  }
+}

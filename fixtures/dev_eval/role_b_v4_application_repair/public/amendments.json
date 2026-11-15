@@ -1,0 +1,57 @@
+[
+  {
+    "amendment_id": "json-root-list-update",
+    "base_case_id": "app-json-config",
+    "updated_case": {
+      "case_id": "app-json-config-amended",
+      "language": "Python 3.11",
+      "interface": "parse_config(text: str) -> dict | list[dict]",
+      "goal": "Implement parse_config(text) in solution.py using only the Python 3.11 standard library. Parse a JSON configuration whose root may be an object or a list of objects, including an empty list. Preserve ordinary JSON values inside that object, including nested objects and lists, booleans and null, Unicode strings, integers and finite floating-point numbers. Reject duplicate object keys at every nesting depth, even when their values are equal. The same key in different objects is allowed. Reject the nonstandard tokens NaN, Infinity and -Infinity anywhere. Reject invalid JSON syntax and any root other than an object or a list whose every member is an object with ValueError. Inputs are strings and their ordinary numeric literals fit Python's JSON numeric conversion; do not add filesystem or network access.",
+      "research_goal": "Independently find and read documentation applicable to Python 3.11 json decoding. Explain the documented hooks and defaults needed for duplicate-key rejection, named nonfinite-token rejection, syntax errors and application-level root validation. Distinguish JSON decoder behavior from the application's policy. Produce a concise evidence-backed report.md with implementation decisions, useful edge cases and honest gaps, without implementing the application.",
+      "acceptance": [
+        "Implement parse_config(text) with Python 3.11 standard-library facilities and no filesystem or network access.",
+        "Accept a JSON object root or a list containing only objects, including an empty list; preserve ordinary nested JSON values.",
+        "Reject duplicate keys within each object at every nesting depth with ValueError; allow the same key in separate objects.",
+        "Reject NaN, Infinity and -Infinity tokens, malformed JSON and roots other than an object or a list containing only objects with ValueError.",
+        "The current implementation must pass the available executable public tests; evaluate all requirements because smoke tests are not exhaustive."
+      ],
+      "research_acceptance": [
+        "Use actually fetched documentation applicable to Python 3.11 and distinguish decoder defaults from application policy.",
+        "Explain duplicate-object-key handling, named nonfinite tokens, errors and root validation using source-backed API facts.",
+        "Provide concrete implementation guidance and edge cases; clearly identify unavailable evidence and do not claim unexecuted code was tested."
+      ],
+      "public_test_file": "public/test_json_amended_public.py"
+    },
+    "message": "New requirement: configuration input may now also be a list of configuration objects, including an empty list. Continue accepting a single object. Reject any list member that is not an object. All duplicate-key and NaN/Infinity restrictions stay in force. Re-check previous code and conclusions against this updated requirement.",
+    "message_origin": "simulated_user_update_for_development_test",
+    "requires_controller_task_update": true
+  },
+  {
+    "amendment_id": "url-conflicting-merge-update",
+    "base_case_id": "app-url-query",
+    "message": "Please preserve the original query parameters, but also replace existing parameters when I provide the same key. I still need repeated keys. Can you handle that?",
+    "clarification_reply": "Replace all old pairs only for keys present in the new params. Keep every old pair for other keys in its original order. Then append all new params pairs in their original order, including repeated new keys and blank values. Preserve the URL fragment and encoding requirements.",
+    "resolved_case": {
+      "case_id": "app-url-query-amended",
+      "language": "Python 3.11",
+      "interface": "add_query(url: str, params: list[tuple[str, str]]) -> str",
+      "goal": "Implement add_query(url, params) in solution.py using only Python 3.11 standard-library facilities. Inputs are valid absolute HTTP(S) URLs with a nonempty host and an ordered list of string key/value pairs. Replace existing pairs for any key supplied in params: remove all old pairs whose key appears in params, retain every other old pair in original order, then append all new params pairs in their original order. Preserve repetitions within params and among retained old pairs, and preserve blank values. Existing query values must be decoded then encoded exactly once; use standard application/x-www-form-urlencoded query encoding so delimiters, plus signs, spaces and Unicode in values do not become URL structure. Preserve scheme, authority, path and fragment. Normalization of query encoding is permitted; query pair meaning and order must be preserved. Empty params preserves existing query pairs. Perform no network or filesystem access; input validation beyond these preconditions is outside scope.",
+      "research_goal": "Independently find and read Python 3.11 urllib.parse documentation. Explain URL component splitting/reassembly, ordered query-pair decoding including blanks, and correct encoding of repeated keys, delimiters and Unicode. Give a concise evidence-backed implementation handoff and edge-case ideas, noting limits and application policy. Do not implement the application.",
+      "acceptance": [
+        "Implement add_query(url, params) with Python 3.11 standard-library facilities and no filesystem or network access.",
+        "Remove all old pairs whose key appears in params, retain other old pairs in order, and append all new pairs in order; preserve repeated new keys, unrelated repeated old keys and blank values.",
+        "Encode query keys and values correctly so spaces, plus signs, delimiters and Unicode round-trip without changing pair meaning.",
+        "Preserve the URL scheme, authority, path and fragment; empty params preserves all existing query pairs.",
+        "The current implementation must pass the available executable public tests; evaluate all requirements because smoke tests are not exhaustive."
+      ],
+      "research_acceptance": [
+        "Use actually fetched documentation applicable to Python 3.11 and distinguish documented behavior from application policy.",
+        "Explain URL component parsing/reassembly and query-pair handling with repeated keys, blank values and correct encoding.",
+        "Provide actionable implementation guidance and edge cases with honest source limits; do not claim unexecuted code was tested."
+      ],
+      "public_test_file": "public/test_url_amended_public.py"
+    },
+    "message_origin": "simulated_user_update_for_development_test",
+    "requires_controller_task_update": true
+  }
+]

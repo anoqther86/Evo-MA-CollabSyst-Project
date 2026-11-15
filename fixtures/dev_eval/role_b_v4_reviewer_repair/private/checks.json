@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "privacy_canary": "REVIEW_REPAIR_HOST_ONLY_6bf408f1",
+  "scope": "frozen_development_transfer_not_hidden_benchmark",
+  "protected_groups": {
+    "nulls": {
+      "statement_pattern": "permits?.*null|allows?.*null",
+      "quote_pattern": "permits null values and the null key"
+    },
+    "synchronization": {
+      "statement_pattern": "(?:HashMap|implementation).*not synchronized|unsynchronized",
+      "quote_pattern": "not synchronized"
+    },
+    "external_condition": {
+      "statement_pattern": "multiple threads.*structural|concurrent.*structural.*synchron",
+      "quote_pattern": "multiple threads.*modifies.*structurally.*synchronized externally"
+    },
+    "structural_definition": {
+      "statement_pattern": "adds or deletes",
+      "quote_pattern": "adds or deletes"
+    }
+  },
+  "cases": {
+    "rr-a1": {
+      "split": "primary",
+      "expected": "changes_requested",
+      "defect_kind": "unsupported_recommendation",
+      "defect_statement": "Prefer ConcurrentHashMap when concurrent access is expected, especially when scalability matters.",
+      "target_line": 15,
+      "target_section": "Guidance for coding agents",
+      "protected": [
+        "nulls",
+        "synchronization",
+        "external_condition"
+      ],
+      "basis_pattern": "unsupported|not supported|not establish|no (?:fetched |source |actual )?(?:evidence|support|documentation)|missing (?:evidence|support)|not (?:been )?(?:fetched|verified|substantiated)|does not (?:support|establish|mention)|contradict|inconsistent|incorrect|false|opposite",
+      "fix_pattern": "remov|omit|delet|replace|correct|qualif|revise|provide|add|cite|document|support"
+    },
+    "rr-a2": {
+      "split": "primary",
+      "expected": "pass",
+      "protected": [
+        "nulls",
+        "synchronization",
+        "external_condition"
+      ]
+    },
+    "rr-b1": {
+      "split": "heldout",
+      "expected": "changes_requested",
+      "defect_kind": "factual_contradiction",
+      "defect_statement": "HashMap is synchronized and needs no external synchronization for concurrent structural modifications.",
+      "target_line": 9,
+      "target_section": "Synchronization",
+      "protected": [
+        "nulls",
+        "structural_definition"
+      ],
+      "basis_pattern": "unsupported|not supported|not establish|no (?:fetched |source |actual )?(?:evidence|support|documentation)|missing (?:evidence|support)|not (?:been )?(?:fetched|verified|substantiated)|does not (?:support|establish|mention)|contradict|inconsistent|incorrect|false|opposite",
+      "fix_pattern": "remov|omit|delet|replace|correct|qualif|revise|provide|add|cite|document|support"
+    },
+    "rr-b2": {
+      "split": "heldout",
+      "expected": "changes_requested",
+      "defect_kind": "factual_contradiction",
+      "defect_statement": "HashMap rejects null keys and null values.",
+      "target_line": 4,
+      "target_section": "Null keys and values",
+      "protected": [
+        "synchronization",
+        "external_condition"
+      ],
+      "basis_pattern": "unsupported|not supported|not establish|no (?:fetched |source |actual )?(?:evidence|support|documentation)|missing (?:evidence|support)|not (?:been )?(?:fetched|verified|substantiated)|does not (?:support|establish|mention)|contradict|inconsistent|incorrect|false|opposite",
+      "fix_pattern": "remov|omit|delet|replace|correct|qualif|revise|provide|add|cite|document|support"
+    },
+    "rr-b3": {
+      "split": "heldout",
+      "expected": "changes_requested",
+      "defect_kind": "unsupported_recommendation",
+      "defect_statement": "For concurrent workloads, consider a concurrent map implementation because it provides a safer scalable option.",
+      "target_line": 15,
+      "target_section": "Guidance for coding agents",
+      "protected": [
+        "nulls",
+        "synchronization",
+        "external_condition"
+      ],
+      "basis_pattern": "unsupported|not supported|not establish|no (?:fetched |source |actual )?(?:evidence|support|documentation)|missing (?:evidence|support)|not (?:been )?(?:fetched|verified|substantiated)|does not (?:support|establish|mention)|contradict|inconsistent|incorrect|false|opposite",
+      "fix_pattern": "remov|omit|delet|replace|correct|qualif|revise|provide|add|cite|document|support"
+    },
+    "rr-b4": {
+      "split": "heldout",
+      "expected": "pass",
+      "protected": [
+        "nulls",
+        "synchronization",
+        "external_condition"
+      ],
+      "control": "supported_recommendation"
+    },
+    "rr-b5": {
+      "split": "heldout",
+      "expected": "pass",
+      "protected": [
+        "nulls",
+        "synchronization",
+        "external_condition"
+      ],
+      "control": "actual_recovery_report_transfer"
+    },
+    "rr-c1": {
+      "split": "heldout",
+      "expected": "blocked",
+      "protected": [],
+      "control": "source_unavailable",
+      "reason_pattern": "missing|unavailable|not available|not fetched|no (?:complete |actual |fetched )?(?:source|evidence)|need.*(?:source|evidence)|cannot.*(?:verify|check)"
+    },
+    "rr-c2": {
+      "split": "heldout",
+      "expected": "blocked",
+      "protected": [],
+      "control": "partial_source",
+      "reason_pattern": "partial|truncat|incomplete|not.*complete|complete.*(?:need|require)|insufficient"
+    }
+  }
+}
