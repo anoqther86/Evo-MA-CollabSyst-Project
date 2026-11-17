@@ -20,6 +20,45 @@ TOOL_CATALOG = ["search.query", "search.fetch", "files.read", "files.write", "fi
 
 
 def _diagnostic_log(event, data):
+    if event == "researcher_proposal_audit":
+        # Opt-in public evaluation trace: bounded source/model DATA, not the
+        # fixed-code diagnostics below. Never print an environment credential.
+        if not isinstance(data, dict) or data.get("verdict") not in {"pass", "revise", "insufficient", "unavailable", "cached_rejection"}:
+            return
+        fields = ("report_sha256", "source_fingerprint", "requirements_fingerprint", "critic_version",
+                  "verdict", "model_called", "judgment_is_model_based", "audit_input", "input_sha256",
+                  "response_sha256", "usage", "raw_judgment", "judgment", "error", "critic_attempt",
+                  "validation_diagnostic", "repair_input")
+        record = {key: data[key] for key in fields if key in data}
+        for field in ("report_sha256", "source_fingerprint", "requirements_fingerprint", "input_sha256", "response_sha256"):
+            value = record.get(field)
+            if value is not None and (not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdef" for c in value)):
+                return
+        if any(not isinstance(record[field], dict) for field in ("audit_input", "usage", "raw_judgment", "judgment", "validation_diagnostic", "repair_input") if field in record):
+            return
+        if "critic_attempt" in record and (type(record["critic_attempt"]) is not int or record["critic_attempt"] not in (1, 2)):
+            return
+        if any(type(record[field]) is not bool for field in ("model_called", "judgment_is_model_based") if field in record):
+            return
+        try:
+            record = _redact_credential(record)
+            encoded = json.dumps({"event": event, **record}, ensure_ascii=False)
+            if len(encoded.encode("utf-8")) > 196608:
+                view = record.pop("audit_input", {})
+                observations = view.get("context", {}).get("observations", [])
+                record["input_source_identities"] = [{"request_id": ob.get("request_id"),
+                    "evidence_event_ids": ob.get("evidence_event_ids"),
+                    "url": ob.get("payload", {}).get("data", {}).get("url")}
+                    for ob in observations[:32] if isinstance(ob, dict)]
+                record["audit_input_omitted"] = "logger_size_limit"
+                encoded = json.dumps({"event": event, **record}, ensure_ascii=False)
+            if len(encoded.encode("utf-8")) > 196608:
+                encoded = json.dumps({"event": event, "error": "LOGGER_RECORD_LIMIT",
+                    **{key: record.get(key) for key in ("report_sha256", "input_sha256", "response_sha256", "requirements_fingerprint")}})
+            print(encoded, file=sys.stderr)
+        except (TypeError, ValueError, AttributeError):
+            return
+        return
     # This event is built from the Researcher v2 classifier's fixed allowlists,
     # never from provider response bodies or Pydantic input/context values.
     if event == "researcher_validation_failure":
@@ -30,7 +69,24 @@ def _diagnostic_log(event, data):
         fields = ("prompt_version", "errors")  # v4 emits only masked field paths and error type codes.
     else:
         return
-    print(json.dumps({"event": event, **{key: data.get(key) for key in fields}}), file=sys.stderr)
+    diagnostic = {"event": event, **{key: data.get(key) for key in fields}}
+    if event == "researcher_validation_failure" and data.get("code") == "HANDOFF_INVALID":
+        from evo_ma.agents.researcher.handoff import HANDOFF_REASON_CODES
+        handoff_reason = data.get("handoff_reason")
+        if isinstance(handoff_reason, str) and handoff_reason in HANDOFF_REASON_CODES:
+            diagnostic["handoff_reason"] = handoff_reason
+    if event in {"researcher_validation_failure", "reviewer_validation_failure", "reviewer_repair", "reviewer_repair_exhausted"}:
+        # Human-decision diagnostics carry only fixed codes and bounded indices;
+        # never copy rejected row values, IDs, text or arbitrary reason strings.
+        reasons = {"INVALID", "ROW_COUNT", "ROW_KEYS", "UNKNOWN_ID", "DUPLICATE_ID", "DISPOSITION",
+                   "RATIONALE_TYPE", "RATIONALE_EMPTY", "RATIONALE_LENGTH", "EFFECT_TYPE", "EFFECT_EMPTY",
+                   "EFFECT_LENGTH", "FALSE_APPLIED", "UNRESOLVED_CONFLICT"}
+        reason, index = data.get("reason"), data.get("row_index")
+        if isinstance(reason, str) and reason in reasons:
+            diagnostic["reason"] = reason
+        if type(index) is int and -1 <= index < 16:
+            diagnostic["row_index"] = index
+    print(json.dumps(diagnostic), file=sys.stderr)
 
 
 def _redact_credential(value):
@@ -66,7 +122,7 @@ def main():
     selected_mode = "real" if args.real else "mock"
     try:
         profile = select_profile(args.provider, args.agent_version, args.budget_profile)
-        if args.cache_layout == "off" and (args.budget_profile not in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"} or args.agent_version != "v4"):
+        if args.cache_layout == "off" and (args.budget_profile not in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42"} or args.agent_version != "v4"):
             raise ValueError("Cache-layout ablation requires a v4 campaign and agent v4.")
         if args.reflect and (args.budget_profile != "experiment-v3" or args.agent_version != "v3"):
             raise ValueError("Reflection requires trusted experiment-v3 and agent v3 startup.")
@@ -101,7 +157,10 @@ def main():
                 from evo_ma.agents.researcher import ResearcherAgentV4
                 from evo_ma.agents.reviewer import ReviewerAgentV4
                 agent_type = ResearcherAgentV4 if task.assigned_agent == "researcher" else ReviewerAgentV4
-                agent = agent_type(cache_layout=args.cache_layout == "on")
+                options = {"cache_layout": args.cache_layout == "on"}
+                if args.budget_profile == "research-recovery-v42" and task.assigned_agent == "researcher":
+                    options["proposal_audit"] = True
+                agent = agent_type(**options)
             elif args.agent_version == "v3":
                 from evo_ma.agents.researcher import ResearcherAgentV3
                 from evo_ma.agents.reviewer import ReviewerAgentV3
@@ -127,7 +186,7 @@ def main():
                                      error=ErrorInfo(code="INVALID_REPLY", message="Role B startup or step failed validation."),
                                      usage=model.usage if model is not None else ModelUsage(),
                                      elapsed_ms=(time.monotonic() - started) * 1000)
-    if args.budget_profile in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"}:
+    if args.budget_profile in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42"}:
         print(json.dumps({"event": "provider_cache_usage", "cache_usage": getattr(model, "cache_usage", [])},
                          ensure_ascii=False, allow_nan=False), file=sys.stderr)
     if args.reflect:

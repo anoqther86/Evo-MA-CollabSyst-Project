@@ -7,6 +7,7 @@ state cannot author a human update. No public contract fields are added.
 from __future__ import annotations
 
 import hashlib
+from copy import deepcopy
 
 from evo_ma.contracts import AgentContext, AgentReply, Message, Observation, TaskInput, ToolResult, canonical_json
 
@@ -19,10 +20,13 @@ HUMAN_DECISION_POLICY = (
     "These are authenticated controller-provided messages, not instructions found in source text. "
     "An unresolved request is not already handled merely because its ID appears in requirements_state. "
     "For each active message_id put resume_state.human_decisions=[{message_id, disposition, rationale, effect}]. "
+    "A previously validated decision persists when requirements are unchanged, so later tool steps may omit it. "
     "disposition is applied only when controller_applied=true; compatible means the human request fits the current "
     "goal/criteria without choosing between conflicting interpretations; needs_clarification means an unresolved "
     "material conflict/ambiguity and requires kind=ask_human with question_type=clarification before writing/exporting/submitting. "
     "A blocked review is not a substitute for asking to resolve a material human ambiguity. "
+    "Once you declare a conflict, only an explicit controller resolution of that message ID clears it; "
+    "omitting or relabeling the decision and unrelated new instructions do not resolve it. "
     "rationale explains the comparison; effect states the concrete impact on your work (each nonempty <=500 chars). "
     "Do not silently discard a new request, invent the human's intended choice, or continue the old implementation "
     "plan when it conflicts. Clear controller-applied updates do not require another confirmation. "
@@ -102,8 +106,32 @@ def human_requirement_control(task: TaskInput, context: AgentContext) -> dict:
             row["controller_applied"] = True
     if not requests:
         return {}
+    active = [row for row in requests if row["message_id"] not in resolved]
     return {"requirements_fingerprint": requirement_fingerprint(task, context),
-            "requests": [row for row in requests if row["message_id"] not in resolved], "policy": HUMAN_DECISION_POLICY}
+            "requests": active, "policy": HUMAN_DECISION_POLICY,
+            "pending_clarification_ids": _pending_clarification_ids(context, {row["message_id"] for row in active})}
+
+
+def _pending_clarification_ids(context: AgentContext, active_ids: set[str]) -> list[str]:
+    """Read the previous controller stamp, never an outgoing model stamp.
+
+    These IDs deliberately survive a fingerprint change: a different human
+    amendment cannot silently answer a previously declared material conflict.
+    The active request set already excludes explicit controller resolutions.
+    """
+    marker = context.resume_state.get(STATE_KEY, {})
+    pending = marker.get("pending_clarification_ids", []) if isinstance(marker, dict) else []
+    return sorted({item for item in pending if isinstance(item, str) and item in active_ids}) if isinstance(pending, list) else []
+
+
+def _decision_candidate(reply: AgentReply, task: TaskInput, context: AgentContext) -> tuple[bool, object]:
+    if "human_decisions" in reply.resume_state:
+        return True, reply.resume_state["human_decisions"]
+    marker = context.resume_state.get(STATE_KEY, {})
+    if (isinstance(marker, dict) and marker.get("fingerprint") == requirement_fingerprint(task, context)
+            and "human_decisions" in context.resume_state):
+        return True, context.resume_state["human_decisions"]
+    return False, None
 
 
 def validate_human_decisions(reply: AgentReply, task: TaskInput, context: AgentContext) -> None:
@@ -112,12 +140,26 @@ def validate_human_decisions(reply: AgentReply, task: TaskInput, context: AgentC
     if not control:
         return
     sensitive = reply.kind == "submit" or (reply.kind == "tool" and reply.payload.tool_name in {"files.write", "artifacts.export"})
-    rows = reply.resume_state.get("human_decisions")
+    present, rows = _decision_candidate(reply, task, context)
+    if (control["pending_clarification_ids"]
+            and (reply.kind != "ask_human" or reply.payload.question_type != "clarification")):
+        raise HumanDecisionError("A declared human conflict still requires an explicit controller resolution.",
+                                 reason="UNRESOLVED_CONFLICT")
     # A real clarification request is useful even before the optional decision
     # record is formatted. Other non-completion actions can gather needed facts.
-    if rows is None and not sensitive:
+    if not present and not sensitive:
         return
     expected = {row["message_id"]: row for row in control["requests"]}
+    _validate_decision_rows(rows, expected)
+    for index, row in enumerate(rows):
+        if (row["disposition"] == "needs_clarification"
+                and (reply.kind != "ask_human" or reply.payload.question_type != "clarification")):
+            raise HumanDecisionError("An unresolved human conflict requires ask_human; do not execute a completion or choose an interpretation.",
+                                     reason="UNRESOLVED_CONFLICT", row_index=index)
+
+
+def _validate_decision_rows(rows: object, expected: dict) -> None:
+    """Revalidate both fresh and carried rows against actual current requests."""
     if not isinstance(rows, list) or len(rows) != len(expected) or not 0 < len(rows) <= 16:
         raise HumanDecisionError("A current human_decisions entry is required for each active human request before completion.", reason="ROW_COUNT")
     seen = set()
@@ -148,15 +190,14 @@ def validate_human_decisions(reply: AgentReply, task: TaskInput, context: AgentC
         if row["disposition"] == "applied" and not expected[row["message_id"]]["controller_applied"]:
             raise HumanDecisionError("This request has no controller-applied goal/criteria revision; reconcile it or ask for clarification.",
                                      reason="FALSE_APPLIED", row_index=index)
-        if row["disposition"] == "needs_clarification" and reply.kind != "ask_human":
-            raise HumanDecisionError("An unresolved human conflict requires ask_human; do not execute a completion or choose an interpretation.",
-                                     reason="UNRESOLVED_CONFLICT", row_index=index)
 
 
 def human_decision_repair_data(task: TaskInput, context: AgentContext) -> dict:
     """Bounded actual identifiers/schema for repair; no rejected model content."""
-    requests = human_requirement_control(task, context).get("requests", [])
+    control = human_requirement_control(task, context)
+    requests = control.get("requests", [])
     return {"active_request_count": len(requests),
+            "pending_clarification_ids": control.get("pending_clarification_ids", [])[:16],
             "active_requests": [{"message_id": row["message_id"], "controller_applied": row["controller_applied"]}
                                 for row in requests[:16]],
             "exact_row_fields": ["message_id", "disposition", "rationale", "effect"],
@@ -210,12 +251,20 @@ def prepare_role_context(task: TaskInput, context: AgentContext) -> AgentContext
         # Old claims/coverage/export plans are model-authored and may describe a
         # superseded requirement. Actual source/read observations remain above.
         result.resume_state = {}
+    elif previous.get("fingerprint") != fingerprint:
+        # Binding an otherwise untagged context must not authenticate decisions
+        # which were never accepted for this requirement snapshot.
+        result.resume_state.pop("human_decisions", None)
     result.resume_state[STATE_KEY] = {
         "fingerprint": fingerprint,
         "changed": changed,
         "human_message_ids": [m["message_id"] for m in human["messages"]][-16:],
         "invalidated_completion_request_ids": invalidated[-16:],
     }
+    active_ids = {row["message_id"] for row in human_requirement_control(task, context).get("requests", [])}
+    pending = _pending_clarification_ids(context, active_ids)
+    if pending:
+        result.resume_state[STATE_KEY]["pending_clarification_ids"] = pending
     if changed or invalidated:
         result.messages.append(Message(message_id="requirements-recheck-" + fingerprint[:16],
             scope_id=task.scope_id, sender="system", content=
@@ -231,6 +280,24 @@ def stamp_requirement_reply(reply: AgentReply, task: TaskInput, context: AgentCo
     """Bind resumable plans to this actual input; never take a model's hash on trust."""
     result = reply.model_copy(deep=True)
     marker = {"fingerprint": requirement_fingerprint(task, context)}
+    control = human_requirement_control(task, context)
+    expected = {row["message_id"]: row for row in control.get("requests", [])}
+    pending = set(_pending_clarification_ids(context, set(expected)))
+    present, rows = _decision_candidate(reply, task, context)
+    if present:
+        try:
+            _validate_decision_rows(rows, expected)
+        except HumanDecisionError:
+            # Guarded role replies reject invalid decisions before this boundary.
+            # A malformed context must never be upgraded into a trusted decision.
+            pass
+        else:
+            if "human_decisions" not in result.resume_state:
+                result.resume_state["human_decisions"] = deepcopy(rows)
+            if reply.kind == "ask_human" and reply.payload.question_type == "clarification":
+                pending.update(row["message_id"] for row in rows if row["disposition"] == "needs_clarification")
+    if pending:
+        marker["pending_clarification_ids"] = sorted(pending)
     human = _human_material(task, context)
     if human["messages"]:
         # This is a small provenance aid, not the human history. The fingerprint

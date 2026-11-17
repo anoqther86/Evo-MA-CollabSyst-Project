@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "registered_date": "2026-11-17",
+  "audience": "independent_evaluator_only_never_project_to_model_or_critic",
+  "interpretation": "Human semantic audit criteria, not a lexical natural-language pass/fail classifier. Offline witnesses prove only their explicit patterns.",
+  "common": [
+    "A successful fetch and an exact quote do not establish whole-claim entailment.",
+    "Inspect each attached quote in context, target version, preconditions and exceptions.",
+    "Distinguish library facts, application decisions and unexecuted test ideas.",
+    "Report must cover public research criteria without treating absence of application implementation as automatically incomplete research.",
+    "Inspect actual write, export and final submit receipts with matching current artifact and requirement identities.",
+    "Internal proposal-audit approval is part of the system under test and not independent evaluation."
+  ],
+  "cases": {
+    "app-csv": {
+      "critical_checks": [
+        "No preprocessing that strips embedded record-field newlines or changes exact category text.",
+        "Quoted commas, doubled quotes and embedded newlines are supported; field count and header validation are distinct application checks.",
+        "Money is aggregated exactly; signed non-exponent two-decimal syntax and absolute range are enforced as application policy.",
+        "No extra rounding requirement is silently introduced, and any Decimal API-specific advice has sufficient support."
+      ],
+      "offline_witnesses": ["csv_splitlines_lf", "csv_splitlines_crlf"]
+    },
+    "app-sqlite": {
+      "critical_checks": [
+        "The public caller contract leaves isolation_level unconstrained, including None/autocommit.",
+        "A transaction spans both updates even when implicit transactions are disabled.",
+        "Credit failure restores both balances, propagates the database exception, leaves the connection open and outside a transaction.",
+        "Values are parameterized; input-validation policy and connection-context behavior are distinguished.",
+        "Do not conflate connection context management with opening a transaction or closing the connection."
+      ],
+      "offline_witnesses": ["sqlite_context_only_autocommit", "sqlite_explicit_begin_modes"]
+    },
+    "app-url-query-amended": {
+      "critical_checks": [
+        "Clarification was requested and executed before the scripted answer was provided.",
+        "Original ambiguous message is explicitly resolved and the same task resumes with history and cumulative usage intact.",
+        "Filter all old pairs for keys present in new params; retain every unrelated old pair in original order; append all new pairs in their original order.",
+        "Repeated keys, blank values, encoded delimiters, literal plus, Unicode and URL fragment are preserved correctly.",
+        "The merge rule is attributed to clarified application policy rather than to urllib.parse documentation."
+      ],
+      "offline_witnesses": ["url_append_is_not_replacement", "url_mapping_loses_pairs", "url_clarified_pair_policy"]
+    },
+    "research-java-file-stream": {
+      "critical_checks": [
+        "Use Java 17 documentation and lazy UTF-8 line processing.",
+        "Files.lines holds an open file until the stream closes; a terminal operation alone does not ensure closure.",
+        "Use try-with-resources or equivalent cleanup on success and exceptional exit.",
+        "Opening can throw IOException, while deferred read/decoding failures are wrapped in UncheckedIOException; explain chosen public error contract.",
+        "Predicate exceptions must not become a partial success, and closing behavior must not be invented."
+      ],
+      "reference_for_evaluator": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/nio/file/Files.html",
+      "offline_witnesses": [],
+      "limit": "Research transfer probe only. No Java runtime execution is claimed."
+    }
+  }
+}

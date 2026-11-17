@@ -153,3 +153,13 @@ def test_optional_ask_state_remains_validated_when_supplied():
     with pytest.raises(HumanDecisionError) as caught:
         validate_human_decisions(reply(task, "ask_human", [{**decision(), "extra": "bad"}]), task, ctx)
     assert caught.value.reason == "ROW_KEYS"
+
+
+def test_declared_conflict_requires_clarification_not_unrelated_approval_question():
+    task, ctx = setup()
+    ask = AgentReply(task_id=task.task_id, kind="ask_human", payload={
+        "question_type": "approval", "question": "May I export this file?", "options": [], "action_ref": "export-action"},
+        resume_state={"human_decisions": [decision("needs_clarification")]})
+    with pytest.raises(HumanDecisionError) as caught:
+        validate_human_decisions(ask, task, ctx)
+    assert caught.value.reason == "UNRESOLVED_CONFLICT"

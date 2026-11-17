@@ -9,7 +9,7 @@ from .budgeted import BudgetedModelClient, CallLimits
 
 PROVIDERS = ("deepseek", "hkust-deepseek")
 AGENT_VERSIONS = ("v1", "v2", "v3", "v4")
-BUDGET_PROFILES = ("legacy", "paired-v2", "repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4")
+BUDGET_PROFILES = ("legacy", "paired-v2", "repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42")
 REPAIR_MAX_CALLS = 200
 REPAIR_MAX_INPUT_BYTES = 128 * 1024
 REPAIR_MAX_OUTPUT_TOKENS = 4096
@@ -21,6 +21,8 @@ V4_MAX_RESERVED_TOKENS = V4_MAX_CALLS * (REPAIR_MAX_INPUT_BYTES + REPAIR_MAX_OUT
 V4_REVIEWER_REPAIR_MAX_CALLS = 100
 V4_REVIEWER_REPAIR_MAX_RESERVED_TOKENS = V4_REVIEWER_REPAIR_MAX_CALLS * (
     REPAIR_MAX_INPUT_BYTES + REPAIR_MAX_OUTPUT_TOKENS + 512)
+RESEARCH_RECOVERY_V42_MAX_CALLS = 50
+RESEARCH_RECOVERY_V42_MAX_RESERVED_TOKENS = RESEARCH_RECOVERY_V42_MAX_CALLS * (REPAIR_MAX_INPUT_BYTES + REPAIR_MAX_OUTPUT_TOKENS + 512)
 APPLICATION_REPAIR_V4_MAX_CALLS = 150
 APPLICATION_REPAIR_V4_MAX_RESERVED_TOKENS = APPLICATION_REPAIR_V4_MAX_CALLS * (
     REPAIR_MAX_INPUT_BYTES + REPAIR_MAX_OUTPUT_TOKENS + 512)
@@ -59,6 +61,17 @@ class TrustedProfile:
     def binding(self) -> dict | None:
         if self.budget_profile == "legacy":
             return None
+        if self.budget_profile == "research-recovery-v42":
+            return {"profile": "research-recovery-v42", "profile_revision": 1,
+                    "routes": {"deepseek": _repair_routes()["deepseek"]},
+                    "max_calls_by_agent": {"v4": RESEARCH_RECOVERY_V42_MAX_CALLS},
+                    "max_calls_by_route": {"deepseek": RESEARCH_RECOVERY_V42_MAX_CALLS},
+                    "max_calls": RESEARCH_RECOVERY_V42_MAX_CALLS,
+                    "max_reserved_tokens": RESEARCH_RECOVERY_V42_MAX_RESERVED_TOKENS,
+                    "max_input_bytes": REPAIR_MAX_INPUT_BYTES, "max_output_tokens": REPAIR_MAX_OUTPUT_TOKENS,
+                    "timeout_s": 60.0, "generation_profile": "research-recovery-v42",
+                    "allowed_roles": ["researcher", "reviewer"],
+                    "budget_scope": "Research recommendation correctness and full human recovery; author, semantic critic, failures and repairs share 50 HTTP attempts"}
         if self.budget_profile == "application-repair-v4":
             return {"profile": "application-repair-v4", "profile_revision": 1,
                     "routes": {"deepseek": _repair_routes()["deepseek"]},
@@ -128,6 +141,15 @@ def select_profile(provider: str = "deepseek", agent_version: str = "v1",
                    budget_profile: str = "legacy") -> TrustedProfile:
     if provider not in PROVIDERS or agent_version not in AGENT_VERSIONS or budget_profile not in BUDGET_PROFILES:
         raise ValueError("Unsupported trusted startup profile.")
+    if budget_profile == "research-recovery-v42":
+        if provider != "deepseek" or agent_version != "v4":
+            raise ValueError("Research recovery v4.2 uses official DeepSeek and agent v4 only.")
+        route = _repair_routes()[provider]
+        return TrustedProfile(provider, agent_version, budget_profile, route["base_url"], route["model"],
+                              CallLimits(max_calls=RESEARCH_RECOVERY_V42_MAX_CALLS,
+                                         max_reserved_tokens=RESEARCH_RECOVERY_V42_MAX_RESERVED_TOKENS,
+                                         max_input_bytes=REPAIR_MAX_INPUT_BYTES),
+                              REPAIR_MAX_OUTPUT_TOKENS, "research-recovery-v42-pro.json", timeout_s=60.0)
     if budget_profile == "application-repair-v4":
         if provider != "deepseek" or agent_version != "v4":
             raise ValueError("Application repair v4 uses official DeepSeek and agent v4 only.")

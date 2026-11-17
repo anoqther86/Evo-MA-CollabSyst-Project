@@ -191,7 +191,8 @@ class CodeReviewer(ReviewerAgent):
 
     def _preflight(self, task, context, services):
         control = human_requirement_control(task, context)
-        if control and any(not row["controller_applied"] for row in control["requests"]):
+        if control and (control.get("pending_clarification_ids")
+                        or any(not row["controller_applied"] for row in control["requests"])):
             # An unresolved real user request gets a model decision before another
             # automatic test. Existing reads/sources remain available for that choice.
             candidate = AgentReply(task_id=task.task_id, kind="submit", payload={

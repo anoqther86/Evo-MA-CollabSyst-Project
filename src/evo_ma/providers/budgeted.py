@@ -23,8 +23,8 @@ HKUST_MODELS = frozenset({
     "deepseek/deepseek-v4-flash", "deepseek/deepseek-v4-flash-0731",
     "deepseek/deepseek-v4-pro", "deepseek/deepseek-v4-pro-0813",
 })
-CAMPAIGN_PROFILES = frozenset({"repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"})
-CACHE_TELEMETRY_PROFILES = frozenset({"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"})
+CAMPAIGN_PROFILES = frozenset({"repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42"})
+CACHE_TELEMETRY_PROFILES = frozenset({"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42"})
 
 
 def validated_cache_usage(raw_usage) -> tuple[dict, dict]:
@@ -270,7 +270,7 @@ class BudgetedModelClient:
             raise ValueError("Credential provider does not match the selected endpoint.")
         if generation_profile not in {"legacy", "paired-v2", *CAMPAIGN_PROFILES}:
             raise ValueError("Unknown generation profile.")
-        allowed_versions = ({"v4"} if generation_profile in {"reviewer-repair-v4", "application-v4", "application-repair-v4"} else
+        allowed_versions = ({"v4"} if generation_profile in {"reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42"} else
                             {"v3", "v4"} if generation_profile == "experiment-v4" else
                             {"v2", "v3"} if generation_profile == "experiment-v3" else {"v1", "v2"})
         if generation_profile != "legacy" and (credential_provider is None or agent_version not in allowed_versions

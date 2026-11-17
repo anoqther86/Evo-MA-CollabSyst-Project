@@ -25,10 +25,11 @@ V3_IMAGE = SANDBOX_ROOT / "images/role-b-v3-quoterepair-python311.sif"
 V4_IMAGE = SANDBOX_ROOT / "images/role-b-v4-r6-python311.sif"
 V4_REVIEWER_REPAIR_IMAGE = SANDBOX_ROOT / "images/role-b-v4-reviewer-r12-python311.sif"
 APPLICATION_REPAIR_V4_IMAGE = SANDBOX_ROOT / "images/role-b-application-repair-v4-r6-python311.sif"
+RESEARCH_RECOVERY_V42_IMAGE = SANDBOX_ROOT / "images/role-b-research-recovery-v42-r6-python311.sif"
 APPLICATION_V4_IMAGE = SANDBOX_ROOT / "images/role-b-application-v4-r1-python311.sif"
 PROVIDERS = ("deepseek", "hkust-deepseek")
 AGENT_VERSIONS = ("v1", "v2", "v3", "v4")
-BUDGET_PROFILES = ("legacy", "paired-v2", "repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4")
+BUDGET_PROFILES = ("legacy", "paired-v2", "repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42")
 MAX_CASE_BYTES = 1024 * 1024
 OUTPUT_LIMIT = 1024 * 1024
 TIMEOUT = 90.0
@@ -50,15 +51,15 @@ def validate_startup(provider: str, agent_version: str, budget_profile: str, ref
         raise ValueError("HKUST or agent v2 requires an explicit paired-v2 or repair-v2 profile.")
     if type(cache_layout) is not bool:
         raise ValueError("Cache layout must be a trusted boolean.")
-    if not cache_layout and (budget_profile not in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"} or agent_version != "v4"):
+    if not cache_layout and (budget_profile not in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42"} or agent_version != "v4"):
         raise ValueError("Cache-layout ablation requires a v4 campaign and agent v4.")
-    if budget_profile in {"application-v4", "application-repair-v4"} and (provider != "deepseek" or agent_version != "v4"):
+    if budget_profile in {"application-v4", "application-repair-v4", "research-recovery-v42"} and (provider != "deepseek" or agent_version != "v4"):
         raise ValueError("Application v4 uses official DeepSeek and agent v4 only.")
     if budget_profile == "reviewer-repair-v4" and (provider != "deepseek" or agent_version != "v4"):
         raise ValueError("Reviewer repair v4 uses official DeepSeek and agent v4 only.")
     if budget_profile == "experiment-v4" and (provider != "deepseek" or agent_version not in {"v3", "v4"}):
         raise ValueError("Experiment v4 uses official DeepSeek and v3/v4 agents only.")
-    if agent_version == "v4" and budget_profile not in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"}:
+    if agent_version == "v4" and budget_profile not in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42"}:
         raise ValueError("Agent v4 requires an explicit v4 campaign.")
     if ((budget_profile == "experiment-v3" and agent_version not in {"v2", "v3"})
             or (budget_profile not in {"experiment-v3", "experiment-v4"} and agent_version == "v3")):
@@ -237,7 +238,7 @@ def execute(case_file: Path, *, real: bool, provider: str = "deepseek",
                           "experiment-v3": V3_IMAGE, "experiment-v4": V4_IMAGE,
                           "reviewer-repair-v4": V4_REVIEWER_REPAIR_IMAGE,
                           "application-v4": APPLICATION_V4_IMAGE,
-                          "application-repair-v4": APPLICATION_REPAIR_V4_IMAGE}[budget_profile])
+                          "application-repair-v4": APPLICATION_REPAIR_V4_IMAGE, "research-recovery-v42": RESEARCH_RECOVERY_V42_IMAGE}[budget_profile])
     if not image.is_file():
         raise ValueError("The fixed Role B image is not installed.")
     scope_key = hashlib.sha256(scope.encode("utf-8")).hexdigest()[:24]
@@ -246,7 +247,7 @@ def execute(case_file: Path, *, real: bool, provider: str = "deepseek",
                         "experiment-v3": "role-b-experiment-v3", "experiment-v4": "role-b-experiment-v4",
                         "reviewer-repair-v4": "role-b-reviewer-repair-v4",
                         "application-v4": "role-b-application-v4",
-                        "application-repair-v4": "role-b-application-repair-v4"}[budget_profile]
+                        "application-repair-v4": "role-b-application-repair-v4", "research-recovery-v42": "role-b-research-recovery-v42"}[budget_profile]
         / agent_version / provider / role / scope_key)
     work = _inside_root(role_root / "work")
     inputs = _inside_root(role_root / "inputs" / uuid.uuid4().hex)
@@ -256,7 +257,7 @@ def execute(case_file: Path, *, real: bool, provider: str = "deepseek",
                         "experiment-v4": "role-b-v4-control",
                         "reviewer-repair-v4": "role-b-v4-reviewer-repair-control",
                         "application-v4": "role-b-application-v4-control",
-                        "application-repair-v4": "role-b-application-repair-v4-control"}[budget_profile]))
+                        "application-repair-v4": "role-b-application-repair-v4-control", "research-recovery-v42": "role-b-research-recovery-v42-control"}[budget_profile]))
     for directory in (work, inputs, *((control,) if real else ())):
         directory.mkdir(mode=0o700, parents=True, exist_ok=directory != inputs)
         directory.chmod(0o700)
@@ -278,12 +279,14 @@ def execute(case_file: Path, *, real: bool, provider: str = "deepseek",
                         "--budget-profile", budget_profile])
     if reflection:
         command.append("--reflect")
-    if budget_profile in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"} and agent_version == "v4":
+    if budget_profile in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42"} and agent_version == "v4":
         command.extend(["--cache-layout", "on" if cache_layout else "off"])
-    worker_timeout = REPAIR_TIMEOUT if budget_profile in {"repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"} else TIMEOUT
-    result = capture_bounded(command, environment, timeout=worker_timeout) if budget_profile in {"repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"} else (
+    # Two author attempts, each with at most one critic correction: six HTTP attempts.
+    worker_timeout = (380.0 if budget_profile == "research-recovery-v42" else
+                      REPAIR_TIMEOUT if budget_profile in {"repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"} else TIMEOUT)
+    result = capture_bounded(command, environment, timeout=worker_timeout) if budget_profile in {"repair-v2", "experiment-v3", "experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42"} else (
         capture_bounded(command, environment))
-    if budget_profile in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4"}:
+    if budget_profile in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42"}:
         result["cache_layout"] = cache_layout if agent_version == "v4" else None
         result["cache_usage"] = []
         for line in result.get("stderr", "").splitlines():

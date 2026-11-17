@@ -12,13 +12,38 @@ _ERRORS = {
     "CLAIM_TEMPLATE_DUPLICATE": "Declare each claim ID once and use its placeholder exactly once.",
     "CLAIM_TEMPLATE_UNKNOWN": "Every placeholder must reference a declared claim ID.",
     "CLAIM_TEMPLATE_MISSING": "In placeholder mode, include exactly one placeholder for every declared claim.",
+    "REPORT_TEMPLATE_SCHEMA": "The whole-report sentinel requires 1..6 unique fully formed claims with statements and source URLs.",
 }
+
+REPORT_SENTINEL = "{{research_report}}"
 
 
 class ClaimRenderError(ValueError):
     def __init__(self, code):
         self.code = code
         super().__init__(_ERRORS[code])
+
+
+def render_research_report(content, claims, *, enabled=False):
+    """Render only an explicit whole-content sentinel, with no recursive parsing.
+
+The caller still verifies each exact statement/quote/event/URL against original
+receipts and performs the independent semantic audit. No advice is invented.
+"""
+    if type(enabled) is not bool:
+        raise TypeError("Report rendering must use a trusted boolean option.")
+    if not enabled or content != REPORT_SENTINEL:
+        return render_claim_placeholders(content, claims)
+    from .v2 import ClaimEvidence
+    if not isinstance(claims, list) or not 1 <= len(claims) <= 6:
+        raise ClaimRenderError("REPORT_TEMPLATE_SCHEMA")
+    validated = [ClaimEvidence.model_validate(row) for row in claims]
+    if len({row.claim_id for row in validated}) != len(validated):
+        raise ClaimRenderError("REPORT_TEMPLATE_SCHEMA")
+    lines = ["## Research findings", ""]
+    for row in validated:
+        lines.extend([row.statement, "Source: " + row.source_url, ""])
+    return "\n".join(lines)
 
 
 def render_claim_placeholders(content, claims):

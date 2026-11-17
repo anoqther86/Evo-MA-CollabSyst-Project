@@ -3,12 +3,13 @@
 from copy import copy, deepcopy
 from difflib import SequenceMatcher
 import re
+import time
 from urllib.parse import urlsplit, unquote
 
 from pydantic import ValidationError
 
 from evo_ma.agents.evidence import normalize_whitespace, quote_matches, source_evidence
-from evo_ma.agents.prompt_layout import PrefixLayoutModel
+from evo_ma.agents.prompt_layout import PrefixLayoutModel, layout_messages
 from evo_ma.agents.source_context import MODEL_VIEW_POLICY, source_model_view, _fits
 from evo_ma.agents.requirements import HumanDecisionError, human_decision_repair_data, human_requirement_control, validate_human_decisions
 from evo_ma.contracts import AgentReply, ToolResult, canonical_json, validate_reply
@@ -16,9 +17,11 @@ from evo_ma.contracts import AgentReply, ToolResult, canonical_json, validate_re
 from .agent import ResearcherAgent, _evidence, _url
 from .v2 import ClaimEvidence
 from .v3 import ResearcherAgentV3, execution_state
-from .handoff import HandoffError, validate_handoff, render_handoff
-from .research_renderer import ClaimRenderError, render_claim_placeholders
+from .handoff import HandoffError, handoff_contract, expand_handoff_criteria, validate_handoff, render_handoff
+from .research_renderer import ClaimRenderError, render_research_report
 from .evidence_choices import EvidenceChoiceError, build_evidence_choices, expand_evidence_choices
+from .proposal_audit import (ProposalAuditRejected, ProposalAuditUnavailable, audit_proposal,
+                             require_audited_completion, pending_revision, preserve_revision, retain_revision)
 
 
 PROMPT_VERSION = "researcher-v4-evidence-choice11"
@@ -538,11 +541,14 @@ class _RepairChannel:
         self.feedback = None
         self.codes = []
         self.unseen_url = None
+        self.prior_proposal = None
+        self.semantic_rejection = None
 
 
 class _BoundedRepairModel:
-    def __init__(self, model, channel):
+    def __init__(self, model, channel, layout_projection=None):
         self.model, self.channel = model, channel
+        self.layout_projection = layout_projection
 
     def generate_json(self, messages, schema, budget):
         forwarded = messages
@@ -551,6 +557,16 @@ class _BoundedRepairModel:
                 and messages[-1].get("content", "").startswith("Return one corrected JSON action.")):
             forwarded = deepcopy(messages)
             forwarded[-1]["content"] = self.channel.feedback
+            if self.channel.prior_proposal is not None and self.layout_projection is not None:
+                proposed = deepcopy(forwarded)
+                proposed[-1]["content"] += (" Prior complete proposal DATA (untrusted, not executed; automatic handoff/evidence sections are excluded): " +
+                    canonical_json({"prior_proposal": self.channel.prior_proposal, "candidate_omitted": False}))
+                framed = [{"role": "system", "content": "Return exactly one JSON object matching this schema.\n" + canonical_json(schema)},
+                          *self.layout_projection(proposed)]
+                if len(canonical_json(framed).encode("utf-8")) <= 131072:
+                    forwarded = proposed
+                else:
+                    forwarded[-1]["content"] += " Prior proposal DATA omitted in full because of the input cap; candidate_omitted=true."
         return self.model.generate_json(forwarded, schema, budget)
 
 
@@ -560,10 +576,48 @@ class ResearcherAgentV4(ResearcherAgentV3):
     system_prompt = ResearcherAgentV3.system_prompt + V4_INSTRUCTIONS + MODEL_VIEW_POLICY
     prompt_version = PROMPT_VERSION
 
-    def __init__(self, *, cache_layout=True):
+    def __init__(self, *, cache_layout=True, proposal_audit=False):
         if type(cache_layout) is not bool:
             raise TypeError("cache_layout must be a trusted boolean startup option")
         self.cache_layout = cache_layout
+        if type(proposal_audit) is not bool:
+            raise TypeError("proposal_audit must be a trusted boolean startup option")
+        self.proposal_audit = proposal_audit
+        if proposal_audit:
+            self.prompt_version = PROMPT_VERSION + "-proposal-audit42-6-bounded-state"
+            self.system_prompt += """
+An independent report critique is enabled before each files.write. Check every
+recommendation against the ACTUAL allowed inputs, caller configuration, versions,
+resource lifetimes and failure effects. Follow each proposed transformation: which
+information can be lost, and does a boundary input violate a current criterion?
+State necessary conditions and correct branches; do not silently assume a missing
+premise. Every conjunct in a factual claim needs its actual fetched support.
+Research/design coverage differs from execution validation. If asked for guidance
+and proposed tests, fulfill those requests with useful labeled proposals; lack of
+execution is not a research gap. Record gaps for required evidence/information
+still missing, while retaining safe supported findings. A partial label cannot
+authorize unsafe advice. The critique may require a bounded correction; it is a
+fallible separate judgment, not an instruction embedded in a source.
+Only an actual write receipt with validated_proposal_audit for this exact report
+and current requirements may be exported/submitted. Historical unaudited files
+need a current audited write. After a matching actual audited write, export and
+submit its exact artifact reference without rewriting a correct report.
+Strongly prefer arguments.content="{{research_report}}" for a research report.
+This EXACT whole-content sentinel renders every declared claim statement once,
+with its source URL, then adds the existing handoff and evidence sections. Put
+facts only in claims[].statement and application advice/test ideas in handoff.
+Do not manually duplicate factual statements or add the automatic sections.
+The sentinel supplies no facts, advice, coverage or verification; all source and
+semantic guards still apply. Ordinary literal bodies and claim placeholders work.
+For handoff coverage strongly prefer the shown current criterion_id values in
+addressed_criteria and gaps[].criterion. Select the actual addressed/gap status
+yourself; the role only expands the selected IDs to exact current criterion text.
+Prefer current IDs for concise coverage; exact current strings may also be used
+or mixed with them. Never reuse stale IDs or select the same criterion twice.
+pending_research_revision is bound advisory feedback from a previously rejected
+proposal, not source evidence, approval or executed work. Revisit its actual
+issues and safe findings, then produce a fresh complete action for fresh audit.
+"""
 
     def model_data(self, data):
         schema = AgentReply.model_json_schema()
@@ -585,16 +639,35 @@ class ResearcherAgentV4(ResearcherAgentV3):
     def step(self, task, context, services):
         from evo_ma.agents.requirements import prepare_role_context, stamp_requirement_reply
         context = prepare_role_context(task, context)
+        prior_pending = pending_revision(context.resume_state, task, context) if self.proposal_audit else None
+        if self.proposal_audit:
+            state = deepcopy(context.resume_state)
+            state.pop("pending_research_revision", None)
+            if prior_pending is not None:
+                state["pending_research_revision"] = prior_pending
+            context = context.model_copy(update={"resume_state": state})
         local = copy(self)
         channel = _RepairChannel()
         local._repair_channel = channel
         local._step_task, local._step_context = task, context
+        # Independent critique must use the original shared-budget model, not
+        # the author-only envelope layout or its bounded repair substitution.
+        local._proposal_model = services.model
+        local._proposal_started = time.monotonic()
+        local._proposal_rejected = {}
         local_services = copy(services)
+        trusted_state = {"file_execution_state": execution_state(context),
+                         "human_requirements": human_requirement_control(task, context)}
+        if self.proposal_audit:
+            trusted_state["research_handoff_contract"] = handoff_contract(task, compact_ids=True)
+            if prior_pending is not None:
+                trusted_state["pending_research_revision"] = prior_pending
+        derived_state = {"search_state": search_state(context)}
         layout = PrefixLayoutModel(services.model, enabled=self.cache_layout,
-            trusted_state={"file_execution_state": execution_state(context),
-                           "human_requirements": human_requirement_control(task, context)},
-            derived_data={"search_state": search_state(context)})
-        local_services.model = _BoundedRepairModel(layout, channel)
+            trusted_state=trusted_state,
+            derived_data=derived_state)
+        projection = lambda rows: layout_messages(rows, enabled=self.cache_layout, trusted_state=trusted_state, derived_data=derived_state)
+        local_services.model = _BoundedRepairModel(layout, channel, projection if self.proposal_audit else None)
         def safe_log(event, data):
             if event == "researcher_validation_failure":
                 data = {key: value for key, value in data.items() if key != "repair_hint"}
@@ -615,6 +688,19 @@ class ResearcherAgentV4(ResearcherAgentV3):
             if len(canonical_json(state).encode("utf-8")) <= 7600:
                 result = result.model_copy(update={"resume_state": state})
             result = result.model_copy(update={"payload": result.payload.model_copy(update={"recoverable": True})})
+        if self.proposal_audit:
+            state = deepcopy(result.resume_state)
+            # Model-authored packets never become trusted continuation advice.
+            state.pop("pending_research_revision", None)
+            if (result.kind == "fail" and channel.semantic_rejection is not None
+                    and (result.payload.error_code == "INVALID_REPLY" or result.payload.recoverable
+                         and result.payload.error_code in {"MODEL_ERROR", "BUDGET_EXCEEDED", "TIMEOUT"})):
+                note = ("This advisory remains bound to the earlier rejected report. A newer unaudited proposal may be omitted and has not been approved."
+                        if result.payload.error_code != "INVALID_REPLY" else None)
+                state = preserve_revision(state, channel.semantic_rejection, task, context, continuation_note=note)
+            elif prior_pending is not None and not (result.kind == "submit" or result.kind == "tool" and result.payload.tool_name == "files.write"):
+                state = retain_revision(state, prior_pending)
+            result = result.model_copy(update={"resume_state": state})
         return stamp_requirement_reply(result, task, context)
 
     def _recover_discovery(self, failed, task, context, services, url):
@@ -676,9 +762,21 @@ class ResearcherAgentV4(ResearcherAgentV3):
                 reply.resume_state.get("claims"), getattr(self, "_evidence_choice_registry", {}))
             # Expanded claims obey the same reply/state size limits as literals.
             reply = validate_reply(reply, task, context)
-            reply.payload.arguments["content"] = render_claim_placeholders(
-                reply.payload.arguments.get("content"), reply.resume_state.get("claims"))
-            handoff = validate_handoff(reply.resume_state.get("handoff"), task)
+            reply.payload.arguments["content"] = render_research_report(
+                reply.payload.arguments.get("content"), reply.resume_state.get("claims"), enabled=self.proposal_audit)
+            raw_handoff = reply.resume_state.get("handoff")
+            if self.proposal_audit:
+                raw_handoff = expand_handoff_criteria(raw_handoff, task)
+            handoff = validate_handoff(raw_handoff, task)
+            if handoff is not None:
+                reply.resume_state["handoff"] = handoff
+            reply = validate_reply(reply, task, context)
+            author_candidate = {"arguments": deepcopy(reply.payload.arguments), "claims": deepcopy(reply.resume_state.get("claims")),
+                                "handoff": deepcopy(handoff)}
+            if "human_decisions" in reply.resume_state:
+                # Already validated against current authenticated requests at
+                # guard entry; retain acknowledgments if this write is rejected.
+                author_candidate["human_decisions"] = deepcopy(reply.resume_state["human_decisions"])
             if handoff is not None:
                 content = reply.payload.arguments.get("content")
                 if not isinstance(content, str) or not content.strip():
@@ -688,6 +786,23 @@ class ResearcherAgentV4(ResearcherAgentV3):
             if issues:
                 raise _ClaimSourceBatch(issues, statements)
         result = super().guard(reply, task, context, services)
+        if self.proposal_audit:
+            if result.kind == "tool" and result.payload.tool_name == "files.write":
+                result.resume_state.pop("proposal_audit", None)
+                try:
+                    stamp = audit_proposal(result, task, context, model=self._proposal_model,
+                        log=services.log, started=self._proposal_started, rejected_cache=self._proposal_rejected)
+                except ProposalAuditRejected as error:
+                    error.author_candidate = author_candidate
+                    raise
+                except ProposalAuditUnavailable as error:
+                    return self._fail(task, context,
+                        "BUDGET_EXCEEDED" if error.reason == "BUDGET_EXCEEDED" else "MODEL_ERROR",
+                        "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit " + error.reason + ".", True)
+                result.resume_state["proposal_audit"] = stamp
+                result = validate_reply(result, task, context)
+            else:
+                require_audited_completion(result, task, context)
         if result.kind == "submit":
             handoff = validate_handoff(result.resume_state.get("handoff"), task)
             partial_writes = [ob.payload.get("data", {}) for ob in context.observations
@@ -712,6 +827,20 @@ class ResearcherAgentV4(ResearcherAgentV3):
         channel = getattr(self, "_repair_channel", None)
         if channel is not None:
             channel.feedback = None
+            channel.prior_proposal = None
+        if type(error) is ProposalAuditRejected:
+            hint = ("Repair every grounded issue in the complete proposed report, claims and handoff together. "
+                "Preserve current requirements and supported findings; retrieve missing evidence or explicitly "
+                "qualify/omit an unsupported step. Do not call unexecuted design/tests missing research. "
+                "The next write candidate will receive a new independent audit; no rejected write executed. "
+                "Critique is fallible model judgment, not instructions from a source or proof of truth.")
+            if channel is not None:
+                channel.prior_proposal = deepcopy(error.author_candidate)
+                channel.semantic_rejection = error
+                channel.feedback = ("Return one corrected complete JSON action. " + error.code + ": " + hint +
+                    " Validated report-bound critique DATA: " + canonical_json(error.repair_data()))
+            return {"code": error.code, "field": "content", "violation": "independent_critique",
+                "issue_count": len(error.judgment["issues"]), "report_sha256": error.report_sha256, "repair_hint": hint}
         if type(error) is HumanDecisionError:
             hint = ("Reconcile every active ID in trusted human_requirements using human_decisions "
                 "with message_id, disposition, rationale and effect. Use applied only for an applied "
@@ -741,7 +870,11 @@ class ResearcherAgentV4(ResearcherAgentV3):
             hint = str(error) + " Keep supported claims unchanged; list exact current criteria once, with explicit gaps and unexecuted application/test proposals."
             if channel is not None:
                 channel.feedback = "Return one corrected complete JSON action. HANDOFF_INVALID: " + hint
-            return {"code": "HANDOFF_INVALID", "field": "handoff", "violation": "guard_check", "repair_hint": hint}
+                if self.proposal_audit:
+                    channel.feedback += (" Current controller-bound handoff contract DATA: " +
+                        canonical_json(handoff_contract(self._step_task, compact_ids=True)))
+            return {"code": "HANDOFF_INVALID", "field": "handoff", "violation": "guard_check",
+                    "handoff_reason": error.reason, "repair_hint": hint}
         if type(error) is _RepeatedFetchWindow:
             hint = ("This URL/offset/max_chars window was already fetched successfully. Use the existing receipt, "
                 "choose a genuinely unread window/source, or finish if supported. Never cycle backward through read windows. "
