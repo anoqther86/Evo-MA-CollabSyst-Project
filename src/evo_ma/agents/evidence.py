@@ -47,6 +47,7 @@ class FetchedSource:
     evidence_event_ids: frozenset[str]
     partial: bool
     request_id: str
+    date_metadata: tuple[tuple[str, str], ...] = ()
 
 
 def source_evidence(context: AgentContext) -> list[FetchedSource]:
@@ -56,6 +57,7 @@ def source_evidence(context: AgentContext) -> list[FetchedSource]:
     a controlled synthetic snapshot is not represented as a live web fetch here.
     This helper does not perform DNS/network access or authorize arbitrary URLs.
     """
+    from .temporal_evidence import source_date_metadata
     sources = []
     for observation in context.observations:
         if (observation.type != "tool" or observation.status not in {"success", "ok"}
@@ -81,7 +83,7 @@ def source_evidence(context: AgentContext) -> list[FetchedSource]:
         partial = result.truncated or data.get("truncated", False) is not False
         sources.append(FetchedSource(url=url, urls=frozenset(aliases), text=text,
             evidence_event_ids=frozenset(observation.evidence_event_ids), partial=partial,
-            request_id=result.request_id))
+            request_id=result.request_id, date_metadata=source_date_metadata(data)))
     return sources
 
 

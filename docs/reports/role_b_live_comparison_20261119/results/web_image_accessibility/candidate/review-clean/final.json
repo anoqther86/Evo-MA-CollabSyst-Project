@@ -1,0 +1,161 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "task-1",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "报告准确区分装饰图片与功能图片，省略 alt 与空 alt 的差异及功能图片替代文字建议均有 W3C WAI 原始页面支持，且未虚构浏览器执行或完整合规结论；无需修改。",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "read-event-1",
+        "fetch-event-1",
+        "fetch-event-2"
+      ],
+      "verdict": "pass",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "brief",
+          "version": 1,
+          "sha256": "d75892705f659508939db8cbad81d7833198966a4bff48dbbb46a0a683497962",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": []
+    },
+    "resume_state": {
+      "applied_memory_ids": [],
+      "citation_checks": [
+        {
+          "assessment": "supported",
+          "quote": "In these cases, a null (empty) alt text should be provided ( alt=\"\" ) so that they can be ignored by assistive technologies, such as screen readers.",
+          "reason": "装饰图片页面明确建议使用空 alt，并说明省略 alt 时部分屏幕阅读器会读出文件名。",
+          "source_request_id": "fetch-request-1",
+          "statement": "A 是不增加信息的装饰边框，应显式使用 alt=\"\"；省略 alt 并不等价，有些屏幕阅读器可能因此读出文件名。",
+          "source_url": "https://www.w3.org/WAI/tutorials/images/decorative/",
+          "evidence_event_id": "fetch-event-1"
+        },
+        {
+          "assessment": "supported",
+          "quote": "The text alternative for the image should convey the action that will be initiated (the purpose of the image), rather than a description of the image.",
+          "reason": "功能图片页面明确要求替代文字表达操作目的，并给出“search”而非“magnifying lens”的示例。",
+          "source_request_id": "fetch-request-2",
+          "statement": "B 是搜索按钮的唯一内容，且题目明确没有其他名称，应提供表达操作目的的替代文字，例如“搜索”，而不是仅描述“放大镜”。",
+          "source_url": "https://www.w3.org/WAI/tutorials/images/functional/",
+          "evidence_event_id": "fetch-event-2"
+        },
+        {
+          "assessment": "supported",
+          "quote": "These tutorials provide best-practice guidance on implementing accessibility in different situations.",
+          "reason": "来源页面将内容定位为不同情形下的最佳实践指导，报告未声称完整合规。",
+          "source_request_id": "fetch-request-1",
+          "statement": "这两条建议分别适用于题目给定的装饰与功能情形，不等于整个网站已经完成无障碍认证。",
+          "source_url": "https://www.w3.org/WAI/tutorials/images/decorative/",
+          "evidence_event_id": "fetch-event-1"
+        }
+      ],
+      "missing_support_checks": [],
+      "review_checks": [
+        {
+          "assessment": "supported",
+          "counterevidence": "已检查装饰与功能两个 W3C 页面，未发现报告将同一处理一概用于全部图片的表述。",
+          "criterion": "区分纯装饰图片与没有其他名称的独立功能图片，不将一种处理一概用于全部图片。",
+          "evidence_event_ids": [
+            "read-event-1",
+            "fetch-event-1",
+            "fetch-event-2"
+          ],
+          "rationale": "报告分别说明 A 使用空 alt，B 使用表达操作目的的替代文字，并明确两条建议分别适用于题目给定的装饰与功能情形。"
+        },
+        {
+          "assessment": "supported",
+          "counterevidence": "已核对两个来源页面，未发现与报告相反的省略 alt 效果或功能图片替代文字建议。",
+          "criterion": "准确比较省略 alt 与空 alt 的效果，并解释题目所述功能图片替代文字应该表达的信息。",
+          "evidence_event_ids": [
+            "read-event-1",
+            "fetch-event-1",
+            "fetch-event-2"
+          ],
+          "rationale": "报告指出省略 alt 不等价，有些屏幕阅读器可能读出文件名；B 应表达操作目的，例如“搜索”，而不是仅描述“放大镜”。"
+        },
+        {
+          "assessment": "supported",
+          "counterevidence": "已检查报告全文，未发现虚构浏览器执行结果或声称完整合规的表述。",
+          "criterion": "使用对应 W3C WAI 原始页面支持建议，不虚构浏览器执行或完整合规结论。",
+          "evidence_event_ids": [
+            "read-event-1",
+            "fetch-event-1",
+            "fetch-event-2"
+          ],
+          "rationale": "报告引用装饰图片与功能图片两个 W3C WAI 原始页面，并明确不等于整个网站已完成无障碍认证。"
+        }
+      ],
+      "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+      "requirements_state": {
+        "fingerprint": "083cc62b49bd8364e192234df75affcc78c2b9d78e9f539b11410440cec42656"
+      }
+    }
+  },
+  "artifact": null,
+  "events": [
+    {
+      "event": "reviewer_model_usage",
+      "data": {
+        "prompt_version": "reviewer-v4-offline-hardening-criteria-evidence1",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 9592,
+          "completion_tokens": 1074,
+          "total_tokens": 10666
+        }
+      }
+    },
+    {
+      "event": "reviewer_validation_failure",
+      "data": {
+        "prompt_version": "reviewer-v4-offline-hardening-criteria-evidence1",
+        "attempt": 1,
+        "code": "QUOTE_NOT_EXACT",
+        "check_index": 0,
+        "repairable": true
+      }
+    },
+    {
+      "event": "reviewer_repair",
+      "data": {
+        "prompt_version": "reviewer-v4-offline-hardening-criteria-evidence1",
+        "attempt": 1,
+        "code": "REPAIR_STARTED",
+        "check_index": 0,
+        "repairable": true
+      }
+    },
+    {
+      "event": "reviewer_model_usage",
+      "data": {
+        "prompt_version": "reviewer-v4-offline-hardening-criteria-evidence1",
+        "attempt": 2,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 10257,
+          "completion_tokens": 1034,
+          "total_tokens": 11291
+        }
+      }
+    },
+    {
+      "event": "reviewer_repair",
+      "data": {
+        "prompt_version": "reviewer-v4-offline-hardening-criteria-evidence1",
+        "attempt": 2,
+        "code": "REPAIR_SUCCEEDED",
+        "check_index": -1,
+        "repairable": false
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-offline-hardening-criteria-evidence1",
+  "scope": "one actual installed-agent step; supplied public sources; no autonomous search claim"
+}

@@ -1,0 +1,123 @@
+{
+  "request_id": "da04b592ce7a4c1081c9f0067ab8f25f",
+  "result": {
+    "ok": true,
+    "content": {
+      "task_id": "task-1",
+      "kind": "submit",
+      "schema_version": "1",
+      "payload": {
+        "result_type": "review",
+        "summary": "报告核心事实与官方文档一致，但“本说明只陈述文档语义，不声称已经完成或测试预约服务”这一元声明在已获取的官方文档中无对应支持，需删除或补充可追溯证据。",
+        "verdict": "changes_requested",
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "eaf44eb2dc6185f109138b15d6103f5e264e41b6f42903f6a8e776593226b25c",
+            "media_type": "text/markdown"
+          }
+        ],
+        "artifact_refs": [],
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1"
+        ],
+        "issues": [
+          {
+            "criterion": "每个关键事实可追溯到已获取的官方文档，并区分文档事实与未执行的应用实现。",
+            "location": "report.md 正文最后一句",
+            "observed": "本说明只陈述文档语义，不声称已经完成或测试预约服务。该句是对报告自身性质的元声明，已获取的官方文档正文中不存在可支持这一声明的连续原文；它也不是可由该文档直接追溯的关键事实。",
+            "expected": "删除该句，或将其改为可追溯的表述，例如“以上内容仅依据 SQLite 官方文档 https://www.sqlite.org/lang_transaction.html 的语义说明；未包含预约服务的实现或测试结果”，并确保该表述有实际来源证据支持。",
+            "severity": "warning",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ]
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "准确说明多个数据库连接的同时写事务数量限制。",
+            "assessment": "supported",
+            "rationale": "报告称同一时刻只能有一个写事务；官方文档明确写明 only one simultaneous write transaction。",
+            "counterevidence": "检查了已获取的 lang_transaction.html 全文，未发现允许多个同时写事务的相反表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "准确说明 BEGIN IMMEDIATE 遇到另一活动写事务时的行为，不作保证成功的推断。",
+            "assessment": "supported",
+            "rationale": "报告称 BEGIN IMMEDIATE 可能返回 SQLITE_BUSY，不保证成功；官方文档写明 The BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active。",
+            "counterevidence": "检查了已获取的官方文档，未发现 BEGIN IMMEDIATE 保证成功的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "每个关键事实可追溯到已获取的官方文档，并区分文档事实与未执行的应用实现。",
+            "assessment": "contradicted",
+            "rationale": "报告最后一句“本说明只陈述文档语义，不声称已经完成或测试预约服务”是元声明，已获取的官方文档正文中没有可支持该句的连续原文，无法按该标准追溯到已获取文档。",
+            "counterevidence": "在 fetch-event-1 对应的官方文档全文中搜索，未找到该句或等价连续表述；这不是对文档事实的引用，而是报告自身性质声明。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ],
+        "citation_checks": [
+          {
+            "statement": "SQLite 的多个连接可以存在并发读事务，但同一时刻只能有一个写事务。",
+            "quote": "SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "官方文档原文直接支持报告关于并发读事务和单一写事务的表述。"
+          },
+          {
+            "statement": "BEGIN IMMEDIATE 会立即启动写事务；如果另一个连接已有活动写事务，它仍可能返回 SQLITE_BUSY。",
+            "quote": "IMMEDIATE causes the database connection to start a new write immediately, without waiting for a write statement. The BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active on another database connection.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "官方文档原文直接支持 BEGIN IMMEDIATE 立即启动写事务且可能因另一活动写事务返回 SQLITE_BUSY。"
+          }
+        ],
+        "missing_support_checks": [
+          {
+            "criterion": "每个关键事实可追溯到已获取的官方文档，并区分文档事实与未执行的应用实现。",
+            "statement": "本说明只陈述文档语义，不声称已经完成或测试预约服务。",
+            "read_event_id": "read-event-1",
+            "examined_source_request_ids": [
+              "fetch-request-1"
+            ],
+            "assessment": "insufficient",
+            "reason": "已获取的官方文档正文中没有可支持该元声明的连续原文；该句描述报告自身性质，不能由 lang_transaction.html 的文档语义直接追溯。"
+          }
+        ],
+        "applied_memory_ids": []
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 7689,
+      "completion_tokens": 1263,
+      "total_tokens": 8952
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 13849.748730000045
+  },
+  "provider_usage": {},
+  "cache_usage": {
+    "status": "unknown",
+    "hit_tokens": null,
+    "miss_tokens": null,
+    "cached_tokens": null,
+    "prompt_tokens": null
+  }
+}

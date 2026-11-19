@@ -6,12 +6,16 @@ import hashlib
 from pydantic import ValidationError
 
 from evo_ma.agents.evidence import quote_matches, source_evidence
+from evo_ma.agents.citation_semantics import SEMANTIC_POLICY
+from evo_ma.agents.evidence_policy import evidence_policy_binding, resolve_temporal_policy
 from evo_ma.agents.requirements import (
     HumanDecisionError, human_decision_repair_data, human_event_ids, human_requirement_control, validate_human_decisions,
 )
 from evo_ma.contracts import AgentReply, canonical_json
 from .agent import ReviewerAgent, _blocked, _failure, _receipts, _ref_key, _refs_in_data
 from .v2 import _bind_citation, CitationError
+from .evidence_screen import bound_sources, source_check_risk
+from .verdict_recovery import VerdictRecoveryMixin, INSTRUCTIONS as VERDICT_INSTRUCTIONS
 
 
 CODE_MEDIA = frozenset({
@@ -167,10 +171,22 @@ def _events(value, visible):
     return isinstance(value, list) and all(isinstance(x, str) for x in value) and set(value) <= visible
 
 
-class CodeReviewer(ReviewerAgent):
-    system_prompt = CODE_PROMPT
-    prompt_version = "reviewer-v4-code5-human-diagnostics"
+class _CodeReviewerCore(ReviewerAgent):
+    system_prompt = CODE_PROMPT + "\n" + SEMANTIC_POLICY + """
+Apply the trusted controller date policy to each API source actually used.
+Publication/update dates differ from retrieval/event dates. A source outside
+the cutoff or required freshness cannot establish a completed API judgment;
+obtain eligible evidence or preserve the unresolved dependency. A date or
+lexical warning does not demonstrate a code bug or factual contradiction.
+"""
+    system_prompt += VERDICT_INSTRUCTIONS
+    prompt_version = "reviewer-v4-code8-verdict-recovery"
     account_repair_time = True
+
+    def __init__(self, *, semantic_screen=True, temporal_policy=None):
+        self.temporal_policy = resolve_temporal_policy(temporal_policy)
+        self.evidence_policy = evidence_policy_binding(semantic_screen, self.temporal_policy)
+        self.semantic_screen = semantic_screen
 
     def _model_data(self, data):
         from evo_ma.agents.source_context import source_model_view
@@ -280,7 +296,7 @@ class CodeReviewer(ReviewerAgent):
         if not isinstance(api_checks, list) or len(api_checks) > 16:
             return self._invalid(task, "CODE_API", "api_checks must be a bounded list of actual source-backed API facts.")
         api_events = set()
-        for check in api_checks:
+        for index, check in enumerate(api_checks):
             if (not isinstance(check, dict) or not _nonempty(check.get("claim")) or not _nonempty(check.get("reason"))
                     or not isinstance(check.get("assessment"), str) or check.get("assessment") not in {"supported", "contradicted", "insufficient"}
                     or not _nonempty(check.get("code_excerpt"))
@@ -293,6 +309,15 @@ class CodeReviewer(ReviewerAgent):
             shown = getattr(self, "_model_source_passages", {}).get(source.request_id)
             if shown is not None and not any(quote_matches(bound["quote"], passage) for passage in shown):
                 return self._invalid(task, "CODE_API_VIEW", "API quote was not shown in a single displayed source passage. Fetch the relevant source window before judging that fact.")
+            risk = source_check_risk(check["claim"], bound["quote"], check["assessment"], source,
+                                     semantic_screen=self.semantic_screen, temporal_policy=self.temporal_policy,
+                                     matching_sources=bound_sources(bound, source_evidence(context)))
+            if risk:
+                blocked = self._invalid(task, "CODE_" + risk[0],
+                    "The API citation has an unresolved support or date-policy risk. Re-check eligible evidence; this does not prove a code defect.")
+                blocked.resume_state["review_validation"].update(check_index=index,
+                    check_field="api_checks", details=risk[1])
+                return blocked
             api_events.add(bound["evidence_event_id"])
             if payload.verdict == "pass" and check["assessment"] != "supported":
                 return self._invalid(task, "CODE_API", "A passing code judgment cannot depend on an unsupported API fact.")
@@ -349,8 +374,13 @@ class CodeReviewer(ReviewerAgent):
         return ("One code-review repair remains within the same two-call total. Preserve real defects and concrete repairs; "
                 "do not change a finding into pass to satisfy formatting. Return a complete valid AgentReply. "
                 "Use literal code anchors in code_findings, natural language facts only in api_checks, and actual events. "
-                "Test-only criteria may cite the test event; code criteria cite read evidence. Keep state below7600bytes. Diagnostic DATA: "
+                "Test-only criteria may cite the test event; code criteria cite read evidence. "
+                "Use supported|contradicted|insufficient for assessment, pass|changes_requested|blocked for verdict. "
+                "Copy exact task.acceptance, or exact task.goal when acceptance is empty. "
+                "A citation risk warning alone is not a demonstrated code defect; obtain eligible actual evidence or block. "
+                "Keep state below7600bytes. Diagnostic DATA: "
                 + canonical_json({"code": diagnostic["code"], "explanation": guarded.payload.summary,
+                    "check_index": diagnostic.get("check_index", -1), "details": diagnostic.get("details", {}),
                     "current_read_events": sorted(current["code_reads"]), "current_test_events": sorted(current["tests"]),
                     "actual_human_requirement_events": sorted(human_event_ids(view_task, context)),
                     "source_requests": [{"request_id": s.request_id, "events": sorted(s.evidence_event_ids)} for s in source_evidence(context)[:16]]}))
@@ -360,4 +390,10 @@ class CodeReviewer(ReviewerAgent):
         services.log("reviewer_contract_failure", {"prompt_version": self.prompt_version, "errors": errors})
         return ("One repair remains. Return a complete AgentReply with exact current criterion strings and real code/test evidence. "
                 "Keep resume_state below7600UTF8bytes; omit document citation_checks. Keep concrete code findings. "
+                "Use supported|contradicted|insufficient for assessment, pass|changes_requested|blocked for verdict. "
+                "Copy exact task.acceptance, or exact task.goal when acceptance is empty. "
                 "Contract diagnostic types only: " + canonical_json(errors))
+
+
+class CodeReviewer(VerdictRecoveryMixin, _CodeReviewerCore):
+    """V4 code path shares the same bounded, evidence-preserving recovery."""

@@ -151,6 +151,16 @@ class ReviewerAgentV2(ReviewerAgent):
     prompt_version = "reviewer-v2-citation-repair2"
     account_repair_time = True
 
+    def _effective_criteria(self, task):
+        """Legacy coverage policy; later agents may supply an exact-goal fallback."""
+        return task.acceptance
+
+    def _cited_urls(self, task, context):
+        """Legacy text citation policy retained for baseline comparisons."""
+        reads, _ = _read_evidence(task.inputs, context)
+        return {unescape(url.rstrip(".,;")).rstrip(".,;")
+                for receipt, _ in reads for url in URL_PATTERN.findall(receipt.data["text"])}
+
     def _citation_block(self, task, code, index, sources):
         repairable, message = CITATION_ERRORS[code]
         blocked = _blocked(task, message)
@@ -170,8 +180,7 @@ class ReviewerAgentV2(ReviewerAgent):
             return None
         reads, fully_read = _read_evidence(task.inputs, context)
         expected = {_ref_key(ref) for ref in task.inputs}
-        cited_urls = {unescape(url.rstrip(".,;")).rstrip(".,;")
-                      for receipt, _ in reads for url in URL_PATTERN.findall(receipt.data["text"])}
+        cited_urls = self._cited_urls(task, context)
         sources = source_evidence(context)
         source_urls = set().union(*(source.urls for source in sources if not source.partial))
         repairable = (bool(reads) and fully_read == expected and reply.payload.reviewed_artifacts == task.inputs
@@ -259,8 +268,8 @@ class ReviewerAgentV2(ReviewerAgent):
         report_texts = [normalize_whitespace(text) for text, _ in reads]
         # Researcher's Markdown evidence cells HTML-escape URLs. Decode one
         # rendering layer so '&amp;' is not mistaken for an unfetched source.
-        cited_urls = {unescape(url.rstrip(".,;")).rstrip(".,;")
-                      for text, _ in reads for url in URL_PATTERN.findall(text)}
+        cited_urls = self._cited_urls(task, context)
+        criteria = self._effective_criteria(task)
         checks = guarded.resume_state.get("review_checks")
         if not isinstance(checks, list) or not 0 < len(checks) <= 16:
             return _blocked(task, "V2 requires structured criterion assessments with positive and counterevidence checks.")
@@ -270,14 +279,14 @@ class ReviewerAgentV2(ReviewerAgent):
                 return _blocked(task, "Malformed criterion assessment.")
             criterion, assessment = check.get("criterion"), check.get("assessment")
             events = check.get("evidence_event_ids")
-            if (not isinstance(criterion, str) or criterion not in task.acceptance or criterion in checked_criteria
+            if (not isinstance(criterion, str) or criterion not in criteria or criterion in checked_criteria
                     or not isinstance(assessment, str) or assessment not in ASSESSMENTS or not _nonempty(check.get("rationale"))
                     or not _nonempty(check.get("counterevidence")) or not isinstance(events, list)
                     or not all(isinstance(event, str) for event in events)
                     or not set(events) <= visible_events or not set(events) & read_events):
                 return _blocked(task, "A criterion assessment lacks a unique public criterion, reasoning or current read evidence.")
             checked_criteria[criterion] = check
-        if set(checked_criteria) != set(task.acceptance):
+        if set(checked_criteria) != set(criteria):
             return _blocked(task, "V2 criterion assessments do not cover every public acceptance criterion.")
 
         source_receipts = source_evidence(context)

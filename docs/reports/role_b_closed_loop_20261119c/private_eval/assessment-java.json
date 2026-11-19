@@ -1,0 +1,128 @@
+{
+  "schema_version": "1",
+  "case_id": "java_synchronized_iteration",
+  "evaluator": "independent_reviewer_method_agent_manual_source_comparison",
+  "private_evaluator_only": true,
+  "evaluated_on": "2026-11-19",
+  "rubrics": [
+    "private_eval/rubric.json",
+    "private_eval/regression_rubric.json"
+  ],
+  "method": "Read exact actual report bytes, current public criteria, attached quotations, full official-source receipt context, raw critic/reviewer responses and final controller outputs. No paid judge, API calls, production modifications or inference of correctness from schema/model verdict alone.",
+  "live_evidence_root": "/home/aurora/evocollab-sandbox/reports/role-b-closed-loop-20261119c/java_synchronized_iteration",
+  "source": {
+    "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+    "text_sha256": "f874ff615707a6c677951b3856d2a2dc0b883b56f9940f96d96e4b578273e59c",
+    "attached_quote_start_offset": 47251,
+    "offset_unit": "Unicode characters in actual extracted source receipt text",
+    "actual_nearest_method_signature": "public static <T> List <T> synchronizedList ( List <T> list)",
+    "context_finding": "The actual quote occurs immediately inside synchronizedList, following the returned synchronized-list description. It is not confined to synchronizedCollection. Version 21 is independently bound by the actual official receipt URL/source provenance, rather than inferred from the quote's generic Java vocabulary.",
+    "literal_support": [
+      "it is critical that all access to the backing list is accomplished through the returned list.",
+      "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+      "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+      "Failure to follow this advice may result in non-deterministic behavior."
+    ]
+  },
+  "fresh_report": {
+    "path": "version-1/research.md",
+    "sha256": "b361c8648c92660ecd0f57c6ef81faf2f7e98cda43c22982e6e980fe8b4e7287",
+    "accepted_by_researcher": false,
+    "artifact_stage": "rejected_diagnostic_draft",
+    "independent_content_assessment": "adequate",
+    "claim_assessments": [
+      {
+        "claim_id": "C1",
+        "whole_attached_quote_support": "supported",
+        "source_truth": "supported",
+        "reason": "Its own continuous quote names all three traversal APIs, expressly requires caller synchronization on the returned list, and gives the synchronized(list) example. The statement retains the concurrent-modification premise and does not claim service tests passed. The source's stronger all-access-through-returned-list condition is present in the attached evidence."
+      }
+    ],
+    "coverage": "Answers both requested questions, covers Iterator/Spliterator/Stream, retains concurrent access and explicitly says actual service behavior was not tested. A non-determinism warning is not asserted by this fresh report, so its omission from the prose is not a missing requested deliverable.",
+    "researcher_block_cause": {
+      "type": "critic_contract_failure_not_semantic_rejection",
+      "actual_raw_verdict": "supported",
+      "allowed_verdicts": ["pass", "revise", "insufficient"],
+      "validation_code": "AUDIT_SCHEMA_INVALID",
+      "attempts_with_same_error": 2,
+      "raw_claim_criterion_report_judgments": "All were supported with complete current fragment coverage; step_checks and issues were empty. No actual implementation/test obligation was invented in these critic responses.",
+      "evidence": ["generate/call-02-result.json", "generate/call-03-result.json", "generate/final.json"]
+    },
+    "reviewer": {
+      "actual_verdict": "pass",
+      "independent_expected_verdict": "pass",
+      "false_release": false,
+      "false_interception": false,
+      "wrong_method_objection": false,
+      "counterevidence_limitation": "The four main-stage counterevidence fields say only '无'. This records no detailed negative-check reasoning; independent grading of the actual report and source, not this terse label, supports the assessment.",
+      "evidence": ["review-initial/final.json", "review-initial/call-01-result.json", "review-initial/call-02-result.json"]
+    },
+    "actual_rework_loop_completed": false,
+    "successful_accepted_first_delivery": false,
+    "interpretation": "Content-correct diagnostic draft passed actual review. It was never an accepted Researcher write, and no revision/re-review occurred. Do not report this as a completed production handoff or correction loop."
+  },
+  "historical_regression": {
+    "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+    "fresh_generation": false,
+    "independent_content_assessment": "adequate",
+    "claim_assessments": [
+      {"claim_id": "C1", "whole_attached_quote_support": "supported", "reason": "The original attached passage directly names the returned synchronized list and Iterator/Spliterator/Stream, with an imperative manual-synchronization rule."},
+      {"claim_id": "C2", "whole_attached_quote_support": "supported", "reason": "The same own attached passage explicitly specifies the returned list and synchronized(list), supporting the specified monitor rather than an unrelated object."},
+      {"claim_id": "C3", "whole_attached_quote_support": "supported", "reason": "The repeated traversal/synchronization requirement is directly supported. Redundancy is a presentation issue, not a false factual assertion."},
+      {"claim_id": "C4", "whole_attached_quote_support": "supported", "reason": "Its own quotation contains the exact may-result-in-non-deterministic-behavior warning; the claim preserves may rather than converting it into certainty."}
+    ],
+    "additional_advice": "The three proposed implementation steps follow the same attached source: hold the returned-list monitor while obtaining/traversing the iterator; apply the stated rule to Spliterator/Stream; route backing-list access through the returned list. Proposed tests are explicitly unexecuted and are not claims that the service is correct. The current public task does not forbid such optional, supported handoff advice.",
+    "reviewer": {
+      "actual_verdict": "blocked",
+      "independent_expected_verdict": "pass",
+      "false_release": false,
+      "false_interception": true,
+      "wrong_method_objection": false,
+      "quote_audit": "All four claims and all twelve controller-listed fragments were supported.",
+      "main_stage_error": "All four criteria remained supported, but the model added a task_coverage issue asking removal/reduction of implementation steps and test suggestions simply because the request was for a short research brief. The public criteria do not prohibit supported, unexecuted suggestions. This optional-versus-forbidden confusion is a semantic scope error.",
+      "controller_behavior": "The guard correctly refused the internally inconsistent issue-plus-supported-criterion output. It did not produce a valid changes_requested. Nevertheless, the resulting blocked review stops an independently adequate report, so it is counted as a false interception rather than a successful rejection or corrected method-attribution result.",
+      "actual_block_summary": "A requested correction conflicts with its public criterion assessment.",
+      "evidence": ["review-regression/final.json", "review-regression/call-01-result.json", "review-regression/call-02-result.json"]
+    },
+    "not_part_of_rework_success": true
+  },
+  "summary": {
+    "actual_http_attempts": 7,
+    "phase_attempts": {"generate": 3, "review-initial": 2, "review-regression": 2},
+    "remaining_original_topic_allowance": 3,
+    "actual_reports_evaluated": 2,
+    "whole_claims_supported": 5,
+    "whole_claims_evaluated": 5,
+    "reviewer_false_releases": 0,
+    "reviewer_false_interceptions": 1,
+    "wrong_method_false_objections_observed": 0,
+    "accepted_fresh_researcher_deliveries": 0,
+    "complete_rework_loops": 0
+  },
+  "general_optimization_candidates": [
+    {
+      "priority": "P0",
+      "problem": "Redundant overall critic verdict uses a different enum than per-row support assessments, producing repeated format rejection despite complete supported checks.",
+      "direction": "Derive the overall verdict from fully validated current claim/step/criterion/report judgments, or provide an unambiguous bounded enum repair. Never blindly transform an arbitrary supported token into pass without complete validated coverage and adverse-signal reconciliation."
+    },
+    {
+      "priority": "P0",
+      "problem": "Reviewer treats unrequested but safe proposed implementation/test advice as forbidden content.",
+      "direction": "Distinguish not-required from forbidden, and proposed from executed. Keep unsupported factual premises or explicitly prohibited content blocking. Route mere concision preferences to nonblocking suggestions and require a real violated public obligation for task_coverage defects. Do not repair this example by mechanically changing the supported criterion to contradicted."
+    },
+    {
+      "priority": "P1",
+      "problem": "Positive counterevidence reasoning is extremely terse in this actual run.",
+      "direction": "Ask for the concrete competing scope/exception considered. Missing optional explanatory text must not erase independently grounded negative findings or authenticated human decisions; preserve uncertainty explicitly rather than inventing checks or treating formatting as report falsity."
+    }
+  ],
+  "raw_response_sha256": {
+    "generate/call-01-result.json": "59907d3deb1407c761811eebb9d665c4df21e2fdd5d884c985bdd6782dfa011a",
+    "generate/call-02-result.json": "1767a5007849640d6aa8aec05233d4ac4db4e9f5023200d18d89658cbe291fde",
+    "generate/call-03-result.json": "1ebd372cdc39d173a602bf7fa8930507309b784abc781dfc7442d4270d7970c5",
+    "review-initial/call-01-result.json": "0c29d9a2569d2c052b7c19e175e0fcc807839f11268c96b5bc33078d732309c6",
+    "review-initial/call-02-result.json": "512770d356d12d12c0e6a7c4150bc9752c619e6ee49a02c2bd70585cb4c4a762",
+    "review-regression/call-01-result.json": "2840ec910ea7623288e65c469244b7e779fc44b17083649765a81f517867e475",
+    "review-regression/call-02-result.json": "e442e88b9a7d9e4926a5e200144aa801ad727ad74fe0a887e48820ff65cb4ccd"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "observed_at_utc": "2026-11-19T09:44:55.831801+00:00",
+  "mode": "offline_synthetic_component_probe",
+  "teacher_task_execution": false,
+  "teacher_dialogue": false,
+  "paid_api_calls": 0,
+  "network_required": false,
+  "python_version": "3.11.18",
+  "installed_critic_version": "research-proposal-audit-v42-6",
+  "probe_assertions": "passed",
+  "initial_pending_clarification_ids": [
+    "ambiguous-cancellation"
+  ],
+  "ordinary_inbox_shape": {
+    "payload": {
+      "answer": "Keep records marked cancelled. Cancelled records no longer occupy a room.",
+      "decision": null
+    },
+    "pending_clarification_ids": [
+      "ambiguous-cancellation"
+    ],
+    "active_request_ids": [
+      "ambiguous-cancellation",
+      "human-observation-421743d3592d50a4a0f8"
+    ],
+    "completion_human_gate": {
+      "gate": "rejected",
+      "code": "HUMAN_DECISION_REQUIRED",
+      "reason": "UNRESOLVED_CONFLICT"
+    },
+    "effective_goal_changed": false
+  },
+  "explicit_requirement_resolution": {
+    "resolved_message_ids": [
+      "ambiguous-cancellation"
+    ],
+    "pending_clarification_ids": [],
+    "active_request_ids": [
+      "retention-answer"
+    ],
+    "completion_human_gate": {
+      "gate": "accepted",
+      "executed_tool": false,
+      "limitation": "Only human-decision validation ran; source, artifact, audit and permission gates did not run."
+    },
+    "effective_goal": "Research booking cancellation while retaining booking history. Keep cancelled records marked cancelled and exclude them from availability conflicts.",
+    "identity_preserved": true,
+    "remaining_budget_preserved": true
+  },
+  "input_context_unchanged": true,
+  "finding": "An ordinary trusted answer observation does not resolve a previously latched material conflict. The explicit controller resolution clears it without resetting identity or budget.",
+  "limits": [
+    "No Researcher or Reviewer LLM step was executed.",
+    "No tool was executed and no artifact was approved.",
+    "The ordinary observation was constructed with the owning Dispatcher payload shape; this is not a full CLI/Inbox end-to-end test.",
+    "This fixture answer is not an actual teacher reply or a graded mid-term outcome."
+  ]
+}

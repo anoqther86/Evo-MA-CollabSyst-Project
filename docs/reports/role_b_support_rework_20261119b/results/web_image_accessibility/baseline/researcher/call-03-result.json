@@ -1,0 +1,121 @@
+{
+  "request_id": "73b4ef5fbc0f434c99deb34d619a281c",
+  "result": {
+    "ok": true,
+    "content": {
+      "verdict": "revise",
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "assessment": "supported",
+          "rationale": "Quote directly supports decorative images needing empty alt."
+        },
+        {
+          "claim_id": "C2",
+          "assessment": "supported",
+          "rationale": "Source says some screen readers announce file name when alt omitted."
+        },
+        {
+          "claim_id": "C3",
+          "assessment": "revise",
+          "rationale": "Cited logo passage does not contain the general functional-image definition."
+        },
+        {
+          "claim_id": "C4",
+          "assessment": "revise",
+          "rationale": "Cited logo passage lacks the search button example with alt=\"Search\"."
+        },
+        {
+          "claim_id": "C5",
+          "assessment": "revise",
+          "rationale": "Cited logo passage lacks the missing/empty alt screen reader behavior."
+        }
+      ],
+      "step_checks": [],
+      "criterion_checks": [
+        {
+          "criterion": "区分纯装饰图片与没有其他名称的独立功能图片，不将一种处理一概用于全部图片。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "Report contrasts decorative empty alt with functional action alt."
+        },
+        {
+          "criterion": "准确比较省略 alt 与空 alt 的效果，并解释题目所述功能图片替代文字应该表达的信息。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C2 and C3/C4 cover the comparison and functional alt meaning."
+        },
+        {
+          "criterion": "使用对应 W3C WAI 原始页面支持建议，不虚构浏览器执行或完整合规结论。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "Claims cite W3C pages and avoid compliance assertions."
+        },
+        {
+          "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "assessment": "revise",
+          "coverage": "unresolved",
+          "rationale": "C3-C5 quotes are from a different example than the claim's subject."
+        }
+      ],
+      "report_checks": [
+        {
+          "axis": "source_entailment",
+          "assessment": "revise",
+          "rationale": "C3-C5 use the W3C home logo quote for unrelated functional image claims."
+        },
+        {
+          "axis": "recommendation_preconditions",
+          "assessment": "supported",
+          "rationale": "No implementation steps or unsafe advice present."
+        },
+        {
+          "axis": "task_preservation",
+          "assessment": "supported",
+          "rationale": "Report stays within requested semantic scope and Chinese body."
+        },
+        {
+          "axis": "handoff_completeness",
+          "assessment": "supported",
+          "rationale": "All acceptance criteria are addressed; no declared gaps."
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "report_excerpt": "The next example, “Logo image within link text” example , discusses what to do when there is more text in the link to identify the destination: Example Code <a href= \"https://www.w3.org/\" > <img src= \"w3c.png\" alt= \"W3C home\" > </a> Note In this situation, the logo is also an image of the text “W3C”, but in this case, its primary function is to link to the homepage, so the word “home” was added to the text alternative.",
+          "problem": "C3, C4, and C5 all cite this W3C home logo passage, but it does not contain the general functional-image definition, the search button example, or the missing/empty alt screen reader behavior.",
+          "correction": "Replace each quote with a contiguous passage from the relevant section: the Overview for C3, Example 5 for C4, and the Overview's missing/empty alt sentence for C5.",
+          "counterexample_or_check": "Verify C4's quote includes alt=\"Search\" and C5's quote includes 'announce the image file name, the image URL, or the URL for the link destination'."
+        }
+      ]
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 10859,
+      "completion_tokens": 983,
+      "total_tokens": 11842
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 7837.948797000081
+  },
+  "provider_usage": {
+    "prompt_tokens": 10859,
+    "completion_tokens": 983,
+    "total_tokens": 11842,
+    "prompt_cache_hit_tokens": 9600,
+    "prompt_cache_miss_tokens": 1259,
+    "prompt_tokens_details": {
+      "cached_tokens": 9600
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 9600,
+    "miss_tokens": 1259,
+    "cached_tokens": 9600,
+    "prompt_tokens": 10859
+  }
+}

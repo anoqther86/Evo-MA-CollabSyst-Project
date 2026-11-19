@@ -1,0 +1,111 @@
+{
+  "request_id": "861c1f46cd244b959f2fea783701d3cb",
+  "result": {
+    "ok": true,
+    "content": {
+      "task_id": "task-1",
+      "kind": "submit",
+      "schema_version": "1",
+      "payload": {
+        "result_type": "review",
+        "summary": "报告准确区分装饰图片与功能图片，省略 alt 与空 alt 的差异及功能图片替代文字建议均有 W3C WAI 原始页面支持，且未虚构浏览器执行或完整合规结论；无需修改。",
+        "verdict": "pass",
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "d75892705f659508939db8cbad81d7833198966a4bff48dbbb46a0a683497962",
+            "media_type": "text/markdown"
+          }
+        ],
+        "artifact_refs": [],
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1",
+          "fetch-event-2"
+        ],
+        "issues": []
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "区分纯装饰图片与没有其他名称的独立功能图片，不将一种处理一概用于全部图片。",
+            "assessment": "supported",
+            "rationale": "报告分别说明 A 使用空 alt，B 使用表达操作目的的替代文字，并明确两条建议分别适用于题目给定的装饰与功能情形。",
+            "counterevidence": "已检查装饰与功能两个 W3C 页面，未发现报告将同一处理一概用于全部图片的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "准确比较省略 alt 与空 alt 的效果，并解释题目所述功能图片替代文字应该表达的信息。",
+            "assessment": "supported",
+            "rationale": "报告指出省略 alt 不等价，有些屏幕阅读器可能读出文件名；B 应表达操作目的，例如“搜索”，而不是仅描述“放大镜”。",
+            "counterevidence": "已核对两个来源页面，未发现与报告相反的省略 alt 效果或功能图片替代文字建议。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "使用对应 W3C WAI 原始页面支持建议，不虚构浏览器执行或完整合规结论。",
+            "assessment": "supported",
+            "rationale": "报告引用装饰图片与功能图片两个 W3C WAI 原始页面，并明确不等于整个网站已完成无障碍认证。",
+            "counterevidence": "已检查报告全文，未发现虚构浏览器执行结果或声称完整合规的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          }
+        ],
+        "citation_checks": [
+          {
+            "statement": "A 是不增加信息的装饰边框，应显式使用 alt=\"\"；省略 alt 并不等价，有些屏幕阅读器可能因此读出文件名。",
+            "quote": "In these cases, a null (empty) alt text should be provided ( alt=\"\" ) so that they can be ignored by assistive technologies, such as screen readers.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "装饰图片页面明确建议使用空 alt，并说明省略 alt 时部分屏幕阅读器会读出文件名。"
+          },
+          {
+            "statement": "B 是搜索按钮的唯一内容，且题目明确没有其他名称，应提供表达操作目的的替代文字，例如“搜索”，而不是仅描述“放大镜”。",
+            "quote": "The text alternative for the image should convey the action that will be initiated (the purpose of the image), rather than a description of the image.",
+            "source_request_id": "fetch-request-2",
+            "assessment": "supported",
+            "reason": "功能图片页面明确要求替代文字表达操作目的，并给出“search”而非“magnifying lens”的示例。"
+          },
+          {
+            "statement": "这两条建议分别适用于题目给定的装饰与功能情形，不等于整个网站已经完成无障碍认证。",
+            "quote": "These tutorials provide best-practice guidance on implementing accessibility in different situations.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "来源页面将内容定位为不同情形下的最佳实践指导，报告未声称完整合规。"
+          }
+        ],
+        "missing_support_checks": [],
+        "applied_memory_ids": []
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 10257,
+      "completion_tokens": 1034,
+      "total_tokens": 11291
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 10808.521385000062
+  },
+  "provider_usage": {},
+  "cache_usage": {
+    "status": "unknown",
+    "hit_tokens": null,
+    "miss_tokens": null,
+    "cached_tokens": null,
+    "prompt_tokens": null
+  }
+}

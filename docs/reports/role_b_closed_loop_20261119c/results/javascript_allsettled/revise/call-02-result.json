@@ -1,0 +1,108 @@
+{
+  "request_id": "a119bc93cdac44e583277760494ef427",
+  "result": {
+    "ok": true,
+    "content": {
+      "schema_version": "1",
+      "task_id": "report-task",
+      "kind": "tool",
+      "payload": {
+        "tool_name": "files.write",
+        "arguments": {
+          "path": "research.md",
+          "mode": "update",
+          "expected_sha256": "5ac1f3c08c3d588aa0404b7673a548abfeb8d3326ca42878227d3dce615308e4",
+          "content": "{{research_report}}"
+        }
+      },
+      "resume_state": {
+        "human_decisions": [
+          {
+            "message_id": "simulated-change-settlement-timing",
+            "disposition": "applied",
+            "rationale": "该补充需求已由控制器应用，要求区分空 iterable 的 already fulfilled 与非空且无 pending promise 时的 asynchronously fulfilled，并分别提供原文支持。",
+            "effect": "在修订报告中新增 C6 声明，分别引用 MDN 对空 iterable 和非空但无 pending promise 两种情形的原文。"
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "statement": "Promise.allSettled() 适合收集彼此独立、某项失败时仍希望获得其他项结果的异步任务：MDN 说明它通常用于多个异步任务不依赖彼此成功完成，或总是希望知道每个 promise 的结果。",
+            "evidence_choice_id": "ev-1a329760f55542fcdbed701f",
+            "limitations": "来源为 MDN 对 Promise.allSettled 的说明；适用性判断基于该文档描述，未执行程序验证。"
+          },
+          {
+            "claim_id": "C2",
+            "statement": "Promise.allSettled() 返回的 promise 在所有输入 promise 都 settle（fulfilled 或 rejected）后异步 fulfilled，不会因单个 promise 被拒绝而提前拒绝整个聚合操作。",
+            "evidence_choice_id": "ev-1a329760f55542fcdbed701f",
+            "limitations": "来源为 MDN 对 Promise.allSettled 返回值的说明；未执行程序验证。"
+          },
+          {
+            "claim_id": "C3",
+            "statement": "结果数组中的对象按传入 promise 的顺序排列，而不是按完成顺序排列。",
+            "evidence_choice_id": "ev-892d40a997b7429b8a8133d6",
+            "limitations": "来源为 MDN 对 Promise.allSettled 返回值的说明；未执行程序验证。"
+          },
+          {
+            "claim_id": "C4",
+            "statement": "每个结果对象包含 status 字段，其值为 \"fulfilled\" 或 \"rejected\"，表示该 promise 的最终状态。",
+            "evidence_choice_id": "ev-892d40a997b7429b8a8133d6",
+            "limitations": "来源为 MDN 对 Promise.allSettled 结果对象属性的说明；未执行程序验证。"
+          },
+          {
+            "claim_id": "C5",
+            "statement": "value 字段仅在 status 为 \"fulfilled\" 时存在，表示 promise 完成时的值；reason 字段仅在 status 为 \"rejected\" 时存在，表示 promise 被拒绝的原因。",
+            "evidence_choice_id": "ev-df6014a5859290cef1ac510f",
+            "limitations": "来源为 MDN 对 Promise.allSettled 结果对象属性的说明；未执行程序验证。"
+          },
+          {
+            "claim_id": "C6",
+            "statement": "当传入的 iterable 为空时，Promise.allSettled() 返回的 promise 是 already fulfilled；当 iterable 非空但其中没有 pending promise 时，返回的 promise 仍 asynchronously fulfilled，而不是 synchronously fulfilled。",
+            "evidence_choice_id": "ev-56f6e58a461dc34ee773036b",
+            "limitations": "来源为 MDN 对 Promise.allSettled 返回值的说明；未执行程序验证。"
+          }
+        ],
+        "handoff": {
+          "status": "complete",
+          "addressed_criteria": [
+            "criterion:497b997156a8686acd62:0",
+            "criterion:497b997156a8686acd62:1",
+            "criterion:497b997156a8686acd62:2",
+            "criterion:497b997156a8686acd62:3",
+            "criterion:497b997156a8686acd62:4"
+          ],
+          "gaps": [],
+          "implementation_steps": [],
+          "test_ideas": []
+        }
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 17927,
+      "completion_tokens": 1060,
+      "total_tokens": 18987
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 7982.349088000774
+  },
+  "provider_usage": {
+    "prompt_tokens": 17927,
+    "completion_tokens": 1060,
+    "total_tokens": 18987,
+    "prompt_cache_hit_tokens": 17024,
+    "prompt_cache_miss_tokens": 903,
+    "prompt_tokens_details": {
+      "cached_tokens": 17024
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 17024,
+    "miss_tokens": 903,
+    "cached_tokens": 17024,
+    "prompt_tokens": 17927
+  }
+}

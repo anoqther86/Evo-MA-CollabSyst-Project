@@ -1,0 +1,93 @@
+{
+  "request_id": "310701ddbf6b49fc883d6db2206e63f0",
+  "result": {
+    "ok": true,
+    "content": {
+      "schema_version": "1",
+      "task_id": "http-cache-report",
+      "kind": "tool",
+      "payload": {
+        "tool_name": "files.write",
+        "arguments": {
+          "path": "research.md",
+          "mode": "create",
+          "content": "{{research_report}}"
+        }
+      },
+      "resume_state": {
+        "requirements_state": {
+          "changed": false,
+          "fingerprint": "47874e8855935e3832d63aa27fbd5eac853fc9928b24de43385b1d6c530e28e8",
+          "human_message_ids": [],
+          "invalidated_completion_request_ids": []
+        },
+        "claims": [
+          {
+            "claim_id": "C1",
+            "statement": "作为响应指令，no-cache 表示响应可以存储在缓存中，但每次复用前都必须与源服务器进行验证，即使缓存与源服务器断开连接也是如此。",
+            "limitations": "适用范围：响应指令，不涉及请求指令。",
+            "evidence_choice_id": "ev-ba564f12ec243c8158b5bba2"
+          },
+          {
+            "claim_id": "C2",
+            "statement": "作为响应指令，no-store 表示任何类型的缓存（私有或共享）都不应存储该响应。",
+            "limitations": "适用范围：响应指令，不涉及请求指令。",
+            "evidence_choice_id": "ev-cd74158182aa299f012d9704"
+          },
+          {
+            "claim_id": "C3",
+            "statement": "no-cache 的含义是“可以存储，但在验证之前不要复用”，因此它不是用于阻止响应被存储的指令；如需阻止存储，应使用 no-store。",
+            "limitations": "适用范围：响应指令的存储与复用区别。",
+            "evidence_choice_id": "ev-09424b8de73139476c3e76c7"
+          },
+          {
+            "claim_id": "C4",
+            "statement": "no-cache 不保证历史导航（例如使用后退按钮的导航）会进行重新验证：若使用了后退/前进缓存（bfcache），浏览器会在不重新验证的情况下恢复页面快照；即使未使用 bfcache，浏览器也可能仍在不重新验证的情况下提供缓存的响应。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "Note: The no-cache directive does not guarantee revalidation for history navigations — such as those made using the Back button. If the back/forward cache ( bfcache ) is used, the browser restores a snapshot of the page without revalidating. Even when bfcache is not used, the browser may still serve the cached response without revalidating.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "该例外描述自 MDN 页面说明，未进一步查证 RFC 原文。"
+          }
+        ],
+        "handoff": {
+          "status": "complete",
+          "addressed_criteria": [
+            "criterion:ecfb779ebf1b518bb467:0",
+            "criterion:ecfb779ebf1b518bb467:1",
+            "criterion:ecfb779ebf1b518bb467:2"
+          ],
+          "gaps": [],
+          "implementation_steps": [],
+          "test_ideas": []
+        }
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 18044,
+      "completion_tokens": 4488,
+      "total_tokens": 22532
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 53983.70507999971
+  },
+  "provider_usage": {
+    "prompt_tokens": 18044,
+    "completion_tokens": 4488,
+    "total_tokens": 22532,
+    "prompt_cache_hit_tokens": 8192,
+    "prompt_cache_miss_tokens": 9852,
+    "prompt_tokens_details": {
+      "cached_tokens": 8192
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 8192,
+    "miss_tokens": 9852,
+    "cached_tokens": 8192,
+    "prompt_tokens": 18044
+  }
+}

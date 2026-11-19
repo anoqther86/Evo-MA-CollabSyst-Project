@@ -1,0 +1,1325 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "task-1",
+    "kind": "fail",
+    "payload": {
+      "error_code": "INVALID_REPLY",
+      "message": "Researcher v4 validation failed after one repair attempt: attempt-1=RESEARCH_PROPOSAL_REVISION_REQUIRED(content,independent_critique); attempt-2=RESEARCH_PROPOSAL_REVISION_REQUIRED(content,independent_critique)",
+      "recoverable": true
+    },
+    "resume_state": {
+      "requirements_state": {
+        "fingerprint": "7af1d7ba7cefbc0115b1c95ad5d84093911e868783fc229820835f0896f15b6f"
+      },
+      "action_validation_recovery": {
+        "diagnostic_codes": [
+          "RESEARCH_PROPOSAL_REVISION_REQUIRED",
+          "RESEARCH_PROPOSAL_REVISION_REQUIRED"
+        ],
+        "rejected_action_executed": false,
+        "budget_refilled": false,
+        "next_phase": "use_actual_sources_for_supported_partial_handoff_or_resolve_gaps",
+        "reserve_completion_steps": 3
+      },
+      "pending_research_revision": {
+        "origin": "validated_research_audit",
+        "critic_version": "research-proposal-audit-v44-quote-scope1",
+        "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+        "requirements_fingerprint": "7af1d7ba7cefbc0115b1c95ad5d84093911e868783fc229820835f0896f15b6f",
+        "source_fingerprint": "7cb51c08447a4d0ade96debeed2afc4b26d39bfc8e55d5a35254e1fa0368baee",
+        "is_evidence": false,
+        "is_approval": false,
+        "issues": [
+          {
+            "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+            "report_excerpt": "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。",
+            "problem": "The step assumes all access is through the wrapper, but the task does not guarantee this; direct backing-list access is unhandled.",
+            "correction": "Add an explicit precondition check or conditional branch that verifies no direct access to the backing list before relying on the synchronized wrapper.",
+            "counterexample_or_check": "A thread directly accesses the original ArrayList while another thread iterates the synchronized wrapper; the iterator may observe inconsistent state or throw ConcurrentModificationException despite the synchronized block."
+          }
+        ],
+        "omitted_issues": 0,
+        "candidate_omitted": true
+      }
+    }
+  },
+  "artifact": null,
+  "diagnostic_draft": {
+    "text": "## Research findings\n\n在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n未遵循该手动同步建议可能导致非确定性行为。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- 在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。\n- 对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。\n- 确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。\n\n### Proposed tests (not executed)\n- 并发测试：一个线程修改列表，另一个线程在 synchronized (list) 块内遍历，验证无 ConcurrentModificationException。\n- 边界测试：在未同步情况下并发遍历，观察是否出现非确定性行为（仅作为风险演示，不保证必然复现）。\n- 同步对象测试：验证 synchronized (list) 与 synchronized (其他对象) 的差异，确认必须使用返回列表对象。\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。\n- **C2** (行 6) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。\n- **C3** (行 9) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。\n- **C4** (行 12) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 官方文档表述为可能（may）导致非确定性行为，未声称必然发生。\n\n- S1: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+    "sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+    "stage": "rejected_diagnostic_draft",
+    "accepted": false
+  },
+  "events": [
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support12-evidence-policy1-proposal-audit44",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 14366,
+          "completion_tokens": 860,
+          "total_tokens": 15226
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "9c2c75b0478939af4e7c73ba588e3439b6055640a36c2864f4714def49cfb291",
+        "source_fingerprint": "7cb51c08447a4d0ade96debeed2afc4b26d39bfc8e55d5a35254e1fa0368baee",
+        "requirements_fingerprint": "7af1d7ba7cefbc0115b1c95ad5d84093911e868783fc229820835f0896f15b6f",
+        "critic_version": "research-proposal-audit-v44-quote-scope1",
+        "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+        "verdict": "revise",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "generated-source-review",
+            "task_id": "task-1",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:generated-source-review",
+            "task_kind": "work",
+            "goal": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。请给 Coder 一份简短研究说明：在其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？如果需要，应同步在哪个对象上？用官方文档支持结论，正文用中文，不要求实现完整服务。\n根据提供的完整官方来源快照，直接用 files.write 写 research.md。可使用至多六条原子声明，不要为了减少条数而合并独立事实；每条陈述使用最短但足以完整支持它的连续原文（最多600字符），并与正确来源页面对应。只交付研究说明，不声称实现或执行测试。",
+            "inputs": [],
+            "acceptance": [
+              "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+              "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+              "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+              "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。",
+                  "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                  "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。"
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。",
+                  "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                  "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。"
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。",
+                  "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                  "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。"
+                },
+                {
+                  "claim_id": "C4",
+                  "statement": "未遵循该手动同步建议可能导致非确定性行为。",
+                  "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                  "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。"
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\n在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n未遵循该手动同步建议可能导致非确定性行为。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- 在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。\n- 对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。\n- 确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提。\n\n### Proposed tests (not executed)\n- 并发测试：一个线程修改列表，另一个线程在 synchronized (list) 块内遍历，验证无 ConcurrentModificationException。\n- 边界测试：在未同步情况下并发遍历，观察是否出现非确定性行为（仅作为风险演示，不保证必然复现）。\n- 同步对象测试：验证 synchronized (list) 与 synchronized (其他对象) 的差异，确认必须使用返回列表对象。\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。\n- **C2** (行 6) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。\n- **C3** (行 9) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。\n- **C4** (行 12) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 官方文档表述为可能（may）导致非确定性行为，未声称必然发生。\n\n- S1: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。",
+                "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。"
+              },
+              {
+                "claim_id": "C2",
+                "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。",
+                "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。"
+              },
+              {
+                "claim_id": "C3",
+                "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。",
+                "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。"
+              },
+              {
+                "claim_id": "C4",
+                "statement": "未遵循该手动同步建议可能导致非确定性行为。",
+                "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。"
+              }
+            ],
+            "handoff": {
+              "addressed_criteria": [
+                "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+                "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+                "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+                "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+              ],
+              "gaps": [],
+              "implementation_steps": [
+                "在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。",
+                "对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。",
+                "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提。"
+              ],
+              "status": "complete",
+              "test_ideas": [
+                "并发测试：一个线程修改列表，另一个线程在 synchronized (list) 块内遍历，验证无 ConcurrentModificationException。",
+                "边界测试：在未同步情况下并发遍历，观察是否出现非确定性行为（仅作为风险演示，不保证必然复现）。",
+                "同步对象测试：验证 synchronized (list) 与 synchronized (其他对象) 的差异，确认必须使用返回列表对象。"
+              ]
+            }
+          },
+          "step_catalog": [
+            {
+              "step_index": 0,
+              "text": "在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。"
+            },
+            {
+              "step_index": 1,
+              "text": "对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。"
+            },
+            {
+              "step_index": 2,
+              "text": "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提。"
+            }
+          ],
+          "judgment_schema_version": "3",
+          "audit_binding": {
+            "report_sha256": "9c2c75b0478939af4e7c73ba588e3439b6055640a36c2864f4714def49cfb291",
+            "source_fingerprint": "7cb51c08447a4d0ade96debeed2afc4b26d39bfc8e55d5a35254e1fa0368baee",
+            "requirements_fingerprint": "7af1d7ba7cefbc0115b1c95ad5d84093911e868783fc229820835f0896f15b6f",
+            "critic_version": "research-proposal-audit-v44-quote-scope1",
+            "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。",
+              "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+              "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。"
+            },
+            {
+              "claim_id": "C2",
+              "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。",
+              "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+              "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。"
+            },
+            {
+              "claim_id": "C3",
+              "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。",
+              "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+              "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。"
+            },
+            {
+              "claim_id": "C4",
+              "statement": "未遵循该手动同步建议可能导致非确定性行为。",
+              "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+              "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。"
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "fetch-request-1",
+              "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+              "evidence_event_ids": [
+                "fetch-event-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "retrieved_at": "2026-11-19T13:33:40+00:00"
+              },
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 3,
+            "test_idea_count": 3,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-2",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-19",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "4e2cabd4bd7b88ba044afa5b7b23070ec892fbc5271ad64de323ba52f45532fc",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 8334,
+          "completion_tokens": 1754,
+          "total_tokens": 10088
+        },
+        "response_sha256": "d235d9cf7299d633e52670a861d21242c33816065c14350421fd1ae4d5707179",
+        "raw_judgment": {
+          "claim_checks": [
+            {
+              "assessment": "supported",
+              "claim_id": "C1",
+              "quote_coverage": "complete",
+              "rationale": "Quote directly states manual synchronization is required for Iterator, Spliterator, and Stream traversal.",
+              "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+              "uncovered_excerpt": null
+            },
+            {
+              "assessment": "supported",
+              "claim_id": "C2",
+              "quote_coverage": "complete",
+              "rationale": "Official example synchronizes on the returned list object, matching the claim.",
+              "support_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+              "uncovered_excerpt": null
+            },
+            {
+              "assessment": "supported",
+              "claim_id": "C3",
+              "quote_coverage": "complete",
+              "rationale": "Quote explicitly requires manual synchronization on the returned list for all three traversal methods.",
+              "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+              "uncovered_excerpt": null
+            },
+            {
+              "assessment": "supported",
+              "claim_id": "C4",
+              "quote_coverage": "complete",
+              "rationale": "Quote states failure may result in non-deterministic behavior, matching the claim.",
+              "support_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+              "uncovered_excerpt": null
+            }
+          ],
+          "criterion_checks": [
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+              "rationale": "Report clearly states manual synchronization is required and specifies synchronizing on the returned list."
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+              "rationale": "Report covers all three traversal methods and includes the concurrency precondition."
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+              "rationale": "Claims cite the official Java 21 Collections documentation with matching quotes."
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "rationale": "Each claim is supported by a contiguous quote from the attached source."
+            }
+          ],
+          "issues": [
+            {
+              "correction": "Add a precondition check or explicit note that all access must be through the returned list, or remove the step if it is not part of the requested research scope.",
+              "counterexample_or_check": "A thread accesses the backing list directly while another iterates the synchronized wrapper; the iterator may throw ConcurrentModificationException or produce inconsistent results.",
+              "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+              "problem": "The step assumes all access to the backing list is through the synchronized wrapper, but the report does not establish or enforce this precondition. Direct access by any thread would bypass synchronization and cause non-deterministic behavior.",
+              "report_excerpt": "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提。"
+            }
+          ],
+          "report_checks": [
+            {
+              "assessment": "supported",
+              "axis": "source_entailment",
+              "rationale": "All claims are directly supported by the attached quotes."
+            },
+            {
+              "assessment": "revise",
+              "axis": "recommendation_preconditions",
+              "rationale": "Step 2 assumes all access is through the wrapper without establishing or enforcing it."
+            },
+            {
+              "assessment": "supported",
+              "axis": "task_preservation",
+              "rationale": "Report addresses the task goal and acceptance criteria without adding unrequested obligations."
+            },
+            {
+              "assessment": "supported",
+              "axis": "handoff_completeness",
+              "rationale": "Handoff includes implementation steps and test ideas as requested, with no missing required sections."
+            }
+          ],
+          "step_checks": [
+            {
+              "allowed_boundary_scenario": "Concurrent modification while iterating without synchronization.",
+              "assessment": "supported",
+              "counterexample_found": false,
+              "effect_trace": "Without synchronized block, iterator may throw ConcurrentModificationException or produce non-deterministic behavior.",
+              "preconditions": [
+                {
+                  "condition": "The list is accessed concurrently by other threads that may modify it.",
+                  "report_branch_quote": null,
+                  "status": "guaranteed",
+                  "task_quote": "在其他线程可能修改列表时"
+                },
+                {
+                  "condition": "The returned list is the synchronized wrapper from Collections.synchronizedList.",
+                  "report_branch_quote": null,
+                  "status": "guaranteed",
+                  "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列"
+                }
+              ],
+              "premise_claim_ids": [
+                "C1",
+                "C2",
+                "C3"
+              ],
+              "rationale": "Step correctly applies the documented synchronization requirement.",
+              "step_index": 0,
+              "task_basis_quote": null,
+              "unresolved_conflict_claim_ids": []
+            },
+            {
+              "allowed_boundary_scenario": "Concurrent modification while using Spliterator or Stream without synchronization.",
+              "assessment": "supported",
+              "counterexample_found": false,
+              "effect_trace": "Without synchronized block, traversal may fail or produce non-deterministic behavior.",
+              "preconditions": [
+                {
+                  "condition": "The list is accessed concurrently by other threads that may modify it.",
+                  "report_branch_quote": null,
+                  "status": "guaranteed",
+                  "task_quote": "在其他线程可能修改列表时"
+                },
+                {
+                  "condition": "The returned list is the synchronized wrapper from Collections.synchronizedList.",
+                  "report_branch_quote": null,
+                  "status": "guaranteed",
+                  "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列"
+                }
+              ],
+              "premise_claim_ids": [
+                "C1",
+                "C3"
+              ],
+              "rationale": "Step correctly extends synchronization to Spliterator and Stream traversal.",
+              "step_index": 1,
+              "task_basis_quote": null,
+              "unresolved_conflict_claim_ids": []
+            },
+            {
+              "allowed_boundary_scenario": "A thread accesses the backing list directly instead of through the synchronized wrapper.",
+              "assessment": "revise",
+              "counterexample_found": true,
+              "effect_trace": "Direct access bypasses synchronization, causing non-deterministic behavior or ConcurrentModificationException.",
+              "preconditions": [
+                {
+                  "condition": "All access to the backing list is through the returned synchronized list.",
+                  "report_branch_quote": null,
+                  "status": "unhandled",
+                  "task_quote": null
+                }
+              ],
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "rationale": "Step assumes all access is through the wrapper, but the report does not establish or enforce this precondition.",
+              "step_index": 2,
+              "task_basis_quote": null,
+              "unresolved_conflict_claim_ids": []
+            }
+          ],
+          "verdict": "revise"
+        },
+        "judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+              "uncovered_excerpt": null,
+              "rationale": "Quote directly states manual synchronization is required for Iterator, Spliterator, and Stream traversal."
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+              "uncovered_excerpt": null,
+              "rationale": "Official example synchronizes on the returned list object, matching the claim."
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+              "uncovered_excerpt": null,
+              "rationale": "Quote explicitly requires manual synchronization on the returned list for all three traversal methods."
+            },
+            {
+              "claim_id": "C4",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+              "uncovered_excerpt": null,
+              "rationale": "Quote states failure may result in non-deterministic behavior, matching the claim."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [
+                "C1",
+                "C2",
+                "C3"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [
+                {
+                  "condition": "The list is accessed concurrently by other threads that may modify it.",
+                  "status": "guaranteed",
+                  "task_quote": "在其他线程可能修改列表时",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "The returned list is the synchronized wrapper from Collections.synchronizedList.",
+                  "status": "guaranteed",
+                  "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列",
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Concurrent modification while iterating without synchronization.",
+              "effect_trace": "Without synchronized block, iterator may throw ConcurrentModificationException or produce non-deterministic behavior.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Step correctly applies the documented synchronization requirement."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "C1",
+                "C3"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [
+                {
+                  "condition": "The list is accessed concurrently by other threads that may modify it.",
+                  "status": "guaranteed",
+                  "task_quote": "在其他线程可能修改列表时",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "The returned list is the synchronized wrapper from Collections.synchronizedList.",
+                  "status": "guaranteed",
+                  "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列",
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Concurrent modification while using Spliterator or Stream without synchronization.",
+              "effect_trace": "Without synchronized block, traversal may fail or produce non-deterministic behavior.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Step correctly extends synchronization to Spliterator and Stream traversal."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [
+                {
+                  "condition": "All access to the backing list is through the returned synchronized list.",
+                  "status": "unhandled",
+                  "task_quote": null,
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A thread accesses the backing list directly instead of through the synchronized wrapper.",
+              "effect_trace": "Direct access bypasses synchronization, causing non-deterministic behavior or ConcurrentModificationException.",
+              "counterexample_found": true,
+              "assessment": "revise",
+              "rationale": "Step assumes all access is through the wrapper, but the report does not establish or enforce this precondition."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Report clearly states manual synchronization is required and specifies synchronizing on the returned list."
+            },
+            {
+              "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Report covers all three traversal methods and includes the concurrency precondition."
+            },
+            {
+              "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Claims cite the official Java 21 Collections documentation with matching quotes."
+            },
+            {
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Each claim is supported by a contiguous quote from the attached source."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "All claims are directly supported by the attached quotes."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "revise",
+              "rationale": "Step 2 assumes all access is through the wrapper without establishing or enforcing it."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Report addresses the task goal and acceptance criteria without adding unrequested obligations."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff includes implementation steps and test ideas as requested, with no missing required sections."
+            }
+          ],
+          "issues": [
+            {
+              "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+              "report_excerpt": "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提。",
+              "problem": "The step assumes all access to the backing list is through the synchronized wrapper, but the report does not establish or enforce this precondition. Direct access by any thread would bypass synchronization and cause non-deterministic behavior.",
+              "correction": "Add a precondition check or explicit note that all access must be through the returned list, or remove the step if it is not part of the requested research scope.",
+              "counterexample_or_check": "A thread accesses the backing list directly while another iterates the synchronized wrapper; the iterator may throw ConcurrentModificationException or produce inconsistent results."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "researcher_validation_failure",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support12-evidence-policy1-proposal-audit44",
+        "attempt": 1,
+        "code": "RESEARCH_PROPOSAL_REVISION_REQUIRED",
+        "field": "content",
+        "violation": "independent_critique",
+        "issue_count": 1,
+        "report_sha256": "9c2c75b0478939af4e7c73ba588e3439b6055640a36c2864f4714def49cfb291"
+      }
+    },
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support12-evidence-policy1-proposal-audit44",
+        "attempt": 2,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 16079,
+          "completion_tokens": 826,
+          "total_tokens": 16905
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+        "source_fingerprint": "7cb51c08447a4d0ade96debeed2afc4b26d39bfc8e55d5a35254e1fa0368baee",
+        "requirements_fingerprint": "7af1d7ba7cefbc0115b1c95ad5d84093911e868783fc229820835f0896f15b6f",
+        "critic_version": "research-proposal-audit-v44-quote-scope1",
+        "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+        "verdict": "revise",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "generated-source-review",
+            "task_id": "task-1",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:generated-source-review",
+            "task_kind": "work",
+            "goal": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。请给 Coder 一份简短研究说明：在其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？如果需要，应同步在哪个对象上？用官方文档支持结论，正文用中文，不要求实现完整服务。\n根据提供的完整官方来源快照，直接用 files.write 写 research.md。可使用至多六条原子声明，不要为了减少条数而合并独立事实；每条陈述使用最短但足以完整支持它的连续原文（最多600字符），并与正确来源页面对应。只交付研究说明，不声称实现或执行测试。",
+            "inputs": [],
+            "acceptance": [
+              "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+              "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+              "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+              "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。",
+                  "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                  "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。"
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。",
+                  "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                  "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。"
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。",
+                  "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                  "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。"
+                },
+                {
+                  "claim_id": "C4",
+                  "statement": "未遵循该手动同步建议可能导致非确定性行为。",
+                  "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                  "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。"
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\n在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n未遵循该手动同步建议可能导致非确定性行为。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- 在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。\n- 对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。\n- 确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。\n\n### Proposed tests (not executed)\n- 并发测试：一个线程修改列表，另一个线程在 synchronized (list) 块内遍历，验证无 ConcurrentModificationException。\n- 边界测试：在未同步情况下并发遍历，观察是否出现非确定性行为（仅作为风险演示，不保证必然复现）。\n- 同步对象测试：验证 synchronized (list) 与 synchronized (其他对象) 的差异，确认必须使用返回列表对象。\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。\n- **C2** (行 6) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。\n- **C3** (行 9) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。\n- **C4** (行 12) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 官方文档表述为可能（may）导致非确定性行为，未声称必然发生。\n\n- S1: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。",
+                "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。"
+              },
+              {
+                "claim_id": "C2",
+                "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。",
+                "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。"
+              },
+              {
+                "claim_id": "C3",
+                "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。",
+                "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。"
+              },
+              {
+                "claim_id": "C4",
+                "statement": "未遵循该手动同步建议可能导致非确定性行为。",
+                "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。"
+              }
+            ],
+            "handoff": {
+              "addressed_criteria": [
+                "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+                "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+                "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+                "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+              ],
+              "gaps": [],
+              "implementation_steps": [
+                "在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。",
+                "对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。",
+                "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。"
+              ],
+              "status": "complete",
+              "test_ideas": [
+                "并发测试：一个线程修改列表，另一个线程在 synchronized (list) 块内遍历，验证无 ConcurrentModificationException。",
+                "边界测试：在未同步情况下并发遍历，观察是否出现非确定性行为（仅作为风险演示，不保证必然复现）。",
+                "同步对象测试：验证 synchronized (list) 与 synchronized (其他对象) 的差异，确认必须使用返回列表对象。"
+              ]
+            }
+          },
+          "step_catalog": [
+            {
+              "step_index": 0,
+              "text": "在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。"
+            },
+            {
+              "step_index": 1,
+              "text": "对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。"
+            },
+            {
+              "step_index": 2,
+              "text": "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。"
+            }
+          ],
+          "judgment_schema_version": "3",
+          "audit_binding": {
+            "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+            "source_fingerprint": "7cb51c08447a4d0ade96debeed2afc4b26d39bfc8e55d5a35254e1fa0368baee",
+            "requirements_fingerprint": "7af1d7ba7cefbc0115b1c95ad5d84093911e868783fc229820835f0896f15b6f",
+            "critic_version": "research-proposal-audit-v44-quote-scope1",
+            "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。",
+              "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+              "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。"
+            },
+            {
+              "claim_id": "C2",
+              "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。",
+              "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+              "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。"
+            },
+            {
+              "claim_id": "C3",
+              "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。",
+              "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+              "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。"
+            },
+            {
+              "claim_id": "C4",
+              "statement": "未遵循该手动同步建议可能导致非确定性行为。",
+              "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+              "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。"
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "fetch-request-1",
+              "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+              "evidence_event_ids": [
+                "fetch-event-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "retrieved_at": "2026-11-19T13:33:40+00:00"
+              },
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 3,
+            "test_idea_count": 3,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-2",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-19",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "b387c292384247e7a32208bffef8cd1b037c1aa127001988e2a231e9445e61d2",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 8406,
+          "completion_tokens": 2157,
+          "total_tokens": 10563
+        },
+        "response_sha256": "49da412e06e2e951463339da86ebcc43098d0590a75cfce68ce3f3fce9aac1ac",
+        "raw_judgment": {
+          "claim_checks": [
+            {
+              "assessment": "supported",
+              "claim_id": "C1",
+              "quote_coverage": "complete",
+              "rationale": "Quote directly states manual synchronization is imperative for Iterator, Spliterator, and Stream traversal.",
+              "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+              "uncovered_excerpt": null
+            },
+            {
+              "assessment": "supported",
+              "claim_id": "C2",
+              "quote_coverage": "complete",
+              "rationale": "Official example synchronizes on the returned list object, matching the claim.",
+              "support_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+              "uncovered_excerpt": null
+            },
+            {
+              "assessment": "supported",
+              "claim_id": "C3",
+              "quote_coverage": "complete",
+              "rationale": "Quote explicitly requires manual synchronization on the returned list for all three traversal types.",
+              "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+              "uncovered_excerpt": null
+            },
+            {
+              "assessment": "supported",
+              "claim_id": "C4",
+              "quote_coverage": "complete",
+              "rationale": "Quote states failure may result in non-deterministic behavior, matching the claim.",
+              "support_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+              "uncovered_excerpt": null
+            }
+          ],
+          "criterion_checks": [
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+              "rationale": "Report answers both questions with correct synchronization object and concurrency premise."
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+              "rationale": "Report covers all three traversal types and retains the concurrency premise."
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+              "rationale": "Claims cite the official Java 21 Collections documentation with matching quotes."
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "rationale": "Each claim is supported by a contiguous excerpt from its attached quote."
+            }
+          ],
+          "issues": [
+            {
+              "correction": "Add an explicit precondition check or conditional branch that verifies no direct access to the backing list before relying on the synchronized wrapper.",
+              "counterexample_or_check": "A thread directly accesses the original ArrayList while another thread iterates the synchronized wrapper; the iterator may observe inconsistent state or throw ConcurrentModificationException despite the synchronized block.",
+              "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+              "problem": "The step assumes all access is through the wrapper, but the task does not guarantee this; direct backing-list access is unhandled.",
+              "report_excerpt": "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。"
+            }
+          ],
+          "report_checks": [
+            {
+              "assessment": "supported",
+              "axis": "source_entailment",
+              "rationale": "All claims are directly entailed by their attached quotes."
+            },
+            {
+              "assessment": "revise",
+              "axis": "recommendation_preconditions",
+              "rationale": "Implementation steps assume all access is through the wrapper, but the task does not guarantee this; direct backing-list access is unhandled."
+            },
+            {
+              "assessment": "supported",
+              "axis": "task_preservation",
+              "rationale": "Report preserves the task's concurrency premise and scope without adding execution obligations."
+            },
+            {
+              "assessment": "revise",
+              "axis": "handoff_completeness",
+              "rationale": "Handoff omits a required precondition check for direct backing-list access, making the implementation advice unsafe."
+            }
+          ],
+          "step_checks": [
+            {
+              "allowed_boundary_scenario": "A thread directly accesses the original ArrayList while another thread iterates the synchronized wrapper.",
+              "assessment": "revise",
+              "counterexample_found": true,
+              "effect_trace": "Direct access bypasses wrapper synchronization; iterator may observe inconsistent state or throw ConcurrentModificationException despite synchronized block.",
+              "preconditions": [
+                {
+                  "condition": "The list is the synchronized wrapper returned by Collections.synchronizedList(new ArrayList<>()).",
+                  "report_branch_quote": null,
+                  "status": "guaranteed",
+                  "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。"
+                },
+                {
+                  "condition": "Other threads may modify the list during traversal.",
+                  "report_branch_quote": null,
+                  "status": "guaranteed",
+                  "task_quote": "在其他线程可能修改列表时"
+                },
+                {
+                  "condition": "All access to the backing list is through the returned synchronized list.",
+                  "report_branch_quote": null,
+                  "status": "unhandled",
+                  "task_quote": null
+                }
+              ],
+              "premise_claim_ids": [
+                "C1",
+                "C2",
+                "C3"
+              ],
+              "rationale": "Step assumes all access is through the wrapper, but the task does not guarantee this; direct backing-list access is unhandled.",
+              "step_index": 0,
+              "task_basis_quote": "在其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？如果需要，应同步在哪个对象上？",
+              "unresolved_conflict_claim_ids": []
+            },
+            {
+              "allowed_boundary_scenario": "A thread directly accesses the original ArrayList while another thread iterates the synchronized wrapper.",
+              "assessment": "revise",
+              "counterexample_found": true,
+              "effect_trace": "Direct access bypasses wrapper synchronization; iterator may observe inconsistent state or throw ConcurrentModificationException despite synchronized block.",
+              "preconditions": [
+                {
+                  "condition": "The list is the synchronized wrapper returned by Collections.synchronizedList(new ArrayList<>()).",
+                  "report_branch_quote": null,
+                  "status": "guaranteed",
+                  "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。"
+                },
+                {
+                  "condition": "Other threads may modify the list during traversal.",
+                  "report_branch_quote": null,
+                  "status": "guaranteed",
+                  "task_quote": "在其他线程可能修改列表时"
+                },
+                {
+                  "condition": "All access to the backing list is through the returned synchronized list.",
+                  "report_branch_quote": null,
+                  "status": "unhandled",
+                  "task_quote": null
+                }
+              ],
+              "premise_claim_ids": [
+                "C1",
+                "C3"
+              ],
+              "rationale": "Step assumes all access is through the wrapper, but the task does not guarantee this; direct backing-list access is unhandled.",
+              "step_index": 1,
+              "task_basis_quote": "通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？",
+              "unresolved_conflict_claim_ids": []
+            },
+            {
+              "allowed_boundary_scenario": "A thread directly accesses the original ArrayList while another thread iterates the synchronized wrapper.",
+              "assessment": "revise",
+              "counterexample_found": true,
+              "effect_trace": "Direct access bypasses wrapper synchronization; iterator may observe inconsistent state or throw ConcurrentModificationException despite synchronized block.",
+              "preconditions": [
+                {
+                  "condition": "The list is the synchronized wrapper returned by Collections.synchronizedList(new ArrayList<>()).",
+                  "report_branch_quote": null,
+                  "status": "guaranteed",
+                  "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。"
+                },
+                {
+                  "condition": "Other threads may modify the list during traversal.",
+                  "report_branch_quote": null,
+                  "status": "guaranteed",
+                  "task_quote": "在其他线程可能修改列表时"
+                },
+                {
+                  "condition": "All access to the backing list is through the returned synchronized list.",
+                  "report_branch_quote": null,
+                  "status": "unhandled",
+                  "task_quote": null
+                }
+              ],
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "rationale": "Step assumes all access is through the wrapper, but the task does not guarantee this; direct backing-list access is unhandled.",
+              "step_index": 2,
+              "task_basis_quote": "在其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？",
+              "unresolved_conflict_claim_ids": []
+            }
+          ],
+          "verdict": "revise"
+        },
+        "judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+              "uncovered_excerpt": null,
+              "rationale": "Quote directly states manual synchronization is imperative for Iterator, Spliterator, and Stream traversal."
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+              "uncovered_excerpt": null,
+              "rationale": "Official example synchronizes on the returned list object, matching the claim."
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+              "uncovered_excerpt": null,
+              "rationale": "Quote explicitly requires manual synchronization on the returned list for all three traversal types."
+            },
+            {
+              "claim_id": "C4",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+              "uncovered_excerpt": null,
+              "rationale": "Quote states failure may result in non-deterministic behavior, matching the claim."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [
+                "C1",
+                "C2",
+                "C3"
+              ],
+              "task_basis_quote": "在其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？如果需要，应同步在哪个对象上？",
+              "preconditions": [
+                {
+                  "condition": "The list is the synchronized wrapper returned by Collections.synchronizedList(new ArrayList<>()).",
+                  "status": "guaranteed",
+                  "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "Other threads may modify the list during traversal.",
+                  "status": "guaranteed",
+                  "task_quote": "在其他线程可能修改列表时",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "All access to the backing list is through the returned synchronized list.",
+                  "status": "unhandled",
+                  "task_quote": null,
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A thread directly accesses the original ArrayList while another thread iterates the synchronized wrapper.",
+              "effect_trace": "Direct access bypasses wrapper synchronization; iterator may observe inconsistent state or throw ConcurrentModificationException despite synchronized block.",
+              "counterexample_found": true,
+              "assessment": "revise",
+              "rationale": "Step assumes all access is through the wrapper, but the task does not guarantee this; direct backing-list access is unhandled."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "C1",
+                "C3"
+              ],
+              "task_basis_quote": "通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？",
+              "preconditions": [
+                {
+                  "condition": "The list is the synchronized wrapper returned by Collections.synchronizedList(new ArrayList<>()).",
+                  "status": "guaranteed",
+                  "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "Other threads may modify the list during traversal.",
+                  "status": "guaranteed",
+                  "task_quote": "在其他线程可能修改列表时",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "All access to the backing list is through the returned synchronized list.",
+                  "status": "unhandled",
+                  "task_quote": null,
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A thread directly accesses the original ArrayList while another thread iterates the synchronized wrapper.",
+              "effect_trace": "Direct access bypasses wrapper synchronization; iterator may observe inconsistent state or throw ConcurrentModificationException despite synchronized block.",
+              "counterexample_found": true,
+              "assessment": "revise",
+              "rationale": "Step assumes all access is through the wrapper, but the task does not guarantee this; direct backing-list access is unhandled."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "在其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？",
+              "preconditions": [
+                {
+                  "condition": "The list is the synchronized wrapper returned by Collections.synchronizedList(new ArrayList<>()).",
+                  "status": "guaranteed",
+                  "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "Other threads may modify the list during traversal.",
+                  "status": "guaranteed",
+                  "task_quote": "在其他线程可能修改列表时",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "All access to the backing list is through the returned synchronized list.",
+                  "status": "unhandled",
+                  "task_quote": null,
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A thread directly accesses the original ArrayList while another thread iterates the synchronized wrapper.",
+              "effect_trace": "Direct access bypasses wrapper synchronization; iterator may observe inconsistent state or throw ConcurrentModificationException despite synchronized block.",
+              "counterexample_found": true,
+              "assessment": "revise",
+              "rationale": "Step assumes all access is through the wrapper, but the task does not guarantee this; direct backing-list access is unhandled."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Report answers both questions with correct synchronization object and concurrency premise."
+            },
+            {
+              "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Report covers all three traversal types and retains the concurrency premise."
+            },
+            {
+              "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Claims cite the official Java 21 Collections documentation with matching quotes."
+            },
+            {
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Each claim is supported by a contiguous excerpt from its attached quote."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "All claims are directly entailed by their attached quotes."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "revise",
+              "rationale": "Implementation steps assume all access is through the wrapper, but the task does not guarantee this; direct backing-list access is unhandled."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Report preserves the task's concurrency premise and scope without adding execution obligations."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "revise",
+              "rationale": "Handoff omits a required precondition check for direct backing-list access, making the implementation advice unsafe."
+            }
+          ],
+          "issues": [
+            {
+              "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+              "report_excerpt": "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。",
+              "problem": "The step assumes all access is through the wrapper, but the task does not guarantee this; direct backing-list access is unhandled.",
+              "correction": "Add an explicit precondition check or conditional branch that verifies no direct access to the backing list before relying on the synchronized wrapper.",
+              "counterexample_or_check": "A thread directly accesses the original ArrayList while another thread iterates the synchronized wrapper; the iterator may observe inconsistent state or throw ConcurrentModificationException despite the synchronized block."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "researcher_validation_failure",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support12-evidence-policy1-proposal-audit44",
+        "attempt": 2,
+        "code": "RESEARCH_PROPOSAL_REVISION_REQUIRED",
+        "field": "content",
+        "violation": "independent_critique",
+        "issue_count": 1,
+        "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e"
+      }
+    }
+  ],
+  "prompt_version": "researcher-v4-claim-support12-evidence-policy1-proposal-audit44",
+  "scope": "one actual installed-agent step; supplied public sources; no autonomous search claim"
+}

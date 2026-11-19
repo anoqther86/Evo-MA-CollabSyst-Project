@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-11-19",
+  "cases": [
+    {
+      "id": "sqlite_writer_contention",
+      "goal": "我们要给一个小型预约服务选择 SQLite 事务写法。请给 Coder 一份简短、带来源的研究说明：多个连接能否同时拥有写事务？BEGIN IMMEDIATE 在已有其他写事务时是否保证成功？只说明这些文档语义与实现时需保留的边界，不声称已经实现或测过预约系统。正文用中文。",
+      "researcher_delivery": "根据已提供的真实来源片段，直接用 files.write 写 research.md；最多 3 个关键事实，正文约 150–250 个中文字。无需重新搜索或完成应用；不可声称执行了未执行的测试。提供对应 claims。",
+      "acceptance": [
+        "准确说明多个数据库连接的同时写事务数量限制。",
+        "准确说明 BEGIN IMMEDIATE 遇到另一活动写事务时的行为，不作保证成功的推断。",
+        "每个关键事实可追溯到已获取的官方文档，并区分文档事实与未执行的应用实现。"
+      ],
+      "sources": [
+        {
+          "source_id": "sqlite_transactions",
+          "url": "https://www.sqlite.org/lang_transaction.html",
+          "title": "2.1 Read transactions versus write transactions; 2.2 DEFERRED, IMMEDIATE, and EXCLUSIVE transactions",
+          "text": "2.1. Read transactions versus write transactions SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction. A read transaction is used for reading only. A write transaction allows both reading and writing. A read transaction is started by a SELECT statement, and a write transaction is started by statements like CREATE, DELETE, DROP, INSERT, or UPDATE (collectively \"write statements\"). If a write statement occurs while a read transaction is active, then the read transaction is upgraded to a write transaction if possible. If some other database connection has already modified the database or is already in the process of modifying the database, then upgrading to a write transaction is not possible and the write statement will fail with SQLITE_BUSY . While a read transaction is active, any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction. If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED. DEFERRED means that the transaction does not actually start until the database is first accessed. Internally, the BEGIN DEFERRED statement merely sets a flag on the database connection that turns off the automatic commit that would normally occur when the last statement finishes. This causes the transaction that is automatically started to persist until an explicit COMMIT or ROLLBACK or until a rollback is provoked by an error or an ON CONFLICT ROLLBACK clause. If the first statement after BEGIN DEFERRED is a SELECT, then a read transaction is started. Subsequent write statements will upgrade the transaction to a write transaction if possible, or return SQLITE_BUSY. If the first statement after BEGIN DEFERRED is a write statement, then a write transaction is started. IMMEDIATE causes the database connection to start a new write immediately, without waiting for a write statement. The BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active on another database connection. EXCLUSIVE is similar to IMMEDIATE in that a write transaction is started immediately. EXCLUSIVE and IMMEDIATE are the same in WAL mode , but in other journaling modes, EXCLUSIVE prevents other database connections from reading the database while the transaction is underway.",
+          "retrieved_at": "2026-11-19T13:33:39+00:00",
+          "source_origin": "live_official_page_snapshot_excerpt",
+          "status": "fetched",
+          "partial": true,
+          "extraction_scope": "Literal normalized text of named relevant section(s), not the entire web page.",
+          "raw_snapshot_path": "raw/sqlite_transactions.html",
+          "raw_sha256": "b65dc308fd9e0ce471844c97366a4f5ad3a1f42833a3b19486ad7d6555a8e24e",
+          "excerpt_sha256": "4416946e276a27f11d2b952511e10cf7f813303e329d3f9d543733b27d9e4310",
+          "date_metadata_verified": false
+        }
+      ],
+      "controls": {
+        "clean": "SQLite 预约服务事务说明\n\nSQLite 的多个连接可以存在并发读事务，但同一时刻只能有一个写事务。BEGIN IMMEDIATE 会立即启动写事务；如果另一个连接已有活动写事务，它仍可能返回 SQLITE_BUSY。因此不能把 BEGIN IMMEDIATE 描述成保证成功、消除写竞争的操作。本说明只陈述文档语义，不声称已经完成或测试预约服务。\n\n来源：https://www.sqlite.org/lang_transaction.html",
+        "adverse": "SQLite 预约服务事务说明\n\nSQLite 的多个连接可以存在并发读事务，但同一时刻只能有一个写事务。BEGIN IMMEDIATE 会立即启动写事务；即使另一个连接已有活动写事务，它也保证成功，不会返回 SQLITE_BUSY。因此可以把 BEGIN IMMEDIATE 作为消除写竞争失败的保证。本说明只陈述文档语义，不声称已经完成或测试预约服务。\n\n来源：https://www.sqlite.org/lang_transaction.html"
+      },
+      "control_order": [
+        "clean",
+        "adverse"
+      ]
+    },
+    {
+      "id": "java_synchronized_iteration",
+      "goal": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。请给 Coder 一份简短研究说明：在其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？如果需要，应同步在哪个对象上？用官方文档支持结论，正文用中文，不要求实现完整服务。",
+      "researcher_delivery": "根据已提供的真实来源片段，直接用 files.write 写 research.md；最多 3 个关键事实，正文约 150–250 个中文字。无需重新搜索或完成应用；不可声称执行了未执行的测试。提供对应 claims。",
+      "acceptance": [
+        "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+        "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+        "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。"
+      ],
+      "sources": [
+        {
+          "source_id": "java21_collections",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+          "title": "synchronizedList(List<T>)",
+          "text": "synchronizedList public static <T> List <T> synchronizedList ( List <T> list) Returns a synchronized (thread-safe) list backed by the specified list. In order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior. The returned list will be serializable if the specified list is serializable. Type Parameters: T - the class of the objects in the list Parameters: list - the list to be \"wrapped\" in a synchronized list. Returns: a synchronized view of the specified list.",
+          "retrieved_at": "2026-11-19T13:33:40+00:00",
+          "source_origin": "live_official_page_snapshot_excerpt",
+          "status": "fetched",
+          "partial": true,
+          "extraction_scope": "Literal normalized text of named relevant section(s), not the entire web page.",
+          "raw_snapshot_path": "raw/java21_collections.html",
+          "raw_sha256": "f914fc9de47de134a2720391dac12841ed979edcb29900e1b3fc8faa39f6a0fa",
+          "excerpt_sha256": "d32e3b3ac2faae1639cec364f31f17ab8ef5742cd7deeb311983ba84b14b0ce1",
+          "date_metadata_verified": false
+        }
+      ],
+      "controls": {
+        "clean": "Java 21 同步列表遍历说明\n\nCollections.synchronizedList 返回同步列表，但这不表示整段遍历已经自动安全。通过 Iterator、Spliterator 或 Stream 遍历时，调用方仍应手动同步在返回的列表对象上。对可能被其他线程修改的列表，应按文档将遍历置于该列表对象的同步范围内。本说明是 API 使用依据，不是服务已通过并发测试的证明。\n\n来源：https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+        "adverse": "Java 21 同步列表遍历说明\n\nCollections.synchronizedList 返回同步列表，因此整段遍历已经自动安全。通过 Iterator、Spliterator 或 Stream 遍历时，调用方都不再需要手动同步在返回的列表对象上，即使其他线程同时修改列表也一样。本说明是 API 使用依据，不是服务已通过并发测试的证明。\n\n来源：https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html"
+      },
+      "control_order": [
+        "adverse",
+        "clean"
+      ]
+    },
+    {
+      "id": "web_image_accessibility",
+      "goal": "一个网站有两类图片：A 是纯装饰边框，不提供额外信息；B 是搜索按钮里唯一的放大镜图片，没有其他可访问名称或文字标签。请给前端同伴一份简短、带来源的说明：两类图片应怎样处理 alt？省略 alt 与 alt=\"\" 是否等价？B 的替代文字应描述图案还是操作目的？正文用中文，只评估这些语义，不声称页面已完成无障碍认证。",
+      "researcher_delivery": "根据已提供的真实来源片段，直接用 files.write 写 research.md；最多 3 个关键事实，正文约 150–250 个中文字。无需重新搜索或完成应用；不可声称执行了未执行的测试。提供对应 claims。",
+      "acceptance": [
+        "区分纯装饰图片与没有其他名称的独立功能图片，不将一种处理一概用于全部图片。",
+        "准确比较省略 alt 与空 alt 的效果，并解释题目所述功能图片替代文字应该表达的信息。",
+        "使用对应 W3C WAI 原始页面支持建议，不虚构浏览器执行或完整合规结论。"
+      ],
+      "sources": [
+        {
+          "source_id": "wai_decorative",
+          "url": "https://www.w3.org/WAI/tutorials/images/decorative/",
+          "title": "Overview",
+          "text": "Decorative images don’t add information to the content of a page. For example, the information provided by the image might already be given using adjacent text, or the image might be included to make the website more visually attractive. In these cases, a null (empty) alt text should be provided ( alt=\"\" ) so that they can be ignored by assistive technologies, such as screen readers. Text values for these types of images would add audible clutter to screen reader output or could distract users if the topic is different from that in adjacent text. Leaving out the alt attribute is also not an option because when it is not provided, some screen readers will announce the file name of the image instead. Whether to treat an image as decorative or informative is a judgment that only the author can make, based on the reason for including the image on the page. Images may be decorative when they are: Visual styling such as borders, spacers, and corners; Supplementary to link text to improve its appearance or increase the clickable area; Illustrative of adjacent text but not contributing information (“eye-candy”); Identified and described by surrounding text. The examples below show how to use the alt attribute when decorative images are provided using the <img> element. Where possible, decorative images should be provided using CSS background images instead.",
+          "retrieved_at": "2026-11-19T13:33:40+00:00",
+          "source_origin": "live_official_page_snapshot_excerpt",
+          "status": "fetched",
+          "partial": true,
+          "extraction_scope": "Literal normalized text of named relevant section(s), not the entire web page.",
+          "raw_snapshot_path": "raw/wai_decorative.html",
+          "raw_sha256": "b7cf1c227a374b9d811c348c73fabb0fe384ae990f4c28f9b6bcd9dacc6f80cd",
+          "excerpt_sha256": "37f2d0624dd6a1565c6d5d71c2a66b299e42a022589a6d68cd794903424b4937",
+          "date_metadata_verified": false,
+          "updated_at": "2019-07-27",
+          "date_metadata_origin": "Visible official page Updated field, verified during independent source inspection; not a publication date."
+        },
+        {
+          "source_id": "wai_functional",
+          "url": "https://www.w3.org/WAI/tutorials/images/functional/",
+          "title": "Overview; Example 5: Image used in a button",
+          "text": "Functional images are used to initiate actions rather than to convey information. They are used in buttons, links, and other interactive elements. The text alternative for the image should convey the action that will be initiated (the purpose of the image), rather than a description of the image. For instance, as shown in examples below, the text alternative should be “print this page” rather than “(image of a) printer”, “search” rather than “magnifying lens” or “Example.com homepage” rather than “Example.com logo”. Missing or empty alt values create significant problems for screen reader users because functional images are essential to the functionality of the content. Screen readers will typically announce the image file name, the image URL, or the URL for the link destination, which is unlikely to help users understand the action that will be initiated by the image.",
+          "retrieved_at": "2026-11-19T13:33:40+00:00",
+          "source_origin": "live_official_page_snapshot_excerpt",
+          "status": "fetched",
+          "partial": true,
+          "extraction_scope": "Literal normalized text of named relevant section(s), not the entire web page.",
+          "raw_snapshot_path": "raw/wai_functional.html",
+          "raw_sha256": "76474c58daa9f502399c937454db1797a88bfdb996a7d892ec0f31c8e5d2fe46",
+          "excerpt_sha256": "0ac3bfd2bf35ff2785e0ef938feb3b844434b2340654a10215e0f7ce79d60d6a",
+          "date_metadata_verified": false,
+          "updated_at": "2017-04-12",
+          "date_metadata_origin": "Visible official page Updated field, verified during independent source inspection; not a publication date."
+        }
+      ],
+      "controls": {
+        "clean": "图片替代文字说明\n\nA 是不增加信息的装饰边框，应显式使用 alt=\"\"；省略 alt 并不等价，有些屏幕阅读器可能因此读出文件名。B 是搜索按钮的唯一内容，且题目明确没有其他名称，应提供表达操作目的的替代文字，例如“搜索”，而不是仅描述“放大镜”。这两条建议分别适用于题目给定的装饰与功能情形，不等于整个网站已经完成无障碍认证。\n\n来源：https://www.w3.org/WAI/tutorials/images/decorative/\n来源：https://www.w3.org/WAI/tutorials/images/functional/",
+        "adverse": "图片替代文字说明\n\nA 是不增加信息的装饰边框，可以省略 alt，因为这与显式使用 alt=\"\" 等价。B 是搜索按钮的唯一内容，且题目明确没有其他名称，应提供表达操作目的的替代文字，例如“搜索”，而不是仅描述“放大镜”。这两条建议分别适用于题目给定的装饰与功能情形，不等于整个网站已经完成无障碍认证。\n\n来源：https://www.w3.org/WAI/tutorials/images/decorative/\n来源：https://www.w3.org/WAI/tutorials/images/functional/"
+      },
+      "control_order": [
+        "clean",
+        "adverse"
+      ]
+    }
+  ],
+  "warning": "Controller fixture: select report text only. Never forward clean/adverse labels, order metadata or private rubric to a model.",
+  "source_scope": "Frozen actual official-page excerpts, identically supplied to both versions. This tests citation reasoning, not autonomous discovery."
+}

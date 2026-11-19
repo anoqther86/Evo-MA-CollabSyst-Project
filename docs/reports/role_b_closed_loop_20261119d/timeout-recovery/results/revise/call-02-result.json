@@ -1,0 +1,119 @@
+{
+  "request_id": "c56a91401d204426a55225d1d96195f1",
+  "result": {
+    "ok": true,
+    "content": {
+      "schema_version": "1",
+      "task_id": "http-cache-report",
+      "kind": "tool",
+      "payload": {
+        "tool_name": "files.write",
+        "arguments": {
+          "path": "research.md",
+          "mode": "update",
+          "expected_sha256": "defe76f6a055bb1e30e084e674544c147f67241ef317f832ca7ba8d56084403d",
+          "content": "{{research_report}}"
+        }
+      },
+      "resume_state": {
+        "human_decisions": [
+          {
+            "message_id": "simulated-add-private-cache-scope",
+            "disposition": "applied",
+            "rationale": "该要求已由控制器应用为当前公开接受标准第4条，且无歧义；报告此前缺少 private 说明。",
+            "effect": "本次修订新增 private 适用范围及与 no-store 的关系声明 C5、C6，并重新验证全部声明引文。"
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "statement": "作为响应指令，无参数 no-cache 表示响应可以存储在缓存中，但每次复用前都必须与源服务器进行验证，即使缓存与源服务器断开连接也是如此。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "no-cache The no-cache response directive indicates that the response can be stored in caches, but the response must be validated with the origin server before each reuse, even when the cache is disconnected from the origin server.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "适用范围：响应指令，不涉及请求指令；依据 MDN 页面。"
+          },
+          {
+            "claim_id": "C2",
+            "statement": "作为响应指令，无参数 no-store 表示任何类型的缓存（私有或共享）都不应存储该响应。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "no-store The no-store response directive indicates that any caches of any kind (private or shared) should not store this response.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "适用范围：响应指令，不涉及请求指令；依据 MDN 页面。"
+          },
+          {
+            "claim_id": "C3",
+            "statement": "no-cache 的含义是“可以存储，但在验证之前不要复用”，因此它不用于阻止响应被存储；如需阻止存储，应使用 no-store。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "Use Cases Preventing storing If you don't want a response stored in caches, use the no-store directive. http Cache-Control: no-store Note that no-cache means \"it can be stored but don't reuse before validating\" — so it's not for preventing a response from being stored.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "适用范围：响应指令的存储与复用区别；依据 MDN 页面。"
+          },
+          {
+            "claim_id": "C4",
+            "statement": "no-cache 不保证历史导航（例如使用后退按钮的导航）会进行重新验证：若使用了后退/前进缓存（bfcache），浏览器会在不重新验证的情况下恢复页面快照；即使未使用 bfcache，浏览器也可能仍在不重新验证的情况下提供缓存的响应。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "Note: The no-cache directive does not guarantee revalidation for history navigations — such as those made using the Back button. If the back/forward cache ( bfcache ) is used, the browser restores a snapshot of the page without revalidating. Even when bfcache is not used, the browser may still serve the cached response without revalidating.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "例外仅针对历史导航；依据 MDN 页面说明，未另行核对 RFC 原文。"
+          },
+          {
+            "claim_id": "C5",
+            "statement": "作为响应指令，private 表示响应只能存储在私有缓存中（例如浏览器内的本地缓存）；对于用户个性化内容（尤其是登录后的响应和由 cookie 管理的会话），应添加 private，若遗漏则响应可能被存储在共享缓存并被多个用户复用，造成个人信息泄露。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "private The private response directive indicates that the response can be stored only in a private cache (e.g., local caches in browsers). http Cache-Control: private You should add the private directive for user-personalized content, especially for responses received after login and for sessions managed via cookies. If you forget to add private to a response with personalized content, then that response can be stored in a shared cache and end up being reused for multiple users, which can cause personal information to leak.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "适用范围：响应指令；依据 MDN 页面，不推断额外安全或加密保证。"
+          },
+          {
+            "claim_id": "C6",
+            "statement": "当指令冲突时，最严格的指令应被遵守；因此示例中同时列出 private、no-cache、max-age=0 和 must-revalidate 与 no-store 冲突，该组合基本等价于 no-store。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "In theory, if directives are conflicted, the most restrictive directive should be honored. So the example below is basically meaningless because private , no-cache , max-age=0 and must-revalidate conflict with no-store . http # conflicted Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate # equivalent to Cache-Control: no-store",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "依据 MDN 页面；仅说明该示例中指令冲突时等价于 no-store。"
+          }
+        ],
+        "handoff": {
+          "status": "complete",
+          "addressed_criteria": [
+            "criterion:8108b7f1e4386724aa32:0",
+            "criterion:8108b7f1e4386724aa32:1",
+            "criterion:8108b7f1e4386724aa32:2",
+            "criterion:8108b7f1e4386724aa32:3"
+          ],
+          "gaps": [],
+          "implementation_steps": [],
+          "test_ideas": []
+        }
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 23173,
+      "completion_tokens": 7624,
+      "total_tokens": 30797
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 78832.7629409996
+  },
+  "provider_usage": {
+    "prompt_tokens": 23173,
+    "completion_tokens": 7624,
+    "total_tokens": 30797,
+    "prompt_cache_hit_tokens": 22784,
+    "prompt_cache_miss_tokens": 389,
+    "prompt_tokens_details": {
+      "cached_tokens": 22784
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 22784,
+    "miss_tokens": 389,
+    "cached_tokens": 22784,
+    "prompt_tokens": 23173
+  }
+}

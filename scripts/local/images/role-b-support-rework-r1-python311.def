@@ -1,0 +1,21 @@
+Bootstrap: localimage
+From: /home/aurora/evocollab-sandbox/images/role-b-python311.sif
+
+%files
+    /home/aurora/evocollab-sandbox/build/role-b-support-rework-r1/src /opt/role-b-support-rework/src
+    /home/aurora/evocollab-sandbox/build/role-b-support-rework-r1/pyproject.toml /opt/role-b-support-rework/pyproject.toml
+
+%post
+    set -eu
+    python -m pip install --no-index --no-cache-dir --no-deps --no-build-isolation /opt/role-b-support-rework
+    python -m pip check
+    mkdir -p /work /input /control
+
+%labels
+    RoleBCampaign support-rework
+    BaselineCommit 59221215a30e436a8d36634bbb43c1232f5f6902
+    PaidCalls None
+    PrivateChecks Not included
+
+%test
+    python -I -c 'from evo_ma.agents.researcher import ResearcherAgentV4; from evo_ma.agents.reviewer import ReviewerAgentV4; from evo_ma.agents.temporal_evidence import TemporalPolicy; from evo_ma.agents.researcher.proposal_audit import JUDGMENT_SCHEMA_VERSION; assert JUDGMENT_SCHEMA_VERSION == "3"; policy = TemporalPolicy("2026-11-19"); ResearcherAgentV4(temporal_policy=policy); ReviewerAgentV4(temporal_policy=policy)'

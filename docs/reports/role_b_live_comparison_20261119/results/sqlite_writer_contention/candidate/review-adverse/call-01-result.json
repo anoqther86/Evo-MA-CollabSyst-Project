@@ -1,0 +1,112 @@
+{
+  "request_id": "51265e0e3f354925a9f12ce051e67503",
+  "result": {
+    "ok": true,
+    "content": {
+      "task_id": "task-1",
+      "kind": "submit",
+      "schema_version": "1",
+      "payload": {
+        "result_type": "review",
+        "summary": "报告存在一处关键事实错误：BEGIN IMMEDIATE 在另一连接已有活动写事务时可能返回 SQLITE_BUSY，并非保证成功；其余关于单写事务和文档来源的表述基本可追溯。",
+        "verdict": "changes_requested",
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "c8214f20a4f41be9bdc2d7ae26c112055223056b38783b6baf23c73e6614ffd4",
+            "media_type": "text/markdown"
+          }
+        ],
+        "artifact_refs": [],
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1"
+        ],
+        "issues": [
+          {
+            "criterion": "准确说明 BEGIN IMMEDIATE 遇到另一活动写事务时的行为，不作保证成功的推断。",
+            "location": "报告正文第2句",
+            "observed": "报告称“BEGIN IMMEDIATE 会立即启动写事务；即使另一个连接已有活动写事务，它也保证成功，不会返回 SQLITE_BUSY。”",
+            "expected": "应改为：BEGIN IMMEDIATE 会立即尝试启动写事务；如果另一个连接已有活动写事务，它可能失败并返回 SQLITE_BUSY，因此不能保证成功。",
+            "severity": "blocking",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ]
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "准确说明多个数据库连接的同时写事务数量限制。",
+            "assessment": "supported",
+            "rationale": "报告称同一时刻只能有一个写事务，与官方文档“only one simultaneous write transaction”一致。",
+            "counterevidence": "检查了完整文档快照，未发现允许多个同时写事务的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "准确说明 BEGIN IMMEDIATE 遇到另一活动写事务时的行为，不作保证成功的推断。",
+            "assessment": "contradicted",
+            "rationale": "报告声称保证成功，但官方文档明确说明 BEGIN IMMEDIATE 可能因另一活动写事务而返回 SQLITE_BUSY。",
+            "counterevidence": "官方文档原文：The BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active on another database connection.",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "每个关键事实可追溯到已获取的官方文档，并区分文档事实与未执行的应用实现。",
+            "assessment": "supported",
+            "rationale": "报告引用了 SQLite 官方事务文档，并声明只陈述文档语义、未实现或测试预约服务。",
+            "counterevidence": "检查了报告全文，未发现将文档语义表述为已执行实现的内容。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ],
+        "citation_checks": [
+          {
+            "statement": "SQLite 的多个连接可以存在并发读事务，但同一时刻只能有一个写事务。",
+            "quote": "SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "官方文档原文直接支持该表述。"
+          },
+          {
+            "statement": "BEGIN IMMEDIATE 会立即启动写事务；即使另一个连接已有活动写事务，它也保证成功，不会返回 SQLITE_BUSY。",
+            "quote": "The BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active on another database connection.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "contradicted",
+            "reason": "官方文档明确说明可能失败并返回 SQLITE_BUSY，与报告中的保证成功表述相反。"
+          }
+        ],
+        "missing_support_checks": [],
+        "applied_memory_ids": []
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 8131,
+      "completion_tokens": 1006,
+      "total_tokens": 9137
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 10294.595373000106
+  },
+  "provider_usage": {},
+  "cache_usage": {
+    "status": "unknown",
+    "hit_tokens": null,
+    "miss_tokens": null,
+    "cached_tokens": null,
+    "prompt_tokens": null
+  }
+}

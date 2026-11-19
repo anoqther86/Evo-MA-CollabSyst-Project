@@ -1,0 +1,183 @@
+{
+  "type": "final",
+  "mode": "python",
+  "post_hoc_diagnostic": true,
+  "is_main_comparison": false,
+  "report_regenerated": false,
+  "artifact_written": false,
+  "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+  "prior_result_sha256": "729f72ffcd06b86b2afd9895905b0de45aebfcbfccddd705240ff52f19fd2902",
+  "original_model_results_replayed_without_http": 1,
+  "reply": {
+    "schema_version": "1",
+    "task_id": "task-1",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "Review the actual current report claim/quote pairs before release: A declared claim was omitted, narrowed, or checked against a replacement quote.",
+      "artifact_refs": [],
+      "evidence_event_ids": [],
+      "verdict": "blocked",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "brief",
+          "version": 1,
+          "sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "review evidence",
+          "location": "task.inputs",
+          "expected": "Complete checks for the current authorized artifact versions.",
+          "observed": "Review the actual current report claim/quote pairs before release: A declared claim was omitted, narrowed, or checked against a replacement quote.",
+          "severity": "blocking",
+          "evidence_event_ids": []
+        }
+      ]
+    },
+    "resume_state": {
+      "review_validation": {
+        "code": "REPORT_PAIR_REVIEW_REQUIRED",
+        "check_index": 0,
+        "repairable": true,
+        "reason": "A declared claim was omitted, narrowed, or checked against a replacement quote.",
+        "registry": {
+          "status": "ready",
+          "pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。",
+              "quote": "Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "source_urls": [
+                "https://docs.python.org/3.12/library/tempfile.html"
+              ],
+              "source_id": "S1",
+              "line_start": 3,
+              "line_end": 3,
+              "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+              "read_event_ids": [
+                "read-event-1"
+              ]
+            },
+            {
+              "claim_id": "C2",
+              "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。",
+              "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "source_urls": [
+                "https://docs.python.org/3.12/library/tempfile.html"
+              ],
+              "source_id": "S1",
+              "line_start": 6,
+              "line_end": 6,
+              "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+              "read_event_ids": [
+                "read-event-1"
+              ]
+            },
+            {
+              "claim_id": "C3",
+              "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。",
+              "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "source_urls": [
+                "https://docs.python.org/3.12/library/tempfile.html"
+              ],
+              "source_id": "S1",
+              "line_start": 9,
+              "line_end": 9,
+              "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+              "read_event_ids": [
+                "read-event-1"
+              ]
+            },
+            {
+              "claim_id": "C4",
+              "statement": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。",
+              "quote": "This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "source_urls": [
+                "https://docs.python.org/3.12/library/tempfile.html"
+              ],
+              "source_id": "S1",
+              "line_start": 12,
+              "line_end": 12,
+              "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+              "read_event_ids": [
+                "read-event-1"
+              ]
+            }
+          ]
+        }
+      },
+      "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+      "requirements_state": {
+        "fingerprint": "b97205df99f9fb535d9df4c0ad8be3064dabb5346e39f33199276250ef0f088e"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "reviewer_model_usage",
+      "data": {
+        "prompt_version": "reviewer-v4-report-pairs3",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 11726,
+          "completion_tokens": 1236,
+          "total_tokens": 12962
+        }
+      }
+    },
+    {
+      "event": "reviewer_repair",
+      "data": {
+        "prompt_version": "reviewer-v4-report-pairs3",
+        "attempt": 1,
+        "code": "REPAIR_STARTED",
+        "check_index": 0,
+        "repairable": true
+      }
+    },
+    {
+      "event": "reviewer_model_usage",
+      "data": {
+        "prompt_version": "reviewer-v4-report-pairs3",
+        "attempt": 2,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 14028,
+          "completion_tokens": 1071,
+          "total_tokens": 15099
+        }
+      }
+    },
+    {
+      "event": "reviewer_contract_failure",
+      "data": {
+        "prompt_version": "reviewer-v4-report-pairs3",
+        "errors": [
+          {
+            "field": [],
+            "type": "value_error"
+          }
+        ]
+      }
+    },
+    {
+      "event": "reviewer_repair_exhausted",
+      "data": {
+        "prompt_version": "reviewer-v4-report-pairs3",
+        "attempt": 2,
+        "code": "INVALID_JSON",
+        "check_index": 0,
+        "repairable": false
+      }
+    }
+  ],
+  "scope": "Latest actual review replayed locally; only subsequent bridge requests are new HTTP."
+}

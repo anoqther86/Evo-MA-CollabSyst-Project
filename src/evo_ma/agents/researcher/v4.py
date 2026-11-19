@@ -9,13 +9,16 @@ from urllib.parse import urlsplit, unquote
 from pydantic import ValidationError
 
 from evo_ma.agents.evidence import normalize_whitespace, quote_matches, source_evidence
+from evo_ma.agents.citation_semantics import citation_concerns, SEMANTIC_POLICY
+from evo_ma.agents.evidence_policy import resolve_temporal_policy, evidence_policy_binding, evidence_policy_fingerprint
+from evo_ma.agents.temporal_evidence import assess_source_time, temporal_context
 from evo_ma.agents.prompt_layout import PrefixLayoutModel, layout_messages
 from evo_ma.agents.source_context import MODEL_VIEW_POLICY, source_model_view, _fits
 from evo_ma.agents.requirements import HumanDecisionError, human_decision_repair_data, human_requirement_control, validate_human_decisions
 from evo_ma.contracts import AgentReply, ToolResult, canonical_json, validate_reply
 
 from .agent import ResearcherAgent, _evidence, _url
-from .v2 import ClaimEvidence
+from .v2 import ClaimEvidence, _claims, _receipts
 from .v3 import ResearcherAgentV3, execution_state
 from .handoff import HandoffError, handoff_contract, expand_handoff_criteria, validate_handoff, render_handoff
 from .research_renderer import ClaimRenderError, render_research_report
@@ -24,7 +27,7 @@ from .proposal_audit import (ProposalAuditRejected, ProposalAuditUnavailable, au
                              require_audited_completion, pending_revision, preserve_revision, retain_revision)
 
 
-PROMPT_VERSION = "researcher-v4-evidence-choice11"
+PROMPT_VERSION = "researcher-v4-claim-support13-scoped-handoff"
 V4_INSTRUCTIONS = """
 Version 4 discovery: a task can contain only a question, concept, paper title or
 coding problem, with no URL. Formulate search.query yourself from the actual need;
@@ -135,16 +138,26 @@ To select one, use a compact claim with exactly claim_id, statement, limitations
 and evidence_choice_id copied from a SHOWN choice. Omit source_url, quote and
 evidence_event_id in that compact claim; the controller expands all three from
 that exact receipt-bound choice before the unchanged strict evidence checks.
-Prefer this v4 shorthand over retyping a matching shown quote/URL/event triple.
+Use this shorthand only after reading the actual selected quote AND its URL.
+Choice IDs are opaque identities, not a source order, topical label or answer.
 Do not mix a choice ID with manual source fields or guess an unseen/stale ID.
-Choose only an excerpt supporting your full claim and conditions. The catalog
+Choose only an excerpt supporting your full claim and conditions. Check every
+independent assertion, including causes, consequences, examples and exclusions.
+Do not use another claim's quote, nearby source text or remembered knowledge to
+fill a gap in this claim's selected excerpt. Split independent assertions into
+separate claims or copy a longer single contiguous supporting excerpt. Retain
+conditions with their consequences; splitting must not broaden applicability.
+The independent critic will see the attached quotes, not the full source bodies.
+Its lack of supporting text means evidence is insufficient, not that a fact is
+necessarily false. A navigation link, footer or a different example is not a
+substitute for the requested proposition. The catalog
 does not prove relevance, semantic support, full source coverage, or completion.
 If no offered quote suffices, retain the ordinary six-field literal claim format,
 set source_view_focus for the missing condition, fetch evidence, or report a gap.
 Keep observed source URLs in the report even when using compact claims.
 
-For concise reports, prefer 2–4 atomic source-backed facts and short exact quotes
-around 80–200 characters when those preserve the necessary conditions. Up to six
+For concise reports, prefer 2–4 atomic source-backed facts and the shortest exact
+quotes that establish the ENTIRE statement, including its conditions. Up to six
 claims and 600 characters per statement/quote remain available when needed; never
 drop a required condition or splice passages to meet a preferred length.
 To avoid generating the same factual sentence twice, arguments.content may use
@@ -154,11 +167,12 @@ placeholder exactly once; unknown, missing, duplicate or malformed references fa
 The renderer substitutes only those exact statements, once. Keep actual source URLs
 in the report. Literal bodies remain supported. Rendering does not establish truth,
 source support, requirement coverage or completion; all evidence guards still apply.
-Put application design and proposed tests in handoff, separately from sourced facts.
-Research is useful when the coding agent can apply it. In addition to sourced API
-facts, include a concise proposed implementation sequence, which supported facts
-justify each decision, and concrete normal/boundary/failure test ideas. Label
-these as application design/test proposals, not documented facts or executed tests.
+Follow the actual requested deliverable. For a factual brief, give sourced facts
+and necessary conditions; leave implementation_steps and test_ideas empty unless
+requested. Schema fields and a downstream Coder do not create extra duties.
+When requested, put design/tests in handoff, separately from sourced facts: concise
+steps justified by claim IDs and normal/boundary/failure tests. Label these as
+unexecuted proposals, not documented facts or execution evidence.
 Preserve the actual task's version and exception/output constraints. Do not spend
 all six claims on disconnected definitions while omitting the requested use case.
 Each proposed implementation step must identify its supporting claim IDs and
@@ -570,21 +584,37 @@ class _BoundedRepairModel:
         return self.model.generate_json(forwarded, schema, budget)
 
 
+class _EvidencePolicyError(ValueError):
+    code = "EVIDENCE_POLICY_UNRESOLVED"
+
+    def __init__(self, issues):
+        self.issues = issues[:12]
+        super().__init__("The attached evidence needs semantic or temporal verification before writing.")
+
+
 class ResearcherAgentV4(ResearcherAgentV3):
     """Trusted cache_layout switch changes order, never evidence/guard policy."""
 
     system_prompt = ResearcherAgentV3.system_prompt + V4_INSTRUCTIONS + MODEL_VIEW_POLICY
     prompt_version = PROMPT_VERSION
 
-    def __init__(self, *, cache_layout=True, proposal_audit=False):
+    def __init__(self, *, cache_layout=True, proposal_audit=False, semantic_screen=True, temporal_policy=None):
         if type(cache_layout) is not bool:
             raise TypeError("cache_layout must be a trusted boolean startup option")
         self.cache_layout = cache_layout
         if type(proposal_audit) is not bool:
             raise TypeError("proposal_audit must be a trusted boolean startup option")
         self.proposal_audit = proposal_audit
+        if type(semantic_screen) is not bool:
+            raise TypeError("semantic_screen must be a trusted boolean startup option")
+        self.semantic_screen = semantic_screen
+        self.temporal_policy = resolve_temporal_policy(temporal_policy)
+        self.evidence_policy = evidence_policy_binding(semantic_screen, self.temporal_policy)
+        self.evidence_policy_hash = evidence_policy_fingerprint(self.evidence_policy)
+        self.system_prompt = self.system_prompt + "\n" + SEMANTIC_POLICY + "\nUse the trusted temporal policy below. Retrieval date is not publication date; dated evidence after the cutoff cannot establish historical facts. Missing dates remain unknown, not current. Date eligibility does not prove a forecast or scheduled event has occurred."
+        self.prompt_version = PROMPT_VERSION + "-evidence-policy1"
         if proposal_audit:
-            self.prompt_version = PROMPT_VERSION + "-proposal-audit42-6-bounded-state"
+            self.prompt_version += "-proposal-audit44"
             self.system_prompt += """
 An independent report critique is enabled before each files.write. Check every
 recommendation against the ACTUAL allowed inputs, caller configuration, versions,
@@ -657,7 +687,9 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
         local._proposal_rejected = {}
         local_services = copy(services)
         trusted_state = {"file_execution_state": execution_state(context),
-                         "human_requirements": human_requirement_control(task, context)}
+                         "human_requirements": human_requirement_control(task, context),
+                         "evidence_policy": self.evidence_policy,
+                         "source_dates": temporal_context(self.temporal_policy, context)}
         if self.proposal_audit:
             trusted_state["research_handoff_contract"] = handoff_contract(task, compact_ids=True)
             if prior_pending is not None:
@@ -785,13 +817,16 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
             issues, statements = _claim_source_issues(reply.resume_state.get("claims"), reply.payload.arguments.get("content"), context)
             if issues:
                 raise _ClaimSourceBatch(issues, statements)
+            self._check_evidence_policy(reply.resume_state.get("claims", []), context)
         result = super().guard(reply, task, context, services)
+        self._check_completion_policy(result, context)
         if self.proposal_audit:
             if result.kind == "tool" and result.payload.tool_name == "files.write":
                 result.resume_state.pop("proposal_audit", None)
                 try:
                     stamp = audit_proposal(result, task, context, model=self._proposal_model,
-                        log=services.log, started=self._proposal_started, rejected_cache=self._proposal_rejected)
+                        log=services.log, started=self._proposal_started, rejected_cache=self._proposal_rejected,
+                        evidence_policy=self.evidence_policy)
                 except ProposalAuditRejected as error:
                     error.author_candidate = author_candidate
                     raise
@@ -802,7 +837,7 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                 result.resume_state["proposal_audit"] = stamp
                 result = validate_reply(result, task, context)
             else:
-                require_audited_completion(result, task, context)
+                require_audited_completion(result, task, context, evidence_policy_hash=self.evidence_policy_hash)
         if result.kind == "submit":
             handoff = validate_handoff(result.resume_state.get("handoff"), task)
             partial_writes = [ob.payload.get("data", {}) for ob in context.observations
@@ -816,6 +851,48 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                     raise HandoffError("An exported partial handoff must be submitted explicitly as partial with its current gaps.")
         return result
 
+    def _check_completion_policy(self, reply, context):
+        """Recheck actual report receipts under this instance's current policy.
+
+        Old validated_claims prove provenance, not current semantic/date
+        eligibility. Model resume_state never supplies these release claims.
+        """
+        is_export = reply.kind == "tool" and reply.payload.tool_name == "artifacts.export"
+        if not (is_export or reply.kind == "submit"):
+            return
+        writes = {}
+        for _, receipt, _ in _receipts(context):
+            data = receipt.data
+            if data.get("tool_name") == "files.write" and isinstance(data.get("path"), str):
+                writes[data["path"]] = data
+        if is_export:
+            selected = [writes.get(path) for path in reply.payload.arguments["paths"]]
+        else:
+            selected = [next((data for data in reversed(list(writes.values()))
+                              if data.get("sha256") == ref.sha256), None)
+                        for ref in reply.payload.artifact_refs]
+        if not selected or any(data is None for data in selected):
+            raise ValueError("Completion requires an actual current report write with validated claims.")
+        for data in selected:
+            claims = [claim.model_dump(mode="json") for claim in _claims(data.get("validated_claims"), context)]
+            self._check_evidence_policy(claims, context)
+
+    def _check_evidence_policy(self, claims, context):
+        sources, issues = source_evidence(context), []
+        for index, claim in enumerate(claims):
+            if self.semantic_screen:
+                issues.extend({"claim_index": index, **item} for item in citation_concerns(claim["statement"], claim["quote"]))
+            for source in sources:
+                if (claim["source_url"] in source.urls and claim["evidence_event_id"] in source.evidence_event_ids
+                        and quote_matches(claim["quote"], source.text)):
+                    status = assess_source_time(source, self.temporal_policy)
+                    if status["blocks_completion"]:
+                        issues.append({"claim_index": index, "code": "SOURCE_TIME_" + status["status"].upper(),
+                            "message": "The cited receipt does not meet the trusted date policy; obtain eligible evidence or retain the gap.",
+                            "source_request_id": source.request_id, "reasons": status["reasons"]})
+        if issues:
+            raise _EvidencePolicyError(issues)
+
     def validation_diagnostic(self, error):
         diagnostic = self._validation_diagnostic(error)
         channel = getattr(self, "_repair_channel", None)
@@ -825,6 +902,14 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
 
     def _validation_diagnostic(self, error):
         channel = getattr(self, "_repair_channel", None)
+        if type(error) is _EvidencePolicyError:
+            hint = ("The attached quote/publisher dates need further verification, not a fabricated correction or automatic factual rejection. "
+                    "Preserve valid scope/units/conditions, cite an actual supporting excerpt, or remove the unsupported claim and retain the gap. "
+                    "Do not change the controller evidence policy. Numeric derivations need separately sourced premises and an explicit calculation. "
+                    "Diagnostic DATA: " + canonical_json(error.issues))
+            if channel is not None:
+                channel.feedback = "Return one corrected complete JSON action. EVIDENCE_POLICY_UNRESOLVED: " + hint
+            return {"code": error.code, "field": "claims", "violation": "guard_check", "repair_hint": hint}
         if channel is not None:
             channel.feedback = None
             channel.prior_proposal = None

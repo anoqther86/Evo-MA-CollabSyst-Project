@@ -91,8 +91,9 @@ CHECK_BLOCKS = frozenset({
 })
 
 
-def _check_failure(reply, task, context):
+def _check_failure(reply, task, context, *, criteria=None):
     """Classify the actual proposed fields, without inferring semantic correctness."""
+    criteria = task.acceptance if criteria is None else criteria
     checks = reply.resume_state.get("review_checks")
     if not isinstance(checks, list) or not 0 < len(checks) <= 16:
         return "REVIEW_CHECKS_INVALID", -1
@@ -104,7 +105,7 @@ def _check_failure(reply, task, context):
         if not isinstance(check, dict):
             return "REVIEW_CHECKS_INVALID", index
         criterion = check.get("criterion")
-        if not isinstance(criterion, str) or criterion not in task.acceptance:
+        if not isinstance(criterion, str) or criterion not in criteria:
             return "REVIEW_CRITERION_INVALID", index
         if criterion in seen:
             return "REVIEW_CRITERION_DUPLICATE", index
@@ -122,16 +123,17 @@ def _check_failure(reply, task, context):
             return "REVIEW_CHECK_EVENT_INVALID", index
         if not set(events) & read_events:
             return "REVIEW_CHECK_READ_MISSING", index
-    if seen != set(task.acceptance):
+    if seen != set(criteria):
         return "REVIEW_CRITERIA_INCOMPLETE", -1
     return None
 
 
-def _can_repair_checks(reply, task, context):
+def _can_repair_checks(reply, task, context, *, cited_urls=None):
     reads, fully_read = _read_evidence(task.inputs, context)
     expected = {_ref_key(ref) for ref in task.inputs}
-    cited_urls = {unescape(url.rstrip(".,;")).rstrip(".,;")
-                  for receipt, _ in reads for url in URL_PATTERN.findall(receipt.data["text"])}
+    if cited_urls is None:
+        cited_urls = {unescape(url.rstrip(".,;")).rstrip(".,;")
+                      for receipt, _ in reads for url in URL_PATTERN.findall(receipt.data["text"])}
     sources = source_evidence(context)
     complete_urls = set().union(*(source.urls for source in sources if not source.partial))
     return (bool(reads) and fully_read == expected and reply.payload.reviewed_artifacts == task.inputs
@@ -186,11 +188,11 @@ class ReviewerAgentV3(ReviewerAgentV2):
         if (reply.kind == "submit" and reply.payload.result_type == "review" and reply.payload.verdict != "blocked"
                 and guarded.kind == "submit" and guarded.payload.result_type == "review"
                 and guarded.payload.verdict == "blocked" and guarded.payload.summary in CHECK_BLOCKS):
-            failure = _check_failure(reply, task, context)
+            failure = _check_failure(reply, task, context, criteria=self._effective_criteria(task))
             if failure is not None:
                 code, index = failure
                 guarded.resume_state = {"review_validation": {"code": code, "check_index": index,
-                    "repairable": _can_repair_checks(reply, task, context)}}
+                    "repairable": _can_repair_checks(reply, task, context, cited_urls=self._cited_urls(task, context))}}
         if (guarded.kind != "submit" or guarded.payload.result_type != "review"
                 or guarded.payload.verdict != "changes_requested"):
             return guarded

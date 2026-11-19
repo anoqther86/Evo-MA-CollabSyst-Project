@@ -1,0 +1,298 @@
+{
+  "request_id": "ceae881a1e974a18b75622f71ca1e7a0",
+  "result": {
+    "ok": true,
+    "content": {
+      "verdict": "pass",
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "no-cache The no-cache response directive indicates that the response can be stored in caches, but the response must be validated with the origin server before each reuse, even when the cache is disconnected from the origin server.",
+          "uncovered_excerpt": null,
+          "quote_compatible_counterexample": null,
+          "rationale": "Attached quote directly states the response directive storage and validation requirements.",
+          "assertion_checks": [
+            {
+              "statement_part": "作为响应指令，",
+              "assessment": "supported",
+              "quote_excerpt": "The no-cache response directive indicates",
+              "rationale": "Quote identifies it as a response directive."
+            },
+            {
+              "statement_part": "无参数 no-cache 表示响应可以存储在缓存中，",
+              "assessment": "supported",
+              "quote_excerpt": "no-cache The no-cache response directive indicates that the response can be stored in caches",
+              "rationale": "Quote states response can be stored; task premise supplies parameterless scope."
+            },
+            {
+              "statement_part": "但每次复用前都必须与源服务器进行验证，",
+              "assessment": "supported",
+              "quote_excerpt": "but the response must be validated with the origin server before each reuse",
+              "rationale": "Quote states validation before each reuse."
+            },
+            {
+              "statement_part": "即使缓存与源服务器断开连接也是如此。",
+              "assessment": "supported",
+              "quote_excerpt": "even when the cache is disconnected from the origin server.",
+              "rationale": "Quote covers disconnected cache condition."
+            }
+          ]
+        },
+        {
+          "claim_id": "C2",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "no-store The no-store response directive indicates that any caches of any kind (private or shared) should not store this response.",
+          "uncovered_excerpt": null,
+          "quote_compatible_counterexample": null,
+          "rationale": "Attached quote directly supports no-store storage prohibition for all cache types.",
+          "assertion_checks": [
+            {
+              "statement_part": "作为响应指令，",
+              "assessment": "supported",
+              "quote_excerpt": "The no-store response directive indicates",
+              "rationale": "Quote identifies it as a response directive."
+            },
+            {
+              "statement_part": "无参数 no-store 表示任何类型的缓存（私有或共享）都不应存储该响应。",
+              "assessment": "supported",
+              "quote_excerpt": "The no-store response directive indicates that any caches of any kind (private or shared) should not store this response.",
+              "rationale": "Quote states all cache types must not store; task premise supplies parameterless scope."
+            }
+          ]
+        },
+        {
+          "claim_id": "C3",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "Note that no-cache means \"it can be stored but don't reuse before validating\" — so it's not for preventing a response from being stored.",
+          "uncovered_excerpt": null,
+          "quote_compatible_counterexample": null,
+          "rationale": "Attached quote explicitly contrasts no-cache storage/reuse and no-store prevention.",
+          "assertion_checks": [
+            {
+              "statement_part": "no-cache 的含义是“可以存储，但在验证之前不要复用”，",
+              "assessment": "supported",
+              "quote_excerpt": "Note that no-cache means \"it can be stored but don't reuse before validating\"",
+              "rationale": "Quote directly gives the stated meaning."
+            },
+            {
+              "statement_part": "因此它不用于阻止响应被存储；",
+              "assessment": "supported",
+              "quote_excerpt": "so it's not for preventing a response from being stored.",
+              "rationale": "Quote states it is not for preventing storage."
+            },
+            {
+              "statement_part": "如需阻止存储，",
+              "assessment": "supported",
+              "quote_excerpt": "If you don't want a response stored in caches,",
+              "rationale": "Quote introduces the no-store use case."
+            },
+            {
+              "statement_part": "应使用 no-store。",
+              "assessment": "supported",
+              "quote_excerpt": "use the no-store directive.",
+              "rationale": "Quote recommends no-store for preventing storage."
+            }
+          ]
+        },
+        {
+          "claim_id": "C4",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "Note: The no-cache directive does not guarantee revalidation for history navigations — such as those made using the Back button. If the back/forward cache ( bfcache ) is used, the browser restores a snapshot of the page without revalidating. Even when bfcache is not used, the browser may still serve the cached response without revalidating.",
+          "uncovered_excerpt": null,
+          "quote_compatible_counterexample": null,
+          "rationale": "Attached quote fully covers the historical navigation exception and both bfcache conditions.",
+          "assertion_checks": [
+            {
+              "statement_part": "no-cache 不保证历史导航（例如使用后退按钮的导航）会进行重新验证：若使用了后退/前进缓存（bfcache），",
+              "assessment": "supported",
+              "quote_excerpt": "The no-cache directive does not guarantee revalidation for history navigations — such as those made using the Back button. If the back/forward cache ( bfcache ) is used",
+              "rationale": "Quote states no revalidation guarantee and bfcache condition."
+            },
+            {
+              "statement_part": "浏览器会在不重新验证的情况下恢复页面快照；",
+              "assessment": "supported",
+              "quote_excerpt": "the browser restores a snapshot of the page without revalidating.",
+              "rationale": "Quote states restoration without revalidation."
+            },
+            {
+              "statement_part": "即使未使用 bfcache，",
+              "assessment": "supported",
+              "quote_excerpt": "Even when bfcache is not used",
+              "rationale": "Quote includes the non-bfcache case."
+            },
+            {
+              "statement_part": "浏览器也可能仍在不重新验证的情况下提供缓存的响应。",
+              "assessment": "supported",
+              "quote_excerpt": "the browser may still serve the cached response without revalidating.",
+              "rationale": "Quote states possible serving without revalidation."
+            }
+          ]
+        },
+        {
+          "claim_id": "C5",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "private The private response directive indicates that the response can be stored only in a private cache (e.g., local caches in browsers). http Cache-Control: private You should add the private directive for user-personalized content, especially for responses received after login and for sessions managed via cookies. If you forget to add private to a response with personalized content, then that response can be stored in a shared cache and end up being reused for multiple users, which can cause personal information to leak.",
+          "uncovered_excerpt": null,
+          "quote_compatible_counterexample": null,
+          "rationale": "Attached quote fully supports private storage scope, personalized-content guidance, and leakage risk.",
+          "assertion_checks": [
+            {
+              "statement_part": "作为响应指令，",
+              "assessment": "supported",
+              "quote_excerpt": "The private response directive indicates",
+              "rationale": "Quote identifies it as a response directive."
+            },
+            {
+              "statement_part": "private 表示响应只能存储在私有缓存中（例如浏览器内的本地缓存）；",
+              "assessment": "supported",
+              "quote_excerpt": "The private response directive indicates that the response can be stored only in a private cache (e.g., local caches in browsers).",
+              "rationale": "Quote states private-only storage and browser-local example."
+            },
+            {
+              "statement_part": "对于用户个性化内容（尤其是登录后的响应和由 cookie 管理的会话），",
+              "assessment": "supported",
+              "quote_excerpt": "You should add the private directive for user-personalized content, especially for responses received after login and for sessions managed via cookies.",
+              "rationale": "Quote lists personalized, login, and cookie-managed sessions."
+            },
+            {
+              "statement_part": "应添加 private，",
+              "assessment": "supported",
+              "quote_excerpt": "You should add the private directive",
+              "rationale": "Quote recommends adding private."
+            },
+            {
+              "statement_part": "若遗漏则响应可能被存储在共享缓存并被多个用户复用，",
+              "assessment": "supported",
+              "quote_excerpt": "If you forget to add private to a response with personalized content, then that response can be stored in a shared cache and end up being reused for multiple users",
+              "rationale": "Quote states forgotten private leads to shared cache and reuse."
+            },
+            {
+              "statement_part": "造成个人信息泄露。",
+              "assessment": "supported",
+              "quote_excerpt": "which can cause personal information to leak.",
+              "rationale": "Quote states personal information leak consequence."
+            }
+          ]
+        },
+        {
+          "claim_id": "C6",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "In theory, if directives are conflicted, the most restrictive directive should be honored. So the example below is basically meaningless because private , no-cache , max-age=0 and must-revalidate conflict with no-store . http # conflicted Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate # equivalent to Cache-Control: no-store",
+          "uncovered_excerpt": null,
+          "quote_compatible_counterexample": null,
+          "rationale": "Attached quote states conflict rule and the example equivalence to no-store.",
+          "assertion_checks": [
+            {
+              "statement_part": "当指令冲突时，",
+              "assessment": "supported",
+              "quote_excerpt": "In theory, if directives are conflicted,",
+              "rationale": "Quote sets conflict condition."
+            },
+            {
+              "statement_part": "最严格的指令应被遵守；",
+              "assessment": "supported",
+              "quote_excerpt": "the most restrictive directive should be honored.",
+              "rationale": "Quote states most restrictive directive honored."
+            },
+            {
+              "statement_part": "因此示例中同时列出 private、no-cache、max-age=0 和 must-revalidate 与 no-store 冲突，",
+              "assessment": "supported",
+              "quote_excerpt": "private , no-cache , max-age=0 and must-revalidate conflict with no-store .",
+              "rationale": "Quote lists the conflicting directives in the example."
+            },
+            {
+              "statement_part": "该组合基本等价于 no-store。",
+              "assessment": "supported",
+              "quote_excerpt": "equivalent to Cache-Control: no-store",
+              "rationale": "Quote states the combination is equivalent to no-store."
+            }
+          ]
+        }
+      ],
+      "step_checks": [],
+      "criterion_checks": [
+        {
+          "criterion": "明确限定为响应指令，准确区分 no-cache 与 no-store。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C1/C2 identify response directives and C3/C6 distinguish storage/reuse and no-store prevention."
+        },
+        {
+          "criterion": "分别说明存储与复用要求，保留各指令的适用条件和限制。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C1 states no-cache storage and validation; C2 states no-store non-storage; C4 includes historical limitation."
+        },
+        {
+          "criterion": "每条完整事实均由它实际附带的连续引文支持；不声称实现或执行测试。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "Each claim has a contiguous attached quote covering its complete statement; report makes no implementation/test claims."
+        },
+        {
+          "criterion": "新增：准确说明 private 对私有缓存与共享缓存的适用范围，以及它与 no-store 的关系。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C5 states private-only storage; C6 shows private plus no-store is equivalent to no-store."
+        }
+      ],
+      "report_checks": [
+        {
+          "axis": "source_entailment",
+          "assessment": "supported",
+          "rationale": "All report statements correspond to claims whose attached quotes directly entail their factual content."
+        },
+        {
+          "axis": "recommendation_preconditions",
+          "assessment": "supported",
+          "rationale": "No implementation recommendations or API-conditional advice appear in the report."
+        },
+        {
+          "axis": "task_preservation",
+          "assessment": "supported",
+          "rationale": "Report remains in research scope, preserves no-cache/no-store semantics, and adds requested private-scope scenario without execution claims."
+        },
+        {
+          "axis": "handoff_completeness",
+          "assessment": "supported",
+          "rationale": "Handoff lists addressed criteria, no gaps, and no implementation/test steps are required for this research task."
+        }
+      ],
+      "issues": []
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 10606,
+      "completion_tokens": 11605,
+      "total_tokens": 22211
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 108966.9685810004
+  },
+  "provider_usage": {
+    "prompt_tokens": 10606,
+    "completion_tokens": 11605,
+    "total_tokens": 22211,
+    "prompt_cache_hit_tokens": 10496,
+    "prompt_cache_miss_tokens": 110,
+    "prompt_tokens_details": {
+      "cached_tokens": 10496
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 10496,
+    "miss_tokens": 110,
+    "cached_tokens": 10496,
+    "prompt_tokens": 10606
+  }
+}

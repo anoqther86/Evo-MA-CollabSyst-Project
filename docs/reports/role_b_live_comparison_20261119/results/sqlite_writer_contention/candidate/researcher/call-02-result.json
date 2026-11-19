@@ -1,0 +1,131 @@
+{
+  "request_id": "f4a4ecfcb2724a27a1e2e8c12b88db77",
+  "result": {
+    "ok": true,
+    "content": {
+      "verdict": "pass",
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "assessment": "supported",
+          "rationale": "引文直接支持单写事务限制，且限制说明未过度推断。"
+        },
+        {
+          "claim_id": "C2",
+          "assessment": "supported",
+          "rationale": "引文使用 might fail，声明准确保留不确定性。"
+        },
+        {
+          "claim_id": "C3",
+          "assessment": "supported",
+          "rationale": "引文直接支持 IMMEDIATE 立即启动写事务。"
+        }
+      ],
+      "step_checks": [
+        {
+          "step_index": 0,
+          "premise_claim_ids": [
+            "C2"
+          ],
+          "task_basis_quote": null,
+          "preconditions": [
+            {
+              "condition": "预约服务需要写事务时，必须处理 BEGIN IMMEDIATE 可能返回 SQLITE_BUSY。",
+              "status": "handled",
+              "task_quote": null,
+              "report_branch_quote": "在预约服务中，若需要写事务，应处理 BEGIN IMMEDIATE 可能返回 SQLITE_BUSY 的情况，例如重试或返回繁忙错误；该建议基于 C2 的文档语义，未执行实现。"
+            }
+          ],
+          "unresolved_conflict_claim_ids": [],
+          "allowed_boundary_scenario": "另一连接持有写事务时执行 BEGIN IMMEDIATE。",
+          "effect_trace": "BEGIN IMMEDIATE 可能返回 SQLITE_BUSY；建议分支处理重试或返回繁忙错误，未声称保证成功。",
+          "counterexample_found": false,
+          "assessment": "supported",
+          "rationale": "步骤明确以条件分支处理可能失败，未将文档可能性当作保证。"
+        },
+        {
+          "step_index": 1,
+          "premise_claim_ids": [
+            "C1"
+          ],
+          "task_basis_quote": null,
+          "preconditions": [
+            {
+              "condition": "设计并发写入时按单写事务约束处理。",
+              "status": "handled",
+              "task_quote": null,
+              "report_branch_quote": "避免假设多个连接可同时持有写事务；设计并发写入时按单写事务约束处理，依据 C1。"
+            }
+          ],
+          "unresolved_conflict_claim_ids": [],
+          "allowed_boundary_scenario": "两个连接尝试同时开始写事务。",
+          "effect_trace": "设计按单写事务约束处理，避免假设多个写事务并存；未声称实现或测试。",
+          "counterexample_found": false,
+          "assessment": "supported",
+          "rationale": "步骤仅给出设计约束，未提出无证据的 API 保证。"
+        }
+      ],
+      "criterion_checks": [
+        {
+          "criterion": "准确说明多个数据库连接的同时写事务数量限制。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C1 及正文准确说明只允许一个同时写事务。"
+        },
+        {
+          "criterion": "准确说明 BEGIN IMMEDIATE 遇到另一活动写事务时的行为，不作保证成功的推断。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C2 使用 might fail，未推断保证成功。"
+        },
+        {
+          "criterion": "每个关键事实可追溯到已获取的官方文档，并区分文档事实与未执行的应用实现。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "三个声明均附引文，并明确未执行实现或测试。"
+        }
+      ],
+      "report_checks": [
+        {
+          "axis": "source_entailment",
+          "assessment": "supported",
+          "rationale": "所有声明均直接由所引官方文档支持。"
+        },
+        {
+          "axis": "recommendation_preconditions",
+          "assessment": "supported",
+          "rationale": "实现建议以条件分支表达，未要求无证据的保证。"
+        },
+        {
+          "axis": "task_preservation",
+          "assessment": "supported",
+          "rationale": "正文保持文档语义边界，未声称已实现或测试预约系统。"
+        },
+        {
+          "axis": "handoff_completeness",
+          "assessment": "supported",
+          "rationale": "研究说明、实现步骤和测试想法均覆盖任务要求。"
+        }
+      ],
+      "issues": []
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 7020,
+      "completion_tokens": 1007,
+      "total_tokens": 8027
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 10989.166094999973
+  },
+  "provider_usage": {},
+  "cache_usage": {
+    "status": "unknown",
+    "hit_tokens": null,
+    "miss_tokens": null,
+    "cached_tokens": null,
+    "prompt_tokens": null
+  }
+}

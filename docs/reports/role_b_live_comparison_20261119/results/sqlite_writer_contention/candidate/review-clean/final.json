@@ -1,0 +1,105 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "task-1",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "报告准确说明了 SQLite 同时写事务数量限制和 BEGIN IMMEDIATE 可能返回 SQLITE_BUSY 的行为，且关键事实均有官方文档支持；无需修改。",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "read-event-1",
+        "fetch-event-1"
+      ],
+      "verdict": "pass",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "brief",
+          "version": 1,
+          "sha256": "eaf44eb2dc6185f109138b15d6103f5e264e41b6f42903f6a8e776593226b25c",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": []
+    },
+    "resume_state": {
+      "applied_memory_ids": [],
+      "citation_checks": [
+        {
+          "assessment": "supported",
+          "quote": "SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.",
+          "reason": "报告陈述与官方文档原文一致。",
+          "source_request_id": "fetch-request-1",
+          "statement": "SQLite 的多个连接可以存在并发读事务，但同一时刻只能有一个写事务。",
+          "source_url": "https://www.sqlite.org/lang_transaction.html",
+          "evidence_event_id": "fetch-event-1"
+        },
+        {
+          "assessment": "supported",
+          "quote": "The BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active on another database connection.",
+          "reason": "报告陈述与官方文档原文一致。",
+          "source_request_id": "fetch-request-1",
+          "statement": "BEGIN IMMEDIATE 会立即启动写事务；如果另一个连接已有活动写事务，它仍可能返回 SQLITE_BUSY。",
+          "source_url": "https://www.sqlite.org/lang_transaction.html",
+          "evidence_event_id": "fetch-event-1"
+        }
+      ],
+      "missing_support_checks": [],
+      "review_checks": [
+        {
+          "assessment": "supported",
+          "counterevidence": "检查了完整文档快照，未发现允许多个同时写事务的相反表述。",
+          "criterion": "准确说明多个数据库连接的同时写事务数量限制。",
+          "evidence_event_ids": [
+            "read-event-1",
+            "fetch-event-1"
+          ],
+          "rationale": "报告称同一时刻只能有一个写事务，与官方文档“only one simultaneous write transaction”一致。"
+        },
+        {
+          "assessment": "supported",
+          "counterevidence": "检查了完整文档快照，未发现 BEGIN IMMEDIATE 保证成功的表述。",
+          "criterion": "准确说明 BEGIN IMMEDIATE 遇到另一活动写事务时的行为，不作保证成功的推断。",
+          "evidence_event_ids": [
+            "read-event-1",
+            "fetch-event-1"
+          ],
+          "rationale": "报告明确说明 BEGIN IMMEDIATE 可能返回 SQLITE_BUSY，不保证成功，与文档“might fail with SQLITE_BUSY”一致。"
+        },
+        {
+          "assessment": "supported",
+          "counterevidence": "检查了报告全文，未发现将文档语义表述为已实现或已测试的预约系统行为。",
+          "criterion": "每个关键事实可追溯到已获取的官方文档，并区分文档事实与未执行的应用实现。",
+          "evidence_event_ids": [
+            "read-event-1",
+            "fetch-event-1"
+          ],
+          "rationale": "报告仅陈述文档语义，并明确说明未完成或测试预约服务，来源为官方 SQLite 文档。"
+        }
+      ],
+      "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+      "requirements_state": {
+        "fingerprint": "175c4a6a4b2987dce1c97942a1437bb85aae8251652fa70244de54f7734b249a"
+      }
+    }
+  },
+  "artifact": null,
+  "events": [
+    {
+      "event": "reviewer_model_usage",
+      "data": {
+        "prompt_version": "reviewer-v4-offline-hardening-criteria-evidence1",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 8131,
+          "completion_tokens": 815,
+          "total_tokens": 8946
+        }
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-offline-hardening-criteria-evidence1",
+  "scope": "one actual installed-agent step; supplied public sources; no autonomous search claim"
+}

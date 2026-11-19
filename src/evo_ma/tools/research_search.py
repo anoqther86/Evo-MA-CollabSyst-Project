@@ -6,6 +6,7 @@ verified answers. This module leaves the v1-v3 search implementation unchanged.
 """
 
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import hashlib
 from html import unescape
 from html.parser import HTMLParser
@@ -24,6 +25,63 @@ from evo_ma.tools.search import SearchTools, fetch_public
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
+
+
+_SOURCE_DATE_FIELDS = ("published_at", "updated_at", "event_date")
+
+
+def _reported_dates(row):
+    """Preserve bounded metadata as reported, never infer it from retrieval."""
+    result, errors = {}, []
+    for key in _SOURCE_DATE_FIELDS:
+        value = row.get(key)
+        if value is None or value == "":
+            continue
+        if isinstance(value, str) and value.strip() and len(value) <= 128:
+            result[key] = value.strip()
+        else:
+            errors.append(key + ":invalid_metadata")
+    prior_errors = row.get("date_metadata_errors", [])
+    if prior_errors is not None and prior_errors != []:
+        errors.append("reported_date_metadata_invalid")
+    if errors:
+        result["date_metadata_errors"] = errors
+    return result
+
+
+class _PageDates(HTMLParser):
+    """Only explicitly typed publisher metadata, not dates guessed from prose."""
+    _NAMES = {"article:published_time": "published_at", "datepublished": "published_at",
+              "article:modified_time": "updated_at", "datemodified": "updated_at",
+              "startdate": "event_date"}
+
+    def __init__(self):
+        super().__init__()
+        self.values = {}
+        self.errors = set()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        name = str(attrs.get("property") or attrs.get("itemprop") or attrs.get("name") or "").lower()
+        field = self._NAMES.get(name)
+        if field is None or tag not in {"meta", "time"}:
+            return
+        value = attrs.get("content") if tag == "meta" else attrs.get("datetime")
+        if not isinstance(value, str) or not value.strip() or len(value) > 128:
+            self.errors.add(field + ":invalid_metadata")
+        elif field in self.values and self.values[field] != value.strip():
+            self.errors.add(field + ":conflicting_values")
+        else:
+            self.values[field] = value.strip()
+
+    def metadata(self):
+        result = dict(self.values)
+        if self.errors:
+            result["date_metadata_errors"] = sorted(self.errors)
+        if result:
+            result["date_metadata_origin"] = "fetched_html_publisher_metadata"
+            result["date_metadata_verified"] = False
+        return result
 
 
 class DiscoveryUnavailable(ValueError):
@@ -218,6 +276,9 @@ and preserves this body's hash and raw truncation flags separately.
         parser = _Readable()
         parser.feed(raw["text"])
         result.update(text=parser.text(), content_extraction="main_content" if parser.main_parts else "visible_text")
+        dates = _PageDates()
+        dates.feed(raw["text"])
+        result.update(dates.metadata())
     return result
 
 
@@ -357,8 +418,19 @@ as injected rather than implying that a real network search happened.
         if "<!doctype" in text.lower() or "<!entity" in text.lower():
             raise ValueError("RSS declarations are not allowed.")
         root = ET.fromstring(text)
-        return [{"url": item.findtext("link", ""), "title": item.findtext("title", ""),
-                 "snippet": item.findtext("description", "")} for item in root.findall(".//item")[:10]]
+        rows = []
+        for item in root.findall(".//item")[:10]:
+            row = {"url": item.findtext("link", ""), "title": item.findtext("title", ""),
+                   "snippet": item.findtext("description", "")}
+            reported = item.findtext("pubDate", "")
+            if reported:
+                try:
+                    parsed = parsedate_to_datetime(reported)
+                    row["published_at"] = parsed.isoformat() if parsed.tzinfo is not None else reported
+                except (TypeError, ValueError, OverflowError):
+                    row["published_at"] = reported
+            rows.append(row)
+        return rows
 
     def _arxiv(self, query, limit):
         # Preserve title stopwords: "Attention Is All You Need" is a title,
@@ -378,7 +450,9 @@ as injected rather than implying that a real network search happened.
             if urlsplit(target).hostname != "arxiv.org" or not urlsplit(target).path.startswith("/abs/"):
                 continue
             rows.append({"url": target, "title": " ".join(entry.findtext("a:title", "", ns).split()),
-                         "snippet": " ".join(entry.findtext("a:summary", "", ns).split())[:1000]})
+                         "snippet": " ".join(entry.findtext("a:summary", "", ns).split())[:1000],
+                         **_reported_dates({"published_at": entry.findtext("a:published", "", ns),
+                                            "updated_at": entry.findtext("a:updated", "", ns)})})
         return rows
 
     def _rank(self, rows, query, domains):
@@ -410,7 +484,8 @@ as injected rather than implying that a real network search happened.
             preferred = _domain_match(host, PREFERRED_DOMAINS)
             title_overlap = len(tokens & _tokens(title))
             ranked.append((preferred, title_overlap, overlap, {"url": url, "title": title, "snippet": snippet,
-                           "preferred_source": preferred, "relevance_terms_matched": overlap, "title_terms_matched": title_overlap}))
+                           "preferred_source": preferred, "relevance_terms_matched": overlap, "title_terms_matched": title_overlap,
+                           **_reported_dates(item)}))
         ranked.sort(key=lambda row: (-row[0], -row[1], -row[2]))
         return [row[3] for row in ranked]
 
@@ -433,6 +508,8 @@ as injected rather than implying that a real network search happened.
                   "retrieved_at": _now(), "truncated": False, "fallback_used": False}
         if parent_url:
             source["discovered_from"] = parent_url
+        if any(name in source for name in (*_SOURCE_DATE_FIELDS, "date_metadata_errors")):
+            source.update(date_metadata_origin="discovery_backend_reported", date_metadata_verified=False)
         if register:
             self.sources[(key, source["source_id"])] = source
         return source
@@ -541,6 +618,14 @@ as injected rather than implying that a real network search happened.
                 source = self.sources.get((key, data.get("source_id")), {})
                 data.update(backend=source.get("backend", "direct_url"), query=source.get("query"),
                             fallback_used=source.get("fallback_used", False))
+                hints = _reported_dates(source)
+                if hints:
+                    # Search metadata remains a hint. Never backfill a missing
+                    # body's publication date with a search/snippet timestamp.
+                    data["discovery_dates"] = {**hints, "origin": "discovery_backend_reported", "verified": False}
+                if any(name in data for name in _SOURCE_DATE_FIELDS):
+                    data.setdefault("date_metadata_origin", "fetcher_reported")
+                    data["date_metadata_verified"] = False
                 if args.get("discover_links"):
                     data["sources"] = []
                     try:

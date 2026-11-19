@@ -43,8 +43,14 @@ def test_worker_makes_one_critic_call_on_fixed_profile_without_author_tools_or_p
     monkeypatch.setenv("EVO_LLM_API_KEY", "fake-key-only-in-environment")
     monkeypatch.setattr(ResearcherAgentV4, "step", lambda *a, **k: pytest.fail("An audit-only replay cannot call the author"))
     calls, startup = [], []
-    judgment = {"verdict": "pass", "claim_checks": [{"claim_id": "C1", "assessment": "supported", "rationale": "The quote supports this condition."}],
-        "step_checks": [], "criterion_checks": [{"criterion": data["task"]["acceptance"][0], "assessment": "addressed", "rationale": "The reported condition is explicit."}],
+    judgment = {"verdict": "pass", "claim_checks": [{"claim_id": "C1", "assessment": "supported",
+        "quote_coverage": "complete", "support_excerpt": data["proposal"]["resume_state"]["claims"][0]["quote"],
+        "uncovered_excerpt": None, "quote_compatible_counterexample": None,
+        "assertion_checks": [{"statement_part": data["proposal"]["resume_state"]["claims"][0]["statement"],
+            "assessment": "supported", "quote_excerpt": data["proposal"]["resume_state"]["claims"][0]["quote"],
+            "rationale": "The exact statement is explicitly present in its own quote."}],
+        "rationale": "The quote supports this condition."}],
+        "step_checks": [], "criterion_checks": [{"criterion": data["task"]["acceptance"][0], "assessment": "supported", "coverage": "addressed", "rationale": "The reported condition is explicit."}],
         "report_checks": [{"axis": axis, "assessment": "supported", "rationale": "The bounded fact is preserved."} for axis in AXES], "issues": []}
     class Client:
         usage = ModelUsage()

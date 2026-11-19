@@ -1,0 +1,83 @@
+{
+  "request_id": "1fb49e917a304fc5aa08dfec1a328389",
+  "result": {
+    "ok": true,
+    "content": {
+      "summary": "报告对 no-cache 与 no-store 的响应指令区分、存储/复用要求及引用均符合标准；但新增的 private 指令场景完全缺失，判为任务覆盖缺陷。",
+      "criteria": [
+        {
+          "criterion_index": 0,
+          "assessment": "supported",
+          "rationale": "报告首条明确限定为响应指令，并准确区分 no-cache 允许存储但需验证。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 1,
+          "assessment": "supported",
+          "rationale": "第2、3条分别说明了存储与复用要求，且保留了无参数与响应指令条件。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 2,
+          "assessment": "supported",
+          "rationale": "四条声明均附有连续的 MDN 原文引文，未声称实现或执行测试。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 3,
+          "assessment": "contradicted",
+          "rationale": "报告未包含新增要求的 private 指令适用范围及与 no-store 的关系。",
+          "counterevidence": "当前 research.md 的研究发现和证据部分均未出现 private 指令说明或引用。"
+        }
+      ],
+      "issues": [
+        {
+          "criterion_index": 3,
+          "kind": "task_coverage",
+          "claim_id": null,
+          "report_excerpt": "作为响应指令，no-store 表示任何类型的缓存（私有或共享）都不应存储该响应。",
+          "reason": "新增要求明确需要 private 适用范围及与 no-store 的关系，但报告没有该内容。",
+          "expected": "在报告中新增有引用的 private 说明：个性化响应使用无参数 private 时仅可存入私有浏览器缓存，共享缓存不应存储；private 与 no-store 不同，no-store 禁止任何缓存存储。",
+          "evidence_quote": null,
+          "scope_witness": null
+        }
+      ],
+      "human_decisions": [
+        {
+          "message_id": "simulated-add-private-cache-scope",
+          "disposition": "applied",
+          "rationale": "该要求已由控制器应用为公开标准第4条，无歧义；当前报告未包含相应说明。",
+          "effect": "审核将据此检查 private 与 no-store 关系；当前报告缺失该内容，已记为任务覆盖缺陷。"
+        }
+      ],
+      "clarification_question": null
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 14426,
+      "completion_tokens": 3519,
+      "total_tokens": 17945
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 42866.62575099945
+  },
+  "provider_usage": {
+    "prompt_tokens": 14426,
+    "completion_tokens": 3519,
+    "total_tokens": 17945,
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 14426,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 0,
+    "miss_tokens": 14426,
+    "cached_tokens": 0,
+    "prompt_tokens": 14426
+  }
+}

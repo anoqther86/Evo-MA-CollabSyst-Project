@@ -98,7 +98,7 @@ def test_marker_in_source_or_claim_is_literal_and_never_recursively_expands():
     statement = "This source documents the literal {{research_report}} and {{claim:UNSEEN}} markers."
     raw = compact_report()
     raw["resume_state"]["claims"] = [claim(statement=statement, quote=statement)]
-    reply, model, _ = run([raw, judgment()], context=AgentContext(observations=[fetched(text=statement)]))
+    reply, model, _ = run([raw, judgment(quote=statement,statement=statement)], context=AgentContext(observations=[fetched(text=statement)]))
     assert reply.kind == "tool" and model.calls == 2
     assert statement in reply.payload.arguments["content"]
     assert "{{claim:UNSEEN}}" in reply.payload.arguments["content"]

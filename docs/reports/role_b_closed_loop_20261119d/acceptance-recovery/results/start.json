@@ -1,0 +1,101 @@
+{
+  "plan": {
+    "name": "http-accepted-delivery-recovery-1",
+    "proposal_sha256": "11b5393bb84847c5b18c34a14f605d9f8a02f10a62bd8e64f2e315591d049757",
+    "authorization_sha256": "5ea88101028f8c4bfe60a39ef6828ad5ba68db74e264be8e3822dda899b82565",
+    "original_ledger_sha256": "16f2156c70b425614669e25c1ef8af62e56c25d91ecae4ab0952274d44bb8cc7",
+    "critic_input_sha256": "01e19b7ef5e44ae3901873b80015992fd1a40731961ff562154d5674a9d92702",
+    "original_ten_archive_sha256": "dedd5cb44e649e02ee59360a1a2256978e3a719e11265ced208e94453d589bf4",
+    "predecessor_file_sha256": "defe76f6a055bb1e30e084e674544c147f67241ef317f832ca7ba8d56084403d",
+    "image_path": "/home/aurora/evocollab-sandbox/images/role-b-closed-loop-r2-python311.sif",
+    "image_sha256": "165897c6c2b15697ddfe5ae1e93153eedfe94e6c2657359791c12be8a4d57944",
+    "source_case_sha256": "f8c3cb4e950c272005e11fb1561a9818b260d4b05549c3984d59f999f187f083",
+    "helpers": {
+      "scripts/local/acceptance_recovery_controller.py": "eee4be160bc006cfbe5f15fcf3b9fb6ff50f71febf6462774c37380b1bb1098c",
+      "scripts/local/acceptance_recovery_worker.py": "3f196662267fa91054ea102f8b4bb8c844906799741c77bdb31e747cd2e6ae43",
+      "scripts/local/prepare_exact_draft_critic_recovery.py": "b1cc9d8a316ec7fc6aa26c1b55749d12e37a607987a596cdb1e3e1bdb41d8006",
+      "scripts/local/closed_loop_timeout_recovery.py": "2c0f069269e2f3152d58f9c8fc97b8ed34094b07ae122901492ff35bf1d3a1c0",
+      "scripts/local/support_rework_controller.py": "9d50b48e5163ffb84f20403191dd1ee9160d851cff056834c1633fbef50f0728",
+      "scripts/local/closed_loop_supplement_ledger.py": "6458fc4e3e15c43cb9c37ab4209bc765e237b0266cd6e5b99f269a037a9547a2",
+      "tests/evaluation/test_acceptance_recovery_controller.py": "fd546b79ffecb0d98b57ea2c2cce95cdf3c28c188377817f4272758b3b69aef5",
+      "scripts/local/closed_loop_supplement_run.py": "58a316401a7dc8244fa239530fe5c559a41283f79ec481acf5dc4dcf5cdd9ecb",
+      "scripts/local/closed_loop_run.py": "8cb5b6e16cf9a9577f17173f67576b24b0724a04ac554529c638636042328e86",
+      "scripts/local/closed_loop_controller.py": "55fee290916574e1830e00312968bc8067a172a10fb5ed4326c1479c507e4ab9"
+    },
+    "phase_parameters": {
+      "critic": {
+        "model": "deepseek-v4-pro",
+        "response_format": {
+          "type": "json_object"
+        },
+        "stream": false,
+        "max_tokens": 16384,
+        "thinking": {
+          "type": "enabled"
+        },
+        "reasoning_effort": "low"
+      },
+      "reviewer": {
+        "model": "deepseek-v4-pro",
+        "response_format": {
+          "type": "json_object"
+        },
+        "stream": false,
+        "max_tokens": 8192,
+        "thinking": {
+          "type": "enabled"
+        },
+        "reasoning_effort": "low"
+      }
+    },
+    "timeout_s": 180,
+    "worker_deadline_s": 650,
+    "authorized_extra_max": 4,
+    "original_calls": 10,
+    "new_total_cap": 14,
+    "sequence": "Historical author replay0paid -> fresh critic1-2 -> real stagedv1CAS write as acceptedv3 -> fresh Reviewer2. Stop if internal acceptance fails.",
+    "created_at": "2026-11-19T16:42:17.340350+00:00",
+    "new_api_calls": 0
+  },
+  "plan_sha256": "baaa5880047b5d2d5a61dd5b1d2813f64cf8a7ff381f717804a92590b1526faa",
+  "explicit_authorized_amendment": {
+    "id": "http-accepted-delivery-recovery-1",
+    "topic": "http_response_cache_directives",
+    "old_max_calls": 10,
+    "new_max_calls": 14,
+    "max_additional_calls": 4,
+    "critic_max_calls": 2,
+    "reviewer_max_calls": 2,
+    "authorization_sha256": "5ea88101028f8c4bfe60a39ef6828ad5ba68db74e264be8e3822dda899b82565",
+    "plan_sha256": "baaa5880047b5d2d5a61dd5b1d2813f64cf8a7ff381f717804a92590b1526faa",
+    "execution_image_sha256": "165897c6c2b15697ddfe5ae1e93153eedfe94e6c2657359791c12be8a4d57944",
+    "old_binding_meaning": "Original 10-call experiment binding remains unchanged; this explicit user amendment authorizes only these extra phases.",
+    "generation_parameters": {
+      "critic": {
+        "model": "deepseek-v4-pro",
+        "response_format": {
+          "type": "json_object"
+        },
+        "stream": false,
+        "max_tokens": 16384,
+        "thinking": {
+          "type": "enabled"
+        },
+        "reasoning_effort": "low"
+      },
+      "reviewer": {
+        "model": "deepseek-v4-pro",
+        "response_format": {
+          "type": "json_object"
+        },
+        "stream": false,
+        "max_tokens": 8192,
+        "thinking": {
+          "type": "enabled"
+        },
+        "reasoning_effort": "low"
+      }
+    },
+    "timeout_s": 180.0
+  }
+}

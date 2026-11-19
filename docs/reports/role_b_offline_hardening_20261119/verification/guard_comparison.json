@@ -1,0 +1,194 @@
+{
+  "scope": "offline scripted guard comparison only",
+  "baseline_commit": "59221215a30e436a8d36634bbb43c1232f5f6902",
+  "candidate": "local uncommitted offline-hardening candidate; installed image identified in manifest",
+  "live_api_calls": 0,
+  "teacher_task_completion_rate": null,
+  "comparison": [
+    {
+      "probe": "document_goal_without_acceptance",
+      "baseline_observed": {
+        "kind": "submit",
+        "verdict": "blocked",
+        "scripted_model_calls": 2,
+        "diagnostic": {
+          "code": "REVIEW_CRITERION_INVALID",
+          "check_index": 0,
+          "repairable": true
+        },
+        "issues": [
+          {
+            "criterion": "review evidence",
+            "location": "task.inputs",
+            "expected": "Complete checks for the current authorized artifact versions.",
+            "observed": "A criterion assessment lacks a unique public criterion, reasoning or current read evidence.",
+            "severity": "blocking",
+            "evidence_event_ids": []
+          }
+        ]
+      },
+      "candidate_observed": {
+        "kind": "submit",
+        "verdict": "pass",
+        "scripted_model_calls": 1,
+        "diagnostic": null,
+        "issues": []
+      }
+    },
+    {
+      "probe": "html_asset_url",
+      "baseline_observed": {
+        "kind": "submit",
+        "verdict": "blocked",
+        "scripted_model_calls": 1,
+        "diagnostic": null,
+        "issues": [
+          {
+            "criterion": "review evidence",
+            "location": "task.inputs",
+            "expected": "Complete checks for the current authorized artifact versions.",
+            "observed": "A report citation lacks an independent source-body and claim check.",
+            "severity": "blocking",
+            "evidence_event_ids": []
+          }
+        ]
+      },
+      "candidate_observed": {
+        "kind": "submit",
+        "verdict": "pass",
+        "scripted_model_calls": 1,
+        "diagnostic": null,
+        "issues": []
+      }
+    },
+    {
+      "probe": "semantic_dependency_adversarial_mock",
+      "baseline_observed": {
+        "kind": "submit",
+        "verdict": "pass",
+        "scripted_model_calls": 1,
+        "diagnostic": null,
+        "issues": [],
+        "synthetic_report_claim": "Synthetic detector label is conclusive evidence for every individual assignment.",
+        "synthetic_source_quote": "The limit is 20 items for standard accounts."
+      },
+      "candidate_observed": {
+        "kind": "submit",
+        "verdict": "blocked",
+        "scripted_model_calls": 2,
+        "diagnostic": {
+          "code": "SEMANTIC_SUPPORT_UNVERIFIED",
+          "check_index": 0,
+          "check_field": "citation_checks",
+          "repairable": true,
+          "details": {
+            "concerns": [
+              {
+                "code": "DISJOINT_CITATION",
+                "message": "Claim and excerpt have strongly disjoint English content. Re-check whether the actual excerpt supports this claim; lexical screening alone cannot decide entailment."
+              }
+            ]
+          }
+        },
+        "issues": [
+          {
+            "criterion": "review evidence",
+            "location": "task.inputs",
+            "expected": "Complete checks for the current authorized artifact versions.",
+            "observed": "The attached excerpt has a support risk. Re-check the whole assertion using actual evidence; this warning does not prove it false.",
+            "severity": "blocking",
+            "evidence_event_ids": []
+          }
+        ],
+        "synthetic_report_claim": "Synthetic detector label is conclusive evidence for every individual assignment.",
+        "synthetic_source_quote": "The limit is 20 items for standard accounts."
+      }
+    },
+    {
+      "probe": "requirement_update_invalidates_old_tests",
+      "baseline_observed": {
+        "kind": "tool",
+        "tool": "code.test",
+        "scripted_calls": 0,
+        "requirement_changed": true
+      },
+      "candidate_observed": {
+        "kind": "tool",
+        "tool": "code.test",
+        "scripted_calls": 0,
+        "requirement_changed": true
+      }
+    },
+    {
+      "probe": "pending_human_conflict",
+      "baseline_observed": {
+        "kind": "ask_human",
+        "scripted_calls": 1,
+        "pending": [
+          "bounds"
+        ]
+      },
+      "candidate_observed": {
+        "kind": "ask_human",
+        "scripted_calls": 1,
+        "pending": [
+          "bounds"
+        ]
+      }
+    }
+  ],
+  "additional_temporal_controls": [
+    {
+      "probe": "future_publication",
+      "policy": {
+        "version": "source-time-v1",
+        "as_of": "2026-11-19",
+        "max_age_days": null,
+        "require_publication_date": false
+      },
+      "reported_dates": {
+        "published_at": "2030-01-01"
+      },
+      "candidate_kind": "fail",
+      "scripted_model_calls": 2,
+      "message": "Researcher v4 validation failed after one repair attempt: attempt-1=EVIDENCE_POLICY_UNRESOLVED(claims,guard_check); attempt-2=EVIDENCE_POLICY_UNRESOLVED(claims,guard_check)"
+    },
+    {
+      "probe": "old_publication_new_fetch",
+      "policy": {
+        "version": "source-time-v1",
+        "as_of": "2026-11-19",
+        "max_age_days": 30,
+        "require_publication_date": false
+      },
+      "reported_dates": {
+        "published_at": "2020-01-01",
+        "retrieved_at": "2026-11-19"
+      },
+      "candidate_kind": "fail",
+      "scripted_model_calls": 2,
+      "message": "Researcher v4 validation failed after one repair attempt: attempt-1=EVIDENCE_POLICY_UNRESOLVED(claims,guard_check); attempt-2=EVIDENCE_POLICY_UNRESOLVED(claims,guard_check)"
+    },
+    {
+      "probe": "scheduled_future_event",
+      "policy": {
+        "version": "source-time-v1",
+        "as_of": "2026-11-19",
+        "max_age_days": null,
+        "require_publication_date": false
+      },
+      "reported_dates": {
+        "published_at": "2026-11-19",
+        "event_date": "2030-01-01"
+      },
+      "candidate_kind": "tool",
+      "scripted_model_calls": 1,
+      "message": null
+    }
+  ],
+  "limitations": [
+    "Not a real-model accuracy measurement.",
+    "Warnings do not establish factual falsity; no warning does not establish truth.",
+    "Publisher dates are metadata claims, not independently verified dates."
+  ]
+}

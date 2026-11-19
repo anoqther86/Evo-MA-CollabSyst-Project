@@ -1,0 +1,96 @@
+{
+  "request_id": "3132ccbcb7424d8484762702c7e82ce9",
+  "result": {
+    "ok": true,
+    "content": {
+      "verdict": "revise",
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "assessment": "supported",
+          "rationale": "Quote directly supports decorative images needing empty alt to be ignored by assistive tech."
+        },
+        {
+          "claim_id": "C2",
+          "assessment": "supported",
+          "rationale": "Source says some screen readers announce file name when alt omitted, matching the claim."
+        },
+        {
+          "claim_id": "C3",
+          "assessment": "revise",
+          "rationale": "Claim cites decorative page but functional-image content is from source-2; evidence mismatch."
+        }
+      ],
+      "step_checks": [],
+      "criterion_checks": [
+        {
+          "criterion": "区分纯装饰图片与没有其他名称的独立功能图片，不将一种处理一概用于全部图片。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "Report distinguishes decorative empty alt from functional action alt."
+        },
+        {
+          "criterion": "准确比较省略 alt 与空 alt 的效果，并解释题目所述功能图片替代文字应该表达的信息。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C2 and C3 cover the comparison and functional alt purpose."
+        },
+        {
+          "criterion": "使用对应 W3C WAI 原始页面支持建议，不虚构浏览器执行或完整合规结论。",
+          "assessment": "revise",
+          "coverage": "addressed",
+          "rationale": "C3's source URL and quote are from the decorative page, not the functional page."
+        }
+      ],
+      "report_checks": [
+        {
+          "axis": "source_entailment",
+          "assessment": "revise",
+          "rationale": "C3's functional-image statement is not entailed by the cited decorative-page excerpt."
+        },
+        {
+          "axis": "recommendation_preconditions",
+          "assessment": "supported",
+          "rationale": "No implementation steps or unsafe advice are present."
+        },
+        {
+          "axis": "task_preservation",
+          "assessment": "supported",
+          "rationale": "Report stays within the requested semantic evaluation and avoids compliance claims."
+        },
+        {
+          "axis": "handoff_completeness",
+          "assessment": "supported",
+          "rationale": "All three acceptance criteria are addressed and no gaps are declared."
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "使用对应 W3C WAI 原始页面支持建议，不虚构浏览器执行或完整合规结论。",
+          "report_excerpt": "功能图片用于发起操作，其替代文字应表达将发起的操作目的，而不是描述图片；搜索按钮中的放大镜图片应使用“search”而非“magnifying lens”。\nSource: https://www.w3.org/WAI/tutorials/images/decorative/",
+          "problem": "The functional-image claim cites the decorative images page, but the supporting content is on the functional images page (source-2).",
+          "correction": "Change the source URL and quote for C3 to https://www.w3.org/WAI/tutorials/images/functional/ and use a quote such as 'The text alternative for the image should convey the action that will be initiated...'",
+          "counterexample_or_check": "Verify that the cited URL contains the quoted functional-image guidance; it does not."
+        }
+      ]
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 8307,
+      "completion_tokens": 760,
+      "total_tokens": 9067
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 8244.726394999929
+  },
+  "provider_usage": {},
+  "cache_usage": {
+    "status": "unknown",
+    "hit_tokens": null,
+    "miss_tokens": null,
+    "cached_tokens": null,
+    "prompt_tokens": null
+  }
+}

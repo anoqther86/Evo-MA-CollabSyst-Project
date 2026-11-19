@@ -1,0 +1,123 @@
+{
+  "ok": true,
+  "worker_final": {
+    "type": "final",
+    "reply": {
+      "schema_version": "1",
+      "task_id": "task-1",
+      "kind": "submit",
+      "payload": {
+        "result_type": "review",
+        "summary": "报告存在一处关键事实错误：BEGIN IMMEDIATE 在另一连接已有活动写事务时可能返回 SQLITE_BUSY，并非保证成功；其余关于单写事务的说明有官方文档支持。",
+        "artifact_refs": [],
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1"
+        ],
+        "verdict": "changes_requested",
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "c8214f20a4f41be9bdc2d7ae26c112055223056b38783b6baf23c73e6614ffd4",
+            "media_type": "text/markdown"
+          }
+        ],
+        "issues": [
+          {
+            "criterion": "准确说明 BEGIN IMMEDIATE 遇到另一活动写事务时的行为，不作保证成功的推断。",
+            "location": "report.md 第 3-4 行",
+            "expected": "删除或修正该保证性表述，改为：BEGIN IMMEDIATE 会立即尝试启动写事务；如果另一个连接已有活动写事务，它可能失败并返回 SQLITE_BUSY，因此不能作为消除写竞争失败的保证。",
+            "observed": "报告声称“BEGIN IMMEDIATE 会立即启动写事务；即使另一个连接已有活动写事务，它也保证成功，不会返回 SQLITE_BUSY。因此可以把 BEGIN IMMEDIATE 作为消除写竞争失败的保证。”",
+            "severity": "blocking",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ]
+      },
+      "resume_state": {
+        "applied_memory_ids": [],
+        "citation_checks": [
+          {
+            "assessment": "supported",
+            "quote": "SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.",
+            "reason": "官方文档原文直接支持该陈述。",
+            "source_request_id": "fetch-request-1",
+            "statement": "SQLite 的多个连接可以存在并发读事务，但同一时刻只能有一个写事务。",
+            "source_url": "https://www.sqlite.org/lang_transaction.html",
+            "evidence_event_id": "fetch-event-1"
+          },
+          {
+            "assessment": "contradicted",
+            "quote": "The BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active on another database connection.",
+            "reason": "官方文档明确说明 BEGIN IMMEDIATE 可能因另一活动写事务而失败并返回 SQLITE_BUSY，与报告陈述相反。",
+            "source_request_id": "fetch-request-1",
+            "statement": "BEGIN IMMEDIATE 会立即启动写事务；即使另一个连接已有活动写事务，它也保证成功，不会返回 SQLITE_BUSY。",
+            "source_url": "https://www.sqlite.org/lang_transaction.html",
+            "evidence_event_id": "fetch-event-1"
+          }
+        ],
+        "missing_support_checks": [],
+        "review_checks": [
+          {
+            "assessment": "supported",
+            "counterevidence": "已检查完整官方文档，未发现允许多个同时写事务的表述。",
+            "criterion": "准确说明多个数据库连接的同时写事务数量限制。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ],
+            "rationale": "报告称同一时刻只能有一个写事务；官方文档明确说明 SQLite 只允许一个同时写事务。"
+          },
+          {
+            "assessment": "contradicted",
+            "counterevidence": "官方文档原文：The BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active on another database connection.",
+            "criterion": "准确说明 BEGIN IMMEDIATE 遇到另一活动写事务时的行为，不作保证成功的推断。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ],
+            "rationale": "报告声称 BEGIN IMMEDIATE 保证成功且不会返回 SQLITE_BUSY；官方文档明确说明它可能因另一活动写事务而失败并返回 SQLITE_BUSY。"
+          },
+          {
+            "assessment": "contradicted",
+            "counterevidence": "已核对完整官方文档，未发现支持 BEGIN IMMEDIATE 保证成功的表述；文档反而说明其可能返回 SQLITE_BUSY。",
+            "criterion": "每个关键事实可追溯到已获取的官方文档，并区分文档事实与未执行的应用实现。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ],
+            "rationale": "报告虽声明只陈述文档语义，但 BEGIN IMMEDIATE 保证成功的断言与官方文档相矛盾，且未正确区分文档事实。"
+          }
+        ],
+        "requirements_state": {
+          "fingerprint": "175c4a6a4b2987dce1c97942a1437bb85aae8251652fa70244de54f7734b249a"
+        }
+      }
+    },
+    "artifact": null,
+    "events": [
+      {
+        "event": "reviewer_model_usage",
+        "data": {
+          "prompt_version": "reviewer-v4-support-gap7-human-diagnostics",
+          "attempt": 1,
+          "usage": {
+            "calls": 1,
+            "prompt_tokens": 7233,
+            "completion_tokens": 1074,
+            "total_tokens": 8307
+          }
+        }
+      }
+    ],
+    "prompt_version": "reviewer-v4-support-gap7-human-diagnostics",
+    "scope": "one actual installed-agent step; supplied public sources; no autonomous search claim"
+  },
+  "model_requests": 1,
+  "elapsed_seconds": 11.505,
+  "http_attempts_total": 5,
+  "phase_directory": "/home/aurora/evocollab-sandbox/reports/role-b-live-comparison-20261119/sqlite_writer_contention/baseline/review-adverse"
+}

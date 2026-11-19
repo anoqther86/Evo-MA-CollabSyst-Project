@@ -3,12 +3,10 @@
 This checks provenance and scope, not entailment. Absence from inspected sources
 does not prove that a proposition is false.
 """
-from html import unescape
-
 from evo_ma.agents.evidence import normalize_whitespace, source_evidence
 from evo_ma.contracts import canonical_json
 from .agent import ReviewerAgent, _blocked, _ref_key
-from .v2 import ASSESSMENTS, CitationError, URL_PATTERN, _bind_citation, _nonempty, _read_evidence, _source_key
+from .v2 import ASSESSMENTS, CitationError, _bind_citation, _nonempty, _read_evidence, _source_key
 from .v3 import _check_failure
 
 GAP_ERRORS = {
@@ -52,7 +50,7 @@ All ordinary reviews (especially passes) still use the unchanged v3 guard.
     reads, fully_read = _read_evidence(task.inputs, context)
     if not reads or fully_read != {_ref_key(ref) for ref in task.inputs}:
         return gap_block(task, "SUPPORT_GAP_REPORT", repairable=False)
-    failure = _check_failure(reply, task, context)
+    failure = _check_failure(reply, task, context, criteria=agent._effective_criteria(task))
     if failure:
         code, index = failure
         blocked = _blocked(task, "Complete the structured public criterion checks.")
@@ -61,8 +59,7 @@ All ordinary reviews (especially passes) still use the unchanged v3 guard.
     checks = {check["criterion"]: check for check in reply.resume_state["review_checks"]}
     texts = [normalize_whitespace(receipt.data["text"]) for receipt, _ in reads]
     read_events = {event for _, events in reads for event in events}
-    cited_urls = {unescape(url.rstrip(".,;")).rstrip(".,;")
-                  for receipt, _ in reads for url in URL_PATTERN.findall(receipt.data["text"])}
+    cited_urls = agent._cited_urls(task, context)
     sources = source_evidence(context)
     bound_citations, citation_events = [], set()
     citations = reply.resume_state.get("citation_checks", [])

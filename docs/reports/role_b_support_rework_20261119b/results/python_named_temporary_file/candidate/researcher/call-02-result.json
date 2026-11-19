@@ -1,0 +1,120 @@
+{
+  "request_id": "f042a3e710774305a6d1d01e3accd60c",
+  "result": {
+    "ok": true,
+    "content": {
+      "verdict": "pass",
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "delete = True , * , errors = None , delete_on_close = True",
+          "uncovered_excerpt": null,
+          "rationale": "Quote shows both defaults and the statement only asserts defaults plus close-time deletion."
+        },
+        {
+          "claim_id": "C2",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+          "uncovered_excerpt": null,
+          "rationale": "Quote directly covers context exit, finalization, and the non-guarantee."
+        },
+        {
+          "claim_id": "C3",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "If delete is false, the value of delete_on_close is ignored.",
+          "uncovered_excerpt": null,
+          "rationale": "Quote explicitly states delete_on_close is ignored when delete is false."
+        },
+        {
+          "claim_id": "C4",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created.",
+          "uncovered_excerpt": null,
+          "rationale": "Quote exactly matches the POSIX SIGKILL limitation."
+        }
+      ],
+      "step_checks": [],
+      "criterion_checks": [
+        {
+          "criterion": "准确区分题目给定的参数情形与删除时点。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "Claims C1-C4 distinguish default, delete=False, and delete=True/delete_on_close=False with close, context exit, and finalization."
+        },
+        {
+          "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C2 and C4 preserve the documented non-guarantee for finalization and SIGKILL."
+        },
+        {
+          "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "All claims are fully covered by their attached quotes and no execution claims are made."
+        },
+        {
+          "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "Each claim uses a contiguous quote from the correct source page."
+        }
+      ],
+      "report_checks": [
+        {
+          "axis": "source_entailment",
+          "assessment": "supported",
+          "rationale": "All claims are directly entailed by their attached quotes."
+        },
+        {
+          "axis": "recommendation_preconditions",
+          "assessment": "supported",
+          "rationale": "No implementation recommendations are present."
+        },
+        {
+          "axis": "task_preservation",
+          "assessment": "supported",
+          "rationale": "Report stays within the requested research brief and avoids execution claims."
+        },
+        {
+          "axis": "handoff_completeness",
+          "assessment": "supported",
+          "rationale": "Handoff accurately reflects the claims and criteria with no missing required outputs."
+        }
+      ],
+      "issues": []
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 7421,
+      "completion_tokens": 860,
+      "total_tokens": 8281
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 7876.330029999735
+  },
+  "provider_usage": {
+    "prompt_tokens": 7421,
+    "completion_tokens": 860,
+    "total_tokens": 8281,
+    "prompt_cache_hit_tokens": 3456,
+    "prompt_cache_miss_tokens": 3965,
+    "prompt_tokens_details": {
+      "cached_tokens": 3456
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 3456,
+    "miss_tokens": 3965,
+    "cached_tokens": 3456,
+    "prompt_tokens": 7421
+  }
+}

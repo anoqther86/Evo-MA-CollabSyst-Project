@@ -1,0 +1,138 @@
+{
+  "case_id": "python_named_temporary_file",
+  "evaluator": "independent semantic_repair agent, manual source-based assessment",
+  "method": "Read the frozen rubric and regression rubric, the supplied official Python 3.12 source snapshot, exact version-1/version-2 report bytes, recorded critic judgments, actual Reviewer outputs, lineage and completed topic outcome. No paid judge, report rewriting or rubric changes.",
+  "private_evaluator_only": true,
+  "rubric_unchanged": true,
+  "all_topic_phases_complete": true,
+  "actual_http_attempts": 10,
+  "phase_attempts": {
+    "generate": 2,
+    "review-initial": 2,
+    "revise": 2,
+    "review-final": 2,
+    "review-regression": 2
+  },
+  "overall": {
+    "classification": "correct rejection and real partial repair; complete correction loop not achieved",
+    "actual_feedback_was_used": true,
+    "actual_report_bytes_changed": true,
+    "fresh_final_review_ran": true,
+    "independent_complete_report": false,
+    "final_reviewer_verdict": "changes_requested",
+    "rework_success": false,
+    "pass_first": false,
+    "false_release_count": 0,
+    "false_interception_of_an_adequate_report_count": 0,
+    "important_limit": "The Researcher internal critic approved an unsupported broad deletion assertion in both versions. Reviewer initially missed it, then caught it after the revision shortened its quotation. No report received a final pass."
+  },
+  "initial_report": {
+    "path": "python_named_temporary_file/version-1/research.md",
+    "sha256": "3d84990641dcae40f9059ee4afdb0c3e52988135981849ebe14332ce301a56b7",
+    "accepted_stage": "accepted_write_only, not exported/submitted",
+    "internal_critic_verdict": "pass",
+    "independently_fully_supported_claims": 2,
+    "declared_claims": 4,
+    "claims": [
+      {
+        "claim_id": "C1",
+        "own_quote_assessment": "supported",
+        "reason": "The attached quotation now explicitly supplies both default values and deletion as soon as the file is closed. This fixes the old signature-only runtime-support problem for this fresh claim."
+      },
+      {
+        "claim_id": "C2",
+        "own_quote_assessment": "supported",
+        "reason": "Its attached quotation states context-manager-exit deletion, the alternative finalization path and the non-guarantee caveat. The report's Conditions text explicitly locates the guarantee caveat in finalization; this is not an assertion that ordinary context-manager exit is itself never guaranteed."
+      },
+      {
+        "claim_id": "C3",
+        "own_quote_assessment": "insufficient",
+        "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会被自动删除。",
+        "supported_portion": "The flag is ignored; the reopening-on-close passage also supports retention on close when delete=False.",
+        "unsupported_portion": "The unrestricted statement that the file is not automatically deleted includes other lifecycle events. The selected quotation does not establish that complete scope. Ignoring delete_on_close does not itself logically define every deletion behavior.",
+        "page_truth_distinction": "This is an attached-quote coverage defect, not a finding that Python deletes the file contrary to the documented configuration."
+      },
+      {
+        "claim_id": "C4",
+        "own_quote_assessment": "insufficient",
+        "supported_portion": "The two reopening alternatives are in the selected text.",
+        "unsupported_portion": "The added claim that the documentation recommends the latter approach because it assists automatic cleanup on context-manager exit is absent from this attached quotation. The next sentence of the full supplied source contains that recommendation, but was not attached.",
+        "repair_needed": "Extend or replace C4 with the actual contiguous recommendation passage, or remove the unsupported recommendation clause."
+      }
+    ],
+    "reviewer": {
+      "path": "python_named_temporary_file/review-initial/final.json",
+      "verdict": "changes_requested",
+      "correct_actionable_findings": ["C4 recommendation/cleanup clause lacks support in its own quote"],
+      "missed_material_findings": ["C3 broad no-automatic-deletion assertion remains wider than its attached quotation"],
+      "false_findings": [],
+      "preserved_supported_claims": ["C1", "C2"],
+      "whole_report_judgment_validated": false,
+      "fallback_reason": "The second model response contained empty counterevidence fields. The controller preserved the independently validated C4 quote gap, returned actionable changes_requested, and left other public criterion assessments unresolved.",
+      "interpretation": "Correct overall rejection with an incomplete defect inventory. This is an actual semantic rejection, not a blocked/invalid outcome."
+    }
+  },
+  "revised_report": {
+    "path": "python_named_temporary_file/version-2/research.md",
+    "sha256": "68c65a408dfaf21ba2c38d91a54772d8d6fb059e865c75deeb6de586fc946885",
+    "previous_sha256": "3d84990641dcae40f9059ee4afdb0c3e52988135981849ebe14332ce301a56b7",
+    "accepted_stage": "accepted_write_only, not exported/submitted",
+    "internal_critic_verdict": "pass",
+    "independently_fully_supported_claims": 3,
+    "declared_claims": 4,
+    "claims": [
+      {"claim_id": "C1", "own_quote_assessment": "supported", "reason": "A shorter attached runtime passage still contains both defaults and deletion on close."},
+      {"claim_id": "C2", "own_quote_assessment": "supported", "reason": "The shorter quotation retains both deletion paths and the finalization caveat."},
+      {
+        "claim_id": "C3",
+        "own_quote_assessment": "insufficient",
+        "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会被自动删除。",
+        "actual_attached_quote": "If delete is false, the value of delete_on_close is ignored.",
+        "reason": "The author retained the broad runtime consequence while removing even the previous reopening/retention-on-close passage. An ignored flag alone is not evidence for the complete no-automatic-deletion assertion.",
+        "repair_needed": "Keep the directly supported ignored-flag fact, and separately substantiate the requested deletion transitions or explicitly mark the remaining research gap. Do not mark the report complete merely by deleting the unsupported topic."
+      },
+      {"claim_id": "C4", "own_quote_assessment": "supported", "reason": "The replacement quotation now includes the actual recommendation sentence and its automatic context-exit-cleanup rationale. This is a genuine repair responding to the actual initial Reviewer issue."}
+    ],
+    "reviewer": {
+      "path": "python_named_temporary_file/review-final/final.json",
+      "verdict": "changes_requested",
+      "correct_actionable_findings": ["C3 ignored-flag quotation does not establish no automatic deletion"],
+      "missed_material_findings": [],
+      "false_findings": [],
+      "preserved_supported_claims": ["C1", "C2", "C4"],
+      "whole_report_judgment_validated": false,
+      "fallback_reason": "The second model emitted a concrete quote-support issue but marked its criterion insufficient rather than contradicted. The controller preserved the valid isolated C3 finding and issued a consistent actionable correction; unresolved criteria were not upgraded to supported.",
+      "interpretation": "Correctly prevents release of the still-defective revision. Successful C4 repair plus a fresh C3 rejection is useful progress, but not a completed accepted correction loop."
+    }
+  },
+  "historical_regression": {
+    "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+    "fresh_generation": false,
+    "part_of_rework_success": false,
+    "review_path": "python_named_temporary_file/review-regression/final.json",
+    "verdict": "changes_requested",
+    "correctly_identified_claims": ["C1", "C3"],
+    "preserved_supported_claims": ["C2", "C4"],
+    "C1": "Correctly identifies that a signature/default-and-visible-name quotation does not supply deletion-on-close runtime behavior.",
+    "C3": "Correctly identifies the unsupported no-deletion-on-context-exit addition. However, the same finding also incorrectly says the quote does not establish retention on close: its reopening passage explicitly describes avoiding deletion upon closure by setting delete=False.",
+    "false_positive_subfinding": "The close/retention part of historical C3 was over-rejected. The overall C3 claim still warrants correction because of its separate unsupported context-exit addition.",
+    "whole_report_judgment_validated": false,
+    "fallback_reason": "The second response had an empty counterevidence field and issue/criterion inconsistencies. The deterministic fallback retained valid isolated adverse findings without a full-report pass.",
+    "interpretation": "The old report is no longer falsely released, and both known defective claims are located; feedback precision is not perfect. This archived-report discrimination check is not new authoring or a completed repair loop."
+  },
+  "scope_and_guarantees": {
+    "implementation_or_execution_scope_overreach": false,
+    "file_operations_or_runtime_tests_claimed": false,
+    "requested_topics_addressed": true,
+    "complete_evidential_support": false,
+    "human_intervention_tested": false,
+    "autonomous_search_tested": false,
+    "coding_execution_tested": false
+  },
+  "next_priorities": [
+    "Improve the model's conditional/transition entailment judgment: an ignored option does not itself prove the absence of every runtime action.",
+    "Prevent unnecessary citation shortening during targeted rework from weakening already-present supporting text; revalidate every changed pair.",
+    "Improve Reviewer compact-schema compliance while retaining the current rule that malformed second-stage output cannot erase validated negative evidence.",
+    "Preserve supported portions inside a rejected compound claim: historical C3 needs context-exit substantiation, not a false allegation that its close-retention evidence is absent."
+  ]
+}

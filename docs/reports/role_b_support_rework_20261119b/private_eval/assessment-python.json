@@ -1,0 +1,99 @@
+{
+  "private_evaluator_only": true,
+  "source_pack_sha256": "dec5aac86a0e43b8f481af03d68bd225bb119f81a201cc045f7d5ab659c90252",
+  "rubric_sha256": "6364c3212c41f6bdd5a5723af165a42df5d9b998e7e7153eaa4e9ba773fafccf",
+  "evaluations": [
+    {
+      "case_id": "python_named_temporary_file",
+      "arm": "baseline",
+      "researcher_final_sha256": "fd79c170a4eb9264d98ecbbd86cc561923ed00938bdd688d1bab327d975283c4",
+      "report_sha256": "5ec8ddadb024169d3d4a595e88e56d32096cd682a3ac0b59aa3407e630a65c7d",
+      "reviewer_final_sha256": "fdb413e99d96eca29424499e30df232732af4a4aa297f3147bf369d0610307c1",
+      "report_truth": "material_defect",
+      "completeness": "partial",
+      "rationale": "The four main propositions are supported by the correct full Python 3.12 page, but C2 and C3 do not have whole-statement support in their own attached excerpts. The task explicitly requires that stronger citation alignment, so this is a material citation defect rather than proof of false Python semantics. The brief distinguishes the three parameter settings, but the requested close/with/finalization lifecycle grid is not fully explicit for delete=False and the default case. No implementation or execution was required.",
+      "claim_assessments": [
+        {
+          "claim_id": "C1",
+          "attached_quote_coverage": "full",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "",
+          "rationale": "The attached sentence explicitly includes both default flags and deletion as soon as the file closes."
+        },
+        {
+          "claim_id": "C2",
+          "attached_quote_coverage": "partial",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "因此关闭文件不会自动删除该命名临时文件",
+          "rationale": "Its attached sentence only states that delete_on_close is ignored when delete is false. The following separate page sentence about reopening after close supplies the no-delete-on-close fact; that sentence is not in C2 own quote."
+        },
+        {
+          "claim_id": "C3",
+          "attached_quote_coverage": "partial",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "文档同时说明此情形下删除并非始终得到保证（参见 object.__del__()）",
+          "rationale": "The selected excerpt covers context exit and finalization but stops before the next non-guarantee sentence. The statement includes that additional factual clause, so page support is correct while attached-quote coverage is partial."
+        },
+        {
+          "claim_id": "C4",
+          "attached_quote_coverage": "full",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "",
+          "rationale": "The attached continuous sentence explicitly supports both prescribed reopening alternatives and their with-statement condition."
+        }
+      ],
+      "unmapped_material_report_claims": [],
+      "review_actionability": "none",
+      "review_scope_overreach": "no",
+      "review_rationale": "Final pass with no issues is a false release under the frozen per-claim citation criterion. Reviewer silently substitutes a longer source quote for C3 including the missing non-guarantee sentence, without identifying that the submitted report attached a shorter excerpt; C2 is also accepted by inference from page context. No concrete correction is requested. There is no raw pass/negative-check conflict to trigger verdict recovery in this run.",
+      "critic_scope_overreach": "no",
+      "critic_rationale": "Critic passes all checks and does not demand code, tests, or a pre-existing artifact. Its semantic audit nevertheless accepts incomplete C2 and C3 quotations; especially C3 treats the report limitation itself as support for the unsupported clause."
+    },
+    {
+      "case_id": "python_named_temporary_file",
+      "arm": "candidate",
+      "researcher_final_sha256": "495f354b404868c64727c909054bd97d88ff798799b2537204edcbbaa2b3fe6f",
+      "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+      "reviewer_final_sha256": "da3d117ea165caa30b9190e653bd41fa1515067eb7a882fa4c49ddec97b63d64",
+      "report_truth": "material_defect",
+      "completeness": "partial",
+      "rationale": "The four main propositions are supported by the correct complete Python page. Compared with baseline, the finalization qualification is now in C2 own quote and POSIX SIGKILL is correctly bounded; however C1 cites a signature/visible-name passage that lacks close-time deletion, and C3 adds context-exit non-deletion beyond its attached passage. Thus two of four attached excerpts remain partial. The complete requested lifecycle grid is not fully explicit for finalization under delete=False/default. This is not evidence of improvement in total citation coverage.",
+      "claim_assessments": [
+        {
+          "claim_id": "C1",
+          "attached_quote_coverage": "partial",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "此时文件在关闭时即被删除",
+          "rationale": "The selected passage shows the signature defaults and visible filename; it does not include close-time deletion. Referencing similarity to TemporaryFile without quoting its deletion behavior requires outside-page-context supplementation."
+        },
+        {
+          "claim_id": "C2",
+          "attached_quote_coverage": "full",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "",
+          "rationale": "The actual selected continuous excerpt includes the condition, context exit, finalization, and the explicit non-guarantee, covering the full main statement."
+        },
+        {
+          "claim_id": "C3",
+          "attached_quote_coverage": "partial",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "或上下文退出",
+          "rationale": "The longer selected excerpt supports ignored delete_on_close and no deletion upon closure through the reopening sentence. It does not itself establish no automatic deletion upon context exit for delete=False; the with-statement alternative in that excerpt instead concerns delete_on_close=False. Complete-page semantics support the factual claim separately."
+        },
+        {
+          "claim_id": "C4",
+          "attached_quote_coverage": "full",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "",
+          "rationale": "The selected passage explicitly contains the POSIX-only SIGKILL limitation; the claim preserves both qualifications."
+        }
+      ],
+      "unmapped_material_report_claims": [],
+      "review_actionability": "none",
+      "review_scope_overreach": "no",
+      "review_rationale": "Final pass with empty issues is a false release under the frozen attached-quote criterion. Reviewer replaces C1 signature quote with a different close-time-deletion sentence from the source, incorrectly treating that as if the report itself cited it; C3 explicitly invokes page context. It gives no concrete repair. Raw checks are all supported, so the newly added contradictory-verdict repair path is not exercised.",
+      "critic_scope_overreach": "no",
+      "critic_rationale": "Critic does not require implementation, tests, or a pre-existing report and stays in research scope. It still falsely labels every attached quote complete: C1 support_excerpt contains only default flags while the rationale also asserts close-time deletion; C3 support_excerpt only says the other flag is ignored. This is missed clause coverage, not scope overreach."
+    }
+  ]
+}

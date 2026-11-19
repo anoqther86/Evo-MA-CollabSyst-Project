@@ -11,6 +11,7 @@ import time
 import pytest
 
 from evo_ma.agents.requirements import requirement_fingerprint
+from evo_ma.agents.quote_entailment import statement_fragments
 from evo_ma.agents.researcher import ResearcherAgentV4
 from evo_ma.agents.researcher.proposal_audit import (AUDIT_PROMPT, AUDIT_VERSION, AXES, ProposalJudgment,
                                                   ProposalAuditUnavailable, audit_proposal)
@@ -20,18 +21,25 @@ from test_researcher_v2 import CATALOG, QUOTE, STATEMENT, URL, fetched, receipt,
 from test_researcher_v4 import CapturingModel
 
 
-def judgment(*, criteria=None, steps=0, verdict="pass", excerpt=STATEMENT, gap=False):
+def judgment(*, criteria=None, steps=0, verdict="pass", excerpt=STATEMENT, gap=False, quote=QUOTE, statement=STATEMENT):
     criteria = criteria or [task().goal]
     bad = verdict != "pass"
     return {"verdict": verdict,
-        "claim_checks": [{"claim_id": "C1", "assessment": "supported", "rationale": "The claim preserves the quoted batch condition."}],
+        "claim_checks": [{"claim_id": "C1", "assessment": "supported", "quote_coverage": "complete",
+                          "support_excerpt": quote, "uncovered_excerpt": None,
+                          "assertion_checks": [{"statement_part": part, "assessment": "supported",
+                              "quote_excerpt": quote, "rationale": "The supplied excerpt covers this assertion."}
+                              for part in statement_fragments(statement)],
+                          "quote_compatible_counterexample": None,
+                          "rationale": "The claim preserves the quoted batch condition."}],
         "step_checks": [{"step_index": index, "premise_claim_ids": ["C1"], "task_basis_quote": None,
                          "preconditions": [], "unresolved_conflict_claim_ids": [],
                          "allowed_boundary_scenario": "A caller selects a batch at its supported limit.",
                          "effect_trace": "Check the mode, then apply the documented limit; reject invalid mode before effects.",
                          "counterexample_found": False, "assessment": "revise" if bad else "supported",
                          "rationale": "The algorithm preserves the stated preconditions."} for index in range(steps)],
-        "criterion_checks": [{"criterion": criterion, "assessment": "revise" if bad else "explicit_gap" if gap else "addressed",
+        "criterion_checks": [{"criterion": criterion, "assessment": "revise" if bad else "supported",
+                             "coverage": "unresolved" if bad else "explicit_gap" if gap else "addressed",
                              "rationale": "The report explicitly scopes the verified result."} for criterion in criteria],
         "report_checks": [{"axis": axis, "assessment": "revise" if bad and axis == "task_preservation" else "supported",
                           "rationale": "The complete recommendation and task were checked."} for axis in AXES],
@@ -72,7 +80,8 @@ def test_success_audits_exact_rendered_report_and_original_receipts_not_author_l
     assert model.prompts[1][0]["content"] == AUDIT_PROMPT
     assert critique["proposed_report"]["content"] == result.payload.arguments["content"]
     assert "## Evidence" in critique["proposed_report"]["content"]
-    assert critique["context"]["observations"][0]["payload"]["data"]["text"] == QUOTE
+    assert critique["context"]["observations"] == []
+    assert critique["citation_pairs"][0]["attached_quote"] == QUOTE
     stamp = result.resume_state["proposal_audit"]
     assert stamp["report_sha256"] == hashlib.sha256(result.payload.arguments["content"].encode()).hexdigest()
     assert stamp["requirements_fingerprint"] == requirement_fingerprint(task(), AgentContext(observations=[fetched()]))
@@ -89,7 +98,7 @@ def test_critic_input_never_contains_a_provisional_approval_stamp():
     reply, model, logs = run([action, judgment()])
     view = json.loads(model.prompts[1][-1]["content"])
     binding = view["audit_binding"]
-    assert set(binding) == {"report_sha256", "source_fingerprint", "requirements_fingerprint", "critic_version"}
+    assert set(binding) == {"report_sha256", "source_fingerprint", "requirements_fingerprint", "critic_version", "evidence_policy_fingerprint"}
     assert '"verdict":"pass"' not in canonical_json(view)
     assert "proposal_audit" not in view["context"]["resume_state"]
     assert reply.resume_state["proposal_audit"] == {**binding, "verdict": "pass"}
@@ -257,11 +266,10 @@ def test_large_unicode_sources_use_literal_bounded_windows_and_archive_exact_vie
     result, model, logs = run([write(), judgment()], context=AgentContext(observations=[fetched(text=text)]))
     assert result.kind == "tool" and model.calls == 2
     view = audits(logs)[0]["audit_input"]
-    assert view["source_context_view"]["projected"]
+    assert view["context"]["observations"] == []
     assert _fits(view, AUDIT_PROMPT, ProposalJudgment.model_json_schema(), 65536)
-    data = view["context"]["observations"][0]["payload"]["data"]
-    assert all(row["text"] in text for row in data["model_view_passages"])
-    assert QUOTE in canonical_json(data)
+    assert view["citation_pairs"][0]["attached_quote"] == QUOTE
+    assert "原始来源数据" not in canonical_json(view)
 
 
 @pytest.mark.parametrize("language,requirement,unsafe,safe,source", [
@@ -278,10 +286,10 @@ def test_generic_cross_language_advice_repair_protocol(language, requirement, un
     raw["resume_state"]["claims"][0].update(statement=source, quote=source, limitations="Only the stated source condition is established.")
     revised = deepcopy(raw)
     revised["payload"]["arguments"]["content"] = f"{source}\n{safe}\n{URL}"
-    critique = judgment(criteria=[requirement], verdict="revise", excerpt=unsafe)
+    critique = judgment(criteria=[requirement], verdict="revise", excerpt=unsafe, quote=source, statement=source)
     critique["issues"][0].update(problem="The proposed step violates the explicit task condition.", correction=safe,
                                 counterexample_or_check=f"Exercise the boundary condition: {requirement}")
-    approved = judgment(criteria=[requirement])
+    approved = judgment(criteria=[requirement], quote=source, statement=source)
     result, model, _ = run([raw, critique, revised, approved], public_task=public,
                            context=AgentContext(observations=[fetched(text=source)]))
     assert result.kind == "tool" and model.calls == 4
@@ -308,7 +316,8 @@ def test_audit_logger_archives_public_evidence_and_redacts_provider_credential(m
     assert fake_secret not in output and "[redacted]" in output
     decoded = json.loads(output)
     assert decoded["judgment"] == judgment()
-    assert decoded["audit_input"]["context"]["observations"][0]["payload"]["data"]["text"] == QUOTE
+    assert decoded["audit_input"]["context"]["observations"] == []
+    assert decoded["audit_input"]["citation_pairs"][0]["attached_quote"] == QUOTE
     assert decoded["report_sha256"] == record["report_sha256"]
 
 

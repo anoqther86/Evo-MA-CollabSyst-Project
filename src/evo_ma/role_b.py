@@ -50,6 +50,10 @@ def _diagnostic_log(event, data):
                     "evidence_event_ids": ob.get("evidence_event_ids"),
                     "url": ob.get("payload", {}).get("data", {}).get("url")}
                     for ob in observations[:32] if isinstance(ob, dict)]
+                if not record["input_source_identities"]:
+                    record["input_source_identities"] = [{"request_id": item.get("request_id"),
+                        "evidence_event_ids": item.get("evidence_event_ids"), "url": item.get("source_url")}
+                        for item in view.get("source_receipt_index", [])[:32] if isinstance(item, dict)]
                 record["audit_input_omitted"] = "logger_size_limit"
                 encoded = json.dumps({"event": event, **record}, ensure_ascii=False)
             if len(encoded.encode("utf-8")) > 196608:

@@ -3,27 +3,26 @@
 This only normalizes an already blocked document review. It does not certify
 claims, invent quotations, or replace validated changes requested.
 """
-from html import unescape
-
 from evo_ma.agents.evidence import source_evidence
 from evo_ma.contracts import AgentReply, canonical_json
 from .agent import _ref_key
-from .v2 import URL_PATTERN, _read_evidence
+from .v2 import _read_evidence
+from .artifact_citations import artifact_citation_urls
 
 
-def explain_source_block(reply, guarded, task, context, services):
+def explain_source_block(reply, guarded, task, context, services, *, criteria=None):
     if (guarded.kind != "submit" or guarded.payload.result_type != "review"
             or guarded.payload.verdict != "blocked" or reply.payload.reviewed_artifacts != task.inputs
             or not task.inputs or any(ref.media_type not in {"text/markdown", "text/plain"} for ref in task.inputs)):
         return guarded
+    criteria = task.acceptance if criteria is None else criteria
     expected = {_ref_key(ref) for ref in task.inputs}
     if not {_ref_key(ref) for ref in reply.payload.artifact_refs} <= expected:
         return guarded
     reads, fully_read = _read_evidence(task.inputs, context)
     if not reads or fully_read != expected:
         return guarded
-    urls = sorted({unescape(url.rstrip(".,;")).rstrip(".,;")
-                   for receipt, _ in reads for url in URL_PATTERN.findall(receipt.data["text"])})
+    urls = sorted(artifact_citation_urls(task, context))
     sources = source_evidence(context)
     gaps, events = [], {event for _, ids in reads for event in ids}
     for url in urls:
@@ -40,7 +39,7 @@ def explain_source_block(reply, guarded, task, context, services):
              if isinstance(raw_diagnostic, dict) and isinstance(raw_diagnostic.get("code"), str) else None)
     evidence = sorted(events)
     reason = "Source verification is blocked: cited source bodies are missing or partial/truncated. Report claims remain unverified."
-    issues = [{"criterion": task.acceptance[0] if task.acceptance else "review evidence",
+    issues = [{"criterion": criteria[0] if criteria else "review evidence",
                "location": "Cited source: " + gap["url"],
                "observed": ("No successful fetched source body is available for this cited URL."
                             if gap["status"] == "missing" else
@@ -53,7 +52,7 @@ def explain_source_block(reply, guarded, task, context, services):
         "review_checks": [{"criterion": criterion, "assessment": "insufficient",
                            "rationale": "Complete independent source verification is unavailable for this report.",
                            "counterevidence": "This availability check does not establish whether the report's claims are true or false.",
-                           "evidence_event_ids": evidence} for criterion in task.acceptance],
+                           "evidence_event_ids": evidence} for criterion in criteria],
         "citation_checks": [], "missing_support_checks": [],
         "source_availability_check": {"origin": "deterministic_current_receipts", "gaps": gaps[:16],
                                       "gap_count": len(gaps),

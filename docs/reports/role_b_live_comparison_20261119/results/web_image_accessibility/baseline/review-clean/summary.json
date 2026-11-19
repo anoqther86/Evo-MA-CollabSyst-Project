@@ -1,0 +1,124 @@
+{
+  "ok": true,
+  "worker_final": {
+    "type": "final",
+    "reply": {
+      "schema_version": "1",
+      "task_id": "task-1",
+      "kind": "submit",
+      "payload": {
+        "result_type": "review",
+        "summary": "报告满足全部三项验收标准：区分装饰与功能图片、准确比较省略 alt 与空 alt 并说明功能图片替代文字应表达操作目的，且建议均有 W3C WAI 原始页面支持，未虚构浏览器执行或完整合规结论。",
+        "artifact_refs": [],
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1",
+          "fetch-event-2"
+        ],
+        "verdict": "pass",
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "d75892705f659508939db8cbad81d7833198966a4bff48dbbb46a0a683497962",
+            "media_type": "text/markdown"
+          }
+        ],
+        "issues": []
+      },
+      "resume_state": {
+        "applied_memory_ids": [],
+        "citation_checks": [
+          {
+            "assessment": "supported",
+            "quote": "Leaving out the alt attribute is also not an option because when it is not provided, some screen readers will announce the file name of the image instead.",
+            "reason": "装饰图片页面明确说明省略 alt 时部分屏幕阅读器会读出文件名，并建议使用空 alt。",
+            "source_request_id": "fetch-request-1",
+            "statement": "A 是不增加信息的装饰边框，应显式使用 alt=\"\"；省略 alt 并不等价，有些屏幕阅读器可能因此读出文件名。",
+            "source_url": "https://www.w3.org/WAI/tutorials/images/decorative/",
+            "evidence_event_id": "fetch-event-1"
+          },
+          {
+            "assessment": "supported",
+            "quote": "The text alternative for the image should convey the action that will be initiated (the purpose of the image), rather than a description of the image.",
+            "reason": "功能图片页面明确要求替代文字表达操作目的而非图片描述，并给出“search”而非“magnifying lens”的示例。",
+            "source_request_id": "fetch-request-2",
+            "statement": "B 是搜索按钮的唯一内容，且题目明确没有其他名称，应提供表达操作目的的替代文字，例如“搜索”，而不是仅描述“放大镜”。",
+            "source_url": "https://www.w3.org/WAI/tutorials/images/functional/",
+            "evidence_event_id": "fetch-event-2"
+          },
+          {
+            "assessment": "supported",
+            "quote": "These tutorials provide best-practice guidance on implementing accessibility in different situations.",
+            "reason": "WAI 页面将内容定位为最佳实践指导，报告未声称完成无障碍认证，符合来源定位。",
+            "source_request_id": "fetch-request-1",
+            "statement": "这两条建议分别适用于题目给定的装饰与功能情形，不等于整个网站已经完成无障碍认证。",
+            "source_url": "https://www.w3.org/WAI/tutorials/images/decorative/",
+            "evidence_event_id": "fetch-event-1"
+          }
+        ],
+        "missing_support_checks": [],
+        "review_checks": [
+          {
+            "assessment": "supported",
+            "counterevidence": "已检查报告全文，未发现将装饰与功能图片混为一谈或建议统一处理的表述。",
+            "criterion": "区分纯装饰图片与没有其他名称的独立功能图片，不将一种处理一概用于全部图片。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ],
+            "rationale": "报告分别说明 A 使用 alt=\"\"，B 使用表达操作目的的替代文字，未将同一处理用于全部图片。"
+          },
+          {
+            "assessment": "supported",
+            "counterevidence": "已核对装饰与功能页面原文，未发现报告对省略 alt 或功能图片替代文字的表述与来源矛盾。",
+            "criterion": "准确比较省略 alt 与空 alt 的效果，并解释题目所述功能图片替代文字应该表达的信息。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ],
+            "rationale": "报告指出省略 alt 不等价于 alt=\"\"，并说明 B 应表达操作目的而非图案描述，与 WAI 页面一致。"
+          },
+          {
+            "assessment": "supported",
+            "counterevidence": "已检查报告全文，未发现虚构浏览器执行细节或完整合规认证结论。",
+            "criterion": "使用对应 W3C WAI 原始页面支持建议，不虚构浏览器执行或完整合规结论。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ],
+            "rationale": "报告引用 WAI 装饰与功能图片页面，建议均可在原文中找到对应内容，且未声称完成无障碍认证。"
+          }
+        ],
+        "requirements_state": {
+          "fingerprint": "083cc62b49bd8364e192234df75affcc78c2b9d78e9f539b11410440cec42656"
+        }
+      }
+    },
+    "artifact": null,
+    "events": [
+      {
+        "event": "reviewer_model_usage",
+        "data": {
+          "prompt_version": "reviewer-v4-support-gap7-human-diagnostics",
+          "attempt": 1,
+          "usage": {
+            "calls": 1,
+            "prompt_tokens": 8483,
+            "completion_tokens": 1035,
+            "total_tokens": 9518
+          }
+        }
+      }
+    ],
+    "prompt_version": "reviewer-v4-support-gap7-human-diagnostics",
+    "scope": "one actual installed-agent step; supplied public sources; no autonomous search claim"
+  },
+  "model_requests": 1,
+  "elapsed_seconds": 11.965,
+  "http_attempts_total": 3,
+  "phase_directory": "/home/aurora/evocollab-sandbox/reports/role-b-live-comparison-20261119/web_image_accessibility/baseline/review-clean"
+}

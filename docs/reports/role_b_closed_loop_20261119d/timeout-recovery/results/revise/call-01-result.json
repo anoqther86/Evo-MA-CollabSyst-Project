@@ -1,0 +1,99 @@
+{
+  "request_id": "e0e54e5746354db690c1deb97a409a65",
+  "result": {
+    "ok": true,
+    "content": {
+      "task_id": "http-cache-report",
+      "kind": "tool",
+      "schema_version": "1",
+      "payload": {
+        "tool_name": "files.write",
+        "arguments": {
+          "path": "research.md",
+          "mode": "update",
+          "expected_sha256": "defe76f6a055bb1e30e084e674544c147f67241ef317f832ca7ba8d56084403d",
+          "content": "{{research_report}}"
+        }
+      },
+      "resume_state": {
+        "claims": [
+          {
+            "claim_id": "C1",
+            "statement": "作为响应指令，无参数 no-cache 表示响应可以存储在缓存中，但每次复用前都必须与源服务器进行验证，即使缓存与源服务器断开连接也是如此。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "The no-cache response directive indicates that the response can be stored in caches, but the response must be validated with the origin server before each reuse, even when the cache is disconnected from the origin server.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "适用范围：MDN 的响应指令说明；无参数 no-cache；未覆盖请求指令。"
+          },
+          {
+            "claim_id": "C2",
+            "statement": "作为响应指令，无参数 no-store 表示任何类型的缓存（私有或共享）都不应存储该响应。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "The no-store response directive indicates that any caches of any kind (private or shared) should not store this response.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "适用范围：MDN 的响应指令说明；无参数 no-store；本题不推断额外安全或加密保证。"
+          },
+          {
+            "claim_id": "C3",
+            "statement": "no-cache 的含义是“可以存储，但在验证之前不要复用”，因此它不是用于阻止响应被存储的指令；如需阻止存储，应使用 no-store。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "If you don't want a response stored in caches, use the no-store directive. http Cache-Control: no-store Note that no-cache means \"it can be stored but don't reuse before validating\" — so it's not for preventing a response from being stored.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "适用范围：响应指令的存储与复用区分；结论来自 MDN，未另行查证 RFC。"
+          },
+          {
+            "claim_id": "C4",
+            "statement": "no-cache 不保证历史导航（例如使用后退按钮的导航）会进行重新验证：若使用了后退/前进缓存（bfcache），浏览器会在不重新验证的情况下恢复页面快照；即使未使用 bfcache，浏览器也可能仍在不重新验证的情况下提供缓存的响应。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "Note: The no-cache directive does not guarantee revalidation for history navigations — such as those made using the Back button. If the back/forward cache ( bfcache ) is used, the browser restores a snapshot of the page without revalidating. Even when bfcache is not used, the browser may still serve the cached response without revalidating.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "该例外来自 MDN 页面说明；未进一步查证 RFC 或浏览器实现。"
+          },
+          {
+            "claim_id": "C5",
+            "statement": "作为响应指令，无参数 private 表示个性化响应只能存储在私有缓存（例如浏览器本地缓存），共享缓存不应存储该响应。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "The private response directive indicates that the response can be stored only in a private cache (e.g., local caches in browsers).",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "适用范围：响应指令 private；“共享缓存不应存储”由“only in a private cache”推导；本题不要求额外安全或加密推断。"
+          },
+          {
+            "claim_id": "C6",
+            "statement": "当 private 与 no-store 同时出现时（例如 `Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`），MDN 说明该组合等同于 `no-store`，因为 private、no-cache、max-age=0 与 must-revalidate 与 no-store 冲突。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
+            "quote": "So the example below is basically meaningless because private , no-cache , max-age=0 and must-revalidate conflict with no-store . http # conflicted Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate # equivalent to Cache-Control: no-store",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "适用范围：同时出现 private 与 no-store 的示例；“等价于 no-store”为 MDN 对该组合的表述。"
+          }
+        ]
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 22887,
+      "completion_tokens": 7550,
+      "total_tokens": 30437
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 83085.88963399961
+  },
+  "provider_usage": {
+    "prompt_tokens": 22887,
+    "completion_tokens": 7550,
+    "total_tokens": 30437,
+    "prompt_cache_hit_tokens": 14464,
+    "prompt_cache_miss_tokens": 8423,
+    "prompt_tokens_details": {
+      "cached_tokens": 14464
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 14464,
+    "miss_tokens": 8423,
+    "cached_tokens": 14464,
+    "prompt_tokens": 22887
+  }
+}

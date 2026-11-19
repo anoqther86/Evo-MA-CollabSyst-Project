@@ -1,0 +1,210 @@
+{
+  "request_id": "4a20319df775451886247e23c31a7c5b",
+  "result": {
+    "ok": true,
+    "content": {
+      "task_id": "task-1",
+      "kind": "submit",
+      "schema_version": "1",
+      "payload": {
+        "result_type": "review",
+        "summary": "简报核心语义与 W3C WAI 页面一致，但证据附录 C1–C3 仅引用页面标题/导航文本，未附上支持各声明的连续原文，违反逐声明核对要求；需补充实际支持句段后重新提交。",
+        "artifact_refs": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "0060af6acebb5d33069f0559b85a73d61e369a598759cb28e46c4d8131d330fb",
+            "media_type": "text/markdown"
+          }
+        ],
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "0060af6acebb5d33069f0559b85a73d61e369a598759cb28e46c4d8131d330fb",
+            "media_type": "text/markdown"
+          }
+        ],
+        "verdict": "changes_requested",
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1",
+          "fetch-event-2"
+        ],
+        "issues": [
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "location": "证据 C1（行 3）",
+            "observed": "C1 的“原文”仅为页面标题和导航文本：“Decorative Images | Web Accessibility Initiative (WAI) | W3C Skip to Content Change Text Size or Colors All Translations W3C homepage Web Accessibility Initiative (WAI) homepage Strategies, standards, resources to make the Web accessible to people with disabilities Menu Get Involved About W3C WAI Search: Accessibility Fundamentals Planning &amp; Policies Design &amp; Develop Test &amp; Evaluate Teach &amp; Advocate Standards/ Guidelines Home Design &amp; Develop Tutorials Images Decorative”，未包含支持“纯装饰图片应提供空 alt；省略 alt 不可取，因为某些屏幕阅读器会朗读文件名”的连续原文。",
+            "expected": "将 C1 的原文替换为实际支持该声明的连续句段，例如：“In these cases, a null (empty) alt text should be provided ( alt=\"\" ) so that they can be ignored by assistive technologies, such as screen readers.” 以及 “Leaving out the alt attribute is also not an option because when it is not provided, some screen readers will announce the file name of the image instead.”",
+            "severity": "blocking",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "location": "证据 C2（行 6）",
+            "observed": "C2 的“原文”仅为页面标题和导航文本：“Functional Images | Web Accessibility Initiative (WAI) | W3C Skip to Content Change Text Size or Colors All Translations W3C homepage Web Accessibility Initiative (WAI) homepage Strategies, standards, resources to make the Web accessible to people with disabilities Menu Get Involved About W3C WAI Search: Accessibility Fundamentals Planning &amp; Policies Design &amp; Develop Test &amp; Evaluate Teach &amp; Advocate Standards/ Guidelines Home Design &amp; Develop Tutorials Images Functional”，未包含支持“功能图片替代文字应传达将发起的操作，而不是描述图片本身”的连续原文。",
+            "expected": "将 C2 的原文替换为实际支持该声明的连续句段，例如：“The text alternative for the image should convey the action that will be initiated (the purpose of the image), rather than a description of the image.”",
+            "severity": "blocking",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "location": "证据 C3（行 9）",
+            "observed": "C3 的“原文”仅为页面标题和导航文本：“Functional Images | Web Accessibility Initiative (WAI) | W3C Skip to Content Change Text Size or Colors All Translations W3C homepage Web Accessibility Initiative (WAI) homepage Strategies, standards, resources to make the Web accessible to people with disabilities Menu Get Involved About W3C WAI Search: Accessibility Fundamentals Planning &amp; Policies Design &amp; Develop Test &amp; Evaluate Teach &amp; Advocate Standards/ Guidelines Home Design &amp; Develop Tutorials Images Functional”，未包含支持“缺失或空 alt 会给屏幕阅读器用户带来严重问题，因为屏幕阅读器通常会朗读文件名、图片 URL 或链接目标 URL”的连续原文。",
+            "expected": "将 C3 的原文替换为实际支持该声明的连续句段，例如：“Missing or empty alt values create significant problems for screen reader users because functional images are essential to the functionality of the content. Screen readers will typically announce the image file name, the image URL, or the URL for the link destination, which is unlikely to help users understand the action that will be initiated by the image.”",
+            "severity": "blocking",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-2"
+            ]
+          }
+        ]
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "区分纯装饰图片与没有其他名称的独立功能图片，不将一种处理一概用于全部图片。",
+            "assessment": "supported",
+            "rationale": "简报分别说明装饰图片用空 alt，功能图片用传达操作目的的替代文字，未一概处理。",
+            "counterevidence": "检查装饰与功能页面全文，未发现简报将两类图片混同处理的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "准确比较省略 alt 与空 alt 的效果，并解释题目所述功能图片替代文字应该表达的信息。",
+            "assessment": "supported",
+            "rationale": "简报说明省略 alt 会被朗读文件名，空 alt 可被忽略；功能图片替代文字应表达操作目的。",
+            "counterevidence": "对照装饰页和功能页原文，未发现与这些效果说明相矛盾的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "使用对应 W3C WAI 原始页面支持建议，不虚构浏览器执行或完整合规结论。",
+            "assessment": "supported",
+            "rationale": "建议均可在对应 W3C WAI 页面找到，未声称浏览器执行结果或完整合规。",
+            "counterevidence": "检查全文，未发现虚构浏览器执行或完整合规认证的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "assessment": "contradicted",
+            "rationale": "C1–C3 的原文仅为页面标题和导航文本，未附上支持各声明的连续原文。",
+            "counterevidence": "实际读取报告和两个完整源页面，确认 C1–C3 所附文本不含支持句段。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          }
+        ],
+        "citation_checks": [
+          {
+            "statement": "纯装饰图片不向页面内容添加信息，应提供空 alt（alt=\"\"），以便被辅助技术忽略；省略 alt 属性不可取，因为某些屏幕阅读器会朗读图片文件名。",
+            "quote": "In these cases, a null (empty) alt text should be provided ( alt=\"\" ) so that they can be ignored by assistive technologies, such as screen readers. Text values for these types of images would add audible clutter to screen reader output or could distract users if the topic is different from that in adjacent text. Leaving out the alt attribute is also not an option because when it is not provided, some screen readers will announce the file name of the image instead.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "装饰图片页面连续原文直接支持空 alt 与省略 alt 的说明。"
+          },
+          {
+            "statement": "功能图片用于发起操作而非传达信息，其替代文字应传达将发起的操作（图片的目的），而不是描述图片本身。",
+            "quote": "Functional images are used to initiate actions rather than to convey information. They are used in buttons, links, and other interactive elements. The text alternative for the image should convey the action that will be initiated (the purpose of the image), rather than a description of the image.",
+            "source_request_id": "fetch-request-2",
+            "assessment": "supported",
+            "reason": "功能图片页面连续原文直接支持该声明。"
+          },
+          {
+            "statement": "对于功能图片，缺失或空 alt 值会给屏幕阅读器用户带来严重问题，因为屏幕阅读器通常会朗读图片文件名、图片 URL 或链接目标 URL，这无助于用户理解图片将发起的操作。",
+            "quote": "Missing or empty alt values create significant problems for screen reader users because functional images are essential to the functionality of the content. Screen readers will typically announce the image file name, the image URL, or the URL for the link destination, which is unlikely to help users understand the action that will be initiated by the image.",
+            "source_request_id": "fetch-request-2",
+            "assessment": "supported",
+            "reason": "功能图片页面连续原文直接支持该声明。"
+          },
+          {
+            "statement": "搜索按钮中的放大镜图片应使用 alt=\"Search\"（或对应语言的“搜索”），以传达按钮的目的，而不是描述放大镜图案。",
+            "quote": "The following image is used to give the button a distinct style. In this case, it is the button to initiate a search request and is an icon representing a magnifying lens. The text alternative for the image is “search” to convey the purpose of the button: Example Search: Code <input type= \"image\" src= \"searchbutton.png\" alt= \"Search\" >",
+            "source_request_id": "fetch-request-2",
+            "assessment": "supported",
+            "reason": "功能图片页面示例 5 直接支持搜索按钮放大镜图片使用 alt=\"Search\"。"
+          }
+        ],
+        "missing_support_checks": [
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "statement": "C1 的“原文”仅为页面标题和导航文本，未包含支持“纯装饰图片应提供空 alt；省略 alt 不可取，因为某些屏幕阅读器会朗读文件名”的连续原文。",
+            "read_event_id": "read-event-1",
+            "examined_source_request_ids": [
+              "fetch-request-1"
+            ],
+            "assessment": "insufficient",
+            "reason": "已检查装饰图片完整页面，但 C1 所附文本不含支持该声明的连续原文。"
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "statement": "C2 的“原文”仅为页面标题和导航文本，未包含支持“功能图片替代文字应传达将发起的操作，而不是描述图片本身”的连续原文。",
+            "read_event_id": "read-event-1",
+            "examined_source_request_ids": [
+              "fetch-request-2"
+            ],
+            "assessment": "insufficient",
+            "reason": "已检查功能图片完整页面，但 C2 所附文本不含支持该声明的连续原文。"
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "statement": "C3 的“原文”仅为页面标题和导航文本，未包含支持“缺失或空 alt 会给屏幕阅读器用户带来严重问题，因为屏幕阅读器通常会朗读文件名、图片 URL 或链接目标 URL”的连续原文。",
+            "read_event_id": "read-event-1",
+            "examined_source_request_ids": [
+              "fetch-request-2"
+            ],
+            "assessment": "insufficient",
+            "reason": "已检查功能图片完整页面，但 C3 所附文本不含支持该声明的连续原文。"
+          }
+        ],
+        "applied_memory_ids": []
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 10669,
+      "completion_tokens": 2943,
+      "total_tokens": 13612
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 24659.370037999906
+  },
+  "provider_usage": {
+    "prompt_tokens": 10669,
+    "completion_tokens": 2943,
+    "total_tokens": 13612,
+    "prompt_cache_hit_tokens": 4736,
+    "prompt_cache_miss_tokens": 5933,
+    "prompt_tokens_details": {
+      "cached_tokens": 4736
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 4736,
+    "miss_tokens": 5933,
+    "cached_tokens": 4736,
+    "prompt_tokens": 10669
+  }
+}

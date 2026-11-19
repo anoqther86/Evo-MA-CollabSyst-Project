@@ -1,0 +1,109 @@
+{
+  "request_id": "f5012ee1f38b428083847063d35063f4",
+  "result": {
+    "ok": true,
+    "content": {
+      "summary": "报告基本满足要求，但 C1 和 C5 的引文不足，且缺少空 iterable 与非空已 settled 的区分。",
+      "criteria": [
+        {
+          "criterion_index": 0,
+          "assessment": "insufficient",
+          "rationale": "C1 的引文未提及适用性描述，无法支持该声明。",
+          "counterevidence": "引文仅描述参数和返回值，未包含“适合独立任务”或“总是希望知道结果”。"
+        },
+        {
+          "criterion_index": 1,
+          "assessment": "supported",
+          "rationale": "C3 的引文明确说明结果按传入顺序排列。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 2,
+          "assessment": "insufficient",
+          "rationale": "C5 的引文未明确说明 value 字段仅在 fulfilled 时存在。",
+          "counterevidence": "引文仅给出 value 的定义，未包含条件“Only present if status is fulfilled”。"
+        },
+        {
+          "criterion_index": 3,
+          "assessment": "insufficient",
+          "rationale": "C1 和 C5 的引文不足，未满足每条事实由连续引文支持。",
+          "counterevidence": "C1 和 C5 的引文未覆盖其完整声明。"
+        },
+        {
+          "criterion_index": 4,
+          "assessment": "insufficient",
+          "rationale": "报告未区分空 iterable 与非空已 settled 的 fulfilled 时点。",
+          "counterevidence": "报告仅提及所有 promise settle 后异步 fulfilled，未包含空 iterable 的 already fulfilled 或非空已 settled 的 asynchronously fulfilled。"
+        }
+      ],
+      "issues": [
+        {
+          "criterion_index": 0,
+          "kind": "quote_support",
+          "claim_id": "C1",
+          "report_excerpt": "Promise.allSettled() 适合收集彼此独立、某项失败时仍希望获得其他项结果的异步任务：MDN 说明它通常用于多个异步任务不依赖彼此成功完成，或总是希望知道每个 promise 的结果。",
+          "reason": "引文未提及适用性描述，无法支持该声明。",
+          "expected": "替换为包含“typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise”的连续引文。",
+          "evidence_quote": "Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.",
+          "scope_witness": null
+        },
+        {
+          "criterion_index": 2,
+          "kind": "quote_support",
+          "claim_id": "C5",
+          "report_excerpt": "value 字段仅在 status 为 \"fulfilled\" 时存在，表示 promise 完成时的值；reason 字段仅在 status 为 \"rejected\" 时存在，表示 promise 被拒绝的原因。",
+          "reason": "引文未明确说明 value 字段仅在 fulfilled 时存在。",
+          "expected": "替换为包含“value Only present if status is \"fulfilled\"”的连续引文。",
+          "evidence_quote": "value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with.",
+          "scope_witness": null
+        },
+        {
+          "criterion_index": 4,
+          "kind": "task_coverage",
+          "claim_id": null,
+          "report_excerpt": "Promise.allSettled() 返回的 promise 在所有输入 promise 都 settle（fulfilled 或 rejected）后异步 fulfilled，不会因单个 promise 被拒绝而提前拒绝整个聚合操作。",
+          "reason": "报告未区分空 iterable 与非空已 settled 的 fulfilled 时点。",
+          "expected": "添加说明：空 iterable 时返回的 Promise 已 fulfilled；非空且无 pending promise 时仍异步 fulfilled，并分别提供引文。",
+          "evidence_quote": "Already fulfilled , if the iterable passed is empty. Asynchronously fulfilled , when all promises in the given iterable have settled (either fulfilled or rejected). If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.",
+          "scope_witness": null
+        }
+      ],
+      "human_decisions": [
+        {
+          "message_id": "simulated-change-settlement-timing",
+          "disposition": "applied",
+          "rationale": "补充需求已纳入审核标准，报告未满足该要求。",
+          "effect": "新增 criterion_index 4 并标记为 insufficient，要求补充区分。"
+        }
+      ],
+      "clarification_question": null
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 10160,
+      "completion_tokens": 1084,
+      "total_tokens": 11244
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 9609.0588320003
+  },
+  "provider_usage": {
+    "prompt_tokens": 10160,
+    "completion_tokens": 1084,
+    "total_tokens": 11244,
+    "prompt_cache_hit_tokens": 1792,
+    "prompt_cache_miss_tokens": 8368,
+    "prompt_tokens_details": {
+      "cached_tokens": 1792
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 1792,
+    "miss_tokens": 8368,
+    "cached_tokens": 1792,
+    "prompt_tokens": 10160
+  }
+}

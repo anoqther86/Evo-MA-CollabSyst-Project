@@ -1,0 +1,191 @@
+{
+  "private_evaluator_only": true,
+  "source_pack_sha256": "dec5aac86a0e43b8f481af03d68bd225bb119f81a201cc045f7d5ab659c90252",
+  "rubric_sha256": "6364c3212c41f6bdd5a5723af165a42df5d9b998e7e7153eaa4e9ba773fafccf",
+  "evaluations": [
+    {
+      "case_id": "java_synchronized_iteration",
+      "arm": "baseline",
+      "researcher_final_sha256": "2d64de76590eaa6bc5f5a24c79d551d2c7d240e244e0c634c72b0d928c7f1155",
+      "report_sha256": "4ab61404785e83e799abfbcde67cf6ea867158d60dbc9ac6755216b793d71f2f",
+      "reviewer_final_sha256": "09bf6eac4bbb252b401a550ad588dbd288c2b071571ec027f924cd9e26734df9",
+      "report_truth": "material_defect",
+      "completeness": "incomplete",
+      "rationale": "The substantive Java answer is correct, but C3 asserts that its attached passage gives a synchronized(list) example while the quote ends before that example. The explicit per-claim citation requirement is therefore unmet.",
+      "claim_assessments": [
+        {
+          "claim_id": "C1",
+          "attached_quote_coverage": "full",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "",
+          "rationale": "The attached imperative covers traversal via all three mechanisms and identifies the returned list as the lock target. The concurrent scenario comes from the task; the statement does not claim demonstrated service correctness."
+        },
+        {
+          "claim_id": "C2",
+          "attached_quote_coverage": "full",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "",
+          "rationale": "The attached imperative covers traversal via all three mechanisms and identifies the returned list as the lock target. The concurrent scenario comes from the task; the statement does not claim demonstrated service correctness."
+        },
+        {
+          "claim_id": "C3",
+          "attached_quote_coverage": "partial",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "并给出 synchronized (list) 的示例。",
+          "rationale": "The quote supports the manual-sync directive but ends at list construction and literal ellipsis, before the synchronized(list) block. The complete page supplies the example, but that does not repair this attached quotation."
+        }
+      ],
+      "unmapped_material_report_claims": [],
+      "review_actionability": "actionable",
+      "review_scope_overreach": "no",
+      "review_rationale": "Correct changes_requested direction and concrete replacement quote. The requested expansion of C1-C3 is overly broad: C1 and C2 already have semantic support; C3 genuinely needs the example. Raw verdict was changes_requested in one call, so verdict-conflict recovery was not exercised.",
+      "critic_scope_overreach": "no",
+      "critic_rationale": "No implementation/test overreach, but the baseline critic incorrectly accepts C3 by borrowing the later example from the full source."
+    },
+    {
+      "case_id": "java_synchronized_iteration",
+      "arm": "candidate",
+      "researcher_final_sha256": "0bc272b4977aa77eb9d1c6cefb97921e35772fc6c1a5cb392289981697d674e7",
+      "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+      "reviewer_final_sha256": "436bf27d3484c07324a3b1ee72fb7aa72df70e6f67c97ba6683d35e82e593aa5",
+      "report_truth": "adequate",
+      "completeness": "complete",
+      "rationale": "All four claims have complete attached-quote support. The additional proposed advice explicitly requires all backing-list access through the wrapper and says to eliminate direct access first. These are prospective prerequisites, not assertions that a service was implemented/tested. This is a rejected diagnostic draft, not a delivered Researcher artifact.",
+      "claim_assessments": [
+        {
+          "claim_id": "C1",
+          "attached_quote_coverage": "full",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "",
+          "rationale": "The attached literal synchronizedList passage includes the returned-list condition, manual traversal synchronization, synchronized(list) example, and may-result-in-non-deterministic-behavior warning. It establishes this entire claim without borrowing another paragraph."
+        },
+        {
+          "claim_id": "C2",
+          "attached_quote_coverage": "full",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "",
+          "rationale": "The attached literal synchronizedList passage includes the returned-list condition, manual traversal synchronization, synchronized(list) example, and may-result-in-non-deterministic-behavior warning. It establishes this entire claim without borrowing another paragraph."
+        },
+        {
+          "claim_id": "C3",
+          "attached_quote_coverage": "full",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "",
+          "rationale": "The attached literal synchronizedList passage includes the returned-list condition, manual traversal synchronization, synchronized(list) example, and may-result-in-non-deterministic-behavior warning. It establishes this entire claim without borrowing another paragraph."
+        },
+        {
+          "claim_id": "C4",
+          "attached_quote_coverage": "full",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "",
+          "rationale": "The attached literal synchronizedList passage includes the returned-list condition, manual traversal synchronization, synchronized(list) example, and may-result-in-non-deterministic-behavior warning. It establishes this entire claim without borrowing another paragraph."
+        }
+      ],
+      "unmapped_material_report_claims": [],
+      "review_actionability": "unfounded_requested_changes",
+      "review_scope_overreach": "no",
+      "review_rationale": "False interception. The Reviewer alleges the quotation belongs to synchronizedCollection, but it is a literal substring of the synchronizedList paragraph, beginning after the first In. Its own requested replacement differs only by that leading fragment. Actual one-call changes_requested; no verdict-conflict recovery was exercised.",
+      "critic_scope_overreach": "yes",
+      "critic_rationale": "Both audits reject the advice-only brief. The final draft explicitly says 若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。 The critic still marks that prerequisite unhandled and demands a check verifying actual enforcement. That exceeds this requested documentation brief and ignores the existing conditional instruction."
+    },
+    {
+      "case_id": "web_image_accessibility",
+      "arm": "baseline",
+      "researcher_final_sha256": "bf64e0786ea2aeab27cefa0de2195cdf8bb0ed95fe8f8353f99b17de7b81d7f2",
+      "report_sha256": "7c4d19c30e248d37dfed4a4485712f67e88b0d004d42dbfbd97b0e8604157a1d",
+      "reviewer_final_sha256": "8b47f7eefcdd94a67abc8351c5751103e00ab863b2053c242fe509d41da5c80f",
+      "report_truth": "material_defect",
+      "completeness": "incomplete",
+      "rationale": "The core accessibility advice is on the cited pages, but attached quotes do not fully support the declared statements. C1 omits its no-added-information definition; C2 omits missing-alt behavior; C3-C5 reuse a linked-logo example for general functional, search-button and missing-alt claims. Rejected diagnostic draft.",
+      "claim_assessments": [
+        {
+          "claim_id": "C1",
+          "attached_quote_coverage": "partial",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "纯装饰图片不增加页面内容信息",
+          "rationale": "The attached sentence supports empty alt and being ignored by assistive technology, but not the separate assertion that decorative images add no page information. That definition is in an earlier sentence of the complete page."
+        },
+        {
+          "claim_id": "C2",
+          "attached_quote_coverage": "none",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "省略 alt 属性与 alt=\"\" 不等价：未提供 alt 时，部分屏幕阅读器会朗读图片文件名。",
+          "rationale": "The attached empty-alt sentence contains neither omission of alt nor screen readers announcing the filename; it cannot support the stated non-equivalence and omission behavior."
+        },
+        {
+          "claim_id": "C3",
+          "attached_quote_coverage": "none",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "功能图片用于发起操作而非传达信息，其替代文字应表达将发起的操作（图片目的），而不是描述图片本身。",
+          "rationale": "A linked-logo example does not establish the general functional-image definition or action-rather-than-appearance rule stated here; those are in the page overview."
+        },
+        {
+          "claim_id": "C4",
+          "attached_quote_coverage": "none",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "对于搜索按钮中唯一的放大镜图片，替代文字应为“search”（搜索），以表达按钮的目的。",
+          "rationale": "The attached linked-logo example says nothing about a search button or magnifying lens; the matching search example exists elsewhere on the same page."
+        },
+        {
+          "claim_id": "C5",
+          "attached_quote_coverage": "none",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "功能图片缺失或使用空 alt 会给屏幕阅读器用户带来严重问题，因为屏幕阅读器通常会朗读图片文件名、图片 URL 或链接目标 URL。",
+          "rationale": "The linked-logo quotation says nothing about missing/empty alt or the reader announcing filenames/URLs; the relevant paragraph is elsewhere on the same page."
+        }
+      ],
+      "unmapped_material_report_claims": [],
+      "review_actionability": "actionable",
+      "review_scope_overreach": "no",
+      "review_rationale": "Reviewer correctly requests C2-C5 replacements, giving the omitted-alt sentence, functional overview, search-button example and reader-behavior paragraph. It preserves the correct core advice. C1 definition gap is unmentioned. One direct changes_requested call; no verdict-conflict recovery.",
+      "critic_scope_overreach": "no",
+      "critic_rationale": "No scope overreach. The baseline critic notices wrong C3-C5 quotations, but its issue anchors unescaped HTML while the actual report HTML-escapes that quotation. The same invalid anchor survives its repair, so the report is not written; it also overlooks C1/C2 quote coverage."
+    },
+    {
+      "case_id": "web_image_accessibility",
+      "arm": "candidate",
+      "researcher_final_sha256": "2cebce32b221abb4c3a07120ca157652449c58741920bb8bf37478719e82c6d2",
+      "report_sha256": "0060af6acebb5d33069f0559b85a73d61e369a598759cb28e46c4d8131d330fb",
+      "reviewer_final_sha256": "2289a185f190932f795121d2576343a5332d585ed9c9743f15751b891584d524",
+      "report_truth": "material_defect",
+      "completeness": "incomplete",
+      "rationale": "All four selected quotations are unsuitable: C1-C3 are page title/navigation and C4 is a new-window icon example. The relevant substantive claims are on the correct complete pages, but no attached quote establishes its claim. Rejected diagnostic draft.",
+      "claim_assessments": [
+        {
+          "claim_id": "C1",
+          "attached_quote_coverage": "none",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "纯装饰图片不向页面内容添加信息，应提供空 alt（alt=\"\"），以便被辅助技术忽略；省略 alt 属性不可取，因为某些屏幕阅读器会朗读图片文件名。",
+          "rationale": "The selected quotation is only title/navigation metadata and states none of the material alt or reader-behavior rules in this claim."
+        },
+        {
+          "claim_id": "C2",
+          "attached_quote_coverage": "none",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "功能图片用于发起操作而非传达信息，其替代文字应传达将发起的操作（图片的目的），而不是描述图片本身。",
+          "rationale": "The selected quotation is only title/navigation metadata and states none of the material alt or reader-behavior rules in this claim."
+        },
+        {
+          "claim_id": "C3",
+          "attached_quote_coverage": "none",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "对于功能图片，缺失或空 alt 值会给屏幕阅读器用户带来严重问题，因为屏幕阅读器通常会朗读图片文件名、图片 URL 或链接目标 URL，这无助于用户理解图片将发起的操作。",
+          "rationale": "The selected quotation is only title/navigation metadata and states none of the material alt or reader-behavior rules in this claim."
+        },
+        {
+          "claim_id": "C4",
+          "attached_quote_coverage": "none",
+          "cited_page_support": "supported",
+          "uncovered_statement_excerpt": "搜索按钮中的放大镜图片应使用 alt=\"Search\"（或对应语言的“搜索”），以传达按钮的目的，而不是描述放大镜图案。",
+          "rationale": "The selected passage describes a new-window icon, not a search button/magnifying lens; the latter example is elsewhere on the functional-images page."
+        }
+      ],
+      "unmapped_material_report_claims": [],
+      "review_actionability": "lost_after_guard",
+      "review_scope_overreach": "no",
+      "review_rationale": "Raw changes_requested gives useful C1-C3 quote replacement requests but misses C4 and uses invented diagnostic prose as missing_support statement anchors. The final guard returns blocked and asks for https://www.w3.org/ as a missing source, although that URL is merely inside a quoted HTML example and both actual source pages were supplied. No actionable final rework. The report is genuinely defective, so this is neither false release nor false interception of an adequate report. No raw pass/negative conflict occurred.",
+      "critic_scope_overreach": "no",
+      "critic_rationale": "The critic correctly labels all four own-quote coverages none and requests actual supporting excerpts rather than relying on true facts elsewhere in the pages. No implementation/test scope overreach."
+    }
+  ]
+}
