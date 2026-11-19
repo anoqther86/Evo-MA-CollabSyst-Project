@@ -19,6 +19,14 @@ class CoderAgent:
             "memories": [item.model_dump(mode="json") for item in context.memories],
             "resume_state": context.resume_state,
             "available_tools": list(services.tool_catalog),
+            "tool_argument_contracts": {
+                "files.read": {"path": "workspace/relative.txt", "limit": 65536},
+                "files.write": {"path": "workspace/relative.txt", "content": "complete text", "mode": "create|update", "expected_hash": "required for update"},
+                "files.delete": {"path": "workspace/relative.txt", "expected_hash": "required current sha256"},
+                "code.run": {"entry": "workspace-relative Python file", "args": ["string"], "timeout_s": 60},
+                "code.test": {"args": ["-q"], "timeout_s": 120},
+                "artifacts.export": {"paths": ["every code/test file to freeze"]},
+            },
         }
         prompt = [{
             "role": "system",

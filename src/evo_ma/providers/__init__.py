@@ -1,5 +1,6 @@
-"""Shared model boundary; all current executions are explicitly mock."""
+"""Shared model boundary for mock and explicitly configured allowed providers."""
 
+from .hkgai import HKGAIModelClient
 from .mock import MockModelClient, UnconfiguredModelClient
 
-__all__ = ["MockModelClient", "UnconfiguredModelClient"]
+__all__ = ["HKGAIModelClient", "MockModelClient", "UnconfiguredModelClient"]

@@ -47,7 +47,17 @@ class LocalSandboxBackend:
             return ToolResult(request_id=request.request_id, ok=False,
                 error=ErrorInfo(code="TOOL_ERROR", message=f"Invalid execution request: {exc}"))
         started = time.monotonic()
-        env = {"PATH": os.environ.get("PATH", ""), "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"}
+        env = {
+            "PATH": os.environ.get("PATH", ""),
+            "PYTHONIOENCODING": "utf-8",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        }
+        # Windows Python needs these OS values even in a credential-free child
+        # environment. They contain no model/Git secrets and are not copied on POSIX.
+        for name in ("SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "COMSPEC", "PATHEXT", "TEMP", "TMP"):
+            if os.environ.get(name):
+                env[name] = os.environ[name]
         try:
             completed = subprocess.run(command, cwd=self.workspace, env=env, text=True, input="", capture_output=True,
                                        timeout=float(args.get("timeout_s", self.timeout_s)), shell=False)

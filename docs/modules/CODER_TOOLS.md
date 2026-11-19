@@ -29,6 +29,18 @@ $env:PYTHONUTF8='1'
 
 `model_responses` 是固定 JSON，不会联网或消耗模型额度。真实运行必须由可信启动配置提供 DeepSeek/HKGAI endpoint、模型名和 key；key 只放环境变量。
 
+真实 HKGAI Coder 闭环使用：
+
+```powershell
+$env:EVO_LLM_API_KEY='<从安全环境注入>'
+$env:EVO_LLM_BASE_URL='https://api1.hkgai.net'
+$env:EVO_MODEL='t2_hkgai-v3_fp8_1m_e7'
+$env:EVO_DATA_DIR='<仓库外运行目录>'
+.\.venv-py312\Scripts\python.exe scripts\run_hkgai_coder_e2e.py
+```
+
+脚本不会输出或保存 key。2026-11-19 的真实运行中，服务把请求的 e7 模型报告为 e10；报告必须同时保留 requested/reported model。
+
 ## 目标平台验证
 
 在获准的 SuperPOD Slurm 作业中运行：
@@ -42,5 +54,5 @@ bash scripts/superpod/verify_c_sandbox.sh docs/reports/coder_superpod_evidence.t
 ## 已知限制
 
 - 真实 role worker 容器和 Apptainer 镜像尚需 FENG 提供固定集成入口及学校平台验证。
-- HKGAI endpoint、认证头和模型名未包含在仓库文档；不能仅凭 key 猜测协议。
+- HKGAI `api1.hkgai.net` 已验证 Bearer 认证和 `/v1/chat/completions` JSON 输出；服务端模型映射仍需课程方确认。
 - LocalSandboxBackend 会在进程结束后截断捕获输出，不能作为对抗恶意程序的生产隔离。
