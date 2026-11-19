@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from evo_ma.contracts import AgentContext, AgentReply, AgentServices, ErrorInfo, TaskInput, validate_reply
+from evo_ma.contracts import AgentContext, AgentReply, AgentServices, TaskInput, validate_reply
 
 
 class CoderAgent:
@@ -13,8 +13,22 @@ class CoderAgent:
             raise ValueError("Coder was called for a task bound to another role.")
         if context.phase == "offer":
             return validate_reply({"task_id": task.task_id, "kind": "accept", "payload": {"reason": "Coder accepted the assigned bounded task."}, "resume_state": context.resume_state}, task, context)
-        prompt = [{"role": "system", "content": "You are the Coder role. Return exactly one v1 AgentReply action. Do not execute code directly; request files, code execution, artifacts, or delegation through the action protocol."},
-                  {"role": "user", "content": task.goal}]
+        visible = {
+            "task": task.model_dump(mode="json"),
+            "observations": [item.model_dump(mode="json") for item in context.observations],
+            "memories": [item.model_dump(mode="json") for item in context.memories],
+            "resume_state": context.resume_state,
+            "available_tools": list(services.tool_catalog),
+        }
+        prompt = [{
+            "role": "system",
+            "content": (
+                "You are the Coder role. Return exactly one v1 AgentReply action. "
+                "Use tool actions for file or code operations. Delegate to researcher when required "
+                "information is missing. After real tests pass, export immutable artifacts and submit "
+                "their exact references. Never claim a command, test, or publication ran without an observation."
+            ),
+        }, {"role": "user", "content": visible}]
         schema = AgentReply.model_json_schema()
         result = services.model.generate_json(prompt, schema, context.remaining_budget)
         if not result.ok or result.content is None:

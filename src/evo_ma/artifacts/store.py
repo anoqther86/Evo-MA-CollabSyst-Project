@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
-import shutil
 
 from evo_ma.contracts import ArtifactRef, RoleId
 
