@@ -48,7 +48,6 @@ class _RoleDeadline:
     def __init__(self, seconds: float) -> None:
         self.seconds = seconds
         self.previous_handler = None
-        self.timer_enabled = False
 
     @staticmethod
     def _expire(signum, frame):
@@ -56,22 +55,17 @@ class _RoleDeadline:
 
     def __enter__(self):
         if threading.current_thread() is not threading.main_thread() or not hasattr(signal, "setitimer"):
-            # Windows has no process-wide interval timer.  The mock backend
-            # measures the elapsed step at return instead; real execution must
-            # still use the external sandbox's hard process limit.
-            return self
+            raise _TimerUnavailable("Mock role execution requires POSIX main-thread timers.")
         if any(signal.getitimer(signal.ITIMER_REAL)):
             raise _TimerUnavailable("An existing process timer prevents bounded mock execution.")
         self.previous_handler = signal.getsignal(signal.SIGALRM)
         signal.signal(signal.SIGALRM, self._expire)
         signal.setitimer(signal.ITIMER_REAL, self.seconds)
-        self.timer_enabled = True
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
-        if self.timer_enabled:
-            signal.setitimer(signal.ITIMER_REAL, 0)
-            signal.signal(signal.SIGALRM, self.previous_handler)
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, self.previous_handler)
         return False
 
 
@@ -199,21 +193,12 @@ class FakeSandboxBackend:
                 reply = agent.step(request.task, request.context, services)
                 reply = validate_reply(reply, request.task, request.context)
             usage = _usage(services)
-            elapsed_ms = (time.monotonic() - started) * 1000
-            if elapsed_ms > min(budget.remaining_seconds, 60.0) * 1000:
-                return RoleExecutionResult(
-                    execution_id=request.execution_id,
-                    ok=False,
-                    error=ErrorInfo(code="TIMEOUT", message="Fixed mock role exceeded its step time budget."),
-                    usage=usage,
-                    elapsed_ms=elapsed_ms,
-                )
             return RoleExecutionResult(
                 execution_id=request.execution_id,
                 ok=True,
                 reply=reply,
                 usage=usage,
-                elapsed_ms=elapsed_ms,
+                elapsed_ms=(time.monotonic() - started) * 1000,
             )
         except _RoleStepTimeout:
             return RoleExecutionResult(
@@ -231,22 +216,13 @@ class FakeSandboxBackend:
                 elapsed_ms=(time.monotonic() - started) * 1000,
             )
         except Exception:
-            elapsed_ms = (time.monotonic() - started) * 1000
-            if elapsed_ms > min(budget.remaining_seconds, 60.0) * 1000:
-                return RoleExecutionResult(
-                    execution_id=request.execution_id,
-                    ok=False,
-                    error=ErrorInfo(code="TIMEOUT", message="Fixed mock role exceeded its step time budget."),
-                    usage=_usage(services),
-                    elapsed_ms=elapsed_ms,
-                )
             # Exceptions may contain task data. Do not copy their repr into logs.
             return RoleExecutionResult(
                 execution_id=request.execution_id,
                 ok=False,
                 error=ErrorInfo(code="INVALID_REPLY", message="Fixed role failed or returned an invalid reply."),
                 usage=_usage(services),
-                elapsed_ms=elapsed_ms,
+                elapsed_ms=(time.monotonic() - started) * 1000,
             )
 
     def run_code(self, request: BoundToolRequest) -> ToolResult:

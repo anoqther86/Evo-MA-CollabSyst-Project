@@ -6,11 +6,7 @@ An OS lock is never removed to 'recover' an apparently stale dispatcher.
 from __future__ import annotations
 
 from contextlib import contextmanager
-try:
-    import fcntl
-except ImportError:  # Windows development hosts do not provide fcntl.
-    fcntl = None
-    import msvcrt
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -39,12 +35,11 @@ def atomic_json(path: Path, value: dict) -> None:
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(name, path)
-        if hasattr(os, "O_DIRECTORY"):
-            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-            try:
-                os.fsync(directory)
-            finally:
-                os.close(directory)
+        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
     finally:
         if os.path.exists(name):
             os.unlink(name)
@@ -64,27 +59,15 @@ class StateStore:
     def lock(self, run_id: str) -> Iterator[None]:
         path = self.run_dir(run_id)
         path.mkdir(parents=True, exist_ok=True)
-        lock_path = path / "dispatcher.lock"
-        lock_path.touch(exist_ok=True)
-        with lock_path.open("r+") as handle:
+        with (path / "dispatcher.lock").open("a+") as handle:
             try:
-                if fcntl is not None:
-                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                else:
-                    handle.seek(0)
-                    handle.write("0")
-                    handle.flush()
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-            except (BlockingIOError, OSError) as exc:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
                 raise RunBusyError("Another dispatcher owns this run") from exc
             try:
                 yield
             finally:
-                if fcntl is not None:
-                    fcntl.flock(handle, fcntl.LOCK_UN)
-                else:
-                    handle.seek(1)
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                fcntl.flock(handle, fcntl.LOCK_UN)
 
     def load(self, run_id: str) -> dict:
         with (self.run_dir(run_id) / "state.json").open(encoding="utf-8") as handle:
@@ -110,8 +93,7 @@ class StateStore:
         events = state["events"]
         if not malformed and existing == events[:len(existing)] and len(existing) <= len(events):
             with path.open("a", encoding="utf-8") as handle:
-                if hasattr(os, "fchmod"):
-                    os.fchmod(handle.fileno(), 0o600)
+                os.fchmod(handle.fileno(), 0o600)
                 for event in events[len(existing):]:
                     handle.write(json.dumps(event, ensure_ascii=False, allow_nan=False) + "\n")
                 handle.flush()
