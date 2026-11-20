@@ -8,7 +8,7 @@ from evo_ma.agents.coder import CoderAgent
 from evo_ma.agents.researcher import ResearcherAgentV4
 from evo_ma.agents.reviewer import ReviewerAgentV4
 from evo_ma.contracts import (
-    AgentContext, BoundToolRequest, ExperienceProposal, Message, RoleExecutionRequest, TaskInput,
+    AgentContext, BoundToolRequest, ExperienceProposal, Message, Observation, RoleExecutionRequest, TaskInput,
 )
 from evo_ma.integration.coordinator import ModelCoordinator, ModelPersona
 from evo_ma.integration.gateway import PhaseToolGateway
@@ -116,6 +116,8 @@ def test_real_teammate_workers_consume_the_bound_model_in_mock_transport(tmp_pat
         assert actor_id in model.prompts[0][0]["content"]
         if work:
             assert model.prompts[0][1]["content"]["group_messages"][0]["content"] == "Use HK local time."
+            assert "code.test" not in model.prompts[0][1]["content"]["tool_argument_contracts"]
+            assert "data-only" in model.prompts[0][0]["content"]
 
 
 def test_sandbox_injection_requires_verified_backend_and_exact_snapshot(tmp_path):
@@ -144,3 +146,55 @@ def test_sandbox_injection_requires_verified_backend_and_exact_snapshot(tmp_path
     rejected = call(gateway, qa, "code.test", {"artifact_ref":ref.model_copy(update={"sha256":"0"*64}).model_dump()})
     assert rejected.error.code == "PERMISSION_DENIED"
     assert call(gateway, qa, "code.run", {"entry":"sample.py","artifact_ref":ref.model_dump()}).error.code == "PERMISSION_DENIED"
+
+
+def test_child_delivery_grants_only_its_successfully_returned_version(tmp_path):
+    gateway = PhaseToolGateway(tmp_path)
+    author, parent = task(), task("coordinator")
+    gateway.bind_task(author)
+    for name in ["shared.txt", "draft.txt"]:
+        assert call(gateway, author, "files.write", {"path": name, "content": name}).ok
+    refs = call(gateway, author, "artifacts.export", {"paths": ["shared.txt", "draft.txt"]}).artifact_refs
+    payload = {"task_id": author.task_id, "status": "DONE", "artifact_refs": [refs[0].model_dump()]}
+    delivered = Observation(type="child", status="success", request_id="child-slot", payload=payload)
+    gateway.bind_task(parent, context=AgentContext(observations=[delivered]))
+    assert call(gateway, parent, "files.read", {"artifact_ref": refs[0].model_dump()}).data["text"] == "shared.txt"
+    assert call(gateway, parent, "files.read", {"artifact_ref": refs[1].model_dump()}).error.code == "PERMISSION_DENIED"
+    for miss in [delivered.model_copy(update={"status":"error"}), delivered.model_copy(update={"type":"human"})]:
+        gateway.bind_task(parent, context=AgentContext(observations=[miss]))
+        assert call(gateway, parent, "files.read", {"artifact_ref": refs[0].model_dump()}).error.code == "PERMISSION_DENIED"
+
+
+def test_coder_cannot_submit_executable_versions_without_their_positive_test_receipt(tmp_path):
+    gateway = PhaseToolGateway(tmp_path)
+    author = task()
+    gateway.bind_task(author)
+    assert call(gateway, author, "files.write", {"path":"main.py", "content":"# fixture"}).ok
+    ref = call(gateway, author, "artifacts.export", {"paths":["main.py"]}).artifact_refs[0].model_dump()
+    submit = {"kind":"submit", "payload":{"result_type":"answer", "summary":"Delivered",
+              "artifact_refs":[ref], "evidence_event_ids":["test-event"]}}
+    model = MockModelClient([submit, submit, submit])
+    backend = TeamBackend(build_team_registry(ModelCoordinator(), ModelPersona()), model, gateway, mode="mock")
+    def run(observations):
+        return backend.run_role(RoleExecutionRequest(execution_id="step", step_seq=1, revision=0,
+                                task=author, context=AgentContext(phase="work", observations=observations)))
+    assert "code.test" in run([]).error.message
+    data = {"tool_name":"code.test", "passed":True, "tests_run":1, "exit_code":0,
+            "sandbox_verification_id":"test-stub", "artifact_refs":[{**ref, "version":ref["version"] + 1}]}
+    def observed(data):
+        return Observation(type="tool", status="success", request_id="test-r", evidence_event_ids=["test-event"],
+            payload={"ok":True, "request_id":"test-r", "data":data})
+    assert "code.test" in run([observed(data)]).error.message
+    assert run([observed({**data, "artifact_refs":[ref]})]).reply.kind == "submit"
+
+
+def test_contract_diagnostic_excludes_model_payload_values_and_arbitrary_field_names(tmp_path):
+    author = task()
+    model = MockModelClient([{"kind":"tool","payload":{"secret-field":"private-model-content"}}])
+    backend = TeamBackend(build_team_registry(ModelCoordinator(), ModelPersona()), model,
+                          PhaseToolGateway(tmp_path), mode="mock")
+    outcome = backend.run_role(RoleExecutionRequest(execution_id="step",step_seq=1,revision=0,
+                               task=author,context=AgentContext(phase="work")))
+    assert outcome.error.code == "INVALID_REPLY"
+    assert "tool_name" in outcome.error.message
+    assert "secret-field" not in outcome.error.message and "private-model-content" not in outcome.error.message

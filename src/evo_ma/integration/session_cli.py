@@ -37,7 +37,7 @@ def add_team_commands(subs, common):
     goal.add_argument("--goal-file", type=Path)
     post.add_argument("--accept", action="append", help="Public acceptance criterion (repeatable)")
     post.add_argument("--review", action="store_true", help="Require the framework's artifact review workflow")
-    post.add_argument("--case", type=Path, help="Offline-only trusted JSON with deterministic worker/model responses")
+    post.add_argument("--case", type=Path, help="Required offline: JSON with scripts keyed by internal role; optional acceptance, review, budget")
     reply = actions["reply"]
     reply.add_argument("--request-id", required=True)
     response = reply.add_mutually_exclusive_group(required=True)

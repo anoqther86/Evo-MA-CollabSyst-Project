@@ -11,6 +11,7 @@ from uuid import uuid4
 
 from evo_ma.contracts import Message, TERMINAL_STATUSES, canonical_json
 from evo_ma.runtime.store import atomic_json, safe_id
+from .case_options import validate_options
 
 
 def _now():
@@ -284,9 +285,8 @@ class Sessions:
             state = self._load(session_id)
             if state["runs"] and self._status(state)["status"] not in TERMINAL_STATUSES:
                 raise ValueError("Finish the active assignment with reply/resume before posting the next")
-            options = dict(options or {})
-            if state["mode"] == "live" and set(options) - {"acceptance","review","budget"}:
-                raise ValueError("Live assignments only accept acceptance, review and budget settings")
+            options = {} if options is None else options
+            validate_options(state["mode"], options)
             entry = {"run_id":run_id, "goal":goal.strip(), "provenance":_provenance(provenance),
                      "assigned_at":_now(), "options":options}
             # Coordinate run-id reservations between groups. The group lock

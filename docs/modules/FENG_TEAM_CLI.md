@@ -34,6 +34,32 @@ python -m evo_ma team artifact --session desk-demo --artifact-id ARTIFACT_ID --v
 
 读取时再次校验该群已完成顶层任务的交付引用、来源 run、版本和内容摘要，输出 `ref` 和 `files`。相同 session 的新任务自动接收之前各轮已交付的引用和群内可见的对话；其他群与私聊的内容保持各自可见范围。恢复同一次任务使用 `resume`，向同一群分配新任务使用 `post`。分配和回复可分别从 `--goal-file`、`--answer-file` 读取，也可重复使用 `--accept` 指定公开验收条件，使用 `--review` 请求框架安排版本审查。
 
+## 离线分配的脚本格式
+
+离线群每次 `team post` 都需要通过 `--case` 指定 UTF-8 JSON 文件。一次由协调者直接给出固定答复的最小文件如下。
+
+```json
+{
+  "scripts": {
+    "coordinator": [
+      {
+        "kind": "submit",
+        "payload": {
+          "result_type": "answer",
+          "summary": "设备登记说明已收到。",
+          "artifact_refs": [],
+          "evidence_event_ids": []
+        }
+      }
+    ]
+  }
+}
+```
+
+`scripts` 使用内部槽位名。除了 `coordinator`，计划分配或委派到的每个槽位都要提供脚本。启用审查时也需提供 `reviewer` 脚本。每个槽位可填写非空动作数组，或填写 `{"replies": [...], "offer_reply": ...}`。后者允许指定受邀时返回的 `accept` 或 `decline` 动作，也可按顺序给出一组邀请答复。省略 `offer_reply` 时默认接受。开发案例展示了如何用 `$INPUTS`、`$FIRST_INPUT` 和 `$OBSERVATION_ARTIFACTS` 引用执行时取得的产物。[第二轮离线脚本](../../fixtures/dev/team_equipment/round2.offline.json)
+
+可选顶层字段包括 `acceptance`（非空字符串组成的数组）、`review`（布尔值）、`budget`（正整数 `max_steps`、`max_tasks`、`max_depth`、`max_revisions`，以及正数秒数 `timeout_s`）。单角色 `agent-test` 使用的 `model_responses` 会被 `team post` 拒绝。缺少文件、缺少所需脚本或配置字段不受支持时，命令返回错误码 2，保留该群原状态。修正文件后可沿用相同的 run ID 重试。执行阶段仍会检查动作的具体参数、可见范围和产物引用，脚本动作耗尽等情况会留下实际失败记录。
+
 ## 场景配置
 
 `--profile equipment` 提供自拟四人团队。对于老师指定的场景，分别选择 `software`、`newsroom`、`fund`，用 `--roster` 指向原压缩包，或对应的 `01_role_initialization.md`。每个场景均新建一个 session。程序只导入匹配的成员身份及原始角色指令，并记录源文件 SHA256。任务内容由人向已创建的群逐题发送。

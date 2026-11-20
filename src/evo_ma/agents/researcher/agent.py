@@ -236,7 +236,9 @@ class ResearcherAgent:
         budget = context.remaining_budget
         if budget.steps_remaining <= 0 or budget.remaining_seconds <= 0:
             return self._fail(task, context, "BUDGET_EXCEEDED", "Research step budget exhausted.")
-        data = {"task": task.model_dump(mode="json"), "context": context.model_dump(mode="json"),
+        # Keep historical author requests byte-identical when no scenario was assigned.
+        supplied = context.model_dump(mode="json", exclude=set() if context.scenario else {"scenario"})
+        data = {"task": task.model_dump(mode="json"), "context": supplied,
                 "tool_catalog": sorted(set(services.tool_catalog).intersection(TOOLS))}
         data = self.model_data(data)
         if data.get("source_context_view", {}).get("budget_exceeded") or len(canonical_json(data).encode("utf-8")) > 131072:

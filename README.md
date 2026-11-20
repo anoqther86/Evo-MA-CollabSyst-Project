@@ -2,6 +2,12 @@
 
 ARIN 5202 · Evolutionary Multi-Agent Collaboration System
 
+## FENG 第二阶段集成
+
+在 `feat/feng-integration` 上使用 `python -m evo_ma team` 建立四人场景群、逐项分配任务、回答澄清问题和取回指定版本的交付物。群内每项任务单独记录其状态和耗时。运行说明和本阶段实际观测分别见 [团队 CLI](docs/modules/FENG_TEAM_CLI.md) 和 [集成彩排报告](docs/reports/FENG_PHASE2_REPORT.md)。
+
+## 队友交付与历史实验
+
 **Role B v4.3 交付**，日期 **2026-11-20**，分支 **`feat/research-review`**。本版汇集 v4.2 之后的审查格式、文档验收、引用语义、日期检查及报告返工恢复改动。运行时继续选择 `agent_version="v4"`，沿用公共接口。
 
 先看 [v4.3 交付说明](docs/modules/ROLE_B_V4_3_RELEASE.md)、[英文详细交接](docs/handoffs/role_b_quote_loop_en.md)、[中文简要交接](docs/handoffs/role_b_quote_loop_cn.md)及 [最新实验结果与实际报告](docs/reports/role_b_closed_loop_20261119d/README.md)。[发布副本完整离线检查](docs/reports/role_b_v43_release/README.md) **2,232 项通过**，涵盖前期 2,212 项回归及 20 项恢复测试。Java 原报告已正确通过；HTTP 报告完成真实返工、内部验收、正式写入及全新复审。Python 初审漏判和部分子句证据定位仍需优化，JavaScript 真实闭环尚未完成。

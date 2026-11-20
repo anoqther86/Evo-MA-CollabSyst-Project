@@ -353,6 +353,10 @@ Reviewer 拒绝、返回 blocked、崩溃或超时时，控制层把原因发给
 
 A0–A6 的交付范围：可安装包、公共 Schema/Protocol、四角色替身、固定 worker、CLI 和持久化模拟协作链。完整模型驱动 Coordinator、真实适配器、B/C 正式模块、真实隔离和课程评测在后续阶段实现。`review=true` 的开发案例用于验证指定版本及返工流程，普通 mock 演示不默认伪造审查通过。CLI `chat` 在此阶段以一条输入建立一个 run；完整多轮对话体验另行完成。
 
+### 阶段二接入的 v1 兼容字段
+
+`AgentContext.scenario` 可选，默认空对象。团队控制器根据群的可信角色表注入 actor 身份、内部槽位与指令，普通任务继续采用原有输入。人类答复的 `provenance` 默认为 `human`；代答开发案例使用 `proxy-rehearsal`，并在历史记录中保留真实问题与对应的 reply ID。代答可以澄清需求，不能批准受控外部动作。已完成的同群交付以来源 run ID、产物 ID、版本和 SHA256 传给后续任务。详细 CLI 与运行证据见[场景接入说明](../modules/FENG_TEAM_CLI.md)和[阶段报告](../reports/FENG_PHASE2_REPORT.md)。
+
 ### 6.2 模型适配
 
 用 httpx 实现统一适配器，配置至少包含 `EVO_LLM_PROVIDER`、`EVO_MODEL`、`EVO_LLM_BASE_URL`、凭据来源、超时和输出上限。真实 key 只放环境或未入库的本地配置；启动即检查是否缺失，日志不打印 key。

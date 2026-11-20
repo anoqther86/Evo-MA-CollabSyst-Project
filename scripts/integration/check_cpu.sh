@@ -29,6 +29,12 @@ cd "$temp_dir/source"
 export PYTHONDONTWRITEBYTECODE=1 LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false
 export EVO_DATA_DIR="$PHASE_EVIDENCE/data"
 "$python_test" -I -c 'import evo_ma,sys;print("source",evo_ma.__file__,sys.version)'
+run_tests() {
+    local rc=0
+    "$python_test" -m pytest -q --disable-warnings --tb=short --junitxml="$run_dir/pytest.xml" >"$run_dir/pytest.txt" 2>&1 || rc=$?
+    tail -10 "$run_dir/pytest.txt"
+    return "$rc"
+}
 case "$PHASE_CHECK" in
   offline)
     "$python_test" - <<'PY'
@@ -38,13 +44,24 @@ try:
         print('HKGAI gateway TCP/443 reachable from CPU allocation')
 except (OSError,TimeoutError) as exc: print('gateway preflight:',type(exc).__name__)
 PY
-    if "$python_test" -m pytest -q --disable-warnings --tb=short --junitxml="$run_dir/pytest.xml" >"$run_dir/pytest.txt" 2>&1; then test_rc=0; else test_rc=$?; fi
-    tail -10 "$run_dir/pytest.txt"
+    test_rc=0
+    run_tests || test_rc=$?
     "$python_test" scripts/integration/rehearse.py --mode offline --session "desk-offline-$SLURM_JOB_ID" --data-dir "$EVO_DATA_DIR" --output "$run_dir/rehearsal.json"
     exit "$test_rc"
     ;;
   live)
-    "$python_test" scripts/integration/rehearse.py --mode live --session "desk-live-$SLURM_JOB_ID" --data-dir "$EVO_DATA_DIR" --env-file "$repo/.env" --output "$run_dir/rehearsal.json"
+    session="desk-live-$SLURM_JOB_ID"
+    flags=()
+    if [[ -n ${PHASE_RESUME_SESSION:-} ]]; then
+        session="$PHASE_RESUME_SESSION"
+        flags+=(--continue-session)
+    fi
+    live_rc=0
+    "$python_test" scripts/integration/rehearse.py "${flags[@]}" --mode live --session "$session" --data-dir "$EVO_DATA_DIR" --env-file "$repo/.env" --output "$run_dir/rehearsal.json" || live_rc=$?
+    if [[ ${PHASE_TEST_ALSO:-0} == 1 ]]; then
+        run_tests || exit $?
+    fi
+    exit "$live_rc"
     ;;
   *) exit 2 ;;
 esac

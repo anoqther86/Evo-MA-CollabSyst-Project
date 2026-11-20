@@ -72,6 +72,16 @@ class PhaseToolGateway:
         self.bound[key] = {ref.model_dump_json() for ref in task.inputs}
         if context is not None:
             for obs in context.observations:
+                # The dispatcher's notification identifies a completed child.
+                # A message/resume_state containing the same JSON confers no access.
+                if (obs.type in {"child", "dependency"} and obs.status == "success"
+                        and obs.payload.get("status") == "DONE" and obs.payload.get("task_id")
+                        and obs.payload["task_id"] != task.task_id):
+                    for raw in obs.payload.get("artifact_refs", []):
+                        ref = ArtifactRef.model_validate(raw)
+                        self._version(ref, task.scope_id)
+                        self.bound[key].add(ref.model_dump_json())
+                    continue
                 if (obs.type != "tool" or obs.status != "success" or not obs.evidence_event_ids
                         or not obs.payload.get("ok") or obs.payload.get("request_id") != obs.request_id
                         or obs.payload.get("data", {}).get("tool_name") != "artifacts.export"):

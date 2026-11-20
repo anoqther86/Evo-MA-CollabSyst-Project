@@ -144,6 +144,10 @@ def test_wrong_share_hash_is_rejected_without_mutating_state_or_enqueuing_reply(
 
 def test_approved_share_only_passes_bound_goal_and_never_original_private_context(tmp_path):
     dispatcher, registry, researcher, request, action, private_marker = private_waiting_run(tmp_path, "allow-share")
+    with pytest.raises(ValueError, match="Rehearsal"):
+        dispatcher.enqueue_reply("allow-share", request["request_id"], decision="approve",
+                                 action_hash=action["action_hash"], provenance="proxy-rehearsal")
+    assert not list(dispatcher.store.inbox_dir("allow-share").glob("*.json"))
     dispatcher.enqueue_reply("allow-share", request["request_id"], decision="approve", action_hash=action["action_hash"])
     Dispatcher(tmp_path, registry=registry).advance("allow-share")
     state = saved(dispatcher, "allow-share")

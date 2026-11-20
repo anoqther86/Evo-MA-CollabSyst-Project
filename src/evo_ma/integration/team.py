@@ -3,15 +3,59 @@
 from copy import deepcopy
 import time
 
-from evo_ma.agents.coder.agent import CoderAgent
+from pydantic import ValidationError
+
 from evo_ma.agents.researcher import ResearcherAgentV4
 from evo_ma.agents.reviewer import ReviewerAgentV4
 from evo_ma.contracts import (
-    AgentServices, ErrorInfo, ModelUsage, RoleExecutionRequest, RoleExecutionResult,
+    AgentReply, AgentServices, ErrorInfo, ModelUsage, RoleExecutionRequest, RoleExecutionResult,
     ToolResult, canonical_json, validate_reply,
 )
 from evo_ma.runtime.fakes import _RoleDeadline, _RoleStepTimeout, _TimerUnavailable
 from evo_ma.runtime.registry import AgentRegistry
+from .coder import CODE_EVIDENCE_ERROR, TeamCoder
+
+
+_SCHEMA = AgentReply.model_json_schema()
+_REPLY_FIELDS = set(_SCHEMA["properties"]).union(
+    *(section.get("properties", {}) for section in _SCHEMA.get("$defs", {}).values()))
+_KNOWN_REASONS = {
+    "review submissions require a reviewer review task": "Use result_type=answer for ordinary work. "
+        "Formal verdicts require task_kind=review and the reviewer slot.",
+    "review fields are only allowed with result_type=review": "Omit verdict, issues and "
+        "reviewed_artifacts on an ordinary answer.",
+    "review requires verdict, reviewed_artifacts and issues": "A formal review requires verdict, "
+        "reviewed_artifacts and issues.",
+    "review tasks must submit a review result": "Formal review tasks require result_type=review.",
+    "reply task_id does not match the bound task": "Copy task.task_id into task_id.",
+    "offer phase only allows accept or decline": "An offer requires kind=accept or kind=decline.",
+    "accept and decline are only allowed in offer phase": "Use a work action after accepting an offer.",
+    "only coordinator can issue plan": "Only the coordinator may issue a plan.",
+    "self delegation is forbidden": "Delegate to a different role.",
+    CODE_EVIDENCE_ERROR: CODE_EVIDENCE_ERROR,
+}
+_ERROR_TYPES = {"missing", "extra_forbidden", "literal_error", "list_type", "string_type",
+                "string_too_short", "string_too_long", "string_pattern_mismatch", "int_type",
+                "int_parsing", "bool_type", "dict_type", "model_type", "too_short", "too_long"}
+
+
+def _contract_feedback(error):
+    if not isinstance(error, ValidationError):
+        return _KNOWN_REASONS.get(str(error), "Invalid specialist action. Check the task phase and AgentReply contract.")
+    feedback = []
+    for issue in error.errors(include_input=False, include_context=False, include_url=False):
+        reason = _KNOWN_REASONS.get(issue["msg"].removeprefix("Value error, "))
+        if reason is None:
+            # Unknown keys, custom validator messages and pydantic input/context
+            # can contain model or user text. Project only public schema fields.
+            path = ".".join(part for part in issue["loc"] if isinstance(part, str) and part in _REPLY_FIELDS)
+            label = issue["type"] if issue["type"] in _ERROR_TYPES else "invalid_value"
+            reason = f"{path or 'AgentReply'} ({label})"
+        if reason not in feedback:
+            feedback.append(reason)
+        if len(feedback) == 4:
+            break
+    return "Check the AgentReply contract. " + "; ".join(feedback)
 
 
 class _ScenarioReviewer(ReviewerAgentV4):
@@ -29,7 +73,7 @@ class _ScenarioReviewer(ReviewerAgentV4):
 def build_team_registry(coordinator, persona, *, actors=None):
     """Only profile declarations selected during trusted startup choose implementations."""
     specialists = {"coordinator": coordinator, "researcher": ResearcherAgentV4(),
-                   "coder": CoderAgent(), "reviewer": _ScenarioReviewer(persona)}
+                   "coder": TeamCoder(), "reviewer": _ScenarioReviewer(persona)}
     selected = {row["slot"]: row["implementation"] for row in actors} if actors else {}
     if actors and (set(selected) != set(specialists) or len(actors) != len(specialists)):
         raise ValueError("A team requires exactly one assignment to each of the four slots.")
@@ -134,6 +178,8 @@ class TeamBackend:
             return outcome(code="TIMEOUT", message="Role step exceeded its deadline.")
         except _TimerUnavailable:
             return outcome(code="SANDBOX_UNAVAILABLE", message="Role deadline timer is unavailable.")
+        except ValueError as error:
+            return outcome(code="INVALID_REPLY", message=_contract_feedback(error))
         except Exception as error:
             return outcome(code="INVALID_REPLY", message=f"Invalid specialist step ({type(error).__name__}).")
 

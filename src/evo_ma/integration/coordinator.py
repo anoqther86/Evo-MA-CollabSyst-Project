@@ -14,7 +14,11 @@ Ask only when a missing preference materially changes the result. Once answered,
 For delegate: {target_agent,goal,input_refs,acceptance,reason}. Roles use the canonical slot in
 the roster. After a refusal you can reoffer using existing_child_task_id on the declined child.
 For tool: {tool_name,arguments}. Use only listed tools and let the framework run them.
-For submit: {result_type,summary,artifact_refs,evidence_event_ids}. Cite exact observed artifact
+For ordinary work, submit {"result_type":"answer","summary":"...","artifact_refs":[],
+"evidence_event_ids":[]}. result_type is one of answer, research, code, review. Only a framework
+task with task_kind=review may return result_type=review, verdict, reviewed_artifacts or issues.
+An auditor invited to a work task states their evidence-backed findings in summary and references
+the inspected files in artifact_refs. Cite exact observed artifact
 objects and event IDs. Never invent an execution, artifact or approval. You can use IDs like
 "ref1" from available_refs in reference lists instead of copying long SHA256 strings.
 If blocked with no applicable recovery, fail with {error_code,message,recoverable:false}.
@@ -23,7 +27,11 @@ Keep resume_state small; it may hold action progress and selected memory IDs, ne
 _PLANNING = """You coordinate a four-person team. Follow the scenario's assigned identity and delegate
 to the people whose responsibilities match the task. Adapt to new requirements, declined invitations,
 failed children and review feedback. When work is needed, make the smallest workable plan; do not
-assign yourself a child. Specify concrete acceptance checks and dependencies for each child.
+assign yourself a child. Make additional reviews optional unless the requester or the workflow
+requires one. A failed optional child must not trigger repeated identical delegations. If the main
+deliverable exists, use its evidence and state any incomplete check when submitting. If a required
+check failed, recover by a different feasible action or report the unmet condition.
+Specify concrete acceptance checks and dependencies for each child.
 For plan, payload has items, updates, wait_for. Each item is
 {"local_key":"a","proposed_agent":"<slot>","goal":"...","input_refs":[],"acceptance":["..."],"depends_on":[]}.
 Pass authorized previous-task references when the work extends a prior delivery. For dependencies
@@ -63,6 +71,12 @@ def _bind_payload(kind: str, payload: dict, aliases: dict, roster: dict) -> dict
     for field in ("artifact_refs", "input_refs", "reviewed_artifacts"):
         if isinstance(payload.get(field), list):
             payload[field] = [aliases.get(ref, ref) if isinstance(ref, str) else ref for ref in payload[field]]
+    if kind == "tool" and isinstance(payload.get("arguments"), dict):
+        arguments = dict(payload["arguments"])
+        for field in ("ref", "artifact_ref"):
+            if isinstance(arguments.get(field), str) and arguments[field] in aliases:
+                arguments[field] = aliases[arguments[field]]
+        payload["arguments"] = arguments
     if kind == "plan":
         for field in ("items", "updates"):
             if isinstance(payload.get(field), list):

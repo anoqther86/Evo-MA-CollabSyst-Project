@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import subprocess
 import sys
 import time
@@ -103,7 +103,47 @@ class Rehearsal:
         atomic_json(self.output, self.report)
         return result
 
-    def run_round(self, index):
+    def snapshot(self, run_id):
+        return json.loads((self.args.data_dir / "runs" / run_id / "state.json").read_text(encoding="utf-8"))
+
+    def recover_interactions(self, status, snapshot, row):
+        scope = snapshot["scenario"]["scope_id"]
+        actors = {t["task_id"]: t["actor_id"] for t in status["tasks"]}
+        known = {r["reply_id"] for r in row["interactions"]}
+        for request in snapshot["requests"].values():
+            answer = request.get("answer") or {}
+            if (request["type"] != "human" or request["status"] != "ANSWERED"
+                    or request["scope_id"] != scope or request["payload"].get("question_type") != "clarification"
+                    or answer.get("reply_id") not in snapshot["consumed_replies"] or answer["reply_id"] in known
+                    or answer.get("request_id") != request["request_id"] or answer.get("scope_id") != scope
+                    or answer.get("run_id") != snapshot["run_id"] or not isinstance(answer.get("answer"), str)):
+                continue
+            row["interactions"].append({"origin": "recovered_from_snapshot", "actor_id": actors[request["task_id"]],
+                "task_id": request["task_id"], "request_id": request["request_id"], "reply_id": answer["reply_id"],
+                "question": request["payload"]["question"], "answer": answer["answer"],
+                "provenance": answer["provenance"]})
+
+    def recover_round_one(self):
+        history = self.command("export")
+        runs = history.get("runs", [])
+        if (self.args.mode != "live" or history["mode"] != "live" or history["session_id"] != self.args.session
+                or history["scenario"]["profile"] != "equipment" or len(runs) != 1):
+            raise ValueError("Continuation requires the original live equipment session with only round one assigned")
+        current = runs[0]
+        run_id = f"{self.args.session}-r1"
+        spec = self.assignments[0]
+        if (current["run_id"] != run_id or current["status"] in TERMINAL or current["goal"] != spec["goal"]
+                or current["provenance"] != "proxy-rehearsal"):
+            raise ValueError("Stored assignment does not match the interrupted first round")
+        snapshot = self.snapshot(run_id)
+        if (snapshot["mode"] != "real" or snapshot["run_id"] != run_id or snapshot["scenario"] != history["scenario"]
+                or snapshot["team_options"].get("acceptance") != spec["acceptance"]):
+            raise ValueError("Stored round-one configuration does not match this rehearsal")
+        self.report["continuation"] = {"source_run_id": run_id, "source_revision": snapshot["revision"],
+                                       "initial_status": current["status"]}
+        return current
+
+    def run_round(self, index, existing=None):
         spec = self.assignments[index - 1]
         run_id = f"{self.args.session}-r{index}"
         argv = ["--run-id", run_id, "--goal", spec["goal"], "--provenance", "proxy-rehearsal"]
@@ -111,9 +151,17 @@ class Rehearsal:
             argv.extend(["--accept", criterion])
         if self.args.mode == "offline":
             argv.extend(["--case", str(FIXTURES / f"round{index}.offline.json")])
-        status = self.command("post", *argv)
+        status = existing if existing is not None else self.command("post", *argv)
         round_record = {"run_id": run_id, "status": status.get("status"), "interactions": []}
         self.report["rounds"].append(round_record)
+        if existing is not None:
+            self.recover_interactions(status, self.snapshot(run_id), round_record)
+            # Resume consumes any queued reply first. Only answer a request if the
+            # controller still exposes it as pending after that process returns.
+            status = self.command("resume")
+            if status["run_id"] != run_id:
+                raise ValueError("The active assignment changed during continuation")
+            self.recover_interactions(status, self.snapshot(run_id), round_record)
         for _ in range(4):
             if status.get("status") in TERMINAL:
                 break
@@ -131,11 +179,12 @@ class Rehearsal:
                                             "--provenance", "proxy-rehearsal")
                 round_record["interactions"].append({"actor_id": req["actor_id"], "task_id": req["task_id"],
                     "request_id": req["request_id"], "reply_id": confirmation["reply_id"],
-                    "question": detail["question"], "answer": answer, "provenance": "proxy-rehearsal"})
+                    "question": detail["question"], "answer": answer, "provenance": "proxy-rehearsal",
+                    "origin": "sent_this_invocation"})
             status = self.command("resume")
         round_record.update(status=status["status"], execution_time_s=status.get("execution_time_s"))
         # These are public evidence and controlled tool receipts for this synthetic group alone.
-        snapshot = json.loads((self.args.data_dir / "runs" / run_id / "state.json").read_text())
+        snapshot = self.snapshot(run_id)
         self.evaluate(index, status, snapshot, round_record)
         atomic_json(self.output, self.report)
         return round_record["independent_outcome"] == "passed"
@@ -147,23 +196,31 @@ class Rehearsal:
         expected_path = "desk-events.json" if index == 1 else "desk-counts.json"
         ref = None
         output_valid = False
+        matching = []
         for candidate in root.get("artifact_refs", []):
+            if {"source_run_id": result["run_id"], "ref": candidate} not in result["artifacts"]:
+                continue
             item = self.command("artifact", "--artifact-id", candidate["artifact_id"], "--version", str(candidate["version"]))
             contents = item["files"]
             self.report["artifacts"][f"{candidate['artifact_id']}:v{candidate['version']}"] = item
-            if expected_path not in contents:
-                continue
-            raw = contents[expected_path]
-            if item["ref"] != candidate or hashlib.sha256(raw.encode()).hexdigest() != candidate["sha256"]:
-                continue
-            try:
-                content = json.loads(raw)
-            except ValueError:
-                continue
-            if (valid_ledger if index == 1 else valid_counts)(content):
-                output_valid = True
-                ref = candidate
-                break
+            for name in contents:
+                path = PurePosixPath(name)
+                if path.name == expected_path:
+                    matching.append((candidate, item, path))
+        row["matching_delivered_paths"] = [str(path) for _, _, path in matching]
+        if len(matching) == 1:
+            candidate, item, path = matching[0]
+            raw = item["files"].get(str(path))
+            if (len(item["files"]) == 1 and not path.is_absolute() and ".." not in path.parts
+                    and item["ref"] == candidate and isinstance(raw, str)
+                    and hashlib.sha256(raw.encode("utf-8")).hexdigest() == candidate["sha256"]):
+                try:
+                    content = json.loads(raw)
+                except ValueError:
+                    content = None
+                if (valid_ledger if index == 1 else valid_counts)(content):
+                    output_valid = True
+                    ref = candidate
 
         receipts = []
         for request in snapshot["requests"].values():
@@ -237,11 +294,16 @@ class Rehearsal:
                                     "independent_check":measured, "outcome":outcome})
 
     def run(self):
-        if self.output.exists():
-            raise FileExistsError("Choose a fresh output path to preserve earlier evidence")
+        self.output.parent.mkdir(parents=True, exist_ok=True)
+        with self.output.open("x", encoding="utf-8") as handle:
+            json.dump(self.report, handle)
         try:
-            self.command("create", "--profile", "equipment", "--mode", self.args.mode)
-            first = self.run_round(1)
+            existing = None
+            if self.args.continue_session:
+                existing = self.recover_round_one()
+            else:
+                self.command("create", "--profile", "equipment", "--mode", self.args.mode)
+            first = self.run_round(1, existing)
             if first:
                 self.run_round(2)
             else:
@@ -270,6 +332,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("offline","live"), required=True)
     parser.add_argument("--session", required=True)
+    parser.add_argument("--continue-session", action="store_true",
+                        help="Resume the existing nonterminal live first round and preserve its consumed replies")
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--env-file", type=Path)
     parser.add_argument("--output", type=Path, required=True)

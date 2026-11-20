@@ -38,6 +38,19 @@ def test_custom_profile_rejects_ambiguous_actor_identity(tmp_path):
         build_scenario("test", profile_file=profile)
 
 
+OFFLINE_POST = {
+    "scripts": {
+        "coordinator": [{
+            "kind": "submit",
+            "payload": {
+                "result_type": "answer", "summary": "Fixture",
+                "artifact_refs": [], "evidence_event_ids": [],
+            },
+        }],
+    },
+}
+
+
 class InterruptedController:
     """A public run snapshot survives interruption before the session gets a return."""
     def __init__(self):
@@ -83,13 +96,13 @@ def test_recover_registered_run_then_continue_same_group_only(tmp_path):
     store.create(build_scenario("desk"), "offline")
     engine.fail_once = True
     with pytest.raises(OSError, match="interrupted"):
-        store.post("desk", "Register device", run_id="a1", provenance="proxy-rehearsal")
+        store.post("desk", "Register device", run_id="a1", options=OFFLINE_POST, provenance="proxy-rehearsal")
     with pytest.raises(ValueError, match="active assignment"):
-        store.post("desk", "Premature second assignment", run_id="a2")
+        store.post("desk", "Premature second assignment", run_id="a2", options=OFFLINE_POST)
     store = Sessions(tmp_path, engine)
     assert store.resume("desk")["status"] == "DONE"
     assert engine.create_count == 1
-    store.post("desk", "Summarize registers", run_id="a2")
+    store.post("desk", "Summarize registers", run_id="a2", options=OFFLINE_POST)
     current = engine.snapshot("a2")
     assert current["tasks"]["t1"]["input"]["inputs"][0]["sha256"] == "0"*64
     inherited = [m["content"] for m in current["messages"] if m["message_id"].startswith("history-")]
@@ -100,10 +113,10 @@ def test_recover_registered_run_then_continue_same_group_only(tmp_path):
     assert store.artifact("desk", "artifact-7", 1)["files"] == {"delivered.txt":"verified"}
     store.create(build_scenario("other"), "offline")
     with pytest.raises(ValueError, match="already been assigned"):
-        store.post("other", "Try reused ID", run_id="a1")
+        store.post("other", "Try reused ID", run_id="a1", options=OFFLINE_POST)
     with pytest.raises(ValueError, match="no completed delivery"):
         store.artifact("other", "artifact-7", 1)
-    store.post("other", "Unrelated assignment", run_id="b1")
+    store.post("other", "Unrelated assignment", run_id="b1", options=OFFLINE_POST)
     assert not engine.snapshot("b1")["tasks"]["t1"]["input"]["inputs"]
 
 
@@ -112,7 +125,7 @@ def test_group_export_carries_scoped_receipts_without_file_bytes_or_memory_text(
     store = Sessions(tmp_path, engine)
     scenario = build_scenario("evidence")
     store.create(scenario, "offline")
-    store.post("evidence", "Use team records", run_id="first")
+    store.post("evidence", "Use team records", run_id="first", options=OFFLINE_POST)
     snap = engine.runs["first"]
     ref = snap["artifacts"]["artifact-7:1"]["ref"]
     scope = scenario["scope_id"]
@@ -147,7 +160,7 @@ def test_existing_standalone_run_cannot_be_claimed_by_session(tmp_path):
     store.create(build_scenario("separate"), "offline")
     engine.runs["legacy"] = {"run_id":"legacy","status":"READY"}
     with pytest.raises(ValueError, match="already exists"):
-        store.post("separate", "Claim foreign state", run_id="legacy")
+        store.post("separate", "Claim foreign state", run_id="legacy", options=OFFLINE_POST)
     assert store.status("separate")["status"] == "CREATED"
 
 
@@ -176,3 +189,34 @@ def test_legacy_entry_cannot_read_or_answer_waiting_team_run(tmp_path):
         sessions.reply("actual-team", request, decision="approve", provenance="proxy-rehearsal")
     assert engine.snapshot("assigned") == snapshot
     assert not list((tmp_path / "inbox" / "assigned").glob("*.json"))
+
+
+@pytest.mark.parametrize("invalid,expected", [
+    (None, "--case"),
+    ({"model_responses": [{"kind": "submit"}]}, "agent-test"),
+    ({"scripts": {"coordinator": []}}, "scripts.coordinator"),
+    ({"scripts": {"coordinator": [{"kind": "delegate", "payload": {"target_agent": "coder"}}]}}, "delegated role"),
+    ({"scripts": OFFLINE_POST["scripts"], "review": "false"}, "boolean"),
+    ({"scripts": OFFLINE_POST["scripts"], "review": True}, "reviewer"),
+    ({"scripts": OFFLINE_POST["scripts"], "replies": []}, "Unsupported"),
+])
+def test_bad_offline_cli_post_leaves_id_available(tmp_path, capsys, invalid, expected):
+    from evo_ma.cli import main
+
+    base = ["--data-dir", str(tmp_path / "data"), "team"]
+    assert main([*base, "create", "--session", "demo", "--mode", "offline"]) == 0
+    capsys.readouterr()
+    post = [*base, "post", "--session", "demo", "--run-id", "retryable", "--goal", "Deliver a brief"]
+    fixture = tmp_path / "offline.json"
+    if invalid is not None:
+        fixture.write_text(json.dumps(invalid), encoding="utf-8")
+    bad = post if invalid is None else [*post, "--case", str(fixture)]
+    assert main(bad) == 2
+    assert expected in json.loads(capsys.readouterr().out)["error"]["message"]
+    root = tmp_path / "data"
+    assert not (root / "runs" / "retryable").exists()
+    assert not (root / "sessions" / ".run-claims" / "retryable.json").exists()
+    assert json.loads((root / "sessions" / "demo" / "session.json").read_text())["runs"] == []
+    fixture.write_text(json.dumps(OFFLINE_POST), encoding="utf-8")
+    assert main([*post, "--case", str(fixture)]) == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "DONE"
