@@ -56,10 +56,19 @@ PY
         session="$PHASE_RESUME_SESSION"
         flags+=(--continue-session)
     fi
+    if [[ -n ${PHASE_RETRY_SESSION:-} ]]; then
+        session="$PHASE_RETRY_SESSION"
+        flags=(--retry-round-two)
+    fi
     live_rc=0
     "$python_test" scripts/integration/rehearse.py "${flags[@]}" --mode live --session "$session" --data-dir "$EVO_DATA_DIR" --env-file "$repo/.env" --output "$run_dir/rehearsal.json" || live_rc=$?
     if [[ ${PHASE_TEST_ALSO:-0} == 1 ]]; then
-        run_tests || exit $?
+        test_rc=0
+        run_tests || test_rc=$?
+        if [[ ${PHASE_OFFLINE_ALSO:-0} == 1 ]]; then
+            "$python_test" scripts/integration/rehearse.py --mode offline --session "desk-offline-$SLURM_JOB_ID" --data-dir "$EVO_DATA_DIR" --output "$run_dir/offline.json"
+        fi
+        if (( test_rc )); then exit "$test_rc"; fi
     fi
     exit "$live_rc"
     ;;

@@ -77,6 +77,7 @@ class Rehearsal:
                        "requester": "proxy-rehearsal", "official_course_test": False,
                        "assignments": self.assignments, "commands": [], "rounds": [], "artifacts": {}}
         self.first_ref = None
+        self.failed_round_two = None
 
     def command(self, name, *arguments):
         cmd = [sys.executable, "-m", "evo_ma", "--data-dir", str(self.args.data_dir)]
@@ -123,29 +124,44 @@ class Rehearsal:
                 "question": request["payload"]["question"], "answer": answer["answer"],
                 "provenance": answer["provenance"]})
 
-    def recover_round_one(self):
+    def checked_original_round(self, index, current, scenario):
+        run_id = f"{self.args.session}-r{index}"
+        spec = self.assignments[index - 1]
+        if (current["run_id"] != run_id or current["goal"] != spec["goal"]
+                or current["provenance"] != "proxy-rehearsal"):
+            raise ValueError("Stored assignment does not match the original rehearsal")
+        snapshot = self.snapshot(run_id)
+        if (snapshot["mode"] != "real" or snapshot["run_id"] != run_id or snapshot["scenario"] != scenario
+                or snapshot["team_options"].get("acceptance") != spec["acceptance"]):
+            raise ValueError("Stored run configuration does not match the original rehearsal")
+        return snapshot
+
+    def recover_round_one(self, *, retry_round_two=False):
         history = self.command("export")
         runs = history.get("runs", [])
         if (self.args.mode != "live" or history["mode"] != "live" or history["session_id"] != self.args.session
-                or history["scenario"]["profile"] != "equipment" or len(runs) != 1):
-            raise ValueError("Continuation requires the original live equipment session with only round one assigned")
+                or history["scenario"]["profile"] != "equipment" or len(runs) != (2 if retry_round_two else 1)):
+            raise ValueError("Expected the original live equipment session with exactly the required assignments")
         current = runs[0]
-        run_id = f"{self.args.session}-r1"
-        spec = self.assignments[0]
-        if (current["run_id"] != run_id or current["status"] in TERMINAL or current["goal"] != spec["goal"]
-                or current["provenance"] != "proxy-rehearsal"):
-            raise ValueError("Stored assignment does not match the interrupted first round")
-        snapshot = self.snapshot(run_id)
-        if (snapshot["mode"] != "real" or snapshot["run_id"] != run_id or snapshot["scenario"] != history["scenario"]
-                or snapshot["team_options"].get("acceptance") != spec["acceptance"]):
-            raise ValueError("Stored round-one configuration does not match this rehearsal")
-        self.report["continuation"] = {"source_run_id": run_id, "source_revision": snapshot["revision"],
+        snapshot = self.checked_original_round(1, current, history["scenario"])
+        if retry_round_two:
+            failed = runs[1]
+            if current["status"] != "DONE" or failed["status"] != "FAILED":
+                raise ValueError("A round-two retry requires the completed original round one and failed original round two")
+            prior_state = self.checked_original_round(2, failed, history["scenario"])
+            self.failed_round_two = failed
+            self.report["round_two_retry"] = {"prior_run_id": failed["run_id"], "prior_status": failed["status"],
+                "prior_root_error": prior_state["tasks"][prior_state["root_task_id"]]["error"],
+                "retry_run_id": f"{self.args.session}-r2-retry1", "retains_prior_session_history": True}
+        elif current["status"] in TERMINAL:
+            raise ValueError("Round-one continuation requires an interrupted nonterminal run")
+        self.report["continuation"] = {"source_run_id": current["run_id"], "source_revision": snapshot["revision"],
                                        "initial_status": current["status"]}
         return current
 
-    def run_round(self, index, existing=None):
+    def run_round(self, index, existing=None, *, retry=False):
         spec = self.assignments[index - 1]
-        run_id = f"{self.args.session}-r{index}"
+        run_id = f"{self.args.session}-r{index}" + ("-retry1" if retry else "")
         argv = ["--run-id", run_id, "--goal", spec["goal"], "--provenance", "proxy-rehearsal"]
         for criterion in spec["acceptance"]:
             argv.extend(["--accept", criterion])
@@ -156,6 +172,7 @@ class Rehearsal:
         self.report["rounds"].append(round_record)
         if existing is not None:
             self.recover_interactions(status, self.snapshot(run_id), round_record)
+        if existing is not None and existing["status"] not in TERMINAL:
             # Resume consumes any queued reply first. Only answer a request if the
             # controller still exposes it as pending after that process returns.
             status = self.command("resume")
@@ -299,13 +316,21 @@ class Rehearsal:
             json.dump(self.report, handle)
         try:
             existing = None
-            if self.args.continue_session:
-                existing = self.recover_round_one()
+            if self.args.continue_session or self.args.retry_round_two:
+                existing = self.recover_round_one(retry_round_two=self.args.retry_round_two)
             else:
                 self.command("create", "--profile", "equipment", "--mode", self.args.mode)
             first = self.run_round(1, existing)
+            if self.failed_round_two is not None:
+                prior = self.failed_round_two
+                prior_row = {"run_id": prior["run_id"], "status": prior["status"],
+                             "execution_time_s": prior["execution_time_s"], "interactions": []}
+                prior_state = self.snapshot(prior["run_id"])
+                self.recover_interactions(prior, prior_state, prior_row)
+                self.evaluate(2, prior, prior_state, prior_row)
+                self.report["round_two_retry"]["prior_independent_evaluation"] = prior_row
             if first:
-                self.run_round(2)
+                self.run_round(2, retry=self.args.retry_round_two)
             else:
                 self.report["rounds"].append({"status":"NOT_STARTED", "independent_outcome":"undetermined",
                                               "reason":"Round 2 requires a usable delivered ledger."})
@@ -323,6 +348,11 @@ class Rehearsal:
             "subtasks_undetermined":sum(t["outcome"]=="undetermined" for t in subtasks)}
         self.report["metrics"]["subtask_pass_rate"] = (
             self.report["metrics"]["subtasks_passed"]/len(subtasks) if subtasks else None)
+        if self.failed_round_two is not None:
+            attempts = [r for r in self.report["rounds"] if r.get("run_id")]
+            self.report["metrics"]["attempts_including_original_failed_round"] = len(attempts) + 1
+            self.report["metrics"]["passing_attempts"] = passed
+            self.report["metrics"]["attempt_pass_rate"] = passed / (len(attempts) + 1)
         atomic_json(self.output, self.report)
         print(json.dumps({"evidence":str(self.output), "mode":self.args.mode, **self.report["metrics"]}))
         return 0 if passed == 2 and "error" not in self.report else 1
@@ -332,8 +362,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("offline","live"), required=True)
     parser.add_argument("--session", required=True)
-    parser.add_argument("--continue-session", action="store_true",
-                        help="Resume the existing nonterminal live first round and preserve its consumed replies")
+    recovery = parser.add_mutually_exclusive_group()
+    recovery.add_argument("--continue-session", action="store_true",
+                          help="Resume the existing nonterminal live first round and preserve its consumed replies")
+    recovery.add_argument("--retry-round-two", action="store_true",
+                          help="Regrade completed round one and retry the original failed round two once under a new ID")
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--env-file", type=Path)
     parser.add_argument("--output", type=Path, required=True)

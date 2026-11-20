@@ -140,3 +140,34 @@ def test_model_cannot_impersonate_a_different_task():
     }}])
     with pytest.raises(ValueError, match="task_id"):
         ModelCoordinator().step(task, AgentContext(), AgentServices(model=model))
+
+
+@pytest.mark.parametrize("repeat_failure", [False, True])
+def test_team_can_retry_one_recoverable_decision_across_its_shared_ledger(tmp_path, monkeypatch, repeat_failure):
+    from evo_ma.integration import engine
+    from evo_ma.integration.scenarios import build_scenario
+    from evo_ma.integration.session import Sessions
+
+    attempts = []
+
+    def transport(request):
+        attempts.append(request.url.path)
+        content = "invalid"
+        if len(attempts) == 2 and not repeat_failure:
+            content = json.dumps({"kind": "submit", "payload": {"result_type": "answer",
+                "summary": "Recorded.", "artifact_refs": [], "evidence_event_ids": []}})
+        return httpx.Response(200, json={"model": "test-model", "choices": [
+            {"finish_reason": "stop", "message": {"content": content}}]})
+
+    def client(settings, ledger, *, max_calls):
+        return TrustedModelClient(settings, tmp_path / "ledger.json", max_calls=2,
+                                  transport=httpx.MockTransport(transport))
+
+    monkeypatch.setattr(engine, "TrustedModelClient", client)
+    runtime = engine.TeamEngine(_settings(tmp_path))
+    sessions = Sessions(tmp_path, runtime)
+    sessions.create(build_scenario("retry-case"), "live")
+    result = sessions.post("retry-case", "Record a short answer.", run_id="bounded")
+    assert result["status"] == ("FAILED" if repeat_failure else "DONE")
+    assert len(attempts) == len(json.loads((tmp_path / "ledger.json").read_text())["calls"]) == 2
+    assert sum(e["type"] == "model_retry_scheduled" for e in runtime.snapshot("bounded")["events"]) == 1

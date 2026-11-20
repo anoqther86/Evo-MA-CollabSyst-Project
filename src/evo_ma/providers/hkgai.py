@@ -41,6 +41,11 @@ class HKGAIModelClient:
             "role": "system",
             "content": "Return only one valid JSON object matching this JSON Schema: " + canonical_json(schema),
         })
+        usage = ModelUsage(calls=1)
+        success = None
+        self.last_model = self.model
+        self.last_error = None
+        self.last_content = None
         try:
             response = self._client.post(
                 f"{self.base_url}/v1/chat/completions",
@@ -50,46 +55,57 @@ class HKGAIModelClient:
             )
             response.raise_for_status()
             envelope = response.json()
-            raw = envelope["choices"][0]["message"]["content"]
-            content = json.loads(raw) if isinstance(raw, str) else raw
-            if not isinstance(content, dict):
-                raise ValueError("Model JSON response is not an object.")
-            self.last_content = content
-            reported = envelope.get("usage") or {}
-            usage = ModelUsage(calls=1, prompt_tokens=int(reported.get("prompt_tokens") or 0),
-                               completion_tokens=int(reported.get("completion_tokens") or 0),
-                               total_tokens=int(reported.get("total_tokens") or 0))
-            self.usage = ModelUsage(
-                calls=self.usage.calls + 1,
-                prompt_tokens=self.usage.prompt_tokens + usage.prompt_tokens,
-                completion_tokens=self.usage.completion_tokens + usage.completion_tokens,
-                total_tokens=self.usage.total_tokens + usage.total_tokens,
-            )
-            self.last_model = str(envelope.get("model") or self.model)
-            self.last_error = None
-            return ModelResult(ok=True, content=content, usage=usage, provider="hkgai",
-                               model=self.last_model,
-                               elapsed_ms=(time.monotonic() - started) * 1000)
+            if not isinstance(envelope, dict):
+                raise TypeError("Expected a response envelope.")
+            reported = envelope.get("usage")
+            if reported is not None:
+                if not isinstance(reported, dict):
+                    raise TypeError("Expected a usage object.")
+                counts = {name: reported[name] for name in
+                          ("prompt_tokens", "completion_tokens", "total_tokens")
+                          if reported.get(name) is not None}
+                if any(isinstance(count, bool) for count in counts.values()):
+                    raise TypeError("Invalid token count.")
+                try:
+                    usage = ModelUsage(calls=1, **counts)
+                except ValueError as exc:
+                    raise TypeError("Invalid token count.") from exc
+            if isinstance(envelope.get("model"), str) and envelope["model"]:
+                self.last_model = envelope["model"]
+            choices = envelope["choices"]
+            if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+                raise TypeError("Expected a model choice.")
+            choice = choices[0]
+            if choice.get("finish_reason") == "length":
+                self.last_error = "output_truncated"
+                error = ErrorInfo(code="MODEL_ERROR", message="HKGAI output reached its token limit.",
+                                  recoverable=True)
+            else:
+                raw = choice["message"]["content"]
+                content = json.loads(raw) if isinstance(raw, str) else raw
+                if not isinstance(content, dict):
+                    raise ValueError("Expected a JSON object.")
+                success = ModelResult(ok=True, content=content, usage=usage, provider="hkgai",
+                                      model=self.last_model, elapsed_ms=(time.monotonic() - started) * 1000)
+                self.last_content = success.content
         except httpx.TimeoutException:
-            self.last_content = None
             self.last_error = "timeout"
             error = ErrorInfo(code="TIMEOUT", message="HKGAI request timed out.", recoverable=True)
         except httpx.HTTPStatusError as exc:
-            self.last_content = None
             self.last_error = f"http_{exc.response.status_code}"
             error = ErrorInfo(code="MODEL_ERROR", message="HKGAI HTTP request was rejected.", recoverable=True)
         except httpx.HTTPError:
-            self.last_content = None
             self.last_error = "transport_error"
             error = ErrorInfo(code="MODEL_ERROR", message="HKGAI transport failed.", recoverable=True)
         except (KeyError, TypeError):
-            self.last_content = None
             self.last_error = "protocol_error"
             error = ErrorInfo(code="MODEL_ERROR", message="HKGAI response envelope failed validation.", recoverable=True)
-        except (ValueError, json.JSONDecodeError):
-            self.last_content = None
+        except (ValueError, RecursionError):
             self.last_error = "invalid_json"
             error = ErrorInfo(code="MODEL_ERROR", message="HKGAI request or JSON response failed validation.", recoverable=True)
-        self.usage = self.usage.model_copy(update={"calls": self.usage.calls + 1})
-        return ModelResult(ok=False, error=error, usage=ModelUsage(calls=1), provider="hkgai",
-                           model=self.model, elapsed_ms=(time.monotonic() - started) * 1000)
+        self.usage = ModelUsage(**{key: getattr(self.usage, key) + count
+                                   for key, count in usage.model_dump().items()})
+        if success is not None:
+            return success
+        return ModelResult(ok=False, error=error, usage=usage,
+                           provider="hkgai", model=self.last_model, elapsed_ms=(time.monotonic() - started) * 1000)

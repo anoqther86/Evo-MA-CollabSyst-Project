@@ -15,7 +15,7 @@ spec.loader.exec_module(rehearse)
 
 def rehearsal(tmp_path):
     return rehearse.Rehearsal(SimpleNamespace(session="desk", mode="live", env_file=None,
-        data_dir=tmp_path, output=tmp_path / "new.json", continue_session=True))
+        data_dir=tmp_path, output=tmp_path / "new.json", continue_session=True, retry_round_two=False))
 
 
 def test_running_round_resumes_without_post_or_second_reply(tmp_path, monkeypatch):
@@ -71,3 +71,52 @@ def test_manifest_requires_unique_single_file_and_raw_digest(tmp_path, monkeypat
     row = {"interactions": []}
     run.evaluate(1, result, state, row)
     assert row["task_gates"]["exported_json_bytes"] is passes
+
+
+@pytest.mark.parametrize("scenario", ["failed_original", "extra_assignment", "changed_assignment", "already_passed"])
+def test_round_two_retry_preserves_first_attempt_and_posts_once(tmp_path, monkeypatch, scenario):
+    run = rehearsal(tmp_path)
+    run.args.continue_session, run.args.retry_round_two = False, True
+    team = {"scope_id": "group:desk", "profile": "equipment", "session_id": "desk"}
+    runs, states = [], {}
+    root = {"task_id": "root", "actor_id": "desk_lead"}
+    for n, outcome in enumerate(["DONE", "FAILED"], start=1):
+        goal = run.assignments[n-1]
+        run_id = f"desk-r{n}"
+        runs.append({"run_id": run_id, "status": outcome, "goal": goal["goal"], "provenance": "proxy-rehearsal",
+                     "tasks": [root], "execution_time_s": 20})
+        states[run_id] = {"mode": "real", "run_id": run_id, "scenario": team, "revision": n, "root_task_id": "root",
+                          "tasks": {"root": {"error": "MODEL_ERROR" if n==2 else None}}, "requests": {},
+                          "team_options": {"acceptance": goal["acceptance"]}}
+    if scenario == "extra_assignment":
+        runs.append(dict(runs[-1]))
+    elif scenario == "changed_assignment":
+        runs[-1]["goal"] = "A different assignment"
+    elif scenario == "already_passed":
+        runs[-1]["status"] = "DONE"
+    posts, graded = [], []
+
+    def command(op, *args):
+        if op == "export":
+            return {"runs": runs, "scenario": team, "session_id": "desk", "mode": "live"}
+        assert op == "post"
+        posts.append(args)
+        fresh = {**runs[1], "status": "DONE", "run_id": args[args.index("--run-id")+1]}
+        states[fresh["run_id"]] = {**states["desk-r2"], "run_id": fresh["run_id"]}
+        return fresh
+
+    def grade(index, status, snapshot, row):
+        graded.append(status["run_id"])
+        row.update(independent_outcome="passed" if status["status"]=="DONE" else "failed")
+
+    monkeypatch.setattr(run, "command", command)
+    monkeypatch.setattr(run, "snapshot", states.__getitem__)
+    monkeypatch.setattr(run, "evaluate", grade)
+    outcome = run.run()
+    if scenario != "failed_original":
+        assert outcome == 1 and not posts
+        return
+    assert outcome == 0 and graded == ["desk-r1", "desk-r2", "desk-r2-retry1"]
+    assert len(posts) == 1 and posts[0][posts[0].index("--goal")+1] == run.assignments[1]["goal"]
+    assert run.report["round_two_retry"]["prior_root_error"] == "MODEL_ERROR"
+    assert run.report["metrics"]["attempt_pass_rate"] == 2 / 3

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
@@ -33,6 +34,20 @@ def _publication(store, source_run_id, ref, scope):
             or scope not in manifest["scopes"] or manifest.get("artifact_io") != "gateway"):
         raise ValueError("Only the exact delivered artifact from this group may be opened")
     return deepcopy(manifest)
+
+
+def _prompt_message(message):
+    # Keep requester messages, free text and final findings. The full action
+    # transcript remains available through team export and the source snapshot.
+    if message.sender in {"human", "system"} or not message.message_id.startswith("history-"):
+        return True
+    _, _, body = message.content.partition("] ")
+    try:
+        past = json.loads(body)
+    except ValueError:
+        return True
+    return not (isinstance(past, dict) and past.get("kind") in
+                {"plan", "delegate", "accept", "tool", "ask_human"} and "payload" in past)
 
 
 class TeamDispatcher(Dispatcher):
@@ -70,6 +85,7 @@ class TeamDispatcher(Dispatcher):
         actor = next(a for a in profile["actors"] if a["slot"] == inp.assigned_agent)
         # Private/shared scopes do not inherit the original group's transcript.
         ctx.scenario = {**profile, **actor}
+        ctx.messages = [m for m in ctx.messages if _prompt_message(m)]
         ctx.memories = self.tools.memory_for(inp.assigned_agent, inp.scope_id).retrieve(inp.goal, 3)
         return ctx
 
@@ -81,8 +97,17 @@ class TeamDispatcher(Dispatcher):
         self.state["message_provenance"][message.message_id] = provenance
 
     def _apply(self, task, reply):
-        super()._apply(task, reply)
         kind, payload = reply["kind"], reply["payload"]
+        if (self.mode == "real" and kind == "fail" and payload.get("error_code") == "MODEL_ERROR"
+                and payload.get("recoverable") and not task.get("model_retry_used")):
+            task["model_retry_used"] = True
+            task["status"] = "READY"
+            event = self._event("model_retry_scheduled", task["input"]["task_id"],
+                                task["input"]["scope_id"], reason=payload["message"])
+            self._observation(task, event, "error", "error", {"code": "MODEL_ERROR",
+                "message": "Retry the interrupted decision with one concise JSON action."}, [event])
+            return
+        super()._apply(task, reply)
         # Public actions are part of the conversation; hidden step state is not.
         if kind == "tool":
             payload = {"tool_name": payload["tool_name"]}
