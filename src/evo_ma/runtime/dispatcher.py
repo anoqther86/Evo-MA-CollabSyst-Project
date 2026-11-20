@@ -539,6 +539,8 @@ class Dispatcher:
         if time.time() >= request["deadline_epoch"] or state["status"] in TERMINAL:
             raise ValueError("Human request expired")
         if request["payload"]["question_type"] == "approval":
+            if reply.decision == "approve" and reply.provenance == "proxy-rehearsal":
+                raise ValueError("Rehearsal proxies cannot authorize a prepared action")
             if reply.decision is None or reply.answer is not None:
                 raise ValueError("Approval requires a decision")
             action = state["actions"][request["payload"]["action_ref"]]
@@ -556,6 +558,7 @@ class Dispatcher:
     def enqueue_reply(self, run_id, request_id, answer=None, decision=None, action_hash=None, scope_id=None,
                       provenance="human"):
         state = self.store.load(run_id)  # human process never writes state.json
+        self._check_entry(state)
         request = state["requests"].get(request_id)
         if not request:
             raise ValueError("Unknown request_id")
@@ -658,13 +661,16 @@ class Dispatcher:
                     changed = True
         return changed
 
+    def _check_entry(self, state):
+        if self.mode != state["mode"] or self.team_session != ("scenario" in state):
+            raise ValueError("Use the original team or standalone entry for this run")
+
     def advance(self, run_id):
         from evo_ma.runtime.registry import default_registry
         from evo_ma.runtime.fakes import FakeSandboxBackend, FakeToolGateway
         with self.store.lock(run_id):
             self.state = self.store.load(run_id)
-            if self.mode != self.state["mode"] or self.team_session != ("scenario" in self.state):
-                raise ValueError("Resume this run through its original team or standalone entry")
+            self._check_entry(self.state)
             try:
                 projected = [json.loads(x) for x in (self.store.run_dir(run_id) / "events.jsonl").read_text().splitlines() if x]
             except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
@@ -752,4 +758,5 @@ class Dispatcher:
 
     def status(self, run_id, scope_id=None):
         self.state = self.store.load(run_id)
+        self._check_entry(self.state)
         return self._public(scope_id)

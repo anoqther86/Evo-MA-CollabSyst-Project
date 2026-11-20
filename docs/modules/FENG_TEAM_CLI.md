@@ -1,0 +1,61 @@
+# 场景团队 CLI 与连续任务
+
+署名 FENG Fuzhao。本文说明第二阶段的 `evo_ma team` 命令。一个 session 保存四个场景成员及其不可变身份，每项顶层任务有自己的 run ID、计时、任务树与产物记录。已有 A0–A6 的 `chat`、`run` 和 `agent-test` 仍可运行原有开发案例。
+
+## 用自拟任务创建与继续一个群
+
+在安装了项目的 Python 环境中，从仓库根目录执行。SuperPOD 的项目运行使用获准的 CPU 批处理节点。以下使用离线设备服务台，名称和 ID 为示例，每次新彩排应取不同名称。
+
+```bash
+python -m evo_ma team create --session desk-demo --profile equipment --mode offline
+python -m evo_ma team post --session desk-demo --run-id desk-intake \
+  --goal '登记一批设备借还事件，先确认批次标签。' \
+  --case fixtures/dev/team_equipment/round1.offline.json --provenance proxy-rehearsal
+python -m evo_ma team status --session desk-demo
+```
+
+`pending_requests` 含实际问题、请求 ID 和提问成员。用输出中的 ID 替换下面的 `REQUEST_ID`。固定离线 fixture 的批次标签是 `workshop-17`，可用下面的对应答复进行协议复演。代理彩排回复应显式指定 `--provenance proxy-rehearsal`，真实用户亲自回复时使用 `human`。回复先写入 inbox，再由 `resume` 校验和消费。阅读固定样例输入和依据见 [设备服务台开发案例](../../fixtures/dev/team_equipment/assignments.json)。
+
+```bash
+python -m evo_ma team reply --session desk-demo --request-id REQUEST_ID \
+  --answer 'Use the batch label workshop-17.' --provenance proxy-rehearsal
+python -m evo_ma team resume --session desk-demo
+python -m evo_ma team post --session desk-demo --run-id desk-counts \
+  --goal '用上次交付的登记表计算已借出和已取消数量。' \
+  --case fixtures/dev/team_equipment/round2.offline.json --provenance proxy-rehearsal
+python -m evo_ma team export --session desk-demo
+```
+
+群聊出口包含实际 actor ID、公开消息及来源、两轮任务状态与耗时、可见产物引用。命令退出码沿用原 CLI，`WAITING_HUMAN` 是正常暂停。产物引用中的 ID 和版本可用于读取具体内容：
+
+```bash
+python -m evo_ma team artifact --session desk-demo --artifact-id ARTIFACT_ID --version 1
+```
+
+读取时再次校验该群已完成顶层任务的交付引用、来源 run、版本和内容摘要，输出 `ref` 和 `files`。相同 session 的新任务自动接收之前各轮已交付的引用和群内可见的对话；其他群与私聊的内容保持各自可见范围。恢复同一次任务使用 `resume`，向同一群分配新任务使用 `post`。分配和回复可分别从 `--goal-file`、`--answer-file` 读取，也可重复使用 `--accept` 指定公开验收条件，使用 `--review` 请求框架安排版本审查。
+
+## 场景配置
+
+`--profile equipment` 提供自拟四人团队。对于老师指定的场景，分别选择 `software`、`newsroom`、`fund`，用 `--roster` 指向原压缩包，或对应的 `01_role_initialization.md`。每个场景均新建一个 session。程序只导入匹配的成员身份及原始角色指令，并记录源文件 SHA256。任务内容由人向已创建的群逐题发送。
+
+```bash
+python -m evo_ma team create --session software-example --profile software \
+  --roster /home/ffengad/projects/NLP_Project/Mid_Test.zip --mode offline
+```
+
+`--mode live` 在群创建时选择真实模型传输，运行时从项目专用环境读取模型配置。`--case` 只用于离线验收脚本。session 一经创建，成员和模式保持固定。各场景身份与底层协作接口的对应关系如下。
+
+|场景|协调槽位|研究槽位|编码槽位|审查槽位|
+|---|---|---|---|---|
+|equipment|`desk_lead`|`records_analyst`，按内部记录分析角色指令工作|`builder`|`auditor`|
+|software|`lead`|`release`，按发布角色指令工作|`dev`|`qa`|
+|newsroom|`chief_editor`|`reporter`|`editor`，按编辑角色指令工作|`fact_checker`|
+|fund|`fund_manager`|`research`|`marketing`，按客户沟通角色指令工作|`risk`|
+
+实现自己的场景时，将可信 JSON 传给 `team create --profile-file profile.json`。外层对象包含 `profile` 和长度为四的 `actors`，每个成员声明唯一 `actor_id`、`slot`、`name`、`instructions`。四个 `slot` 分别为 `coordinator`、`researcher`、`coder`、`reviewer`。默认采用对应角色实现；研究或编码槽位可以显式指定 `"implementation": "persona"` 以对应其他职业职责。启动配置决定可用实现和能力，任务文本只提供工作要求。
+
+## 保存与审阅
+
+在 `EVO_DATA_DIR/sessions/<session_id>/session.json` 中保存成员、模式和任务登记。每个 run 的权威记录保存在 `runs/<run_id>/state.json`。展示与导出时从这些状态重建公开记录，跨轮输入遵循 session 的 group scope 和原交付授权。单次分配会先登记再启动；进程在两步之间中断时，可以用同一 session 的 `resume` 继续。用 `--data-dir` 指定仓库外的独立运行目录。
+
+`grading` 表示评测状态。彩排的正确性需对照真正读到的产物、用户答复和独立检查记录。导出的 `memory_events` 标识本群角色在哪个步骤形成或检索到哪些经验 ID，`tool_receipts` 给出同群实际工具回执的事件 ID、状态与已打开的产物引用。来源 run 和版本见 `imported_artifacts`。这些元数据可以回溯至原始状态，不包含私有记忆正文或文件内容。新一轮能读到群聊历史只证明会话延续；判断经验是否改变后续行为还需核对具体动作。

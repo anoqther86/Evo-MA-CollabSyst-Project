@@ -97,6 +97,8 @@ def test_real_teammate_workers_consume_the_bound_model_in_mock_transport(tmp_pat
             return super().generate_json(messages, schema, budget)
     for slot in ("researcher", "reviewer", "coder"):
         t = task(slot)
+        if slot == "reviewer":
+            t.task_kind = "review"
         work = slot == "coder"
         response = ({"task_id": t.task_id, "kind": "tool", "payload":{"tool_name":"files.write", "arguments":{
             "path":"output.md","content":"a handoff","mode":"create"}}} if work else
@@ -114,3 +116,31 @@ def test_real_teammate_workers_consume_the_bound_model_in_mock_transport(tmp_pat
         assert actor_id in model.prompts[0][0]["content"]
         if work:
             assert model.prompts[0][1]["content"]["group_messages"][0]["content"] == "Use HK local time."
+
+
+def test_sandbox_injection_requires_verified_backend_and_exact_snapshot(tmp_path):
+    from evo_ma.contracts import ToolResult
+    from evo_ma.sandbox import LocalSandboxBackend
+
+    class ReceiptFixture:
+        isolation_verified = True
+        verification_id = "test-snapshot-stub"
+        def run_snapshot(self, request, files):
+            assert dict(files) == {"sample.py": b"# fixed fixture"}
+            return ToolResult(request_id=request.request_id, ok=True,
+                              data={"exit_code": 0, "passed": True, "tests_run": 1})
+
+    local = PhaseToolGateway(tmp_path, code_runner=LocalSandboxBackend(tmp_path / "local"))
+    assert "code.test" not in local.catalog("coder")
+    gateway = PhaseToolGateway(tmp_path, code_runner=ReceiptFixture())
+    writer = task()
+    gateway.bind_task(writer)
+    assert call(gateway, writer, "files.write", {"path": "sample.py", "content": "# fixed fixture"}).ok
+    ref = call(gateway, writer,"artifacts.export",{"paths":["sample.py"]}).artifact_refs[0]
+    qa = task("reviewer", refs=[ref]); gateway.bind_task(qa)
+    observed = call(gateway, qa, "code.test", {"artifact_ref": ref.model_dump(), "suite":"public"})
+    assert observed.ok and observed.data["source_sha256"] == ref.sha256
+    assert observed.data["sandbox_verification_id"] == "test-snapshot-stub"
+    rejected = call(gateway, qa, "code.test", {"artifact_ref":ref.model_copy(update={"sha256":"0"*64}).model_dump()})
+    assert rejected.error.code == "PERMISSION_DENIED"
+    assert call(gateway, qa, "code.run", {"entry":"sample.py","artifact_ref":ref.model_dump()}).error.code == "PERMISSION_DENIED"

@@ -32,8 +32,8 @@ EQUIPMENT = {
     "actors": [
         {"slot": "coordinator", "actor_id": "desk_lead", "name": "Service desk lead",
          "instructions": "Coordinate the equipment desk's work. Clarify consequential policy choices with the requester; use the available specialists and deliver their checked work."},
-        {"slot": "researcher", "actor_id": "records_analyst", "name": "Records analyst",
-         "instructions": "Investigate the records and claims available to the equipment team. Distinguish recorded facts, agreed policy, and assumptions; report evidence."},
+        {"slot": "researcher", "implementation": "persona", "actor_id": "records_analyst", "name": "Records analyst",
+         "instructions": "Interpret the team's assigned records and handed-off files. Distinguish recorded facts, agreed policy, and assumptions; report evidence."},
         {"slot": "coder", "actor_id": "builder", "name": "Implementation specialist",
          "instructions": "Create and update working deliverables for the service desk. Read authorized prior files, verify the changes, and hand off the exact artifact versions."},
         {"slot": "reviewer", "actor_id": "auditor", "name": "Quality auditor",

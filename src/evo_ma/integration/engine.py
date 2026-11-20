@@ -84,6 +84,8 @@ class TeamDispatcher(Dispatcher):
         super()._apply(task, reply)
         kind, payload = reply["kind"], reply["payload"]
         # Public actions are part of the conversation; hidden step state is not.
+        if kind == "tool":
+            payload = {"tool_name": payload["tool_name"]}
         self._say(task, canonical_json({"kind": kind, "payload": payload}), "agent")
 
     def _needs_review(self, task, payload):

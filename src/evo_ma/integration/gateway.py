@@ -6,6 +6,7 @@ import hashlib
 import json
 import mimetypes
 from pathlib import Path
+from types import MappingProxyType
 import time
 
 from evo_ma.agents.researcher.handoff import validate_handoff
@@ -40,10 +41,15 @@ class PhaseToolGateway:
     real_artifacts = True
     isolation_verified = False
 
-    def __init__(self, data_dir, *, network=False, search=None):
+    def __init__(self, data_dir, *, network=False, search=None, code_runner=None):
         self.data_dir = Path(data_dir).resolve()
         self.root = self.data_dir / "integration-tools"
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        # The deployment operator supplies this backend only after a platform probe.
+        # It receives verified file content, never framework paths or service credentials.
+        self.code_runner = code_runner if (getattr(code_runner, "isolation_verified", False) is True
+            and isinstance(getattr(code_runner, "verification_id", None), str)
+            and code_runner.verification_id.strip() and callable(getattr(code_runner, "run_snapshot", None))) else None
         self.bound = {}
         self.contexts = {}
         self.search = (search or ResearchSearchTools()) if network else None
@@ -54,12 +60,27 @@ class PhaseToolGateway:
             tools += ["files.write", "files.delete", "artifacts.export"]
         if self.search is not None and role in {"researcher", "reviewer"}:
             tools += ["search.query", "search.fetch"]
+        if self.code_runner is not None and role in {"coder", "reviewer"}:
+            tools.append("code.test")
+            if role == "coder":
+                tools.append("code.run")
         return tools
 
     def bind_task(self, task, *, context=None):
         task = TaskInput.model_validate(task)
         key = task.run_id, task.task_id, task.scope_id, task.assigned_agent
         self.bound[key] = {ref.model_dump_json() for ref in task.inputs}
+        if context is not None:
+            for obs in context.observations:
+                if (obs.type != "tool" or obs.status != "success" or not obs.evidence_event_ids
+                        or not obs.payload.get("ok") or obs.payload.get("request_id") != obs.request_id
+                        or obs.payload.get("data", {}).get("tool_name") != "artifacts.export"):
+                    continue
+                for raw in obs.payload.get("artifact_refs", []):
+                    ref = ArtifactRef.model_validate(raw)
+                    manifest, _ = self._version(ref, task.scope_id)
+                    if manifest["owner"] == task.assigned_agent:
+                        self.bound[key].add(ref.model_dump_json())
         self.contexts[key] = (task, context)
 
     def memory_for(self, role, scope_id, *, task_id="retrieval", evidence_event_ids=(),
@@ -197,6 +218,46 @@ class PhaseToolGateway:
             raise PermissionError("Exact artifact version was not assigned to this task.")
         return ref, self.inspect(ref, key[2])
 
+    def _code(self, request, key):
+        args = request.arguments
+        proposed = args.get("artifact_refs", [])
+        if not isinstance(proposed, list):
+            raise ValueError("artifact_refs must be a list.")
+        if "artifact_ref" in args:
+            proposed = [args["artifact_ref"], *proposed]
+        if not 1 <= len(proposed) <= 16:
+            raise ValueError("Execution requires explicit pinned artifact versions.")
+        if set(args) - {"artifact_ref", "artifact_refs", "suite", "entry", "timeout_s"}:
+            raise ValueError("Unknown pinned execution argument.")
+        files, refs = {}, []
+        for raw in proposed:
+            ref, content = self._input({"ref": raw}, key)
+            for name, text in content.items():
+                if name in files:
+                    raise ValueError("Duplicate path in execution snapshot.")
+                files[name] = text.encode()
+            refs.append(ref)
+        if request.tool_name == "code.test" and args.get("suite", "public") != "public":
+            raise ValueError("Only a trusted public test suite is admitted.")
+        if request.tool_name == "code.run" and args.get("entry") not in files:
+            raise ValueError("Entry must identify one of the pinned files.")
+        timeout = args.get("timeout_s", 60)
+        if type(timeout) is not int or not 1 <= timeout <= 120:
+            raise ValueError("Execution timeout must be in 1..120 seconds.")
+        result = ToolResult.model_validate(self.code_runner.run_snapshot(request, MappingProxyType(files)))
+        if result.request_id != request.request_id or result.artifact_refs:
+            raise ValueError("Mismatched execution receipt.")
+        # The fixed runner attests to executing these bytes; independent tests
+        # still need a positive test count, exit code and public suite result.
+        data = {k: result.data[k] for k in ("exit_code", "passed", "tests_run", "output") if k in result.data}
+        if result.ok and type(data.get("exit_code")) is not int:
+            raise ValueError("Execution receipt is missing an exit status.")
+        data.update(tool_name=request.tool_name, artifact_refs=[r.model_dump(mode="json") for r in refs],
+                    sandbox_verification_id=self.code_runner.verification_id)
+        if len(refs) == 1:
+            data["source_sha256"] = refs[0].sha256
+        return result.model_copy(update={"data": data})
+
     def execute(self, request):
         request = BoundToolRequest.model_validate(request)
         started = time.monotonic()
@@ -209,10 +270,12 @@ class PhaseToolGateway:
         try:
             if key not in self.bound:
                 raise PermissionError("Tool request does not match a trusted task binding.")
-            if tool in {"code.test", "code.run"}:
+            if tool in {"code.test", "code.run"} and self.code_runner is None:
                 return result(err=ErrorInfo(code="SANDBOX_UNAVAILABLE", message="A verified execution sandbox is required."))
             if tool not in self.catalog(request.caller):
                 raise PermissionError("Tool is not enabled for this role.")
+            if tool in {"code.test", "code.run"}:
+                return self._code(request, key)
             if tool.startswith("search."):
                 return self._search(request)
             workspace = self._workspace(request)

@@ -53,7 +53,7 @@ class InterruptedController:
         new_input = {"task_id":"t1", "parent_task_id":None, "task_kind":"goal", "assigned_agent":"coordinator",
                      "goal":goal, "scope_id":scope, "inputs":[a["ref"] for a in prior_artifacts]}
         self.runs[run_id] = {
-            "scenario":deepcopy(scenario), "run_id":run_id, "root_task_id":"t1", "status":"RUNNING",
+            "scenario":deepcopy(scenario), "mode":"mock" if mode == "offline" else "real", "run_id":run_id, "root_task_id":"t1", "status":"RUNNING",
             "messages":[*messages, {"message_id":"m1", "scope_id":scope, "content":goal, "sender":"human"},
                         {"message_id":"m2", "scope_id":scope, "content":"reported to group", "sender":"coder"},
                         {"message_id":"p", "scope_id":"private:a", "content":"PRIVATE", "sender":"human"}],
@@ -105,3 +105,74 @@ def test_recover_registered_run_then_continue_same_group_only(tmp_path):
         store.artifact("other", "artifact-7", 1)
     store.post("other", "Unrelated assignment", run_id="b1")
     assert not engine.snapshot("b1")["tasks"]["t1"]["input"]["inputs"]
+
+
+def test_group_export_carries_scoped_receipts_without_file_bytes_or_memory_text(tmp_path):
+    engine = InterruptedController()
+    store = Sessions(tmp_path, engine)
+    scenario = build_scenario("evidence")
+    store.create(scenario, "offline")
+    store.post("evidence", "Use team records", run_id="first")
+    snap = engine.runs["first"]
+    ref = snap["artifacts"]["artifact-7:1"]["ref"]
+    scope = scenario["scope_id"]
+    snap["messages"].append({"message_id":"original-tool-action", "scope_id":scope, "sender":"coder",
+                            "content":json.dumps({"kind":"tool","payload":{"tool_name":"files.write",
+                                "arguments":{"content":"NOT_GROUP_CONTENT"}}})})
+    snap["imported_artifacts"] = [{"source_run_id":"original", "ref":ref}]
+    snap["requests"]["reading"] = {"task_id":"t1", "scope_id":scope, "type":"tool", "status":"DONE",
+        "request_id":"reading", "payload":{"tool_name":"files.read", "arguments":{"path":"NOT_GROUP_CONTENT"}},
+        "result":{"ok":True, "request_id":"reading", "data":{"text":"NOT_GROUP_CONTENT","artifact_ref":ref}}}
+    snap["events"] = [
+        {"type":"tool_receipt","task_id":"t1","scope_id":scope,"event_id":"receipt","data":{"request_id":"reading"}},
+        {"type":"role_step","task_id":"t1","scope_id":scope,"event_id":"step","data":{"retrieved_memory_ids":["m1"]}},
+        {"type":"memory_formed","task_id":"t1","scope_id":scope,"event_id":"formation",
+         "data":{"memory_id":"m1","lesson":"NOT_GROUP_CONTENT","source_event_id":"actual-answer"}},
+        {"type":"role_step","task_id":"private","scope_id":"private:a","event_id":"other",
+         "data":{"retrieved_memory_ids":["FOREIGN_MEMORY"]}},
+    ]
+    exported = store.export("evidence")["runs"][0]
+    assert "NOT_GROUP_CONTENT" not in json.dumps(exported)
+    assert "FOREIGN_MEMORY" not in json.dumps(exported)
+    assert exported["imported_artifacts"] == [{"source_run_id":"original", "ref":ref}]
+    assert exported["tool_receipts"][0]["opened_artifact"] == ref
+    assert exported["tool_receipts"][0]["event_id"] == "receipt"
+    assert exported["memory_events"][0]["memory_ids"] == ["m1"]
+    assert exported["memory_events"][1]["source_event_id"] == "actual-answer"
+
+
+def test_existing_standalone_run_cannot_be_claimed_by_session(tmp_path):
+    engine = InterruptedController()
+    store = Sessions(tmp_path, engine)
+    store.create(build_scenario("separate"), "offline")
+    engine.runs["legacy"] = {"run_id":"legacy","status":"READY"}
+    with pytest.raises(ValueError, match="already exists"):
+        store.post("separate", "Claim foreign state", run_id="legacy")
+    assert store.status("separate")["status"] == "CREATED"
+
+
+def test_legacy_entry_cannot_read_or_answer_waiting_team_run(tmp_path):
+    from evo_ma.config import Settings
+    from evo_ma.integration.engine import TeamEngine
+    from evo_ma.runtime.dispatcher import Dispatcher
+
+    engine = TeamEngine(Settings(tmp_path))
+    sessions = Sessions(tmp_path, engine)
+    sessions.create(build_scenario("actual-team"), "offline")
+    question = {"kind":"ask_human", "payload":{"question_type":"clarification",
+                                               "question":"Which controlled label?", "options":[]}}
+    pending = sessions.post("actual-team", "Negotiate a label", run_id="assigned",
+                            options={"scripts":{"coordinator":[question]}})
+    request = pending["pending_requests"][0]["request_id"]
+    snapshot = engine.snapshot("assigned")
+    legacy = Dispatcher(tmp_path)
+    with pytest.raises(ValueError):
+        legacy.status("assigned")
+    with pytest.raises(ValueError):
+        legacy.enqueue_reply("assigned", request, answer="bypass")
+    with pytest.raises(ValueError):
+        legacy.advance("assigned")
+    with pytest.raises(ValueError):
+        sessions.reply("actual-team", request, decision="approve", provenance="proxy-rehearsal")
+    assert engine.snapshot("assigned") == snapshot
+    assert not list((tmp_path / "inbox" / "assigned").glob("*.json"))

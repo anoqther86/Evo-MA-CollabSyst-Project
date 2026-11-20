@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from evo_ma.contracts import Message, TERMINAL_STATUSES
+from evo_ma.contracts import Message, TERMINAL_STATUSES, canonical_json
 from evo_ma.runtime.store import atomic_json, safe_id
 
 
@@ -21,6 +21,69 @@ def _provenance(value):
     if value not in {"human", "proxy-rehearsal"}:
         raise ValueError("Requester provenance must be human or proxy-rehearsal")
     return value
+
+
+def _visible_artifact(ref, snapshot, scope):
+    if not isinstance(ref, dict):
+        return False
+    record = snapshot["artifacts"].get(f"{ref.get('artifact_id')}:{ref.get('version')}")
+    return bool(record and record["ref"] == ref and scope in record["scopes"])
+
+
+def _public_content(message):
+    """Project saved agent tool announcements without copying workspace arguments."""
+    if message["sender"] in {"system", "human"}:
+        return message["content"]
+    try:
+        action = json.loads(message["content"])
+    except ValueError:
+        return message["content"]
+    if isinstance(action, dict) and action.get("kind") == "tool":
+        payload = action.get("payload", {})
+        if isinstance(payload, dict) and "arguments" in payload:
+            return canonical_json({"kind":"tool", "payload":{"tool_name":payload.get("tool_name")}})
+    return message["content"]
+
+
+def _public_evidence(snapshot, scope, actor_by_task):
+    """Allowlist controller metadata. Workspace bytes, tool arguments and memory text stay private."""
+    memory, receipts, tool_events = [], [], {}
+    for event in snapshot.get("events", []):
+        task_id = event["task_id"]
+        if event["scope_id"] != scope or task_id not in actor_by_task:
+            continue
+        data = event["data"]
+        metadata = {"event_id":event["event_id"], "task_id":task_id, "actor_id":actor_by_task[task_id]}
+        if event["type"] == "memory_formed":
+            memory.append({**metadata, "operation":"formed", "memory_ids":[data["memory_id"]],
+                           "source_event_id":data.get("source_event_id"), "provenance":data.get("provenance")})
+        elif event["type"] == "role_step" and data.get("retrieved_memory_ids"):
+            memory.append({**metadata, "operation":"retrieved", "memory_ids":data["retrieved_memory_ids"]})
+        elif event["type"] == "tool_receipt":
+            tool_events[(task_id, data["request_id"])] = event["event_id"]
+    for request in snapshot["requests"].values():
+        task_id = request["task_id"]
+        if request["type"] != "tool" or request["scope_id"] != scope or task_id not in actor_by_task:
+            continue
+        request_id = request["request_id"]
+        tool_name = request["payload"]["tool_name"]
+        receipt = request.get("result") or {}
+        verified = (request["status"] == "DONE" and receipt.get("request_id") == request_id
+                    and (task_id, request_id) in tool_events)
+        row = {"request_id":request_id, "task_id":task_id, "actor_id":actor_by_task[task_id],
+               "tool_name":tool_name, "status":request["status"],
+               "event_id":tool_events.get((task_id, request_id)), "ok":None, "artifact_refs":[]}
+        if verified:
+            row.update(ok=receipt["ok"], elapsed_ms=receipt.get("elapsed_ms"),
+                       truncated=receipt.get("truncated"), error_code=(receipt.get("error") or {}).get("code"))
+            if receipt["ok"]:
+                refs = receipt.get("artifact_refs", [])
+                row["artifact_refs"] = [r for r in refs if _visible_artifact(r, snapshot, scope)]
+                opened = receipt.get("data", {}).get("artifact_ref")
+                if tool_name in {"files.read", "artifacts.import"} and _visible_artifact(opened, snapshot, scope):
+                    row["opened_artifact"] = opened
+        receipts.append(row)
+    return memory, receipts
 
 
 @contextmanager
@@ -61,6 +124,8 @@ class Sessions:
 
     def create(self, scenario, mode):
         session_id = scenario["session_id"]
+        if scenario["scope_id"] != "group:" + session_id:
+            raise ValueError("Session ID and group scope must match")
         if mode not in {"offline","live"}:
             raise ValueError("Unknown team mode")
         path = self._path(session_id)
@@ -76,7 +141,8 @@ class Sessions:
         scope = state["scenario"]["scope_id"]
         root = snapshot["tasks"][snapshot["root_task_id"]]["input"]
         if (snapshot["run_id"] != entry["run_id"] or root["scope_id"] != scope
-                or root["goal"] != entry["goal"] or snapshot.get("scenario") != state["scenario"]):
+                or root["goal"] != entry["goal"] or snapshot.get("scenario") != state["scenario"]
+                or snapshot.get("mode") != {"live":"real", "offline":"mock"}[state["mode"]]):
             raise ValueError("Stored run does not belong to this session assignment")
         return snapshot
 
@@ -87,7 +153,7 @@ class Sessions:
         result = {"run_id":run_id, "goal":entry["goal"], "provenance":entry["provenance"],
                   "assigned_at":entry["assigned_at"], "status":"REGISTERED", "messages":[],
                   "tasks":[], "artifacts":[], "pending_requests":[], "execution_time_s":None,
-                  "grading":"ungraded"}
+                  "grading":"ungraded", "imported_artifacts":[], "memory_events":[], "tool_receipts":[]}
         try:
             snapshot = self._snapshot(state, entry)
         except FileNotFoundError:
@@ -118,6 +184,10 @@ class Sessions:
                     if manifest and manifest["ref"] == ref and scope in manifest["scopes"]:
                         staged[key] = {"source_run_id":run_id, "ref":ref}
         result["artifacts"] = list(staged.values())
+        result["imported_artifacts"] = [item for item in snapshot.get("imported_artifacts", [])
+                                        if _visible_artifact(item["ref"], snapshot, scope)]
+        actor_by_task = {key:actors[slot] for key, slot in slot_by_task.items()}
+        result["memory_events"], result["tool_receipts"] = _public_evidence(snapshot, scope, actor_by_task)
         for message in snapshot["messages"]:
             if message["scope_id"] != scope or message["message_id"].startswith("history-"):
                 continue
@@ -128,7 +198,7 @@ class Sessions:
             result["messages"].append({
                 "message_id":"history-" + identifier, "source_message_id":message["message_id"],
                 "run_id":run_id, "scope_id":scope, "slot":slot, "actor_id":actors.get(slot, slot),
-                "content":message["content"],
+                "content":_public_content(message),
                 "provenance":message.get("provenance") or snapshot.get("message_provenance", {}).get(message["message_id"])
                              or (entry["provenance"] if slot == "human" and message["content"] == entry["goal"] else slot),
             })

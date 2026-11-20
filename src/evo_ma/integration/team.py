@@ -14,10 +14,22 @@ from evo_ma.runtime.fakes import _RoleDeadline, _RoleStepTimeout, _TimerUnavaila
 from evo_ma.runtime.registry import AgentRegistry
 
 
+class _ScenarioReviewer(ReviewerAgentV4):
+    """Formal version review uses B's reviewer; ordinary assignments use the actor's persona."""
+    def __init__(self, persona):
+        super().__init__()
+        self.persona = persona
+
+    def step(self, task, context, services):
+        if task.task_kind == "review":
+            return super().step(task, context, services)
+        return self.persona.step(task, context, services)
+
+
 def build_team_registry(coordinator, persona, *, actors=None):
     """Only profile declarations selected during trusted startup choose implementations."""
     specialists = {"coordinator": coordinator, "researcher": ResearcherAgentV4(),
-                   "coder": CoderAgent(), "reviewer": ReviewerAgentV4()}
+                   "coder": CoderAgent(), "reviewer": _ScenarioReviewer(persona)}
     selected = {row["slot"]: row["implementation"] for row in actors} if actors else {}
     if actors and (set(selected) != set(specialists) or len(actors) != len(specialists)):
         raise ValueError("A team requires exactly one assignment to each of the four slots.")
@@ -50,6 +62,9 @@ class _BoundModel:
         if actor and actor.get("actor_id") != actor_id:
             raise ValueError("Inconsistent scenario identity.")
         roster = [{"actor_id": row["actor_id"], "slot": row["slot"], "name": row.get("name", "")} for row in actors]
+        execution_hint = ("Code execution is available only on assigned immutable artifact snapshots."
+                          if "code.test" in self.tools else
+                          "Operating-system code execution is unavailable here; do not claim code tests ran.")
         header = ("You are the assigned member of this group. Teacher role and team mapping: "
                   + canonical_json({"actor_id": actor_id, "slot": task.assigned_agent,
                       "instructions": scenario.get("instructions", actor.get("instructions", "")),
@@ -57,9 +72,8 @@ class _BoundModel:
                   + ". Role IDs in v1 protocol target fields use the listed internal slot. "
                     "Act only on your task and authorized evidence. Available tools: "
                   + ", ".join(self.tools) + ". Read assigned artifacts with files.read({artifact_ref: <exact ref>}). "
-                    "A successful export yields one immutable reference per file. Operating-system code execution "
-                    "is unavailable here; do not claim code tests ran. Plain data deliverables can be inspected "
-                    "directly and submitted with their receipts.")
+                    "A successful export yields one immutable reference per file. " + execution_hint +
+                    " Plain data deliverables can be inspected directly and submitted with their receipts.")
         scoped = list(messages)
         if scoped and scoped[0].get("role") == "system" and isinstance(scoped[0].get("content"), str):
             scoped[0] = {**scoped[0], "content": header + "\n\n" + scoped[0]["content"]}

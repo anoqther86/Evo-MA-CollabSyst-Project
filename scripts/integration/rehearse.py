@@ -54,6 +54,20 @@ def valid_counts(value):
             and issued == {"lamp": 1, "meter": 2})
 
 
+def read_exact_ref(ref, receipts):
+    """Prove a full read of the assigned ref, directly or after importing it."""
+    if not ref:
+        return False
+    imports = set()
+    for event in sorted(receipts, key=lambda r: r["request_id"]):
+        if event["tool"] == "artifacts.import" and event["ref"] == ref:
+            imports.update((event["task_id"], path) for path in event["paths"])
+        if event["tool"] == "files.read" and event["sha256"] == ref["sha256"] and not event["truncated"]:
+            if event["ref"] == ref or (event["task_id"], event["path"]) in imports:
+                return True
+    return False
+
+
 class Rehearsal:
     def __init__(self, args):
         self.args = args
@@ -113,10 +127,11 @@ class Rehearsal:
                     # This data-only assignment requires no sharing or external publication.
                     raise ValueError("Unexpected authorization request during data-only rehearsal")
                 answer = requester(detail["question"])
-                round_record["interactions"].append({"actor_id": req["actor_id"], "question": detail["question"],
-                                                     "answer": answer, "provenance": "proxy-rehearsal"})
-                self.command("reply", "--request-id", req["request_id"], "--answer", answer,
-                             "--provenance", "proxy-rehearsal")
+                confirmation = self.command("reply", "--request-id", req["request_id"], "--answer", answer,
+                                            "--provenance", "proxy-rehearsal")
+                round_record["interactions"].append({"actor_id": req["actor_id"], "task_id": req["task_id"],
+                    "request_id": req["request_id"], "reply_id": confirmation["reply_id"],
+                    "question": detail["question"], "answer": answer, "provenance": "proxy-rehearsal"})
             status = self.command("resume")
         round_record.update(status=status["status"], execution_time_s=status.get("execution_time_s"))
         # These are public evidence and controlled tool receipts for this synthetic group alone.
@@ -159,19 +174,37 @@ class Rehearsal:
                 continue
             data = reply["data"]
             receipts.append({"task_id": request["task_id"], "tool":request["payload"]["tool_name"],
-                             "path":data.get("path"), "ref":data.get("artifact_ref"), "sha256":data.get("sha256"),
+                             "path":data.get("path"), "paths":data.get("paths", []), "ref":data.get("artifact_ref"),
+                             "sha256":data.get("sha256"), "truncated":bool(reply.get("truncated") or data.get("truncated")),
                              "exported":reply.get("artifact_refs", []), "request_id":request["request_id"]})
         row["tool_receipts"] = receipts
-        gates = {"finished": result["status"] == "DONE", "exported_json_bytes": output_valid,
-                 "requester_reply_recorded": any(m["provenance"]=="proxy-rehearsal" and BATCH in m["content"]
-                                                  for m in result.get("messages", []))} if index == 1 else {
-                  "finished": result["status"] == "DONE", "exported_json_bytes": output_valid,
-                  "received_exact_prior_ref": bool(self.first_ref and self.first_ref in root["inputs"]),
-                  "read_prior_bytes": bool(self.first_ref and any(e["tool"] == "files.read" and
-                       e["sha256"] == self.first_ref["sha256"] for e in receipts))}
+        gates = {"finished": result["status"] == "DONE", "exported_json_bytes": output_valid}
         if index == 1:
             self.first_ref = ref
             gates["clarification_received"] = bool(row["interactions"])
+            delivered_messages = []
+            for interaction in row["interactions"]:
+                request = snapshot["requests"][interaction["request_id"]]
+                answer = request.get("answer") or {}
+                actual = next((m for m in result["messages"]
+                               if m["source_message_id"] == interaction["reply_id"]
+                               and m["actor_id"] == "human" and m["provenance"] == "proxy-rehearsal"), None)
+                if (request["status"] == "ANSWERED" and request["task_id"] == interaction["task_id"]
+                        and request["scope_id"] == scope and request["payload"]["question"] == interaction["question"]
+                        and answer.get("reply_id") == interaction["reply_id"] and answer.get("answer") == interaction["answer"]
+                        and answer.get("provenance") == "proxy-rehearsal" and BATCH in interaction["answer"]
+                        and actual and interaction["answer"] in actual["content"]):
+                    delivered_messages.append(actual["message_id"])
+            row["verified_reply_history_ids"] = delivered_messages
+            gates["requester_reply_recorded"] = bool(delivered_messages)
+        else:
+            previous = self.report["rounds"][0]
+            gates["received_exact_prior_ref"] = bool(self.first_ref and self.first_ref in root["inputs"] and
+                {"source_run_id": previous["run_id"], "ref": self.first_ref} in snapshot.get("imported_artifacts", []))
+            history_ids = {m["message_id"] for m in snapshot["messages"] if m["scope_id"] == scope and m["sender"]=="human"}
+            expected_ids = previous.get("verified_reply_history_ids", [])
+            gates["restored_requester_answer"] = bool(expected_ids and set(expected_ids) <= history_ids)
+            gates["read_prior_bytes"] = read_exact_ref(self.first_ref, receipts)
         row["task_gates"], row["delivered_ref"] = gates, ref
         row["independent_outcome"] = "passed" if all(gates.values()) else (
             result["status"].lower() if result["status"] in {"TIMED_OUT","FAILED","CANCELLED","BLOCKED"} else "failed")
@@ -195,7 +228,7 @@ class Rehearsal:
             elif (index == 1 and intended.startswith("independently read the exported ledger")):
                 measured = "Check exact read receipt and the auditor's separate count/cancellation finding."
                 summary = (task.get("summary") or "").casefold()
-                outcome = "passed" if (bool(ref) and any(e["sha256"] == ref["sha256"] for e in events)
+                outcome = "passed" if (read_exact_ref(ref, events)
                                        and ("four" in summary or "4" in summary) and "t2" in summary and "cancel" in summary) else "failed"
             else:
                 outcome = "undetermined"
