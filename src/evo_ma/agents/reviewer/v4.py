@@ -156,7 +156,7 @@ a mandatory deliverable or a ban on useful optional research advice.
 """
     system_prompt += VERDICT_INSTRUCTIONS
     system_prompt += PAIR_PROMPT
-    prompt_version = "reviewer-v4-quote-review2"
+    prompt_version = "reviewer-v4-quote-review4-same-quote-scope"
 
     def _effective_criteria(self, task):
         return list(task.acceptance) if task.acceptance else [task.goal]

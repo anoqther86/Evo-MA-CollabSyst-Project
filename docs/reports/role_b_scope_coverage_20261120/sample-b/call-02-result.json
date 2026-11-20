@@ -1,0 +1,228 @@
+{
+  "request_id": "20f8a9a43a9b407684b4c63424847f3f",
+  "result": {
+    "ok": true,
+    "content": {
+      "verdict": "pass",
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 1,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is true (the default) and delete_on_close is true (the default)",
+              "rationale": "引文中的条件与声明完全一致。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "the file is deleted as soon as it is closed",
+              "rationale": "引文明确说明关闭时立即删除。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "整条声明由同一连续引文直接支持，无相反情况。"
+        },
+        {
+          "claim_id": "C2",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 2,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is false",
+              "rationale": "引文以 delete false 为条件。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "the value of delete_on_close is ignored",
+              "rationale": "引文明确说明该参数被忽略。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "make sure not to delete the file upon closure (set the delete parameter to be false)",
+              "rationale": "引文将 delete=False 作为关闭时保留文件的做法。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "每条分句均有连续引文支持。"
+        },
+        {
+          "claim_id": "C3",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 2,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is true and delete_on_close is false",
+              "rationale": "条件与引文一致。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "the file is deleted on context manager exit only",
+              "rationale": "only 将删除限定在上下文退出，排除单独关闭作为删除点。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "the file is deleted on context manager exit only",
+              "rationale": "引文明确以 only 限定上下文退出时删除。"
+            },
+            {
+              "part_index": 3,
+              "assessment": "supported",
+              "quote_excerpt": "or else when the file-like object is finalized",
+              "rationale": "引文说明否则在对象最终化时删除。"
+            },
+            {
+              "part_index": 4,
+              "assessment": "supported",
+              "quote_excerpt": "Deletion is not always guaranteed in this case",
+              "rationale": "引文明确说明该情形下删除不总保证。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "各分句均由连续引文支持，并保留文档的不保证边界。"
+        },
+        {
+          "claim_id": "C4",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 3,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "to use the name of the temporary file to reopen the file after closing it",
+              "rationale": "引文说明关闭后按名称重新打开这一用途。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false) or",
+              "rationale": "引文列出第一种做法。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "in case the temporary file is created in a with statement, set the delete_on_close parameter to be false",
+              "rationale": "引文列出第二种做法并给出条件。"
+            },
+            {
+              "part_index": 3,
+              "assessment": "supported",
+              "quote_excerpt": "The latter approach is recommended",
+              "rationale": "引文明确推荐后一种方法。"
+            },
+            {
+              "part_index": 4,
+              "assessment": "supported",
+              "quote_excerpt": "as it provides assistance in automatic cleaning of the temporary file upon the context manager exit",
+              "rationale": "引文给出推荐及理由。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "偏好、条件与理由均来自同一连续引文。"
+        }
+      ],
+      "step_checks": [],
+      "criterion_checks": [
+        {
+          "criterion": "准确区分题目给定的参数情形与删除时点。",
+          "assessment": "supported",
+          "coverage": "explicit_gap",
+          "rationale": "报告分别处理三种参数情形，并在交接中明示默认与 delete=False 在部分退出/最终化组合上未有单独引文。"
+        },
+        {
+          "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C3 保留 only、otherwise finalized 及不总保证的边界；未断言超出文档的确定性。"
+        },
+        {
+          "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "各条声明都配置同一来源的连续引文，正文未声称执行或测试。"
+        },
+        {
+          "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "四条声明逐条附上对应连续原文，互不混用。"
+        },
+        {
+          "criterion": "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C4 比较两种做法，引文明确推荐后者并给出清理协助理由。"
+        }
+      ],
+      "report_checks": [
+        {
+          "axis": "source_entailment",
+          "assessment": "supported",
+          "rationale": "所有声明均来自所附连续引文，未引入外部事实。"
+        },
+        {
+          "axis": "recommendation_preconditions",
+          "assessment": "supported",
+          "rationale": "推荐及其前提和理由均有引文支持；交接建议以“如需”为条件。"
+        },
+        {
+          "axis": "task_preservation",
+          "assessment": "supported",
+          "rationale": "保留了研究简报、不执行测试的边界，并明确列出源未覆盖的组合。"
+        },
+        {
+          "axis": "handoff_completeness",
+          "assessment": "supported",
+          "rationale": "交接标为 PARTIAL，列出缺口和后续动作，无实现步骤或测试声明。"
+        }
+      ],
+      "issues": []
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 4910,
+      "completion_tokens": 9523,
+      "total_tokens": 14433
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 106347.85137900144
+  },
+  "provider_usage": {
+    "prompt_tokens": 4910,
+    "completion_tokens": 9523,
+    "total_tokens": 14433,
+    "prompt_cache_hit_tokens": 1408,
+    "prompt_cache_miss_tokens": 3502,
+    "prompt_tokens_details": {
+      "cached_tokens": 1408
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 1408,
+    "miss_tokens": 3502,
+    "cached_tokens": 1408,
+    "prompt_tokens": 4910
+  }
+}

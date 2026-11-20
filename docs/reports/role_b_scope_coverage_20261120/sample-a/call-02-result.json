@@ -1,0 +1,238 @@
+{
+  "request_id": "f49b0abfebc044128f892f5eb6ca9c51",
+  "result": {
+    "ok": true,
+    "content": {
+      "verdict": "revise",
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 1,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is true (the default) and delete_on_close is true (the default)",
+              "rationale": "条件与引文一致。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "the file is deleted as soon as it is closed.",
+              "rationale": "关闭即删除。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "声明完整受引文支持。"
+        },
+        {
+          "claim_id": "C2",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 1,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is false",
+              "rationale": "条件明确。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "the value of delete_on_close is ignored.",
+              "rationale": "忽略取值已写明。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "make sure not to delete the file upon closure (set the delete parameter to be false)",
+              "rationale": "设置 delete=False 可避免关闭删除。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "声明完整受引文支持。"
+        },
+        {
+          "claim_id": "C3",
+          "assessment": "revise",
+          "quote_coverage": "partial",
+          "support_part_index": 0,
+          "uncovered_excerpt": "文件仅在正常退出 with 上下文时删除",
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is true and delete_on_close is false",
+              "rationale": "条件与引文一致。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+              "rationale": "引文仅给出退出或最终化删除，排除关闭即删。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "insufficient",
+              "quote_excerpt": null,
+              "rationale": "引文仅写 context manager exit，未限定“正常”。"
+            },
+            {
+              "part_index": 3,
+              "assessment": "supported",
+              "quote_excerpt": "or else when the file-like object is finalized.",
+              "rationale": "最终化删除有依据。"
+            },
+            {
+              "part_index": 4,
+              "assessment": "supported",
+              "quote_excerpt": "Deletion is not always guaranteed in this case",
+              "rationale": "保证边界已保存。"
+            }
+          ],
+          "quote_compatible_counterexample": "在 with 块内抛出异常仍会触发上下文管理器退出并删除文件，引文未排除该情形。",
+          "rationale": "除“正常”限定外均由引文支持。"
+        },
+        {
+          "claim_id": "C4",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 3,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "Therefore to use the name of the temporary file to reopen the file after closing it",
+              "rationale": "用途明确。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false)",
+              "rationale": "第一种做法有依据。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+              "rationale": "第二种做法有依据。"
+            },
+            {
+              "part_index": 3,
+              "assessment": "supported",
+              "quote_excerpt": "The latter approach is recommended",
+              "rationale": "偏好已写明。"
+            },
+            {
+              "part_index": 4,
+              "assessment": "supported",
+              "quote_excerpt": "it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+              "rationale": "推荐理由已写明。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "声明完整受引文支持。"
+        }
+      ],
+      "step_checks": [],
+      "criterion_checks": [
+        {
+          "criterion": "准确区分题目给定的参数情形与删除时点。",
+          "assessment": "revise",
+          "coverage": "addressed",
+          "rationale": "C3 的“正常退出”与引文的时点表述不符，需修正。"
+        },
+        {
+          "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "报告明确“删除并不总有保证”，未作确定性承诺。"
+        },
+        {
+          "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+          "assessment": "revise",
+          "coverage": "addressed",
+          "rationale": "C3 的“正常”限定未获引文支持；其余声明完整匹配。"
+        },
+        {
+          "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "各声明使用自身附带的连续原文，无跨段拼装。"
+        },
+        {
+          "criterion": "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C4 已比较两种做法，标明推荐后一种并给出理由。"
+        }
+      ],
+      "report_checks": [
+        {
+          "axis": "source_entailment",
+          "assessment": "revise",
+          "rationale": "C3 的“正常退出”未由引文承担，存在不支持限定。"
+        },
+        {
+          "axis": "recommendation_preconditions",
+          "assessment": "supported",
+          "rationale": "补查建议以未覆盖参数情形为条件，未建议运行操作。"
+        },
+        {
+          "axis": "task_preservation",
+          "assessment": "supported",
+          "rationale": "报告仅作研究说明，未声称实现或执行测试。"
+        },
+        {
+          "axis": "handoff_completeness",
+          "assessment": "supported",
+          "rationale": "已列未覆盖组合和下一步补查，范围与声明限度一致。"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "准确区分题目给定的参数情形与删除时点。",
+          "report_excerpt": {
+            "claim_id": "C3"
+          },
+          "problem": "将来源的“context manager exit only or else finalization”缩窄为“正常退出 with 上下文”，引文未限定正常。",
+          "correction": "将“文件仅在正常退出 with 上下文时删除”改为“文件仅在退出 with 上下文时删除”，或补充引文支持正常限定。",
+          "counterexample_or_check": "在 with 块内抛出异常仍会触发上下文管理器退出，来源句未排除该删除路径。"
+        }
+      ]
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 4912,
+      "completion_tokens": 9914,
+      "total_tokens": 14826
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 113197.21878899873
+  },
+  "provider_usage": {
+    "prompt_tokens": 4912,
+    "completion_tokens": 9914,
+    "total_tokens": 14826,
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 4912,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 0,
+    "miss_tokens": 4912,
+    "cached_tokens": 0,
+    "prompt_tokens": 4912
+  }
+}

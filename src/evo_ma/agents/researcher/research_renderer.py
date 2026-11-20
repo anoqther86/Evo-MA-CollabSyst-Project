@@ -16,6 +16,10 @@ _ERRORS = {
 }
 
 REPORT_SENTINEL = "{{research_report}}"
+_BODY_MARKUP = re.compile(
+    r"(?im)^[ \t]*(?:[#>*|\[{`~]|[-+]\s|\d+[.)]\s)"
+    r"|(?:\bsource|来源|出处)\s*[:：]|[<>\[\]{}|`*]|(?:[a-z][a-z0-9+.-]*://|\bwww\.)"
+)
 
 
 class ClaimRenderError(ValueError):
@@ -24,14 +28,41 @@ class ClaimRenderError(ValueError):
         super().__init__(_ERRORS[code])
 
 
-def render_research_report(content, claims, *, enabled=False):
-    """Render only an explicit whole-content sentinel, with no recursive parsing.
+def _cite_plain_claim_paragraphs(content, claims, context):
+    """Append source labels only to a body consisting entirely of exact bound claims."""
+    if not isinstance(content, str) or _BODY_MARKUP.search(content):
+        return content
+    parts = re.split(r"((?:\r?\n){2,})", content)
+    paragraphs = parts[::2]
+    if (not isinstance(claims, list) or not 1 <= len(claims) == len(paragraphs) <= 6
+            or len(set(paragraphs)) != len(paragraphs)
+            or any(not p or p != p.strip() or "\n" in p or "\r" in p for p in paragraphs)
+            or any(not isinstance(row, dict) or not isinstance(row.get("statement"), str) for row in claims)
+            or {row["statement"] for row in claims} != set(paragraphs)):
+        return content
+    from .v2 import _claims
+    try:
+        bound = _claims(claims, context)
+    except ValueError:
+        # Leave the original proposal to the ordinary guard and its repair diagnostics.
+        return content
+    sources = {row.statement: row.source_url for row in bound}
+    newline = "\r\n" if "\r\n" in content else "\n"
+    for index in range(0, len(parts), 2):
+        parts[index] += newline + "Source: " + sources[parts[index]]
+    return "".join(parts)
+
+
+def render_research_report(content, claims, *, enabled=False, context=None):
+    """Render an explicit sentinel or add source lines to exact, receipt-bound paragraphs.
 
 The caller still verifies each exact statement/quote/event/URL against original
 receipts and performs the independent semantic audit. No advice is invented.
 """
     if type(enabled) is not bool:
         raise TypeError("Report rendering must use a trusted boolean option.")
+    if enabled and context is not None and content != REPORT_SENTINEL:
+        content = _cite_plain_claim_paragraphs(content, claims, context)
     if not enabled or content != REPORT_SENTINEL:
         return render_claim_placeholders(content, claims)
     from .v2 import ClaimEvidence

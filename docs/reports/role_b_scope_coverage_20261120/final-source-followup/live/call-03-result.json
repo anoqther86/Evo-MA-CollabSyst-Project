@@ -1,0 +1,294 @@
+{
+  "request_id": "24a262298dc247fca327db74d61118c5",
+  "result": {
+    "ok": true,
+    "content": {
+      "verdict": "revise",
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "assessment": "revise",
+          "quote_coverage": "partial",
+          "support_part_index": 1,
+          "uncovered_excerpt": "Python 3.12 的 tempfile.NamedTemporaryFile 中，",
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "revise",
+              "quote_excerpt": null,
+              "rationale": "引文未提及 Python 3.12 或 NamedTemporaryFile。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is true (the default) and delete_on_close is true (the default)",
+              "rationale": "列出两个参数的默认 true。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is true (the default) and delete_on_close is true (the default)",
+              "rationale": "给出二者均为 true 的条件。"
+            },
+            {
+              "part_index": 3,
+              "assessment": "supported",
+              "quote_excerpt": "the file is deleted as soon as it is closed.",
+              "rationale": "明确关闭即删除。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "除声明开头未获引文覆盖外，其余部分由引文支持。"
+        },
+        {
+          "claim_id": "C2",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 1,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is true and delete_on_close is false,",
+              "rationale": "给出混合参数条件。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "the file is deleted on context manager exit only,",
+              "rationale": "明确仅正常退出 with。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "or else when the file-like object is finalized.",
+              "rationale": "补充对象最终化时点。"
+            },
+            {
+              "part_index": 3,
+              "assessment": "supported",
+              "quote_excerpt": "Deletion is not always guaranteed in this case",
+              "rationale": "说明不总保证。"
+            },
+            {
+              "part_index": 4,
+              "assessment": "supported",
+              "quote_excerpt": "(see object.__del__() ).",
+              "rationale": "指向 object.__del__()。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "引文逐项支持每个条件与结果。"
+        },
+        {
+          "claim_id": "C3",
+          "assessment": "revise",
+          "quote_coverage": "partial",
+          "support_part_index": 1,
+          "uncovered_excerpt": "在 with 语句中以 delete_on_close=False 创建 NamedTemporaryFile（delete 保持默认 true）时，",
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "revise",
+              "quote_excerpt": null,
+              "rationale": "引文只含 delete_on_close=False，未显示 delete 默认 true。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "# the file is closed, but not removed",
+              "rationale": "示例评论明确关闭后未删除。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "前半部分条件未完整覆盖。"
+        },
+        {
+          "claim_id": "C4",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 1,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is false,",
+              "rationale": "给出 delete=false 条件。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "the value of delete_on_close is ignored.",
+              "rationale": "明确忽略该参数。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "the value of delete_on_close is ignored.",
+              "rationale": "ignored 表明不控制删除行为。"
+            },
+            {
+              "part_index": 3,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is false, the value of delete_on_close is ignored.",
+              "rationale": "附引文未列出关闭或正常退出 with 的自动删除时点。"
+            },
+            {
+              "part_index": 4,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is false, the value of delete_on_close is ignored.",
+              "rationale": "附引文也未列出对象最终化删除时点。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "引文及未列时点可支持该否定清单声明。"
+        },
+        {
+          "claim_id": "C5",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 1,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "to use the name of the temporary file to reopen the file after closing it",
+              "rationale": "描述关闭后按名称重新打开。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "make sure not to delete the file upon closure (set the delete parameter to be false)",
+              "rationale": "给出第一种做法。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "in case the temporary file is created in a with statement, set the delete_on_close parameter to be false",
+              "rationale": "给出第二种做法。"
+            },
+            {
+              "part_index": 3,
+              "assessment": "supported",
+              "quote_excerpt": "The latter approach is recommended",
+              "rationale": "明确推荐后一种做法。"
+            },
+            {
+              "part_index": 4,
+              "assessment": "supported",
+              "quote_excerpt": "as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+              "rationale": "说明推荐理由。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "引文完整支持比较、推荐和理由。"
+        }
+      ],
+      "step_checks": [],
+      "criterion_checks": [
+        {
+          "criterion": "准确区分题目给定的参数情形与删除时点。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "各声明分别覆盖默认、delete=false、mixed 情形及关闭/退出/最终化边界。"
+        },
+        {
+          "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C2/C4 保留 not guaranteed 与省略边界。"
+        },
+        {
+          "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+          "assessment": "revise",
+          "coverage": "unresolved",
+          "rationale": "C1 与 C3 各有一条件短语未在附引文出现。"
+        },
+        {
+          "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "assessment": "revise",
+          "coverage": "unresolved",
+          "rationale": "C1/C3 引文未覆盖完整声明开头。"
+        },
+        {
+          "criterion": "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C5 附完整连续原文且明确偏好和理由。"
+        }
+      ],
+      "report_checks": [
+        {
+          "axis": "source_entailment",
+          "assessment": "revise",
+          "rationale": "C1/C3 的引文没有覆盖全部条件。"
+        },
+        {
+          "axis": "recommendation_preconditions",
+          "assessment": "supported",
+          "rationale": "C5 推荐及前提均在引文中出现。"
+        },
+        {
+          "axis": "task_preservation",
+          "assessment": "supported",
+          "rationale": "三种参数情形及关闭/退出/最终化边界均被提及，未越界。"
+        },
+        {
+          "axis": "handoff_completeness",
+          "assessment": "supported",
+          "rationale": "手交接说明状态与证据完整，无实现步骤。"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+          "report_excerpt": {
+            "claim_id": "C1"
+          },
+          "problem": "声明开头 'Python 3.12 的 tempfile.NamedTemporaryFile 中' 未在附引文出现，引文未指名 Python 3.12 或 NamedTemporaryFile。",
+          "correction": "将引文扩展为包含页面标题/子标题（如 'tempfile.NamedTemporaryFile'）的连续原文，或删除该上下文短语。",
+          "counterexample_or_check": "现有引文只含 'If delete is true...' 与 'unlike TemporaryFile()'，无法担保 Python 3.12 或 NamedTemporaryFile。"
+        },
+        {
+          "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+          "report_excerpt": {
+            "claim_id": "C3"
+          },
+          "problem": "声明中 '（delete 保持默认 true）' 在附引文没有出现，引文只示例 delete_on_close=False。",
+          "correction": "扩展引文为包含默认 delete=true 说明的连续原文，或从声明中删除该未获引文支持的括注。",
+          "counterexample_or_check": "现有引文为 'with tempfile.NamedTemporaryFile(delete_on_close=False)...'; 未显示 delete 默认值。"
+        }
+      ]
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 5275,
+      "completion_tokens": 10727,
+      "total_tokens": 16002
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 109796.32998399939
+  },
+  "provider_usage": {
+    "prompt_tokens": 5275,
+    "completion_tokens": 10727,
+    "total_tokens": 16002,
+    "prompt_cache_hit_tokens": 1408,
+    "prompt_cache_miss_tokens": 3867,
+    "prompt_tokens_details": {
+      "cached_tokens": 1408
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 1408,
+    "miss_tokens": 3867,
+    "cached_tokens": 1408,
+    "prompt_tokens": 5275
+  }
+}

@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from evo_ma.agents.evidence import quote_matches, source_evidence
 from evo_ma.agents.evidence_policy import evidence_policy_fingerprint
-from evo_ma.agents.quote_entailment import audit_quote_pairs
+from evo_ma.agents.quote_entailment import audit_quote_pairs, quote_pair_catalog, witness_alignment_concerns
 from evo_ma.agents.requirements import human_requirement_control, requirement_fingerprint, stamp_requirement_reply
 from evo_ma.agents.source_context import source_model_view, MODEL_VIEW_POLICY
 from evo_ma.contracts import AgentReply, canonical_json, validate_reply
@@ -24,7 +24,7 @@ from .source_occurrences import occurrence_envelope, scope_mismatch_is_grounded
 from .v2 import _read_evidence
 
 
-VERSION = 'reviewer-quote-review-2'
+VERSION = 'reviewer-quote-review-4-same-quote-reinspection'
 Text = Annotated[str, Field(min_length=1, max_length=320)]
 UNSUPPLIED_COUNTEREVIDENCE = 'No counterevidence supplied in this judgment; supporting rationale above.'
 
@@ -72,12 +72,24 @@ class HumanDecision(Row):
     effect: Text
 
 
+class WitnessRecheck(Row):
+    fragment_id: Annotated[str, Field(min_length=1, max_length=90)]
+    assessment: Literal['supported', 'insufficient', 'contradicted', 'unresolved']
+    quote_excerpt: Annotated[str, Field(min_length=1, max_length=4000)] | None
+    scope_relation: Literal['same_scope', 'narrower_scope', 'different_condition', 'unknown']
+    counterexample: Annotated[str, Field(min_length=1, max_length=320)] | None
+    reason: Text
+    reinspection_basis: Literal['overlooked_original_quote'] | None = None
+    scope_argument: Text | None = None
+
+
 class ReviewJudgment(Row):
     summary: Text
     criteria: Annotated[list[Criterion], Field(min_length=1, max_length=16)]
     issues: Annotated[list[Issue], Field(max_length=16)]
     human_decisions: Annotated[list[HumanDecision], Field(max_length=16)]
     clarification_question: Annotated[str, Field(min_length=1, max_length=600)] | None
+    witness_rechecks: Annotated[list[WitnessRecheck], Field(max_length=64)] = Field(default_factory=list)
 
 
 PROMPT = '''Review this CURRENT complete research report against every public
@@ -95,7 +107,9 @@ explicit exclusions. Never invent either a mandatory or a forbidden deliverable.
 
 The isolated quote_audit inspected each original statement against ONLY its own
 attached quote, with mandatory fragment coverage. Its judgments are fallible, not
-a global pass. Preserve all adverse findings: quote insufficiency means request
+a global pass. Preserve adverse findings unless the explicit same-quote
+reinspection below establishes that an insufficient finding overlooked evidence
+already attached. Quote insufficiency means request
 substantiation/narrowing of that exact assertion, NOT declare its fact false or
 claim the complete source lacks it. A better passage elsewhere is a proposed
 correction, never a reason the submitted attached quotation passes. Use one
@@ -118,6 +132,56 @@ required. For contradicted/insufficient criteria, explain actual counterevidence
 If quote_audit is partial, only its independently validated negative findings
 justify specific citation corrections. Unverified fragments/claims remain unknown,
 not automatically false or supported. A partial audit can never justify release.
+
+The quote_audit includes the ACTUAL fragment-to-witness mappings, including
+positive ones. Independently inspect their alignment: a selected condition does
+not establish its consequence, a nearby effect does not establish another
+condition, and an ignored control does not by itself prove a runtime outcome.
+Assess the assertion's FULL scope: evidence about one event does not establish
+all events. Use only the original attached quote for this check, not the full
+source or other claims. Consider a situation in which that quote stays true but
+the asserted result is absent under the SAME preconditions. Do not invent an
+unrelated earlier failure to reject an otherwise supported implication.
+
+Return witness_rechecks for EVERY alignment_concerns fragment_id exactly once.
+You may also recheck another listed fragment when you identify a missed issue.
+The controller concerns are selection warnings, NOT report defects: the complete
+original attached quote may support the statement with a better excerpt. For
+supported, choose a properly aligned literal quote_excerpt from that SAME quote,
+scope_relation=same_scope and counterexample=null. Include the condition and
+effect where needed; never fix a pointer by borrowing another quotation or the
+full page. For insufficient, explain what the WHOLE original quote fails to
+establish; a poor old pointer alone is insufficient reason to reject the report.
+Use contradicted only for an explicit conflict under the same conditions. Use
+unresolved when you cannot establish support or a particular evidence gap; this
+blocks approval without inventing a correction. An unresolved or narrower-scope
+relation cannot become supported by its top-level label. Use [] when no recheck
+is required and no additional missed issue is found.
+
+Before sustaining a missing-support objection, read the ENTIRE original quote,
+including later sentences, parentheses, alternatives and purpose instructions.
+An equivalent verb/noun or translation can express the same event and result.
+Do not recommend adding a passage that is ALREADY in that attached quote as if
+it were absent. An ignored-option statement alone is insufficient for a different
+outcome; actual option/event/outcome prose elsewhere INSIDE that same quotation
+must still be considered. An event-specific outcome supports that event, not an
+unqualified lifecycle guarantee.
+
+An existing insufficient fragment may be explicitly re-examined in witness_rechecks
+only with reinspection_basis=overlooked_original_quote and a nonempty scope_argument
+explaining why the selected same-quote passage covers the complete assertion's
+conditions, event and breadth and addresses the old finding. Its controller-owned
+fragment_id binds the exact current finding; do not invent an ID or recite hashes.
+A supported reinspection still needs same_scope,
+counterexample=null and a properly aligned original quote_excerpt. Treat this as
+a fresh semantic decision, never a pass forced by substring membership. Existing
+contradictions and every other adverse fragment remain protected. If uncertain,
+use unresolved and explain the uncertainty; do not fabricate a positive judgment.
+If a proposed supporting passage was already attached but you still find a gap,
+explain exactly what broader scope or other assertion remains missing. Identical
+text being present neither proves the whole claim nor justifies pretending that
+text needs to be added. Keep issues and criterion assessments consistent with
+your explicit reinspection; unresolved disagreement means blocked, not approval.
 
 issue.kind: quote_support = deficient ORIGINAL attached pair; source_scope =
 wrong method/section attribution; source_fact = literal source demonstrates a
@@ -162,6 +226,8 @@ def _audit_stamp(audit):
         ('version', 'status', 'binding_sha256', 'input_sha256', 'pairs_sha256', 'unsupported_claim_ids', 'is_semantic_proof')}
     if audit.get('unverified_claim_ids'):
         stamp['unverified_claim_ids'] = deepcopy(audit['unverified_claim_ids'])
+    if audit.get('alignment_reconciled'):
+        stamp['alignment_reconciled'] = True
     return stamp
 
 
@@ -290,6 +356,282 @@ def _bound_pairs(registry, context, temporal_policy):
     return sources, bindings, envelopes
 
 
+def _reconcile_witnesses(judgment, pairs, audit):
+    """Second judgment may repair a pointer, never silently rewrite evidence.
+
+    Selection concerns are uncertainty until this current independent judgment
+    resolves them. Every new negative concerns the complete original pair; an
+    unresolved alignment is not added to the actionable negative inventory.
+    Existing contradictions and unrelated findings remain immutable. An earlier
+    insufficient finding can be re-examined only through an explicit, current
+    same-quote record bound to the current fragment and semantic scope.
+    """
+    needed = {row['fragment_id'] for row in audit.get('alignment_concerns', [])}
+    rows = judgment.witness_rechecks
+    identifiers = [row.fragment_id for row in rows]
+    if len(identifiers) != len(set(identifiers)) or not needed.issubset(identifiers):
+        raise ValueError('Main review omitted or duplicated required witness rechecks.')
+    if not rows:
+        return audit
+    by_id = {row['fragment_id']: row for row in audit['checks']}
+    fragment_owners = {row['fragment_id']: row['claim_id'] for row in quote_pair_catalog(pairs)['fragment_catalog']}
+    pair_by_id = {row['claim_id']: row for row in pairs}
+    old_negatives = {row['fragment_id'] for claim in audit['claims'] for row in claim['findings']}
+    unknown = set(audit.get('unverified_fragment_ids', []))
+    result = deepcopy(audit)
+    checks = {key: deepcopy(value) for key, value in by_id.items()}
+    for row in rows:
+        if row.fragment_id not in by_id:
+            raise ValueError('Witness recheck identifies an uninspected or invented fragment.')
+        old = by_id[row.fragment_id]
+        pair = pair_by_id[old['claim_id']]
+        if not row.reason.strip() or row.counterexample is not None and not row.counterexample.strip():
+            raise ValueError('Witness recheck lacks explicit reasoning.')
+        if row.quote_excerpt is not None and (not row.quote_excerpt.strip() or row.quote_excerpt not in pair['quote']):
+            raise ValueError('Reconciled witness must be literal in the same original attached quote.')
+        if row.fragment_id in old_negatives:
+            if row.assessment == old['assessment']:
+                continue
+            if (old['assessment'] != 'insufficient' or row.assessment not in {'supported', 'unresolved'}
+                    or audit['status'] == 'partial'
+                    or row.reinspection_basis != 'overlooked_original_quote'
+                    or row.scope_argument is None or not row.scope_argument.strip()
+                    or row.quote_excerpt is None
+                    or witness_alignment_concerns(pair['statement'], old['statement_part'], pair['quote'], row.quote_excerpt)):
+                raise ValueError('Witness recheck cannot erase an adverse finding without an exact same-quote reinspection.')
+        if row.assessment in {'supported', 'contradicted'}:
+            if row.quote_excerpt is None or row.scope_relation != 'same_scope':
+                raise ValueError('Support or contradiction needs a literal witness under the same scope.')
+            if witness_alignment_concerns(pair['statement'], old['statement_part'], pair['quote'], row.quote_excerpt):
+                raise ValueError('Reconciled witness still has an unresolved selection concern.')
+        if row.assessment == 'supported' and row.counterexample is not None:
+            raise ValueError('A quote-compatible counterexample cannot support approval.')
+        if row.assessment == 'insufficient' and row.scope_relation == 'unknown':
+            raise ValueError('Unknown witness scope remains unresolved, not an actionable report defect.')
+        # An invalid partial batch cannot gain positive approvals from a later
+        # full-context judgment; its previously unverified fragments stay unknown.
+        if audit['status'] == 'partial' and row.assessment == 'supported':
+            raise ValueError('A partial isolated audit cannot acquire positive approval through reconciliation.')
+        if row.assessment == 'unresolved':
+            unknown.add(row.fragment_id)
+            checks[row.fragment_id] = {**old, 'alignment_unresolved': True, 'reason': row.reason,
+                'prior_finding': deepcopy(old) if row.fragment_id in old_negatives else None}
+            continue
+        unknown.discard(row.fragment_id)
+        checks[row.fragment_id] = {**old, 'assessment': row.assessment,
+            'quote_excerpt': row.quote_excerpt, 'reason': row.reason,
+            'scope_relation': row.scope_relation, 'counterexample': row.counterexample,
+            'witness_rechecked': True,
+            'prior_finding': deepcopy(old) if row.fragment_id in old_negatives else None}
+    claims = []
+    for pair in pairs:
+        own = [row for row in checks.values() if row['claim_id'] == pair['claim_id']]
+        uncertain = [key for key in unknown if fragment_owners.get(key) == pair['claim_id']]
+        findings = [deepcopy(row) for row in own if row['fragment_id'] not in unknown and row['assessment'] != 'supported']
+        assessment = ('contradicted' if any(row['assessment'] == 'contradicted' for row in findings)
+                      else 'insufficient' if findings or uncertain else 'supported')
+        claims.append({'claim_id': pair['claim_id'], 'assessment': assessment, 'findings': findings,
+                       'unverified': bool(uncertain), 'unverified_fragment_ids': sorted(uncertain)})
+    result.update(checks=list(checks.values()), claims=claims,
+        unsupported_claim_ids=[row['claim_id'] for row in claims if row['findings']],
+        unverified_fragment_ids=sorted(unknown),
+        unverified_claim_ids=[row['claim_id'] for row in claims if row['unverified']],
+        alignment_reconciled=not unknown)
+    if audit['status'] != 'partial':
+        result['status'] = 'alignment_pending' if unknown else 'complete'
+    return result
+
+
+def _excerpt_source_candidates(excerpt, report, pairs, bindings):
+    """Use canonical entry ownership before looking for the evidence passage."""
+    from .report_registry import _ENTRY
+
+    own = {pair['claim_id']: pair for pair in pairs}
+    lines = report.splitlines(keepends=True)
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line))
+    ranges = []
+    evidence_start = next((index for index, line in enumerate(lines)
+                           if line.rstrip('\r\n') in {'## Evidence', '## 证据'}), len(lines))
+    for index, line in enumerate(lines):
+        entry = _ENTRY.fullmatch(line.rstrip('\r\n'))
+        if index > evidence_start and entry and entry[1] in own:
+            end = index + 1
+            while end < len(lines) and lines[end].startswith('  '):
+                end += 1
+            ranges.append((offsets[index], offsets[end], bindings[entry[1]]))
+    for pair in pairs:
+        start, end = pair.get('line_start'), pair.get('line_end')
+        if isinstance(start, int) and isinstance(end, int) and 1 <= start <= end <= len(lines):
+            ranges.append((offsets[start - 1], offsets[end], bindings[pair['claim_id']]))
+    candidates, unscoped = set(), False
+    start = report.find(excerpt)
+    while start >= 0:
+        owners = {source for left, right, source in ranges if left <= start and start + len(excerpt) <= right}
+        if len(owners) > 1:
+            raise ValueError('The report excerpt has conflicting canonical source owners.')
+        if owners:
+            candidates.update(owners)
+        else:
+            unscoped = True
+        start = report.find(excerpt, start + 1)
+    all_sources = {bindings[pair['claim_id']] for pair in pairs}
+    if candidates:
+        if len(candidates) != 1 or unscoped and len(all_sources) != 1:
+            raise ValueError('Repeated report excerpts do not identify one applicable source.')
+        return candidates
+    if len(all_sources) == 1:
+        return all_sources
+    # Report-wide prose with several cited sources needs an explicit link.
+    # Merely finding the objection's passage in source Y cannot identify which
+    # source the report was describing, or make a statement about source X false.
+    linked = {source for source in all_sources if any(re.search(
+        r'(?<![A-Za-z0-9_])' + re.escape(url) + r'(?=$|[\s<>\])}.,;:，。；])', excerpt)
+        for url in source.urls)}
+    if len(linked) != 1:
+        raise ValueError('A report-wide source objection needs an explicit source link or one report-cited source.')
+    return linked
+
+
+def _excerpt_source_fact_events(issue, pairs, bindings, report_texts):
+    """Bind a non-claim objection to its actual report and one cited source.
+
+    This resolves provenance only. It does not infer a contradiction, invent a
+    claim ID, or authorize sources merely because they appear in the context.
+    """
+    excerpt, quote = issue['report_excerpt'], issue['evidence_quote']
+    reports = {hashlib.sha256(text.encode()).hexdigest(): text for text in report_texts
+               if excerpt and excerpt in text}
+    if len(reports) != 1 or not quote:
+        raise ValueError('Source-fact objection needs one exact current report excerpt and literal evidence.')
+    report_sha = next(iter(reports))
+    own_pairs = [pair for pair in pairs if pair['report_sha256'] == report_sha]
+    # Several claims can cite one actual fetch; distinct fetch/source identities
+    # must not be collapsed just because their prose happens to be identical.
+    candidates = _excerpt_source_candidates(excerpt, reports[report_sha], own_pairs, bindings)
+    if len(candidates) != 1 or not quote_matches(quote, next(iter(candidates)).text):
+        raise ValueError('Source-fact objection needs one unambiguous literal passage in a source cited by this report.')
+    source = next(iter(candidates))
+    return sorted(set(source.evidence_event_ids) |
+                  {event for pair in own_pairs for event in pair['read_event_ids']})
+
+
+
+
+def _same_quote_reinspection(judgment, pairs, audit):
+    """Quarantine an internally inconsistent proposed evidence correction.
+
+    Adding an already-attached passage supplies no new evidence. Its presence
+    cannot prove entailment either. For one otherwise unresolved insufficient
+    fragment, retain the old finding as history and request reinspection. A
+    broader assertion, explicit contradiction, multi-finding claim or unrelated
+    issue retains its adverse result; no positive approval is manufactured.
+    """
+    by_claim = {row['claim_id']: row for row in audit['claims']}
+    pair_by_id = {pair['claim_id']: pair for pair in pairs}
+    disputed = {}
+    for issue in judgment.issues:
+        pair = pair_by_id.get(issue.claim_id)
+        claim = by_claim.get(issue.claim_id)
+        if issue.kind != 'quote_support' or pair is None or claim is None or claim.get('unverified'):
+            continue
+        findings = claim['findings']
+        if len(findings) != 1 or findings[0]['assessment'] != 'insufficient':
+            continue
+        if not re.search(r'(?i)\b(?:replace|include|add|provide|attach|cite)\b|替换|包含|补充|添加|引用', issue.expected):
+            continue
+        # The evidence field can be the OLD adverse anchor. Only an excerpt
+        # actually named by the requested correction is a proposed replacement.
+        excerpts = ([issue.evidence_quote] if issue.evidence_quote
+                    and issue.evidence_quote in issue.expected else [])
+        excerpts += re.findall(r'[“"`‘]([^”"`’\n]{24,1000})[”"`’]', issue.expected)
+        existing = [text for text in excerpts if text in pair['quote']]
+        finding = findings[0]
+        existing = [text for text in existing if not witness_alignment_concerns(
+            pair['statement'], finding['statement_part'], pair['quote'], text)]
+        if existing:
+            disputed[issue.claim_id] = {'fragment_id': finding['fragment_id'],
+                'existing_quote_excerpt': existing[0], 'prior_finding': deepcopy(finding)}
+    if not disputed:
+        return judgment, audit
+    result = deepcopy(audit)
+    unknown = set(result.get('unverified_fragment_ids', []))
+    for claim in result['claims']:
+        record = disputed.get(claim['claim_id'])
+        if record is None:
+            continue
+        unknown.add(record['fragment_id'])
+        claim.update(assessment='insufficient', findings=[], unverified=True,
+                     unverified_fragment_ids=[record['fragment_id']])
+    result.update(status='partial' if result['status'] == 'partial' else 'alignment_pending',
+        alignment_reconciled=False, same_quote_reinspection=list(disputed.values()),
+        unsupported_claim_ids=[row['claim_id'] for row in result['claims'] if row['findings']],
+        unverified_fragment_ids=sorted(unknown),
+        unverified_claim_ids=[row['claim_id'] for row in result['claims'] if row['unverified']])
+    retained_issues = [issue for issue in judgment.issues
+                       if not (issue.kind == 'quote_support' and issue.claim_id in disputed)]
+    affected = {issue.criterion_index for issue in judgment.issues
+                if issue.kind == 'quote_support' and issue.claim_id in disputed}
+    criteria = []
+    for row in judgment.criteria:
+        if (row.criterion_index in affected
+                and not any(issue.criterion_index == row.criterion_index for issue in retained_issues)):
+            row = row.model_copy(update={'assessment': 'insufficient',
+                'rationale': 'The proposed supporting excerpt is already in the original attached quote; reinspection of the disputed fragment is required.',
+                'counterevidence': 'No evidence change has occurred and no positive judgment is inferred. Re-examine this exact claim/quote pair before release.'})
+        criteria.append(row)
+    return judgment.model_copy(update={'criteria': criteria, 'issues': retained_issues}), result
+
+
+def _whole_claim_quote_requirement(criterion):
+    """Recognize an explicit universal own-quote support obligation only."""
+    if _evidence_criterion([criterion]) is None or re.search(
+            r'(?i)(?:need not|must not|do not|not required to)\s+(?:be\s+)?(?:support\w*|substantiate\w*|justify\w*)|'
+            r'(?:不必|无需|不要求).{0,20}(?:支持|证明)', criterion):
+        return False
+    return (bool(re.search(r'(?i)\b(?:each|every|all)\b|每(?:条|个|一)|逐条', criterion))
+            and bool(re.search(r'(?i)\b(?:whole|complete|full)\s+(?:claims?|assertions?|statements?)\b|完整(?:声明|断言|论断)', criterion))
+            and bool(re.search(r'(?i)\b(?:own|attached|original|respective)\b|所附|附带|自身|各自', criterion))
+            and bool(re.search(r'(?i)\b(?:quot\w*|excerpts?|passages?)\b|引文|原文|引用', criterion))
+            and bool(re.search(r'(?i)\b(?:support\w*|substantiate\w*|establish\w*|justify\w*)\b|支持|证明', criterion)))
+
+
+def _scope_correction(issue, pair, audit):
+    """Constrain one confirmed scope-only correction to literal current evidence.
+
+    Other claim findings and independent actions keep their model corrections.
+    The controller supplies no paraphrased event or new semantic conclusion.
+    """
+    claim = next((row for row in audit['claims'] if row['claim_id'] == pair['claim_id']), None)
+    if claim is None or claim.get('unverified') or len(claim['findings']) != 1:
+        return
+    finding = claim['findings'][0]
+    if (finding['assessment'] != 'insufficient' or finding.get('scope_relation') != 'narrower_scope'
+            or not finding.get('witness_rechecked')):
+        return
+    concern = next((row for row in audit.get('alignment_concerns', [])
+                    if row['fragment_id'] == finding['fragment_id'] and any(
+                        item['code'] == 'OUTCOME_SCOPE_WIDENING' for item in row['concerns'])), None)
+    if concern is None:
+        return
+    witness = next((text for text in (finding.get('quote_excerpt'), concern.get('quote_excerpt'))
+                    if text and text in pair['quote'] and any(item['code'] == 'OUTCOME_SCOPE_WIDENING'
+                        for item in witness_alignment_concerns(pair['statement'], finding['statement_part'], pair['quote'], text))), None)
+    if witness is None:
+        return
+    part = finding['statement_part']
+    if re.search(r'[\u3400-\u9fff]', pair['statement']):
+        expected = (f'将 {pair["claim_id"]} 的片段“{part}”限定为原引文“{witness}”明确给出的事件与条件，保留原参数前提；'
+                    '若保留原声明的完整范围，则补充并附上覆盖整个范围的连续证据。不要加入引文未支持的其他事件。')
+    else:
+        expected = (f'Narrow {pair["claim_id"]} fragment "{part}" to the event and conditions stated in the original witness '
+                    f'"{witness}", retaining the original preconditions; or attach contiguous evidence supporting the full '
+                    'original scope. Do not add other unsupported events.')
+    if len(expected) <= 600:
+        issue['expected'] = expected
+
+
 def _normalize_judgment(judgment, pairs, audit, criteria, envelopes, bindings, report_texts):
     data = judgment.model_dump(mode='json')
     data['criteria'] = [_criterion_data(row) for row in data['criteria']]
@@ -329,7 +671,9 @@ def _normalize_judgment(judgment, pairs, audit, criteria, envelopes, bindings, r
             if pair is None or not scope_mismatch_is_grounded(issue, pair, occurrence_by_id[pair['claim_id']]):
                 raise ValueError('Wrong-method objection lacks a literal unambiguous current occurrence/signature basis.')
         elif issue['kind'] == 'source_fact':
-            if pair is None or not issue['evidence_quote'] or not quote_matches(issue['evidence_quote'], bindings[pair['claim_id']].text):
+            if pair is None:
+                issue['_source_fact_event_ids'] = _excerpt_source_fact_events(issue, pairs, bindings, report_texts)
+            elif not issue['evidence_quote'] or not quote_matches(issue['evidence_quote'], bindings[pair['claim_id']].text):
                 raise ValueError('Source-fact objection lacks a literal passage in the same actual source.')
         if by_index[issue['criterion_index']]['assessment'] != 'contradicted':
             raise ValueError('A requested correction conflicts with its public criterion assessment.')
@@ -349,14 +693,23 @@ def _normalize_judgment(judgment, pairs, audit, criteria, envelopes, bindings, r
         _retain_gap_criterion(by_index[index])
     if len(data['issues']) > 16:
         raise ValueError('Too many current findings for the bounded review.')
+    for issue in data['issues']:
+        if issue['kind'] == 'quote_support' and issue['claim_id'] in pair_by_id:
+            _scope_correction(issue, pair_by_id[issue['claim_id']], audit)
+    if audit['unsupported_claim_ids']:
+        for index, row in by_index.items():
+            if row['assessment'] == 'supported' and _whole_claim_quote_requirement(criteria[index]):
+                row.update(assessment='insufficient',
+                    rationale='Complete own-quote support is not established while current semantic citation gaps remain.',
+                    counterevidence='Retained current claim/quote findings require correction; source provenance alone does not establish whole-claim support.')
     for index, row in by_index.items():
         if row['assessment'] == 'contradicted' and not any(issue['criterion_index'] == index for issue in data['issues']):
             raise ValueError('A contradicted criterion lacks a concrete report correction.')
-    if audit['status'] == 'partial':
+    if audit['status'] in {'partial', 'alignment_pending'}:
         for row in rows:
             if row['assessment'] == 'supported':
                 row['assessment'] = 'insufficient'
-                row['counterevidence'] += ' Partial quote auditing leaves some claim support unverified.'
+                row['counterevidence'] += ' Incomplete quote auditing leaves some claim support unverified.'
     return data
 
 
@@ -381,14 +734,14 @@ def _render(task, context, pairs, audit, data, bindings):
         issues.append({'criterion': criteria[issue['criterion_index']],
             'location': f"Research report {pair['claim_id']}, lines {pair['line_start']}-{pair['line_end']}" if pair else 'Current report coverage',
             'observed': observed + '\n' + issue['reason'] + witness, 'expected': issue['expected'],
-            'severity': 'error', 'evidence_event_ids': events})
+            'severity': 'error', 'evidence_event_ids': issue.get('_source_fact_event_ids', events)})
     citation_checks = []
     for pair in pairs:
         finding = claims[pair['claim_id']]
         source = bindings[pair['claim_id']]
         assessment = finding['assessment']
         reason = ('; '.join(row['reason'] for row in finding['findings'])[:180] if finding['findings']
-                  else 'Own-quote support remains unverified after a partial audit; no semantic approval or factual defect is inferred.'
+                  else 'Own-quote support remains unverified; no semantic approval or factual defect is inferred.'
                   if finding.get('unverified') else
                   'Own-quote audit covered every statement fragment; report scope was reviewed separately.')
         if any(issue['claim_id'] == pair['claim_id'] and issue['kind'] in {'source_scope', 'source_fact'} for issue in data['issues']):
@@ -452,7 +805,7 @@ def review_current_report(agent, task, context, services, registry):
     started = time.monotonic()
     audit = audit_quote_pairs(registry['pairs'], model=services.model, budget=context.remaining_budget,
                               binding=binding, log=services.log)
-    if audit['status'] not in {'complete', 'partial'}:
+    if audit['status'] not in {'complete', 'partial', 'alignment_pending'}:
         return _block(task, 'Independent original-quote audit unavailable: ' + audit.get('reason', 'unknown') +
                       '. Obtain a complete valid audit before releasing the report.', audit=audit)
     remaining = context.remaining_budget.remaining_seconds - (time.monotonic() - started)
@@ -464,7 +817,8 @@ def review_current_report(agent, task, context, services, registry):
         'context': {'observations': [observation.model_dump(mode='json') for observation in context.observations],
                     'resume_state': {}}, 'report_pairs': registry['pairs'],
         'quote_audit': {'status': audit['status'], 'claims': audit['claims'], 'is_semantic_proof': False,
-                        'unverified_claim_ids': audit.get('unverified_claim_ids', [])},
+                        'unverified_claim_ids': audit.get('unverified_claim_ids', []),
+                        'checks': audit['checks'], 'alignment_concerns': audit.get('alignment_concerns', [])},
         'occurrence_context': envelopes, 'human_requirements': human_requirement_control(task, context)}
     data = source_model_view(data, system_prompt=PROMPT, schema=ReviewJudgment.model_json_schema())
     if data.get('source_context_view', {}).get('budget_exceeded'):
@@ -485,6 +839,19 @@ def review_current_report(agent, task, context, services, registry):
             raise ValueError('Full-report judgment unavailable; independent quote findings remain unresolved.')
         raw_judgment = response.content
         judgment = ReviewJudgment.model_validate(raw_judgment)
+        audit = _reconcile_witnesses(judgment, registry['pairs'], audit)
+        judgment, audit = _same_quote_reinspection(judgment, registry['pairs'], audit)
+        if audit.get('same_quote_reinspection'):
+            services.log('reviewer_same_quote_reinspection', {'version': VERSION,
+                'binding_sha256': audit['binding_sha256'],
+                'disputed_findings': audit['same_quote_reinspection'],
+                'outcome': 'unresolved; no author defect or approval inferred from an already-attached proposed passage'})
+        if judgment.witness_rechecks:
+            services.log('reviewer_witness_reconciliation', {'version': VERSION,
+                'binding_sha256': audit['binding_sha256'], 'status': audit['status'],
+                'rechecks': [row.model_dump(mode='json') for row in judgment.witness_rechecks],
+                'unsupported_claim_ids': audit['unsupported_claim_ids'],
+                'unverified_claim_ids': audit.get('unverified_claim_ids', [])})
         normalized = _normalize_judgment(judgment, registry['pairs'], audit, criteria, envelopes, bindings, report_texts)
         result = _render(task, context, registry['pairs'], audit, normalized, bindings)
         _validate_final_state_size(result, agent, task, context)

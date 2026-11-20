@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation, localcontext
 import re
+from urllib.parse import urlsplit
 
-SEMANTIC_SCREEN_VERSION = 'citation-risk-screen-2'
+SEMANTIC_SCREEN_VERSION = 'citation-risk-screen-3'
 SEMANTIC_POLICY = (
     'Verify each whole claim, including every conjunct, quantity/unit, negation, '
     'scope, condition and time. Topic similarity and exact quotation alone do not '
@@ -77,7 +78,27 @@ def _quantities(text):
     return values
 
 
-def citation_concerns(statement: str, quote: str) -> list[dict[str, str]]:
+_DOC_PREFIX = re.compile(
+    r"^(?:(?:in|for)\s+|在\s*)?(?P<product>[A-Za-z][\w+#.-]{0,39})\s+"
+    r"(?P<version>\d{1,4}\.\d{1,4}(?:\.\d{1,4})?)(?=\s*(?:的|中|[,，:]|['’]s\b))", re.I)
+
+
+def _quantity_statement(statement, sources):
+    """A versioned documentation header identifies scope, never a measured value."""
+    prefix = _DOC_PREFIX.match(statement)
+    if not prefix or not sources:
+        return statement
+    version = prefix["version"]
+    title = re.compile(r"(?<![\w.-])" + re.escape(prefix["product"]) + r"\s+"
+                       + re.escape(version) + r"(?:\.\d+)*\s+(?:documentation|manual|reference|guide)\b", re.I)
+    for source in sources:
+        if (not title.search(source.text[:300])
+                or not any(segment in (version, "v" + version) for segment in urlsplit(source.url).path.split("/"))):
+            return statement
+    return statement[:prefix.start("version")] + statement[prefix.end("version"):]
+
+
+def citation_concerns(statement: str, quote: str, *, sources=()) -> list[dict[str, str]]:
     """Return bounded fixed warnings for a literal claim/excerpt pair.
 
     Missing/short/non-English text is not guessed to be false. A suspicious
@@ -92,7 +113,7 @@ def citation_concerns(statement: str, quote: str) -> list[dict[str, str]]:
     def flag(code, message):
         concerns.append({'code': code, 'message': message})
 
-    claim_numbers, quote_numbers = _quantities(statement), _quantities(quote)
+    claim_numbers, quote_numbers = _quantities(_quantity_statement(statement, sources)), _quantities(quote)
     if shared and claim_numbers and quote_numbers and not claim_numbers <= quote_numbers:
         flag('QUANTITY_NOT_ESTABLISHED', 'The attached excerpt does not establish all stated numeric quantities in matching units. Check the actual value, units and any separately evidenced derivation.')
 

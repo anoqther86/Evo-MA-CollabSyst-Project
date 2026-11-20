@@ -5,8 +5,11 @@ import pytest
 from evo_ma.agents.researcher import ResearcherAgentV4
 from evo_ma.agents.researcher.v4 import search_state
 from evo_ma.agents.source_context import _terms, _passages
-from evo_ma.contracts import AgentContext, canonical_json
-from test_researcher_v2 import URL, QUOTE, claim, write
+from evo_ma.contracts import AgentContext, Message, canonical_json
+from test_case_antecedent import CASE, CAVEAT
+from test_example_comments import OLD, NEW, TEXT
+from test_proposal_audit import run
+from test_researcher_v2 import URL, QUOTE, claim, fetched, task, write
 from test_researcher_v4 import invoke, query
 from test_researcher_v4_repair import fetch
 from test_researcher_v4_windows import window
@@ -39,6 +42,58 @@ def test_mixed_window_then_quote_error_returns_fixed_diagnostics_not_rejected_dr
     assert result.kind == "fail" and result.payload.recoverable and model.calls == 2
     assert result.resume_state["action_validation_recovery"]["diagnostic_codes"] == ["FETCH_WINDOW_ALREADY_READ", "QUOTE_NOT_EXACT"]
     assert "REJECTED PROPOSAL" not in canonical_json(result.model_dump(mode="json"))
+
+
+def evidence_case():
+    rows = [claim(claim_id="C3", statement="When batch=true and durable=false, delivery is not guaranteed.", quote=CAVEAT),
+            claim(claim_id="C6", statement="The Receiver() comment reads 'delivery is confirmed'.", quote=(OLD + NEW).strip())]
+    return write(claims=rows, content="{{research_report}}"), AgentContext(observations=[
+        fetched(text=" ".join([CASE, CAVEAT, TEXT]))])
+
+
+@pytest.mark.parametrize("repair_c3", [False, True])
+def test_two_evidence_failures_carry_only_latest_scoped_errors_and_static_advice(repair_c3):
+    first, ctx = evidence_case()
+    last = deepcopy(first)
+    if repair_c3:
+        last["resume_state"]["claims"][0]["quote"] = CASE + " " + CAVEAT
+    result, model, logs = run([first, last], context=ctx)
+    assert result.kind == "fail" and result.payload.error_code == "INVALID_REPLY" and model.calls == 2
+    packet = result.resume_state["action_validation_recovery"]
+    assert packet["diagnostic_codes"] == ["EVIDENCE_POLICY_UNRESOLVED"] * 2
+    assert not packet["budget_refilled"] and not packet["rejected_action_executed"]
+    expected = {("C6", "EXAMPLE_COMMENT_BOUNDARY")}
+    if not repair_c3:
+        expected.add(("C3", "CASE_ANTECEDENT_OMITTED"))
+    assert {(r["claim_id"], r["code"]) for r in packet["claim_repairs"]} == expected
+    assert all(set(r) == {"code", "claim_id", "advice"} and r["advice"] for r in packet["claim_repairs"])
+    assert CAVEAT not in canonical_json([packet, logs]) and "Receiver()" not in canonical_json([packet, logs])
+
+
+def test_successful_action_drops_echoed_advice_and_changed_human_scope_clears_it_before_prompt():
+    first, ctx = evidence_case()
+    failure, _, _ = run([first, deepcopy(first)], context=ctx)
+    ctx = ctx.model_copy(update={"resume_state": failure.resume_state})
+    echo = query("other source")
+    echo["resume_state"] = deepcopy(failure.resume_state)
+    result, _, _ = run([echo], context=ctx)
+    assert result.kind == "tool" and "claim_repairs" not in canonical_json(result.resume_state)
+    change = Message(message_id="new-request", scope_id=task().scope_id, sender="human", content="Please focus on delivery times.")
+    changed = ctx.model_copy(update={"messages": [change]})
+    _, model, _ = run([query("delivery times")], context=changed)
+    assert "claim_repairs" not in canonical_json(model.prompts[0])
+
+
+def test_optional_advice_does_not_displace_original_recovery_packet_at_the_capacity_limit():
+    first, ctx = evidence_case()
+    unpadded, _, _ = run([first, deepcopy(first)], context=ctx)
+    baseline = deepcopy(unpadded.resume_state)
+    del baseline["action_validation_recovery"]["claim_repairs"]
+    pad = "x" * (7500 - len(canonical_json(baseline).encode()))
+    padded = ctx.model_copy(update={"resume_state": {"padding": pad}})
+    retried, _, _ = run([first, deepcopy(first)], context=padded)
+    packet = retried.resume_state["action_validation_recovery"]
+    assert packet == baseline["action_validation_recovery"] and retried.resume_state["padding"] == pad
 
 
 def test_receipt_derived_exhausted_metadata_does_not_claim_remote_completeness():

@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from evo_ma.contracts import canonical_json
 
 
-VERSION = 'quote-entailment-2-negative-retention'
+VERSION = 'quote-entailment-5-ignored-option-scope'
 MAX_FRAGMENTS = 64
 MAX_INPUT_BYTES = 40000
 PROMPT = '''You inspect citation support, NOT whether a statement is true in general.
@@ -27,6 +27,14 @@ The complete statement supplies grammar and conditions, not proof of API facts.
 The fragment catalog prevents silently skipping a conjunct, qualifier or outcome;
 it is not a semantic decomposition or a verdict. Interpret fragments in their
 complete statement, including preceding conditions, negation and shared verbs.
+
+Read the ENTIRE attached quote before deciding that evidence is missing. A later
+sentence, parenthesis, alternative branch or purpose instruction can explicitly
+state the outcome. Paraphrases and translations need not repeat identical words:
+an instruction to preserve an object at an event by setting an option can supply
+the documented option/event relation. Distinguish that actual relation from an
+inference based only on an ignored option. Locate the relevant full-quote passage
+before returning insufficient; do not stop at the first familiar sentence.
 
 Return exactly one check for every supplied fragment_id. supported requires a
 short exact contiguous quote_excerpt that establishes ALL substantive meaning of
@@ -55,6 +63,18 @@ quote. For insufficient you may use a relevant literal excerpt or null. Never
 join passages with ellipses or silently improve the supplied quote. Keep each
 reason concise and specific (prefer under 100 characters). No overall verdict,
 report rewrite, test plan, tools, prose outside JSON, or additional fields.
+
+Align the selected excerpt to THIS fragment, not the preceding or next fragment.
+A condition-only excerpt can establish a condition, not its consequent. An
+effect-only excerpt does not establish a different condition. Include the actual
+condition AND effect where needed to preserve their relationship. An option being
+ignored states how that option is treated; it cannot by itself establish that a
+different operation never occurs. For a broad absence claim, look for evidence
+covering the asserted scope, not just one transition or one unused control.
+A negative outcome without an event limit requires equally broad evidence.
+An excerpt limited to a particular event cannot establish absence across the
+whole lifecycle. Preserve a claim's own explicit event restriction and shared
+conditional context; do not silently broaden a narrow claim or narrow a broad one.
 '''
 
 
@@ -73,6 +93,244 @@ class QuoteJudgment(BaseModel):
 
 def _hash(value):
     return hashlib.sha256(canonical_json(value).encode()).hexdigest()
+
+
+def _condition_only(text, parent):
+    """Recognize a few explicit subordinate forms, not general clause parsing."""
+    value = text.strip().rstrip(' ,;，；。.!?！？')
+    if not value or re.search(r'[,;，；。!?！？]', value):
+        return False
+    starts_condition = bool(re.match(
+        r'(?i)^(?:(?:even\s+)?(?:if|when|unless|while|once|provided\s+that|as\s+long\s+as|in\s+case)\b|'
+        r'当|如果|若|即使|除非|只要|如需|如有|在.+(?:时|时候)$)', value))
+    if not starts_condition or re.search(r'(?i)\bthen\b', value):
+        return False
+    # Unpunctuated condition+consequent sentences exist in both languages.
+    # Require an actual subordinate-clause delimiter, in the selected text or
+    # immediately after EVERY occurrence in its original parent. A complete
+    # quote is never declared condition-only just because it begins with "if".
+    if text.rstrip().endswith((',', '，')):
+        return True
+    positions = [match.end() for match in re.finditer(re.escape(text), parent)]
+    return bool(positions) and all(parent[end:].lstrip().startswith((',', '，')) for end in positions)
+
+
+def _ignored_option_only(text):
+    """A narrow metalinguistic statement; it supplies no extra runtime effect."""
+    value = text.strip().rstrip(' .。;；,，')
+    # An explicit conditional prefix may qualify the same ignored-option fact.
+    prefix = re.match(r'(?is)^(?:if|when|unless)\b[^,;.!?]{1,160},\s*', value)
+    if prefix:
+        value = value[prefix.end():]
+    chinese = re.sub(r'^(?:当|若|如果|在)[^，,；;。!?]{1,160}[，,]\s*', '', value)
+    if re.fullmatch(r'[\w`.-]{1,60}(?:\s*(?:参数|选项|字段|设置|的值|将|会|被))*\s*(?:忽略|不被使用)', chinese):
+        return True
+    return bool(re.fullmatch(
+        r'(?is)(?:the\s+)?[\w`().=/:-]+(?:\s+[\w`().=/:-]+){0,16}\s+'
+        r'(?:is|are|will\s+be|gets?)\s+(?:ignored|disregarded|unused)', value))
+
+
+def _same_assertion(statement, part):
+    """Restore list/conjunction fragments without importing another sentence or semicolon branch."""
+    if statement.count(part) != 1:
+        return part
+    before, after = statement.split(part, 1)
+    boundary = r'[;；。!?！？]|\.(?=\s|$)'
+    left = re.split(boundary, before)[-1]
+    if re.search(r'(?:[;；。!?！？]|\.)\s*$', part):
+        return left + part
+    return left + part + re.split(boundary, after, maxsplit=1)[0]
+
+
+def _ignored_parameter_paraphrase(statement, part, witness):
+    """A named ignored input can be irrelevant to an outcome without specifying that outcome."""
+    prefix = statement[:statement.find(part)]
+    previous = re.search(r'(?:\b(?:ignored|unused|disregarded)\b|被忽略|不被使用)\s*[,，:]?\s*(?:and\s+)?$', prefix, re.I)
+    subject = r'(?:this|that|the|该|此)\s*(?:parameter|option|setting|field|参数|选项|设置|字段)'
+    pattern = (r'^(?:(?:即|也就是说|换言之|因此)|(?:thus|so|therefore|meaning)\s+)?\s*'
+               r'(?P<subject>' + subject + r'|[a-z_][a-z0-9_]*(?:\s+(?:option|parameter|field|setting))?)\s*'
+               r'(?:不(?:控制|决定|影响)|does\s+not\s+(?:control|determine|affect)\b)\s*'
+               r'(?P<object>[^;；。.!?！？，,]{1,100})$')
+    text = part.strip().rstrip(' ,;，；。.!?！？')
+    match = re.fullmatch(pattern, text, re.I)
+    if not match:
+        return False
+    name = match['subject']
+    if re.fullmatch(subject, name, re.I):
+        if not previous:
+            return False
+    else:
+        ignored_subject = re.split(r'[,，]', witness)[-1]
+        if not re.search(r'(?<![a-z0-9_])' + re.escape(name.split()[0]) + r'(?![a-z0-9_])', ignored_subject, re.I):
+            return False
+    # Only a relation to a named effect is being paraphrased. An attached
+    # assertion about the result or universal scope still needs its own evidence.
+    return not re.search(r'\b(?:never|always|all|any|regardless|therefore|so|because|thus|will|must|remains?|'
+                         r'is|are|does|and|or|but)\b|永不|始终|必然|一定|不会|从不|任何|所有|无论|所以|因此|因而|'
+                         r'导致|从而|并且|并使|而且|但是|即便', match['object'], re.I)
+
+
+def _source_omission_scope(statement, part, quote):
+    """An omission in the literal is observable; absence throughout a larger source is not."""
+    clause = _same_assertion(statement, part)
+    local = re.search(r'(?:本|该|这段|所附|附带的?)(?:引文|摘录)|(?:该|这|本)句(?:原文)?|'
+                      r'\b(?:this|the attached|the selected|the cited)\s+(?:literal |quoted )?'
+                      r'(?:quote|quotation|excerpt|sentence)\b', clause, re.I)
+    broad = re.search(r'页面|全篇|整段|整篇|文档|手册|规范|章节|段落|此段|'
+                      r'\b(?:page|paragraph|documentation|manual|specification|chapter|section|document)\b', clause, re.I)
+    omission = re.search(r'未.{0,120}(?:说明|列出|给出|指明|承诺|提及)|没有.{0,120}(?:说明|列出|给出|指明|提及)|'
+                         r'\b(?:does not|doesn\x27t|never)\s+(?:state|mention|specify|list|describe|say|establish)\b', clause, re.I)
+    if not omission:
+        return None
+    if broad:
+        return 'source'
+    if local and _ignored_option_only(quote):
+        # A source-limited sentence may list transitions or outputs it does
+        # not describe. This exemption cannot cover an added prediction.
+        assertion = clause[omission.start():]
+        prediction = re.search(r'忽略|不被使用|所以|因此|从而|并(?:且)?(?:会|将)|不会|绝不|始终|一定|'
+                               r'\b(?:ignored|disregarded|unused|therefore|thus|always|will|must|as a result)\b|'
+                               r'\b(?:but|and)\s+(?:no\s+|(?:the\s+)?\w+\s+(?:remain\w*|are|is|does|do|never)\b)', assertion, re.I)
+        # Explicitly claiming an item isn't even mentioned requires that the
+        # text really omits it. Seeing a term is distinct from stating a rule.
+        named = re.search(r'(?:\bmention\s+|提及\s*)[`"“]?([\w.-]+)', assertion, re.I)
+        literal_present = named and named[1].strip('.').lower() in quote.lower()
+        return 'unverified' if prediction or literal_present else 'quote'
+    return None
+
+
+def _ignored_description(part):
+    fact = re.search(r'(?i)\b(?:ignor\w*|disregard\w*|unused)\b|忽略|不予考虑|不被使用', part)
+    if not fact:
+        return False
+    extra_effect = re.search(r'\b(?:so|therefore|thus|implies|ensuring|ensures|always|never|must|will|'
+                             r'which means|as a result)\b|从而|所以|因此|意味着|导致|永不|始终|不会', part[fact.end():], re.I)
+    return not extra_effect
+
+
+def _explicit_condition_values(text):
+    """Only spelled-out scalar equalities inside recognizable conditions."""
+    values = {}
+    for clause in re.split(r'[,;，；。!?！？]', text):
+        if not re.match(r'(?i)^\s*(?:(?:even\s+)?(?:if|when)\b|当|如果|即使|若)', clause):
+            continue
+        for match in re.finditer(r'\b([A-Za-z_]\w*)\s*(?:==|=(?!=)|\bis\b)\s*'
+                                r'(true|false|none|null|-?\d+(?:\.\d+)?|"[^"\n]{1,60}"|\x27[^\x27\n]{1,60}\x27)'
+                                r'(?![\w.])', clause, re.I):
+            value = match.group(2)
+            if value.lower() in {'true', 'false', 'none', 'null'}:
+                value = value.lower()
+            values.setdefault(match.group(1), set()).add(value)
+    return values
+
+
+def _conditional_effect_selection(quote, witness):
+    """Whether every occurrence omits its own immediately preceding condition."""
+    positions = [match.start() for match in re.finditer(re.escape(witness), quote)]
+    return bool(positions) and all(re.search(
+        r'(?i)(?:^|[.!?。])\s*(?:(?:even\s+)?(?:if|when|unless)|in\s+case)\b'
+        r'[^.!?。]{1,240},[^.!?。]*$', quote[:start]) for start in positions)
+
+
+def _event_scoped(text):
+    """Explicit temporal restrictions, excluding scalar option conditions."""
+    scalar = r'(?<![A-Za-z0-9_])[A-Za-z_]\w*\s*(?:==|=(?!=)|\bis\b)\s*(?:true|false|none|null|-?\d+)(?![A-Za-z0-9_])'
+    for match in re.finditer(r'(?i)\b(?:upon|during|after|before|while|when|on|at|until)\s+([^,.;!?]{1,100})', text):
+        if re.match(r'(?i)^at\s+(?:all\b|any\s+time\b)', match.group()):
+            continue
+        if not re.search(scalar, match.group(1), re.I):
+            return True
+    for match in re.finditer(r'([^，,。；;!?！？]{1,100})(?:时候|期间|之后|之前|以后|以前|时|后|前)', text):
+        if re.search(r'任何(?:时候|时)$', match.group()):
+            continue
+        if not re.search(scalar, match.group(1), re.I):
+            return True
+    return False
+
+
+def _unqualified_absence(statement, statement_part):
+    negative = bool(re.search(
+        r'(?i)\b(?:never|will\s+not|won\x27t|does\s+not|do\s+not|(?:is|are)\s+not|no\s+longer|cannot|can\x27t)\b|'
+        r'\bno\s+\w+(?:\s+\w+){0,4}\s+(?:is|are|will\s+be)\b|不会|从不|永不|不再|绝不', statement_part))
+    if not negative or re.search(r'(?i)\b(?:guarantee|requirement|permission)\b|保证|要求|许可', statement_part):
+        return False
+    prefix = statement[:statement.find(statement_part)]
+    # A semicolon or sentence terminator starts a fresh assertion scope. A
+    # preceding comma-separated condition can still govern this consequence.
+    context = re.split(r'[;；。!?！？]', prefix)[-1] + statement_part
+    return not _event_scoped(context)
+
+
+def outcome_scope_concern(statement, statement_part, witness):
+    """Broad absence versus an explicitly event-limited selected witness.
+
+    This marks a scope question, not proof that the report is false. An original
+    quote with genuinely broader evidence can supply a different witness.
+    """
+    universal = re.search(r'(?i)\bat\s+any\s+time\b|\bunder\s+any\s+circumstances\b|'
+        r'\b(?:regardless|irrespective)\s+of\b|\bthroughout\b.{0,40}\blifetime\b|'
+        r'任何时候|任何情况下|整个生命周期|无论', witness)
+    return bool(_unqualified_absence(statement, statement_part) and _event_scoped(witness) and not universal)
+
+
+def witness_alignment_concerns(statement, statement_part, quote, witness):
+    """Conservative selection risks; NEVER a truth or missing-evidence verdict.
+
+    The caller already binds the exact statement part and own-quote witness.
+    These cross-domain grammar checks identify a selected excerpt that needs
+    renewed semantic scrutiny. The complete original quote can still support
+    the report, and a new judgment may select a properly scoped excerpt from it.
+    No API names, task answers, source URLs or event vocabulary are used.
+    """
+    if (not all(isinstance(value, str) for value in (statement, statement_part, quote, witness))
+            or not statement_part.strip() or statement_part not in statement
+            or not witness.strip() or witness not in quote):
+        raise ValueError('Witness alignment requires exact current statement and own-quote spans.')
+    part_condition = _condition_only(statement_part, statement)
+    witness_condition = _condition_only(witness, quote)
+    concerns = []
+    default_metadata = (re.search(r'(?i)\bdefault\w*\b|默认', statement_part)
+                        and re.search(r'(?i)\bdefault\w*\b|默认', witness))
+    if witness_condition and not part_condition and not default_metadata:
+        concerns.append({'code': 'CONDITION_WITHOUT_CONSEQUENT',
+            'detail': 'The selected witness states only a condition; inspect support for the asserted consequence in the original attached quote.'})
+    elif part_condition and not witness_condition and _conditional_effect_selection(quote, witness):
+        # A complete conditional sentence can support its condition. Flag only
+        # a witness with no recognizable conditional relation at all.
+        if not re.search(r'(?i)\b(?:if|when|unless|while|once|provided|before|after|upon)\b|\bin\s+case\b|当|如果|即使|除非|只要|时候', witness):
+            concerns.append({'code': 'CONSEQUENT_WITHOUT_CONDITION',
+                'detail': 'The selected witness lacks the condition named by this fragment; inspect the original conditional relation.'})
+    if not part_condition and _ignored_option_only(witness):
+        scope = _source_omission_scope(statement, statement_part, quote)
+        if scope == 'source':
+            concerns.append({'code': 'EXCERPT_TO_BROADER_SOURCE_ABSENCE',
+                'detail': 'One ignored-option sentence cannot establish an omission throughout a paragraph, page or manual. Qualify the claim to this attached excerpt or provide evidence for the wider scope.'})
+        elif scope == 'unverified' or (scope != 'quote' and not _ignored_parameter_paraphrase(statement, statement_part, witness)
+                and not _ignored_description(statement_part)):
+            concerns.append({'code': 'IGNORED_OPTION_TO_OUTCOME',
+                'detail': 'Treatment of an ignored option alone does not establish a separate runtime outcome or its full scope.'})
+    # Preceding explicit conditions provide navigation context, not a
+    # generated premise. Conflicting scalar equalities identify a wrong branch
+    # without guessing synonyms, API behavior or event equivalence.
+    preceding = statement[:statement.find(statement_part)]
+    conditions = _explicit_condition_values(statement_part if part_condition else preceding)
+    evidence_conditions = _explicit_condition_values(witness)
+    if any(len(values) == len(evidence_conditions.get(key, ())) == 1
+           and values != evidence_conditions[key] for key, values in conditions.items()):
+        concerns.append({'code': 'EXPLICIT_CONDITION_VALUE_MISMATCH',
+            'detail': 'The selected witness uses a different explicit scalar value for a current condition; inspect the actual branch before approving it.'})
+    if outcome_scope_concern(statement, statement_part, witness):
+        concerns.append({'code': 'OUTCOME_SCOPE_WIDENING',
+            'detail': 'The assertion has no event limit but its selected witness does; inspect full-scope evidence in the original quote or retain the missing scope.'})
+    attributed_preference = re.search(
+        r'(?i)\b(?:documentation|docs?|manual|specification|source)\b.{0,60}\b(?:recommend\w*|prefer\w*)\b|'
+        r'(?:文档|手册|规范|资料).{0,30}(?:推荐|优先建议|更建议)', statement_part)
+    alternatives = re.search(r'(?i)\beither\b.{0,1000}\bor\b|(?:可以|可选择).{0,1000}(?:或者|或)', witness)
+    preference = re.search(r'(?i)\b(?:recommend\w*|prefer\w*|advisable|should|must)\b|推荐|优先|建议|应当', witness)
+    if attributed_preference and alternatives and not preference:
+        concerns.append({'code': 'ALTERNATIVES_WITHOUT_ATTRIBUTED_PREFERENCE',
+            'detail': 'Listing alternatives alone does not establish that the source recommends one; inspect the source-attributed preference in the original quote.'})
+    return concerns
 
 
 def statement_fragments(statement):
@@ -159,6 +417,20 @@ def _validated_fragment(row, fragment, pairs):
     return {**fragment,**row.model_dump(mode='json')}
 
 
+def _alignment_concerns(checks, envelope):
+    pairs = {pair['claim_id']: pair for pair in envelope['pairs']}
+    flagged = []
+    for check in checks:
+        if check['assessment'] == 'insufficient':
+            continue
+        pair = pairs[check['claim_id']]
+        concerns = witness_alignment_concerns(pair['statement'], check['statement_part'],
+                                               pair['attached_quote'], check['quote_excerpt'])
+        if concerns:
+            flagged.append({**deepcopy(check), 'concerns': concerns})
+    return flagged
+
+
 def validate_quote_judgment(raw, envelope):
     judged=QuoteJudgment.model_validate(raw)
     wanted={row['fragment_id']:row for row in envelope['fragment_catalog']}
@@ -197,6 +469,8 @@ def retained_negative_judgment(raw, envelope):
         try:
             row=FragmentCheck.model_validate(grouped[key][0])
             checked=_validated_fragment(row,fragment,pairs)
+            if row.assessment == 'contradicted' and _alignment_concerns([checked], envelope):
+                continue
         except (ValueError,TypeError):
             continue
         if row.assessment!='supported':
@@ -225,6 +499,7 @@ def audit_quote_pairs(pairs, *, model, budget, binding, log=None):
             'checks':[],'claims':[],'unsupported_claim_ids':[],'model_called':False,
             'binding_sha256':None,'pairs_sha256':None,'input_sha256':None,'usage':{},
             'usage_is_estimate':False,'unverified_fragment_ids':[],'unverified_claim_ids':[]}
+    result['alignment_concerns'] = []
     reason='INPUT_INVALID'
     try:
         if not isinstance(binding,Mapping) or not binding:
@@ -262,17 +537,23 @@ def audit_quote_pairs(pairs, *, model, budget, binding, log=None):
             result.update(retained,status='partial',reason='JUDGMENT_INVALID',
                 limitation='Only individually validated adverse fragments are retained; all other fragments remain unverified. No claim approval is available from this partial judgment.')
         else:
+            alignment = _alignment_concerns(checks, envelope)
+            alignment_ids = {row['fragment_id'] for row in alignment}
             claims=[]
             for pair in envelope['pairs']:
                 own=[row for row in checks if row['claim_id']==pair['claim_id']]
-                assessment=('contradicted' if any(row['assessment']=='contradicted' for row in own)
-                            else 'insufficient' if any(row['assessment']=='insufficient' for row in own) else 'supported')
+                verified = [row for row in own if row['fragment_id'] not in alignment_ids]
+                unknown = [row['fragment_id'] for row in own if row['fragment_id'] in alignment_ids]
+                assessment=('contradicted' if any(row['assessment']=='contradicted' for row in verified)
+                            else 'insufficient' if unknown or any(row['assessment']=='insufficient' for row in verified) else 'supported')
                 claims.append({'claim_id':pair['claim_id'],'assessment':assessment,
-                               'findings':[deepcopy(row) for row in own if row['assessment']!='supported'],
-                               'unverified':False,'unverified_fragment_ids':[]})
-            result.update(status='complete',checks=checks,claims=claims,
-                unsupported_claim_ids=[row['claim_id'] for row in claims if row['assessment']!='supported'],
-                unverified_fragment_ids=[],unverified_claim_ids=[])
+                               'findings':[deepcopy(row) for row in verified if row['assessment']!='supported'],
+                               'unverified':bool(unknown),'unverified_fragment_ids':unknown})
+            result.update(status='alignment_pending' if alignment else 'complete',checks=checks,claims=claims,
+                unsupported_claim_ids=[row['claim_id'] for row in claims if row['findings']],
+                alignment_concerns=alignment,
+                unverified_fragment_ids=[row['fragment_id'] for row in alignment],
+                unverified_claim_ids=[row['claim_id'] for row in claims if row['unverified']])
     except (ValueError,TypeError,KeyError,AttributeError,ValidationError):
         result['reason']=reason
     except Exception:

@@ -1,0 +1,85 @@
+{
+  "sample-a": {
+    "write_requested": false,
+    "judgments": [
+      "unavailable",
+      "revise"
+    ],
+    "replayed_receipt_ids": [
+      "f49b0abfebc044128f892f5eb6ca9c51",
+      "ae1c50242ce0460fb7974c0318dc3068"
+    ]
+  },
+  "sample-b": {
+    "write_requested": true,
+    "judgments": [
+      "pass"
+    ],
+    "replayed_receipt_ids": [
+      "20f8a9a43a9b407684b4c63424847f3f"
+    ],
+    "matching_accepted_artifact_hash": "9b28025e86444f0ff9e69c89f11f5f00fef2912847869fba9e15995a992452aa"
+  },
+  "actual_latest_draft": {
+    "official_author_receipt": "c5a2629e7a8b4274907be2f005950f02",
+    "archived_official_decision": {
+      "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit45-author-context2",
+      "attempt": 2,
+      "code": "CASE_EVENT_COVERAGE_MISSING",
+      "field": "handoff",
+      "violation": "unrecorded_case_event",
+      "missing_cells": [
+        {
+          "case": "delete=False",
+          "event": "正常退出 with"
+        },
+        {
+          "case": "delete=False",
+          "event": "对象最终化"
+        },
+        {
+          "case": "delete=True 且 delete_on_close=False",
+          "event": "正常退出 with"
+        }
+      ]
+    },
+    "unrecorded_case_event_pairs_on_final_source": [],
+    "issues_returned_on_final_source": [
+      {
+        "claim_id": "C3",
+        "claim_index": 2,
+        "code": "CASE_ANTECEDENT_OMITTED",
+        "message": "The attached excerpt refers back to a case defined in the preceding source sentence. Include the condition and its consequence in one literal quotation or narrow the claim.",
+        "preceding_source_sentence": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized."
+      },
+      {
+        "attributed_comment": "file is now removed",
+        "candidate_source_excerpt": ">>> with tempfile . NamedTemporaryFile ( delete_on_close = False ) as fp : ... fp . write ( b 'Hello world!' ) ... fp . close () ... # the file is closed, but not removed ... # open the file again by using its name ... with open ( fp . name , mode = 'rb' ) as f : ... f . read () b'Hello world!' >>> # file is now removed",
+        "claim_id": "C6",
+        "claim_index": 5,
+        "code": "EXAMPLE_COMMENT_BOUNDARY",
+        "example_call": "tempfile.NamedTemporaryFile",
+        "message": "The named example's result comment occurs after the attached quotation ends. Cite a contiguous excerpt containing the named example and its own result or narrow the claim to the part actually shown.",
+        "source_request_id": "fetch-request-1"
+      }
+    ],
+    "critic_reached": false,
+    "accepted": false,
+    "diagnostic_render_sha256": "7eb45434a310e4492a8f2f87a262f201a6a4d973c42b27c8d2dc57f78fb07857",
+    "two_exact_author_responses_replayed": true,
+    "next_step_rework": [
+      {
+        "claim_id": "C3",
+        "code": "CASE_ANTECEDENT_OMITTED",
+        "advice": "Include the condition and its consequence in one quotation."
+      },
+      {
+        "claim_id": "C6",
+        "code": "EXAMPLE_COMMENT_BOUNDARY",
+        "advice": "Quote the cited example with its actual comment or omit the attribution."
+      }
+    ]
+  },
+  "code_sha256": "e16c699c93bc286f25a7a3c8d3d984c655ab7b0c3c50ea7cead0f590df4f43f5",
+  "offline": true
+}

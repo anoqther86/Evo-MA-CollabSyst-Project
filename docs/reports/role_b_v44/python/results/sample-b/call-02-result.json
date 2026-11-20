@@ -1,0 +1,77 @@
+{
+  "request_id": "805e3a6f55344a2e83a7666267ddf488",
+  "result": {
+    "ok": true,
+    "content": {
+      "summary": "四项公共判据中三项通过；C4 最后一处推荐/自动清理描述未包含在其所附连续引文中，按判据 3 判为矛盾，需更新引文或收窄声明。",
+      "criteria": [
+        {
+          "criterion_index": 0,
+          "assessment": "supported",
+          "rationale": "报告分别说明默认 delete=True/delete_on_close=True 在关闭时删除、delete=True 且 delete_on_close=False 仅在退出上下文或最终化时删除、delete=False 忽略 delete_on_close 且不自动删除。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 1,
+          "assessment": "supported",
+          "rationale": "报告明确保留最终化删除不保证的文档边界，未作超出文档的确定性承诺。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 2,
+          "assessment": "supported",
+          "rationale": "声明均指向 Python 3.12 官方 tempfile 文档，未声称执行文件操作或测试；完整来源包含相关语义。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 3,
+          "assessment": "contradicted",
+          "rationale": "C4 最后一句所依据的推荐与自动清理内容未出现在其所附连续引文中，构成引文不足。",
+          "counterevidence": "所附引文到“set the delete_on_close parameter to be false.”为止，原文下一句才说明后者被推荐并有助于退出时自动清理。"
+        }
+      ],
+      "issues": [
+        {
+          "criterion_index": 3,
+          "kind": "quote_support",
+          "claim_id": "C4",
+          "report_excerpt": "若要在关闭后通过文件名重新打开临时文件，应设置 delete=False；若在 with 语句中创建，则可设置 delete_on_close=False，文档推荐后者以便在退出上下文时自动清理。",
+          "reason": "附文到 set the delete_on_close parameter to be false 即止，不含推荐及自动清理理由。",
+          "expected": "将 C4 所附引文替换为从“Deletion is not always guaranteed in this case”到“set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.”的连续原文；或将该句独立改写为有引文支持的更窄陈述。",
+          "evidence_quote": "The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+          "scope_witness": null
+        }
+      ],
+      "human_decisions": [],
+      "witness_rechecks": [],
+      "clarification_question": null
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 12398,
+      "completion_tokens": 4240,
+      "total_tokens": 16638
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 40058.52845000118
+  },
+  "provider_usage": {
+    "prompt_tokens": 12398,
+    "completion_tokens": 4240,
+    "total_tokens": 16638,
+    "prompt_cache_hit_tokens": 640,
+    "prompt_cache_miss_tokens": 11758,
+    "prompt_tokens_details": {
+      "cached_tokens": 640
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 640,
+    "miss_tokens": 11758,
+    "cached_tokens": 640,
+    "prompt_tokens": 12398
+  }
+}

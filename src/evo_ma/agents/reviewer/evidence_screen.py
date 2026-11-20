@@ -43,7 +43,7 @@ def source_check_risk(statement, quote, assessment, source, *, semantic_screen, 
     if risk:
         return risk
     if semantic_screen and assessment == "supported":
-        concerns = citation_concerns(statement, quote)
+        concerns = citation_concerns(statement, quote, sources=[source] if matching_sources is None else matching_sources)
         if concerns:
             return "SEMANTIC_SUPPORT_UNVERIFIED", {"concerns": concerns}
     return None

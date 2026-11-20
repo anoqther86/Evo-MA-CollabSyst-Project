@@ -1,0 +1,262 @@
+{
+  "request_id": "f961162cdcb74164b13828fb65632013",
+  "result": {
+    "ok": true,
+    "content": {
+      "verdict": "pass",
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "The Promise.allSettled() static method takes an iterable of promises as input and returns a single Promise . This returned promise fulfills when all of the input's promises settle (including when an empty iterable is passed), with an array of objects that describe the outcome of each promise.",
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "statement_part": "Promise.allSettled 接收一个 promise 的可迭代对象，",
+              "assessment": "supported",
+              "quote_excerpt": "takes an iterable of promises as input",
+              "rationale": "原文直接说明接收 promise 的可迭代对象。"
+            },
+            {
+              "statement_part": "返回一个 Promise；",
+              "assessment": "supported",
+              "quote_excerpt": "returns a single Promise",
+              "rationale": "原文直接说明返回单个 Promise。"
+            },
+            {
+              "statement_part": "当所有输入 promise 均已完成（settle，包括传入空迭代器的情况）后，",
+              "assessment": "supported",
+              "quote_excerpt": "fulfills when all of the input's promises settle (including when an empty iterable is passed)",
+              "rationale": "原文明确兑现条件，包括空迭代器情况。"
+            },
+            {
+              "statement_part": "该返回的 Promise 兑现，",
+              "assessment": "supported",
+              "quote_excerpt": "This returned promise fulfills",
+              "rationale": "原文直接说明该返回的 Promise 兑现。"
+            },
+            {
+              "statement_part": "并以对象数组描述每个 promise 的结果。",
+              "assessment": "supported",
+              "quote_excerpt": "with an array of objects that describe the outcome of each promise",
+              "rationale": "原文直接说明以对象数组描述每个 promise 的结果。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "所有断言片段均能从该连续原文中直接找到对应支持，无未覆盖部分。"
+        },
+        {
+          "claim_id": "C2",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "The fulfillment value is an array of objects, each describing the outcome of one promise in the iterable , in the order of the promises passed, regardless of completion order.",
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "statement_part": "聚合兑现值是一个对象数组，",
+              "assessment": "supported",
+              "quote_excerpt": "The fulfillment value is an array of objects",
+              "rationale": "原文直接说明兑现值是一个对象数组。"
+            },
+            {
+              "statement_part": "每个对象描述一个输入 promise 的结果；",
+              "assessment": "supported",
+              "quote_excerpt": "each describing the outcome of one promise in the iterable",
+              "rationale": "原文直接说明每个对象描述一个输入 promise 的结果。"
+            },
+            {
+              "statement_part": "数组顺序与传入 promise 的顺序一致，",
+              "assessment": "supported",
+              "quote_excerpt": "in the order of the promises passed",
+              "rationale": "原文直接说明顺序与传入 promise 的顺序一致。"
+            },
+            {
+              "statement_part": "而不取决于完成顺序。",
+              "assessment": "supported",
+              "quote_excerpt": "regardless of completion order",
+              "rationale": "原文直接说明不取决于完成顺序。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "所有断言片段均由该连续原文直接支持。"
+        },
+        {
+          "claim_id": "C3",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "Each outcome object has the following properties: status A string, either \"fulfilled\" or \"rejected\" , indicating the eventual state of the promise. value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with. reason Only present if status is \"rejected\" . The reason that the promise was rejected with.",
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "statement_part": "每个结果对象含 status 字符串（\"fulfilled\" 或 \"rejected\"）表示该 promise 的最终状态；",
+              "assessment": "supported",
+              "quote_excerpt": "status A string, either \"fulfilled\" or \"rejected\" , indicating the eventual state of the promise.",
+              "rationale": "原文说明 status 字段及其取值和含义。"
+            },
+            {
+              "statement_part": "status 为 \"fulfilled\" 时才有 value 字段，",
+              "assessment": "supported",
+              "quote_excerpt": "value Only present if status is \"fulfilled\" .",
+              "rationale": "原文直接说明 fulfilled 时才有 value。"
+            },
+            {
+              "statement_part": "status 为 \"rejected\" 时才有 reason 字段。",
+              "assessment": "supported",
+              "quote_excerpt": "reason Only present if status is \"rejected\" .",
+              "rationale": "原文直接说明 rejected 时才有 reason。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "所有断言片段均由该连续原文直接支持。"
+        },
+        {
+          "claim_id": "C4",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.",
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "statement_part": "Promise.allSettled 通常适用于多个异步任务彼此不依赖（无需全部成功）或",
+              "assessment": "supported",
+              "quote_excerpt": "Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or",
+              "rationale": "原文说明通常适用于彼此不依赖的异步任务。"
+            },
+            {
+              "statement_part": "者总是希望得知每个 promise 结果的场景。",
+              "assessment": "supported",
+              "quote_excerpt": "you'd always like to know the result of each promise",
+              "rationale": "原文说明希望得知每个 promise 结果的场景。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "两个断言片段均由该连续原文直接支持。"
+        },
+        {
+          "claim_id": "C5",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "In comparison, the Promise returned by Promise.all() may be more appropriate if the tasks are dependent on each other, or if you'd like to immediately reject upon any of them rejecting.",
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "statement_part": "若任务彼此依赖，或",
+              "assessment": "supported",
+              "quote_excerpt": "if the tasks are dependent on each other, or",
+              "rationale": "原文直接说明任务彼此依赖的条件。"
+            },
+            {
+              "statement_part": "需要在任一 promise 拒绝时立即拒绝，",
+              "assessment": "supported",
+              "quote_excerpt": "if you'd like to immediately reject upon any of them rejecting",
+              "rationale": "原文直接说明需要立即拒绝的条件。"
+            },
+            {
+              "statement_part": "Promise.all 返回的 Promise 可能更合适。",
+              "assessment": "supported",
+              "quote_excerpt": "the Promise returned by Promise.all() may be more appropriate",
+              "rationale": "原文直接说明 Promise.all 返回的 Promise 可能更合适。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "所有断言片段均由该连续原文直接支持。"
+        },
+        {
+          "claim_id": "C6",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_excerpt": "If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.",
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "statement_part": "如果传入的 iterable 非空但不含 pending promise，",
+              "assessment": "supported",
+              "quote_excerpt": "If the iterable passed is non-empty but contains no pending promises",
+              "rationale": "原文直接说明非空且无 pending promise 的条件。"
+            },
+            {
+              "statement_part": "返回的 Promise 仍然是异步（而非同步）兑现。",
+              "assessment": "supported",
+              "quote_excerpt": "the returned promise is still asynchronously (instead of synchronously) fulfilled",
+              "rationale": "原文直接说明返回的 Promise 异步兑现。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "两个断言片段均由该连续原文直接支持。"
+        }
+      ],
+      "step_checks": [],
+      "criterion_checks": [
+        {
+          "criterion": "覆盖任务所需的 API 行为、结果顺序、状态及对应字段，保留适用条件和限制。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "六条声明覆盖 API 行为、结果顺序、状态字段及适用条件，并附带原文限制。"
+        },
+        {
+          "criterion": "每条完整外部声明由其自身附带的连续原文支持；引用来源可追溯。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "每条声明均附同一来源的连续原文片段，来源 URL 与事件可追踪。"
+        },
+        {
+          "criterion": "只交付研究简报，不把建议写成已经完成的实现或测试。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "报告仅包含研究说明与证据，未宣称已实现或测试。"
+        }
+      ],
+      "report_checks": [
+        {
+          "axis": "source_entailment",
+          "assessment": "supported",
+          "rationale": "六条声明的每一断言均能从其附带连续原文中直接印证，无断章取义。"
+        },
+        {
+          "axis": "recommendation_preconditions",
+          "assessment": "supported",
+          "rationale": "无实施步骤或建议性配方，不存在未处理的前置条件。"
+        },
+        {
+          "axis": "task_preservation",
+          "assessment": "supported",
+          "rationale": "仅交付研究简报，未写成已完成的实现或测试。"
+        },
+        {
+          "axis": "handoff_completeness",
+          "assessment": "supported",
+          "rationale": "当前任务要求的研究说明已完整覆盖，且未虚构实施义务。"
+        }
+      ],
+      "issues": []
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 9582,
+      "completion_tokens": 8216,
+      "total_tokens": 17798
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 57705.70717600094
+  },
+  "provider_usage": {
+    "prompt_tokens": 9582,
+    "completion_tokens": 8216,
+    "total_tokens": 17798,
+    "prompt_cache_hit_tokens": 2048,
+    "prompt_cache_miss_tokens": 7534,
+    "prompt_tokens_details": {
+      "cached_tokens": 2048
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 2048,
+    "miss_tokens": 7534,
+    "cached_tokens": 2048,
+    "prompt_tokens": 9582
+  }
+}

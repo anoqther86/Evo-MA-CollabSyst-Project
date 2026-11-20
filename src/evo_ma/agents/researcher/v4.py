@@ -20,14 +20,18 @@ from evo_ma.contracts import AgentReply, ToolResult, canonical_json, validate_re
 from .agent import ResearcherAgent, _evidence, _url
 from .v2 import ClaimEvidence, _claims, _receipts
 from .v3 import ResearcherAgentV3, execution_state
+from .example_comments import omitted_example_comment
 from .handoff import HandoffError, handoff_contract, expand_handoff_criteria, validate_handoff, render_handoff
 from .research_renderer import ClaimRenderError, render_research_report
-from .evidence_choices import EvidenceChoiceError, build_evidence_choices, expand_evidence_choices
+from .case_coverage import CaseCoverageError, case_event_axes, requests_source_boundary, unrecorded_cells
+from .antecedent import omitted_case_antecedent, unsupported_case_exclusivity
+from .evidence_choices import (EvidenceChoiceError, build_evidence_choices, expand_evidence_choices,
+                               omitted_call_member, omitted_recommendation_context)
 from .proposal_audit import (ProposalAuditRejected, ProposalAuditUnavailable, audit_proposal,
                              require_audited_completion, pending_revision, preserve_revision, retain_revision)
 
 
-PROMPT_VERSION = "researcher-v4-claim-support13-scoped-handoff"
+PROMPT_VERSION = "researcher-v4-claim-support14-scoped-handoff"
 V4_INSTRUCTIONS = """
 Version 4 discovery: a task can contain only a question, concept, paper title or
 coding problem, with no URL. Formulate search.query yourself from the actual need;
@@ -141,12 +145,12 @@ that exact receipt-bound choice before the unchanged strict evidence checks.
 Use this shorthand only after reading the actual selected quote AND its URL.
 Choice IDs are opaque identities, not a source order, topical label or answer.
 Do not mix a choice ID with manual source fields or guess an unseen/stale ID.
-Choose only an excerpt supporting your full claim and conditions. Check every
-independent assertion, including causes, consequences, examples and exclusions.
-Do not use another claim's quote, nearby source text or remembered knowledge to
-fill a gap in this claim's selected excerpt. Split independent assertions into
-separate claims or copy a longer single contiguous supporting excerpt. Retain
-conditions with their consequences; splitting must not broaden applicability.
+For a source-attributed preference, first read the exact quote: which options,
+which one is preferred, and why? Include the antecedent of "the latter" and
+the stated reason together, or narrow the claim. Other claims and nearby text
+cannot supply missing premises. For requested combinations of conditions and
+events, address each or identify the evidence limit; record unresolved required
+coverage in a partial handoff. Preserve conditions when splitting a claim.
 The independent critic will see the attached quotes, not the full source bodies.
 Its lack of supporting text means evidence is insufficient, not that a fact is
 necessarily false. A navigation link, footer or a different example is not a
@@ -549,6 +553,15 @@ class _InvalidFetchURL(ValueError):
     pass
 
 
+_EVIDENCE_REWORK = {
+    "RECOMMENDATION_CONTEXT_CUT": "Quote the options, recommendation and stated reason together.",
+    "QUALIFIED_CALL_CUT": "Include the full named operation or remove the attribution.",
+    "EXAMPLE_COMMENT_BOUNDARY": "Quote the cited example with its actual comment or omit the attribution.",
+    "CASE_ANTECEDENT_OMITTED": "Include the condition and its consequence in one quotation.",
+    "CASE_EXCLUSIVITY_UNSUPPORTED": "Remove the unsupported restriction or cite its qualifying passage.",
+}
+
+
 class _RepairChannel:
     """Task-local data from the guard to its single allowed repair request."""
     def __init__(self):
@@ -557,6 +570,8 @@ class _RepairChannel:
         self.unseen_url = None
         self.prior_proposal = None
         self.semantic_rejection = None
+        self.evidence_failures = 0
+        self.last_claim_repairs = []
 
 
 class _BoundedRepairModel:
@@ -614,12 +629,14 @@ class ResearcherAgentV4(ResearcherAgentV3):
         self.system_prompt = self.system_prompt + "\n" + SEMANTIC_POLICY + "\nUse the trusted temporal policy below. Retrieval date is not publication date; dated evidence after the cutoff cannot establish historical facts. Missing dates remain unknown, not current. Date eligibility does not prove a forecast or scheduled event has occurred."
         self.prompt_version = PROMPT_VERSION + "-evidence-policy1"
         if proposal_audit:
-            self.prompt_version += "-proposal-audit44"
+            self.prompt_version += "-proposal-audit48-author-context3"
             self.system_prompt += """
 An independent report critique is enabled before each files.write. Check every
 recommendation against the ACTUAL allowed inputs, caller configuration, versions,
 resource lifetimes and failure effects. Follow each proposed transformation: which
 information can be lost, and does a boundary input violate a current criterion?
+Compare each handoff gap with the final claims for the same case and event.
+Preserve established outcomes and name the specific guarantee still unknown.
 State necessary conditions and correct branches; do not silently assume a missing
 premise. Every conjunct in a factual claim needs its actual fetched support.
 Research/design coverage differs from execution validation. If asked for guidance
@@ -692,6 +709,13 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                          "source_dates": temporal_context(self.temporal_policy, context)}
         if self.proposal_audit:
             trusted_state["research_handoff_contract"] = handoff_contract(task, compact_ids=True)
+            axes = case_event_axes(task)
+            if axes:
+                trusted_state["requested_case_events"] = {
+                    "cases": list(axes[0]), "events": list(axes[1]),
+                    "instruction": "For each pair explicitly connect the named case and event to its sourced outcome "
+                    "or documented guarantee boundary. For unresolved pairs use a partial handoff and identify "
+                    "each case and event in gaps[].reason. Preserve the user's format and claim limit."}
             if prior_pending is not None:
                 trusted_state["pending_research_revision"] = prior_pending
         derived_state = {"search_state": search_state(context)}
@@ -711,12 +735,24 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
         if (result.kind == "fail" and result.payload.error_code == "INVALID_REPLY"
                 and channel.codes[-2:] == ["FETCH_URL_NOT_VISIBLE", "FETCH_URL_NOT_VISIBLE"]):
             result = local._recover_discovery(result, task, context, local_services, channel.unseen_url)
+        # A model echo or an old resume packet cannot attribute repairs to this
+        # step. Only the last actual guard objection below supplies fresh advice.
+        previous = result.resume_state.get("action_validation_recovery")
+        if isinstance(previous, dict) and "claim_repairs" in previous:
+            state = dict(result.resume_state)
+            state["action_validation_recovery"] = {k: v for k, v in previous.items() if k != "claim_repairs"}
+            result = result.model_copy(update={"resume_state": state})
         if result.kind == "fail" and result.payload.error_code == "INVALID_REPLY":
             state = deepcopy(result.resume_state)
             state["action_validation_recovery"] = {"diagnostic_codes": channel.codes[-2:] or ["INVALID_REPLY"],
                 "rejected_action_executed": False, "budget_refilled": False,
                 "next_phase": "use_actual_sources_for_supported_partial_handoff_or_resolve_gaps",
                 "reserve_completion_steps": 3}
+            if channel.evidence_failures == 2 and channel.last_claim_repairs:
+                recovery = state["action_validation_recovery"]
+                recovery["claim_repairs"] = channel.last_claim_repairs
+                if len(canonical_json(state).encode("utf-8")) > 7600:
+                    del recovery["claim_repairs"]
             if len(canonical_json(state).encode("utf-8")) <= 7600:
                 result = result.model_copy(update={"resume_state": state})
             result = result.model_copy(update={"payload": result.payload.model_copy(update={"recoverable": True})})
@@ -795,7 +831,8 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
             # Expanded claims obey the same reply/state size limits as literals.
             reply = validate_reply(reply, task, context)
             reply.payload.arguments["content"] = render_research_report(
-                reply.payload.arguments.get("content"), reply.resume_state.get("claims"), enabled=self.proposal_audit)
+                reply.payload.arguments.get("content"), reply.resume_state.get("claims"),
+                enabled=self.proposal_audit, context=context)
             raw_handoff = reply.resume_state.get("handoff")
             if self.proposal_audit:
                 raw_handoff = expand_handoff_criteria(raw_handoff, task)
@@ -817,7 +854,19 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
             issues, statements = _claim_source_issues(reply.resume_state.get("claims"), reply.payload.arguments.get("content"), context)
             if issues:
                 raise _ClaimSourceBatch(issues, statements)
-            self._check_evidence_policy(reply.resume_state.get("claims", []), context)
+            missing = []
+            if self.proposal_audit:
+                missing = unrecorded_cells(case_event_axes(task), reply.resume_state["claims"], handoff,
+                                           boundary_answers=requests_source_boundary(task))
+            try:
+                self._check_evidence_policy(reply.resume_state.get("claims", []), context,
+                                            author_candidate=author_candidate if self.proposal_audit else None)
+            except _EvidencePolicyError as error:
+                if missing and any(i["code"] == "CASE_EXCLUSIVITY_UNSUPPORTED" for i in error.issues):
+                    raise CaseCoverageError(missing, author_candidate) from error
+                raise
+            if missing:
+                raise CaseCoverageError(missing, author_candidate)
         result = super().guard(reply, task, context, services)
         self._check_completion_policy(result, context)
         if self.proposal_audit:
@@ -877,20 +926,34 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
             claims = [claim.model_dump(mode="json") for claim in _claims(data.get("validated_claims"), context)]
             self._check_evidence_policy(claims, context)
 
-    def _check_evidence_policy(self, claims, context):
+    def _check_evidence_policy(self, claims, context, *, author_candidate=None):
         sources, issues = source_evidence(context), []
         for index, claim in enumerate(claims):
+            bound = [source for source in sources if claim["source_url"] in source.urls
+                     and claim["evidence_event_id"] in source.evidence_event_ids and quote_matches(claim["quote"], source.text)]
             if self.semantic_screen:
-                issues.extend({"claim_index": index, **item} for item in citation_concerns(claim["statement"], claim["quote"]))
-            for source in sources:
-                if (claim["source_url"] in source.urls and claim["evidence_event_id"] in source.evidence_event_ids
-                        and quote_matches(claim["quote"], source.text)):
-                    status = assess_source_time(source, self.temporal_policy)
-                    if status["blocks_completion"]:
-                        issues.append({"claim_index": index, "code": "SOURCE_TIME_" + status["status"].upper(),
-                            "message": "The cited receipt does not meet the trusted date policy; obtain eligible evidence or retain the gap.",
-                            "source_request_id": source.request_id, "reasons": status["reasons"]})
+                issues.extend({"claim_index": index, **item} for item in citation_concerns(claim["statement"], claim["quote"], sources=bound))
+                if bound and author_candidate is not None:
+                    scope_issue = unsupported_case_exclusivity(claim)
+                    if scope_issue:
+                        issues.append({"claim_index": index, **scope_issue})
+            for source in bound:
+                if author_candidate is not None and self.semantic_screen:
+                    choices = getattr(self, "_evidence_choice_registry", {}).values()
+                    cut = (omitted_case_antecedent(claim, source) or omitted_call_member(claim, source)
+                           or omitted_example_comment(claim, source)
+                           or omitted_recommendation_context(claim, source, choices))
+                    if cut:
+                        issues.append({"claim_index": index, **cut})
+                status = assess_source_time(source, self.temporal_policy)
+                if status["blocks_completion"]:
+                    issues.append({"claim_index": index, "code": "SOURCE_TIME_" + status["status"].upper(),
+                        "message": "The cited receipt does not meet the trusted date policy; obtain eligible evidence or retain the gap.",
+                        "source_request_id": source.request_id, "reasons": status["reasons"]})
         if issues:
+            channel = getattr(self, "_repair_channel", None)
+            if channel and any(item["code"] in _EVIDENCE_REWORK for item in issues):
+                channel.prior_proposal = author_candidate
             raise _EvidencePolicyError(issues)
 
     def validation_diagnostic(self, error):
@@ -898,13 +961,44 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
         channel = getattr(self, "_repair_channel", None)
         if channel is not None and diagnostic is not None:
             channel.codes.append(diagnostic["code"])
+            evidence = error.__cause__ if isinstance(error, CaseCoverageError) else error
+            if isinstance(evidence, _EvidencePolicyError):
+                channel.evidence_failures += 1
+                channel.last_claim_repairs = []
+                for item in evidence.issues:
+                    code, claim_id = item.get("code"), item.get("claim_id")
+                    if (code in _EVIDENCE_REWORK and isinstance(claim_id, str)
+                            and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}", claim_id)):
+                        row = {"claim_id": claim_id, "code": code, "advice": _EVIDENCE_REWORK[code]}
+                        if row not in channel.last_claim_repairs:
+                            channel.last_claim_repairs.append(row)
+                            if len(channel.last_claim_repairs) == 6:
+                                break
         return diagnostic
 
     def _validation_diagnostic(self, error):
         channel = getattr(self, "_repair_channel", None)
+        if type(error) is CaseCoverageError:
+            hint = ("For each listed case and event, state its receipt-supported outcome or documented boundary in "
+                    "the claim or its limitations. Use the case/event names so the association is unambiguous. "
+                    "If the evidence does not resolve a pair, name that case and event in a PARTIAL handoff gap "
+                    "with a concrete next source action. Keep the user's format and other supported findings. "
+                    "Unmatched pairs: " + canonical_json(error.cells))
+            if isinstance(error.__cause__, _EvidencePolicyError):
+                hint += " Also correct the following bound citation issues: " + canonical_json(error.__cause__.issues)
+            if channel is not None:
+                channel.prior_proposal = error.candidate
+                channel.feedback = "Return one corrected complete JSON action. " + error.code + ": " + hint
+            return {"code": error.code, "field": "handoff", "violation": "unrecorded_case_event",
+                    "missing_cells": error.cells, "repair_hint": hint}
         if type(error) is _EvidencePolicyError:
             hint = ("The attached quote/publisher dates need further verification, not a fabricated correction or automatic factual rejection. "
                     "Preserve valid scope/units/conditions, cite an actual supporting excerpt, or remove the unsupported claim and retain the gap. "
+                    "When revising, check necessary vs illustrative conditions in every claim. A source example that omits a setting "
+                    "does not establish its default value. State what the example actually shows or cite the definition separately. "
+                    "Describe any evidentiary limit at the scope you actually checked. Silence in a quoted sentence "
+                    "does not show that the whole paragraph or page omits a rule. Keep existing supported answers "
+                    "out of the gap list, and retain each claim's own supporting quote when editing nearby claims. "
                     "Do not change the controller evidence policy. Numeric derivations need separately sourced premises and an explicit calculation. "
                     "Diagnostic DATA: " + canonical_json(error.issues))
             if channel is not None:

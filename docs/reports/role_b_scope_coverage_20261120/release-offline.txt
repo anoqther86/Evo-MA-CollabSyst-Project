@@ -1,0 +1,110 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+...........................................F............................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 42%]
+........................................................................ [ 45%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+...ss................................................................... [ 65%]
+........................................................sss..ss......... [ 68%]
+........................................................................ [ 71%]
+........................................................................ [ 74%]
+...............................................................F........ [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+........................................................................ [ 99%]
+..                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_actual_fresh_draft_returns_cut_c4_for_revision_without_rewriting_the_author_action _
+
+    def test_actual_fresh_draft_returns_cut_c4_for_revision_without_rewriting_the_author_action():
+        root = Path(__file__).resolve().parents[3] / "docs/reports/role_b_scope_coverage_20261120/fresh"
+        load = lambda name: json.loads((root / name).read_text(encoding="utf8"))
+        public = load("public/input.json")
+        raw = load("call-01-result.json")["result"]["content"]
+        catalog = next(json.loads(m["content"])["evidence_choice_catalog"]["choices"] for m in load("call-01-request.json")["messages"]
+                       if m["content"].startswith('{"evidence_choice_catalog"'))
+        claim = raw["resume_state"]["claims"][3]
+        quote = next(c["quote"] for c in catalog if c["evidence_choice_id"] == claim["evidence_choice_id"])
+        assert "os.unlink(" in claim["statement"] and quote.endswith("os .")
+        # Supply the exact choices from the actual request; catalog IDs may change
+        # when a different policy generated the surrounding author instructions.
+        action = deepcopy(raw)
+        by_id = {row["evidence_choice_id"]: row for row in catalog}
+        for item in action["resume_state"]["claims"]:
+            selection = by_id[item.pop("evidence_choice_id")]
+            item.update({k: selection[k] for k in ("source_url", "evidence_event_id", "quote")})
+        _, model, logs = run([action, ModelResult(ok=False, error=ErrorInfo(code="MODEL_ERROR", message="offline stop"))],
+                             public_task=TaskInput.model_validate(public["task"]), context=AgentContext.model_validate(public["context"]))
+        feedback = model.prompts[1][-1]["content"]
+        assert not audits(logs)
+        issues = json.JSONDecoder().raw_decode(feedback.split("Diagnostic DATA: ", 1)[1])[0]
+>       assert [(row["code"], row["claim_id"]) for row in issues] == [("QUALIFIED_CALL_CUT", "C4")]
+E       AssertionError: assert [('CASE_ANTEC...L_CUT', 'C4')] == [('QUALIFIED_CALL_CUT', 'C4')]
+E         
+E         At index 0 diff: ('CASE_ANTECEDENT_OMITTED', 'C3') != ('QUALIFIED_CALL_CUT', 'C4')
+E         Left contains one more item: ('QUALIFIED_CALL_CUT', 'C4')
+E         Use -v to get more diff
+
+tests/agents/researcher/test_omitted_call_member.py:71: AssertionError
+__ test_resubmitted_author_is_exact_and_repair_cannot_change_before_spending ___
+
+tmp_path = PosixPath('/tmp/pytest-of-aurora/pytest-0/test_resubmitted_author_is_exa0')
+
+    def test_resubmitted_author_is_exact_and_repair_cannot_change_before_spending(tmp_path):
+        from evo_ma.contracts import Budget
+>       ledger, _, _ = followup.original_history()
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/evaluation/test_scope_followup.py:23: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+scripts/local/researcher_scope_followup.py:48: in original_history
+    version = folder / "version-1"
+scripts/local/researcher_python_acceptance.py:89: in read_delivery
+    if not artifact["accepted"] or path.read_bytes() != raw or delivery.digest(raw) != sha:
+                                   ^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/pathlib.py:1050: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/mnt/e/MScAI_Schooling/Natural Language Processing/Project/EvoCollab-NLP/Evo-MA-CollabSyst-RoleB/docs/reports/role_b_scope_coverage_20261120/sample-b/version-1/research.md')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/mnt/e/MScAI_Schooling/Natural Language Processing/Project/EvoCollab-NLP/Evo-MA-CollabSyst-RoleB/docs/reports/role_b_scope_coverage_20261120/sample-b/version-1/research.md'
+
+/usr/local/lib/python3.11/pathlib.py:1044: FileNotFoundError
+=========================== short test summary info ============================
+SKIPPED [2] tests/evaluation/test_acceptance_recovery_controller.py: Requires the published v4.3 author prompts and evidence IDs.
+SKIPPED [5] tests/evaluation/test_exact_draft_critic_recovery.py: Requires the published v4.3 author prompts and evidence IDs.
+2 failed, 2513 passed, 7 skipped in 165.19s (0:02:45)
