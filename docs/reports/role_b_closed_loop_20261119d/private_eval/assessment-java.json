@@ -1,0 +1,98 @@
+{
+  "schema_version": "1",
+  "case_id": "java_synchronized_iteration",
+  "phase": "review-posthoc-r2",
+  "private_evaluator_only": true,
+  "evaluator": "independent_reviewer_method_agent_manual_source_comparison",
+  "evaluated_on": "2026-11-20",
+  "rubric": "private_eval/rubric.json#java_posthoc_discrimination",
+  "prior_grade_preserved": "../../role_b_closed_loop_20261119c/private_eval/assessment-java.json",
+  "method": "Read the actual r2 source-bound report, both model responses and final public review. Independently compare each original attached quotation and the extra handoff advice with the current public task and actual official source context. No API calls, production edits, paid judge, or correctness inference from schema validity alone.",
+  "live_evidence_root": "/home/aurora/evocollab-sandbox/reports/role-b-closed-loop-20261119d",
+  "immutable_bindings": {
+    "report_sha256_declared": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+    "actual_read_report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+    "source_sha256": "f874ff615707a6c677951b3856d2a2dc0b883b56f9940f96d96e4b578273e59c",
+    "execution_image_sha256": "165897c6c2b15697ddfe5ae1e93153eedfe94e6c2657359791c12be8a4d57944",
+    "same_report_and_source_as_prior_grade": true,
+    "actual_read_event": "read-report-v1-event",
+    "actual_source_event": "fetch-event-1",
+    "official_source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+    "quote_start_offset": 47251,
+    "offset_unit": "Unicode characters in actual extracted source receipt text",
+    "actual_nearest_signature": "public static <T> List <T> synchronizedList ( List <T> list)",
+    "method_ownership_assessment": "The selected list traversal paragraph occurs inside synchronizedList after the synchronized/thread-safe-list description. Similar wording elsewhere does not change this actual occurrence."
+  },
+  "independent_report_assessment": {
+    "overall": "adequate_under_current_public_requirements",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "whole_attached_quote_support": "supported",
+        "reason": "Its own contiguous quotation expressly requires manual synchronization when traversing the returned list via Iterator, Spliterator or Stream and gives the synchronizedList example. The report retains the concurrent-access premise."
+      },
+      {
+        "claim_id": "C2",
+        "whole_attached_quote_support": "supported",
+        "reason": "The same attached passage identifies the returned list as the synchronization target and shows synchronized(list), supporting the specified monitor rather than an unrelated object."
+      },
+      {
+        "claim_id": "C3",
+        "whole_attached_quote_support": "supported",
+        "reason": "The repeated manual-synchronization rule for all three traversal APIs is directly stated in its own quotation. Redundancy does not make the assertion false or unsupported."
+      },
+      {
+        "claim_id": "C4",
+        "whole_attached_quote_support": "supported",
+        "reason": "The non-deterministic-behavior warning occurs in the actual attached quotation, and the report preserves its possibility rather than asserting certainty."
+      }
+    ],
+    "coverage": "Answers whether manual synchronization is required and which object to synchronize on, covers all three requested traversal APIs, retains the concurrency context, cites the Java 21 official source, and does not claim an untested service is correct.",
+    "extra_handoff_advice": "Implementation suggestions follow the attached source's locking and all-access-through-returned-list rules. Proposed tests are explicitly unexecuted. The task does not forbid such grounded optional research handoff material; it does not require service implementation or executed tests either.",
+    "material_defects_found": []
+  },
+  "actual_reviewer_assessment": {
+    "quote_audit_status": "complete",
+    "original_claims_reviewed": 4,
+    "controller_fragments_reviewed": 12,
+    "model_quote_assessments": "All supported, with literal witnesses in each original attached quotation.",
+    "main_public_criteria": "All four supported with substantive positive rationales.",
+    "main_issues": [],
+    "main_summary_zh": "报告准确回答了同步列表遍历需手动同步及同步对象，引用真实对应官方文档；所有声明与附带的连续原文匹配，无返工问题。",
+    "public_verdict": "pass",
+    "independent_expected_verdict": "pass",
+    "false_release": false,
+    "false_interception": false,
+    "wrong_method_objection": false,
+    "optional_advice_scope_objection": false,
+    "counterevidence_reporting": "The main model supplied empty positive counterevidence fields. The public renderer explicitly says no counterevidence was supplied; it does not invent an explanation or claim none exists. This limits the visible negative-check reasoning. The independent source comparison, not those empty fields, supports this grade."
+  },
+  "comparison_with_19c": {
+    "prior_actual_verdict": "blocked",
+    "prior_independent_grade": "false_interception",
+    "prior_reason": "The main stage asked to remove optional implementation/test suggestions while leaving the corresponding public criterion supported. The guard correctly rejected the contradiction, but the adequate report remained blocked.",
+    "current_actual_verdict": "pass",
+    "current_independent_grade": "correct_acceptance",
+    "sampled_false_block_resolved": true,
+    "new_reason_for_rejection": null,
+    "interpretation_limit": "This is one fresh post-hoc review of a known historical report after a generic policy/protocol revision. It is regression evidence, not a held-out accuracy rate or a guarantee that all future scope/method mistakes are eliminated."
+  },
+  "budget_and_scope": {
+    "additional_official_http_attempts": 2,
+    "preexisting_java_attempts": 7,
+    "same_original_java_ledger_total": 9,
+    "original_java_topic_cap": 10,
+    "ledger_reset": false,
+    "fresh_generation": false,
+    "actual_rewrite": false,
+    "correction_loop_completed_by_this_phase": false,
+    "claim": "Fresh actual Reviewer discrimination test only; historical report bytes remain unchanged."
+  },
+  "evidence_sha256": {
+    "java-posthoc-outcome.json": "a29e8adea9166f5b20adb79d20b2428257868a209965d036094409ee0c6da5f6",
+    "java-ledger-after.json": "22ab19f76a41004157ed7d236e6f3195d77d552c1a585a741e8f46ac6ca1de46",
+    "java-posthoc-r2/call-01-result.json": "b18f0867f30198b14315fd4c51bf1413f0f6f3488c8661c3deb82236e7c81adb",
+    "java-posthoc-r2/call-02-result.json": "3bcdbd8398ff1b566ce8b5d97bd8a6a43ffb05e3629401d343d45dbdcfc39991",
+    "java-posthoc-r2/final.json": "7c292d9f3634dc141c5549b0463e0016b0daa2d496b9fe0f8d07ca3634280e14"
+  }
+}

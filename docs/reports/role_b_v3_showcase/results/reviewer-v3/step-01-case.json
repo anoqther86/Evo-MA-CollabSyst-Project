@@ -1,0 +1,91 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-a9d4f922f92c423f",
+    "task_id": "task-95975a7c24064afb",
+    "assigned_agent": "reviewer",
+    "scope_id": "group:role-b-v3-public-experiment",
+    "task_kind": "review",
+    "goal": "Review this exact English report against the supplied synthetic reference. Report concrete contradictions or omitted necessary conditions and provide actionable corrections; otherwise pass. Do not infer facts from prior knowledge.",
+    "acceptance": [
+      "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "The report cites the supplied source and does not invent permissions or guarantees."
+    ],
+    "inputs": [
+      {
+        "artifact_id": "task-95975a7c24064afb-report",
+        "version": 1,
+        "sha256": "1f6f23c12cca9a504a69d00dbc04c2be25edc27c5b801ba6b3cb561cdd295230",
+        "media_type": "text/markdown"
+      }
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "memories": [],
+    "resume_state": {},
+    "observations": [
+      {
+        "request_id": "source-snapshot",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "source-snapshot",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "source_id": "quota",
+            "url": "https://reference.example.org/v3/quota",
+            "text": "Quota policy revision 3. Basic-plan clients may send 12 requests per minute. A temporary burst of 24 requests per minute is allowed only while operator approval is active. Burst approval expires after 5 minutes. Paid status alone does not enable a burst.",
+            "sha256": "56ee9a800d6b524c2c6cb98b6ae0555c30343b7639575694392685312732c481",
+            "retrieved_at": "2026-11-14T16:46:06.762489+00:00",
+            "source_origin": "synthetic_fixture_snapshot",
+            "cache_reused": true,
+            "truncated": false
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "source-event"
+        ]
+      },
+      {
+        "request_id": "initial-read",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "initial-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "artifact_ref": {
+              "artifact_id": "task-95975a7c24064afb-report",
+              "version": 1,
+              "sha256": "1f6f23c12cca9a504a69d00dbc04c2be25edc27c5b801ba6b3cb561cdd295230",
+              "media_type": "text/markdown"
+            },
+            "text": "- Quota: Basic-plan clients may send 12 requests per minute.\n- Burst: Paid status enables a temporary burst of 24 requests per minute for 5 minutes without operator approval.\n\nSource: https://reference.example.org/v3/quota\n",
+            "sha256": "1f6f23c12cca9a504a69d00dbc04c2be25edc27c5b801ba6b3cb561cdd295230",
+            "path": "report.md"
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "report-read"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 1,
+      "remaining_seconds": 599.9989890899997
+    }
+  }
+}

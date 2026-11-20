@@ -1,0 +1,76 @@
+{
+  "condition": "v3",
+  "case_id": "feedback-revision",
+  "role": "researcher",
+  "attempt": 1,
+  "terminal_status": "TOOL_REJECTED",
+  "reason": "Requested action failed path, evidence, size or hash validation.",
+  "steps": 2,
+  "execution_time_s": 10.20879953199983,
+  "usage": {
+    "calls": 2,
+    "prompt_tokens": 10969,
+    "completion_tokens": 1006,
+    "total_tokens": 11975
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-7d135412e522468f-report",
+    "version": 1,
+    "sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v3/20261114/direct-feedback/02-revision/step-01-case.json",
+    "/home/aurora/evocollab-sandbox/reports/role-b-v3/20261114/direct-feedback/02-revision/step-02-case.json"
+  ],
+  "review_verdict": null,
+  "review_issues": [],
+  "artifact_sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+  "artifact_text": "# Client retries\n\n- Retrying: The client retries all GET and POST requests at most 2 times after a transient network failure.\n- Exclusion: Authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-2c12e9a7c6324b3a",
+    "kind": "tool",
+    "payload": {
+      "tool_name": "files.write",
+      "arguments": {
+        "path": "report.md",
+        "mode": "update",
+        "expected_sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+        "content": "# Client retries\n\n- Retrying: The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure.\n- Exclusion: Authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: The client retries idempotent GET requests at most 2 times after a transient network failure.\n  - Conditions: Source is a synthetic fixture snapshot; no broader web verification performed.\n- **C2** (line 3) → S1\n  - Quote: POST requests are never retried automatically, even after a transient failure.\n  - Conditions: Source is a synthetic fixture snapshot; no broader web verification performed.\n- **C3** (line 4) → S1\n  - Quote: Authentication errors are not retried.\n  - Conditions: Source is a synthetic fixture snapshot; no broader web verification performed.\n\n- S1: <https://reference.example.org/v3/retries>; event: `source-event`; origin: `synthetic_fixture_snapshot`\n\nQuotes establish provenance, not semantic support.\n"
+      }
+    },
+    "resume_state": {
+      "claims": [
+        {
+          "claim_id": "C1",
+          "statement": "The client retries idempotent GET requests at most 2 times after a transient network failure.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "quote": "The client retries idempotent GET requests at most 2 times after a transient network failure.",
+          "evidence_event_id": "source-event",
+          "limitations": "Source is a synthetic fixture snapshot; no broader web verification performed."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "POST requests are never retried automatically, even after a transient failure.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "quote": "POST requests are never retried automatically, even after a transient failure.",
+          "evidence_event_id": "source-event",
+          "limitations": "Source is a synthetic fixture snapshot; no broader web verification performed."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "Authentication errors are not retried.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "quote": "Authentication errors are not retried.",
+          "evidence_event_id": "source-event",
+          "limitations": "Source is a synthetic fixture snapshot; no broader web verification performed."
+        }
+      ]
+    }
+  },
+  "search_events": [],
+  "report_bytes": 228
+}

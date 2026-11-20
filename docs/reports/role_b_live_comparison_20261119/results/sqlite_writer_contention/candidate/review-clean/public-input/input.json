@@ -1,0 +1,96 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "source-comparison",
+    "task_id": "task-1",
+    "parent_task_id": null,
+    "assigned_agent": "reviewer",
+    "scope_id": "group:source-comparison",
+    "task_kind": "review",
+    "goal": "独立审查当前报告是否满足下列任务。审查总结、问题与具体修改建议用中文；保持原始英文引文。\n我们要给一个小型预约服务选择 SQLite 事务写法。请给 Coder 一份简短、带来源的研究说明：多个连接能否同时拥有写事务？BEGIN IMMEDIATE 在已有其他写事务时是否保证成功？只说明这些文档语义与实现时需保留的边界，不声称已经实现或测过预约系统。正文用中文。",
+    "inputs": [
+      {
+        "artifact_id": "brief",
+        "version": 1,
+        "sha256": "eaf44eb2dc6185f109138b15d6103f5e264e41b6f42903f6a8e776593226b25c",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "准确说明多个数据库连接的同时写事务数量限制。",
+      "准确说明 BEGIN IMMEDIATE 遇到另一活动写事务时的行为，不作保证成功的推断。",
+      "每个关键事实可追溯到已获取的官方文档，并区分文档事实与未执行的应用实现。"
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "observations": [
+      {
+        "request_id": "read-request-1",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "read-request-1",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "report.md",
+            "artifact_ref": {
+              "artifact_id": "brief",
+              "version": 1,
+              "sha256": "eaf44eb2dc6185f109138b15d6103f5e264e41b6f42903f6a8e776593226b25c",
+              "media_type": "text/markdown"
+            },
+            "text": "SQLite 预约服务事务说明\n\nSQLite 的多个连接可以存在并发读事务，但同一时刻只能有一个写事务。BEGIN IMMEDIATE 会立即启动写事务；如果另一个连接已有活动写事务，它仍可能返回 SQLITE_BUSY。因此不能把 BEGIN IMMEDIATE 描述成保证成功、消除写竞争的操作。本说明只陈述文档语义，不声称已经完成或测试预约服务。\n\n来源：https://www.sqlite.org/lang_transaction.html"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "read-event-1"
+        ]
+      },
+      {
+        "request_id": "fetch-request-1",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "fetch-request-1",
+          "ok": true,
+          "data": {
+            "url": "https://www.sqlite.org/lang_transaction.html",
+            "title": "2.1 Read transactions versus write transactions; 2.2 DEFERRED, IMMEDIATE, and EXCLUSIVE transactions",
+            "text": "Transaction Small. Fast. Reliable. Choose any three. Home Menu About Documentation Download License Support Purchase Search About Documentation Download Support Purchase Search Documentation Search Changelog Transaction 1. Transaction Control Syntax begin-stmt: hide BEGIN EXCLUSIVE TRANSACTION DEFERRED IMMEDIATE commit-stmt: hide COMMIT TRANSACTION END rollback-stmt: hide ROLLBACK TRANSACTION TO SAVEPOINT savepoint-name 2. Transactions No reads or writes occur except within a transaction. Any command that accesses the database (basically, any SQL command, except a few PRAGMA statements) will automatically start a transaction if one is not already in effect. Automatically started transactions are committed when the last SQL statement finishes. Transactions can be started manually using the BEGIN command. Such transactions usually persist until the next COMMIT or ROLLBACK command. But a transaction will also ROLLBACK if the database is closed or if an error occurs and the ROLLBACK conflict resolution algorithm is specified. See the documentation on the ON CONFLICT clause for additional information about the ROLLBACK conflict resolution algorithm. END TRANSACTION is an alias for COMMIT. Transactions created using BEGIN...COMMIT do not nest. For nested transactions, use the SAVEPOINT and RELEASE commands. The \"TO SAVEPOINT name \" clause of the ROLLBACK command shown in the syntax diagram above is only applicable to SAVEPOINT transactions. An attempt to invoke the BEGIN command within a transaction will fail with an error, regardless of whether the transaction was started by SAVEPOINT or a prior BEGIN. The COMMIT command and the ROLLBACK command without the TO clause work the same on SAVEPOINT transactions as they do with transactions started by BEGIN. 2.1. Read transactions versus write transactions SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction. A read transaction is used for reading only. A write transaction allows both reading and writing. A read transaction is started by a SELECT statement, and a write transaction is started by statements like CREATE, DELETE, DROP, INSERT, or UPDATE (collectively \"write statements\"). If a write statement occurs while a read transaction is active, then the read transaction is upgraded to a write transaction if possible. If some other database connection has already modified the database or is already in the process of modifying the database, then upgrading to a write transaction is not possible and the write statement will fail with SQLITE_BUSY . While a read transaction is active, any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction. If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED. DEFERRED means that the transaction does not actually start until the database is first accessed. Internally, the BEGIN DEFERRED statement merely sets a flag on the database connection that turns off the automatic commit that would normally occur when the last statement finishes. This causes the transaction that is automatically started to persist until an explicit COMMIT or ROLLBACK or until a rollback is provoked by an error or an ON CONFLICT ROLLBACK clause. If the first statement after BEGIN DEFERRED is a SELECT, then a read transaction is started. Subsequent write statements will upgrade the transaction to a write transaction if possible, or return SQLITE_BUSY. If the first statement after BEGIN DEFERRED is a write statement, then a write transaction is started. IMMEDIATE causes the database connection to start a new write immediately, without waiting for a write statement. The BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active on another database connection. EXCLUSIVE is similar to IMMEDIATE in that a write transaction is started immediately. EXCLUSIVE and IMMEDIATE are the same in WAL mode , but in other journaling modes, EXCLUSIVE prevents other database connections from reading the database while the transaction is underway. 2.3. Implicit versus explicit transactions An implicit transaction (a transaction that is started automatically, not a transaction started by BEGIN) is committed automatically when the last active statement finishes. A statement finishes when its last cursor closes, which is guaranteed to happen when the prepared statement is reset or finalized . Some statements might \"finish\" for the purpose of transaction control prior to being reset or finalized, but there is no guarantee of this. The only way to ensure that a statement has \"finished\" is to invoke sqlite3_reset() or sqlite3_finalize() on that statement. An open sqlite3_blob used for incremental BLOB I/O also counts as an unfinished statement. The sqlite3_blob finishes when it is closed . The explicit COMMIT command runs immediately, even if there are pending SELECT statements. However, if there are pending write operations, the COMMIT command will fail with an error code SQLITE_BUSY . An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection. When COMMIT fails in this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear. In very old versions of SQLite (before version 3.7.11 - 2012-03-20) the ROLLBACK will fail with an error code SQLITE_BUSY if there are any pending queries. In more recent versions of SQLite, the ROLLBACK will proceed and pending statements will often be aborted, causing them to return an SQLITE_ABORT or SQLITE_ABORT_ROLLBACK error. In SQLite version 3.8.8 (2015-01-16) and later, a pending read will continue functioning after the ROLLBACK as long as the ROLLBACK does not modify the database schema. If PRAGMA journal_mode is set to OFF (thus disabling the rollback journal file) then the behavior of the ROLLBACK command is undefined. 3. Response To Errors Within A Transaction If certain kinds of errors occur within a transaction, the transaction may or may not be rolled back automatically. The errors that can cause an automatic rollback include: SQLITE_FULL : database or disk full SQLITE_IOERR : disk I/O error SQLITE_INTERRUPT : operation interrupted by sqlite3_interrupt() or similar. SQLITE_NOMEM : out of memory For all of these errors, SQLite attempts to undo just the one statement it was working on and leave changes from prior statements within the same transaction intact and continue with the transaction. However, depending on the statement being evaluated and the point at which the error occurs, it might be necessary for SQLite to rollback and cancel the entire transaction. An application can tell which course of action SQLite took by using the sqlite3_get_autocommit() or sqlite3_txn_state() C-language interfaces. An application might want to respond to the errors listed above by explicitly issuing a ROLLBACK command. In that way, the transaction state will always be the same after one of the errors above. If the transaction has already been rolled back automatically by the error response, then the ROLLBACK command will fail with an error, but no harm is caused by this. Future versions of SQLite may extend the list of errors which might cause automatic transaction rollback. Future versions of SQLite might change the error response. In particular, we may choose to simplify the interface in future versions of SQLite by causing the errors above to force an unconditional rollback. This page was last updated on 2026-02-18 11:56:50Z",
+            "retrieved_at": "2026-11-19T13:33:39+00:00",
+            "source_origin": "live_official_page_fulltext_snapshot",
+            "status": "fetched",
+            "partial": false,
+            "date_metadata_verified": false,
+            "tool_name": "search.fetch",
+            "source_id": "source-1"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "fetch-event-1"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 20,
+      "remaining_seconds": 1200.0
+    }
+  },
+  "as_of": "2026-11-19",
+  "case_id": "sqlite_writer_contention",
+  "arm": "candidate",
+  "phase": "review-clean"
+}

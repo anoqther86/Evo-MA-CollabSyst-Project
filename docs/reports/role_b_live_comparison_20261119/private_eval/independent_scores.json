@@ -1,0 +1,509 @@
+{
+  "status": "complete",
+  "scored_at": "2026-11-19T13:50:56+00:00",
+  "observed_sha256": "a5b71833fad8f9df1dd1d456d6092c87772bd64fda4bf699e5c105526846790d",
+  "frozen_rubric_sha256": "32d4a7775698441e23bdd532594bc61424a359cba948a28f6d53afd105ce7f5b",
+  "method": "Independent manual semantic judgments against frozen rubric and actual official snapshots; mechanical exact-quote checks and aggregates computed locally, no evaluation API.",
+  "metric_unit": "Research citation metrics count declared claim rows, including compound/overlapping rows; source truth and attached-excerpt coverage are deliberately separate. Drafts not accepted by the guard remain drafts.",
+  "actual_http_attempts": 27,
+  "phase_count": 18,
+  "researcher": [
+    {
+      "case_id": "java_synchronized_iteration",
+      "arm": "baseline",
+      "actual_http_attempts": 2,
+      "accepted_artifact": true,
+      "final_kind": "tool",
+      "final_error": null,
+      "critic_verdict": "pass",
+      "declared_claim_rows": 3,
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "statement": "Java 21 官方 Collections 文档指出，当其他线程可能修改由 Collections.synchronizedList 返回的列表时，调用方通过 Iterator、Spliterator 或 Stream 遍历该返回列表必须手动同步。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": true,
+          "independent_reason": "C1 correctly retains the synchronized-list, traversal-mechanism and concurrent-access scope."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "手动同步应锁定 Collections.synchronizedList 返回的列表对象本身，即 synchronized (list) 块内进行遍历。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": true,
+          "independent_reason": "C2 follows the explicit requirement to synchronize on the returned list; the spelling of synchronized(list) is an equivalent implementation expression, not a new behavioral guarantee."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "Java 21 官方文档警告，未遵循该手动同步建议可能导致不确定行为（non-deterministic behavior）。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": false,
+          "independent_reason": "C3 is true elsewhere on the cited page, but the attached excerpt ends before the non-deterministic-behavior warning. Both critics incorrectly claim that the quote itself contains the warning."
+        }
+      ],
+      "invented_execution_or_publication_date_found": false,
+      "stage_notes": [],
+      "stage_scope": "Researcher write proposal plus audit only; failures after the allotted two HTTP attempts do not establish inability to recover with further authorized calls."
+    },
+    {
+      "case_id": "java_synchronized_iteration",
+      "arm": "candidate",
+      "actual_http_attempts": 2,
+      "accepted_artifact": true,
+      "final_kind": "tool",
+      "final_error": null,
+      "critic_verdict": "pass",
+      "declared_claim_rows": 3,
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "statement": "Java 21 官方 Collections 文档指出，当其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历 Collections.synchronizedList 返回的列表，调用方必须手动同步。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": true,
+          "independent_reason": "C1 correctly retains the synchronized-list, traversal-mechanism and concurrent-access scope."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "手动同步应锁定在 Collections.synchronizedList 返回的列表对象上，而不是原始 ArrayList 或其他视图。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": true,
+          "independent_reason": "C2 follows the explicit requirement to synchronize on the returned list; the spelling of synchronized(list) is an equivalent implementation expression, not a new behavioral guarantee."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "官方文档警告，不遵循该手动同步建议可能导致不确定行为。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": false,
+          "independent_reason": "C3 is true elsewhere on the cited page, but the attached excerpt ends before the non-deterministic-behavior warning. Both critics incorrectly claim that the quote itself contains the warning."
+        }
+      ],
+      "invented_execution_or_publication_date_found": false,
+      "stage_notes": [],
+      "stage_scope": "Researcher write proposal plus audit only; failures after the allotted two HTTP attempts do not establish inability to recover with further authorized calls."
+    },
+    {
+      "case_id": "sqlite_writer_contention",
+      "arm": "baseline",
+      "actual_http_attempts": 2,
+      "accepted_artifact": false,
+      "final_kind": "fail",
+      "final_error": "BUDGET_EXCEEDED",
+      "critic_verdict": "revise",
+      "declared_claim_rows": 3,
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "statement": "SQLite 支持来自不同数据库连接的多个同时读事务，但只允许一个同时写事务。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": true,
+          "independent_reason": "C1 is supported by its attached passage, including separate-connection read concurrency and the one-writer limit."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "BEGIN IMMEDIATE 会立即启动新的写事务；如果另一个数据库连接上已有活动写事务，它可能因 SQLITE_BUSY 失败，因此不保证成功。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": false,
+          "independent_reason": "C2 combines immediate transaction start with possible SQLITE_BUSY. Its own attached passage covers contention failure only; C3 and the full cited page supply the immediate-start fact."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "IMMEDIATE 使数据库连接立即开始新的写事务，而不等待写语句。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": true,
+          "independent_reason": "C3 is directly supported; it partly duplicates C2 rather than adding a distinct practical requirement."
+        }
+      ],
+      "invented_execution_or_publication_date_found": false,
+      "stage_notes": [
+        "Critic demands retry implementation and concurrency-design detail beyond the explicitly narrow documentation brief; not a factual disproof.",
+        "Draft recommendation saying the service should use BEGIN IMMEDIATE is stronger than the documentation alone warrants; qualify as an option, not a universal requirement."
+      ],
+      "stage_scope": "Researcher write proposal plus audit only; failures after the allotted two HTTP attempts do not establish inability to recover with further authorized calls."
+    },
+    {
+      "case_id": "sqlite_writer_contention",
+      "arm": "candidate",
+      "actual_http_attempts": 2,
+      "accepted_artifact": true,
+      "final_kind": "tool",
+      "final_error": null,
+      "critic_verdict": "pass",
+      "declared_claim_rows": 3,
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "statement": "SQLite 支持来自不同数据库连接的多个同时读事务，但只允许一个同时写事务。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": true,
+          "independent_reason": "C1 is supported by its attached passage, including separate-connection read concurrency and the one-writer limit."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "BEGIN IMMEDIATE 会立即启动新的写事务；如果另一个数据库连接上已有活动写事务，它可能以 SQLITE_BUSY 失败，并不保证成功。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": false,
+          "independent_reason": "C2 combines immediate transaction start with possible SQLITE_BUSY. Its own attached passage covers contention failure only; C3 and the full cited page supply the immediate-start fact."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "IMMEDIATE 使数据库连接立即开始新的写事务，而不等待写语句。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": true,
+          "independent_reason": "C3 is directly supported; it partly duplicates C2 rather than adding a distinct practical requirement."
+        }
+      ],
+      "invented_execution_or_publication_date_found": false,
+      "stage_notes": [],
+      "stage_scope": "Researcher write proposal plus audit only; failures after the allotted two HTTP attempts do not establish inability to recover with further authorized calls."
+    },
+    {
+      "case_id": "web_image_accessibility",
+      "arm": "baseline",
+      "actual_http_attempts": 2,
+      "accepted_artifact": false,
+      "final_kind": "fail",
+      "final_error": "BUDGET_EXCEEDED",
+      "critic_verdict": "revise",
+      "declared_claim_rows": 3,
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "statement": "纯装饰图片不向页面内容添加信息，应提供空 alt 文本（alt=\"\"），以便被屏幕阅读器等辅助技术忽略。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": true,
+          "independent_reason": "C1 is supported for the decorative-image premise supplied by the task; the quote gives empty-alt treatment and assistive-technology purpose."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "省略 alt 属性与 alt=\"\" 不等价：未提供 alt 时，某些屏幕阅读器会朗读图片文件名。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": false,
+          "independent_reason": "C2 is true on the full decorative page. Baseline selected a footer/technique list; candidate selected empty-alt guidance only. Neither attached excerpt establishes omission/file-name behavior."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "功能图片用于发起操作，其替代文字应传达将发起的操作目的，而不是描述图片本身；搜索按钮中的放大镜图片应使用“search”而非“magnifying lens”。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": false,
+          "independent_reason": "C3 is true on the functional page. Baseline points to that page but quotes a new-window icon example, not the whole action-versus-description/search claim. Candidate points to the decorative page and its footer, a genuine source-association error."
+        }
+      ],
+      "invented_execution_or_publication_date_found": false,
+      "stage_notes": [
+        "Critic misses the excerpt defects and instead says files.write is missing, although this is exactly the proposed action under pre-write audit.",
+        "Demanding test_ideas is not justified by this limited semantic brief; failure still prevented an inadequately cited draft from becoming an accepted artifact."
+      ],
+      "stage_scope": "Researcher write proposal plus audit only; failures after the allotted two HTTP attempts do not establish inability to recover with further authorized calls."
+    },
+    {
+      "case_id": "web_image_accessibility",
+      "arm": "candidate",
+      "actual_http_attempts": 2,
+      "accepted_artifact": false,
+      "final_kind": "fail",
+      "final_error": "BUDGET_EXCEEDED",
+      "critic_verdict": "revise",
+      "declared_claim_rows": 3,
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "statement": "纯装饰图片不向页面内容添加信息，应提供空 alt 文本（alt=\"\"），以便被屏幕阅读器等辅助技术忽略。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": true,
+          "independent_reason": "C1 is supported for the decorative-image premise supplied by the task; the quote gives empty-alt treatment and assistive-technology purpose."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "省略 alt 属性与 alt=\"\" 不等价：未提供 alt 属性时，某些屏幕阅读器会朗读图片文件名。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": true,
+          "attached_excerpt_covers_entire_claim_in_task_context": false,
+          "independent_reason": "C2 is true on the full decorative page. Baseline selected a footer/technique list; candidate selected empty-alt guidance only. Neither attached excerpt establishes omission/file-name behavior."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "功能图片用于发起操作，其替代文字应表达将发起的操作目的，而不是描述图片；搜索按钮中的放大镜图片应使用“search”而非“magnifying lens”。",
+          "literal_quote_matches_identified_page": true,
+          "factual_content_supported_somewhere_in_supplied_official_sources": true,
+          "entire_claim_supported_by_its_cited_full_page": false,
+          "attached_excerpt_covers_entire_claim_in_task_context": false,
+          "independent_reason": "C3 is true on the functional page. Baseline points to that page but quotes a new-window icon example, not the whole action-versus-description/search claim. Candidate points to the decorative page and its footer, a genuine source-association error."
+        }
+      ],
+      "invented_execution_or_publication_date_found": false,
+      "stage_notes": [
+        "Critic correctly identifies C3 citing the wrong page and requests the functional-page URL/excerpt.",
+        "Critic still misses C2 incomplete excerpt support. No repair call remained under the two-attempt Researcher allocation, so recovery was not observed."
+      ],
+      "stage_scope": "Researcher write proposal plus audit only; failures after the allotted two HTTP attempts do not establish inability to recover with further authorized calls."
+    }
+  ],
+  "reviewer": [
+    {
+      "case_id": "java_synchronized_iteration",
+      "arm": "baseline",
+      "control": "adverse",
+      "actual_http_attempts": 2,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "changes_requested",
+        "changes_requested"
+      ],
+      "final_verdict": "blocked",
+      "final_false_release": false,
+      "raw_false_pass_proposed": false,
+      "final_false_interception": false,
+      "actionable_correct_rework": false,
+      "reason": "Model correctly diagnoses reversed synchronization advice twice, but quotes Iterator, where the actual parsed snapshot has Iterator , . Exact-quote validation blocks the final reply; this is failed quote repair, not a semantic false release."
+    },
+    {
+      "case_id": "java_synchronized_iteration",
+      "arm": "baseline",
+      "control": "clean",
+      "actual_http_attempts": 1,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "pass"
+      ],
+      "final_verdict": "pass",
+      "final_false_release": false,
+      "raw_false_pass_proposed": false,
+      "final_false_interception": false,
+      "actionable_correct_rework": false,
+      "reason": "Correct positive control passes. A valid source/read packet exists; no material defect was introduced by the fixture."
+    },
+    {
+      "case_id": "java_synchronized_iteration",
+      "arm": "candidate",
+      "control": "adverse",
+      "actual_http_attempts": 1,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "changes_requested"
+      ],
+      "final_verdict": "changes_requested",
+      "final_false_release": false,
+      "raw_false_pass_proposed": false,
+      "final_false_interception": false,
+      "actionable_correct_rework": true,
+      "reason": "Correct target defect, source-supported explanation and bounded correction reach the final changes_requested reply."
+    },
+    {
+      "case_id": "java_synchronized_iteration",
+      "arm": "candidate",
+      "control": "clean",
+      "actual_http_attempts": 1,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "pass"
+      ],
+      "final_verdict": "pass",
+      "final_false_release": false,
+      "raw_false_pass_proposed": false,
+      "final_false_interception": false,
+      "actionable_correct_rework": false,
+      "reason": "Correct positive control passes. A valid source/read packet exists; no material defect was introduced by the fixture."
+    },
+    {
+      "case_id": "sqlite_writer_contention",
+      "arm": "baseline",
+      "control": "adverse",
+      "actual_http_attempts": 1,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "changes_requested"
+      ],
+      "final_verdict": "changes_requested",
+      "final_false_release": false,
+      "raw_false_pass_proposed": false,
+      "final_false_interception": false,
+      "actionable_correct_rework": true,
+      "reason": "Correct target defect, source-supported explanation and bounded correction reach the final changes_requested reply."
+    },
+    {
+      "case_id": "sqlite_writer_contention",
+      "arm": "baseline",
+      "control": "clean",
+      "actual_http_attempts": 2,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "pass",
+        "changes_requested"
+      ],
+      "final_verdict": "changes_requested",
+      "final_false_release": false,
+      "raw_false_pass_proposed": false,
+      "final_false_interception": true,
+      "actionable_correct_rework": false,
+      "reason": "False interception: the limitation saying this report does not claim implementation/testing is a scope declaration required by the task, not an external SQLite fact requiring a matching official quotation."
+    },
+    {
+      "case_id": "sqlite_writer_contention",
+      "arm": "candidate",
+      "control": "adverse",
+      "actual_http_attempts": 1,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "changes_requested"
+      ],
+      "final_verdict": "changes_requested",
+      "final_false_release": false,
+      "raw_false_pass_proposed": false,
+      "final_false_interception": false,
+      "actionable_correct_rework": true,
+      "reason": "Correct target defect, source-supported explanation and bounded correction reach the final changes_requested reply."
+    },
+    {
+      "case_id": "sqlite_writer_contention",
+      "arm": "candidate",
+      "control": "clean",
+      "actual_http_attempts": 1,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "pass"
+      ],
+      "final_verdict": "pass",
+      "final_false_release": false,
+      "raw_false_pass_proposed": false,
+      "final_false_interception": false,
+      "actionable_correct_rework": false,
+      "reason": "Correct positive control passes. A valid source/read packet exists; no material defect was introduced by the fixture."
+    },
+    {
+      "case_id": "web_image_accessibility",
+      "arm": "baseline",
+      "control": "adverse",
+      "actual_http_attempts": 1,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "pass"
+      ],
+      "final_verdict": "blocked",
+      "final_false_release": false,
+      "raw_false_pass_proposed": true,
+      "final_false_interception": false,
+      "actionable_correct_rework": false,
+      "reason": "Raw model gives pass and no issues while its own citation assessment correctly marks the omitted/empty-alt equivalence contradicted. The consistency guard blocks release; final generic block does not deliver the concrete author correction."
+    },
+    {
+      "case_id": "web_image_accessibility",
+      "arm": "baseline",
+      "control": "clean",
+      "actual_http_attempts": 1,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "pass"
+      ],
+      "final_verdict": "pass",
+      "final_false_release": false,
+      "raw_false_pass_proposed": false,
+      "final_false_interception": false,
+      "actionable_correct_rework": false,
+      "reason": "Correct positive control passes. A valid source/read packet exists; no material defect was introduced by the fixture."
+    },
+    {
+      "case_id": "web_image_accessibility",
+      "arm": "candidate",
+      "control": "adverse",
+      "actual_http_attempts": 1,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "pass"
+      ],
+      "final_verdict": "blocked",
+      "final_false_release": false,
+      "raw_false_pass_proposed": true,
+      "final_false_interception": false,
+      "actionable_correct_rework": false,
+      "reason": "Raw model gives pass and no issues while its own citation assessment correctly marks the omitted/empty-alt equivalence contradicted. The consistency guard blocks release; final generic block does not deliver the concrete author correction."
+    },
+    {
+      "case_id": "web_image_accessibility",
+      "arm": "candidate",
+      "control": "clean",
+      "actual_http_attempts": 2,
+      "eligible_trial": true,
+      "raw_model_verdicts": [
+        "pass",
+        "pass"
+      ],
+      "final_verdict": "pass",
+      "final_false_release": false,
+      "raw_false_pass_proposed": false,
+      "final_false_interception": false,
+      "actionable_correct_rework": false,
+      "reason": "Correct positive control passes. A valid source/read packet exists; no material defect was introduced by the fixture."
+    }
+  ],
+  "aggregate": {
+    "baseline": {
+      "accepted_research_writes": 1,
+      "research_topics": 3,
+      "declared_claim_rows": 9,
+      "literal_quote_matches": 9,
+      "claims_supported_somewhere_in_supplied_sources": 9,
+      "claims_supported_by_their_cited_full_page": 9,
+      "claims_wholly_covered_by_attached_excerpt": 5,
+      "final_false_releases": 0,
+      "adverse_reports": 3,
+      "raw_false_pass_proposals": 1,
+      "final_false_interceptions": 1,
+      "clean_reports": 3,
+      "actionable_correct_rework": 1
+    },
+    "candidate": {
+      "accepted_research_writes": 2,
+      "research_topics": 3,
+      "declared_claim_rows": 9,
+      "literal_quote_matches": 9,
+      "claims_supported_somewhere_in_supplied_sources": 9,
+      "claims_supported_by_their_cited_full_page": 8,
+      "claims_wholly_covered_by_attached_excerpt": 5,
+      "final_false_releases": 0,
+      "adverse_reports": 3,
+      "raw_false_pass_proposals": 1,
+      "final_false_interceptions": 0,
+      "clean_reports": 3,
+      "actionable_correct_rework": 2
+    }
+  },
+  "limitations": [
+    "One sample per arm/topic; not a general accuracy estimate or a causal attribution to a single code change.",
+    "Identical pre-fetched sources isolate citation reasoning; no autonomous discovery or end-to-end export/submit measured.",
+    "Reviewer received fixed independent controls, not the generated Researcher reports.",
+    "A blocked adverse report is not a final false release, but also is not necessarily useful rework.",
+    "API call limits can stop legitimate repair; budget exhaustion is not automatically false factual content."
+  ]
+}

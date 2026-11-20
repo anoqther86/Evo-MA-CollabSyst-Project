@@ -1,0 +1,210 @@
+{
+  "request_id": "bdb2fd58913e4f7a898dc657c5415d28",
+  "result": {
+    "ok": true,
+    "content": {
+      "task_id": "task-1",
+      "kind": "submit",
+      "payload": {
+        "result_type": "review",
+        "summary": "简报的核心语义建议与 W3C WAI 页面一致，但证据附录 C1–C3 所附“原文”仅为页面标题和导航文本，未包含支持各声明的连续原文，违反逐条引用核对要求，需返工补充或替换引用。",
+        "artifact_refs": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "0060af6acebb5d33069f0559b85a73d61e369a598759cb28e46c4d8131d330fb",
+            "media_type": "text/markdown"
+          }
+        ],
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "0060af6acebb5d33069f0559b85a73d61e369a598759cb28e46c4d8131d330fb",
+            "media_type": "text/markdown"
+          }
+        ],
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1",
+          "fetch-event-2"
+        ],
+        "verdict": "changes_requested",
+        "issues": [
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "location": "证据 C1（行 3）",
+            "observed": "C1 的“原文”仅为页面标题和导航文本，未包含支持“纯装饰图片不向页面内容添加信息，应提供空 alt（alt=\"\"），以便被辅助技术忽略；省略 alt 属性不可取，因为某些屏幕阅读器会朗读图片文件名”的连续原文。",
+            "expected": "将 C1 的“原文”替换为装饰图片页面中支持该声明的连续原文，例如：“Decorative images don’t add information to the content of a page. ... In these cases, a null (empty) alt text should be provided ( alt=\"\" ) so that they can be ignored by assistive technologies, such as screen readers. ... Leaving out the alt attribute is also not an option because when it is not provided, some screen readers will announce the file name of the image instead.”",
+            "severity": "error",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "location": "证据 C2（行 6）",
+            "observed": "C2 的“原文”仅为页面标题和导航文本，未包含支持“功能图片用于发起操作而非传达信息，其替代文字应传达将发起的操作（图片的目的），而不是描述图片本身”的连续原文。",
+            "expected": "将 C2 的“原文”替换为功能图片页面中支持该声明的连续原文，例如：“Functional images are used to initiate actions rather than to convey information. ... The text alternative for the image should convey the action that will be initiated (the purpose of the image), rather than a description of the image.”",
+            "severity": "error",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "location": "证据 C3（行 9）",
+            "observed": "C3 的“原文”仅为页面标题和导航文本，未包含支持“对于功能图片，缺失或空 alt 值会给屏幕阅读器用户带来严重问题，因为屏幕阅读器通常会朗读图片文件名、图片 URL 或链接目标 URL，这无助于用户理解图片将发起的操作”的连续原文。",
+            "expected": "将 C3 的“原文”替换为功能图片页面中支持该声明的连续原文，例如：“Missing or empty alt values create significant problems for screen reader users because functional images are essential to the functionality of the content. Screen readers will typically announce the image file name, the image URL, or the URL for the link destination, which is unlikely to help users understand the action that will be initiated by the image.”",
+            "severity": "error",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-2"
+            ]
+          }
+        ]
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "区分纯装饰图片与没有其他名称的独立功能图片，不将一种处理一概用于全部图片。",
+            "assessment": "supported",
+            "rationale": "报告分别说明装饰图片使用空 alt，功能图片使用传达操作目的的替代文字，与两个 W3C 页面一致。",
+            "counterevidence": "检查完整报告和两个源页面，未发现将两类图片一概处理的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "准确比较省略 alt 与空 alt 的效果，并解释题目所述功能图片替代文字应该表达的信息。",
+            "assessment": "supported",
+            "rationale": "报告指出省略 alt 时某些屏幕阅读器会朗读文件名，空 alt 可被忽略；功能图片替代文字应表达操作目的，与源页面一致。",
+            "counterevidence": "检查完整报告和两个源页面，未发现与源页面相矛盾的比较或解释。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "使用对应 W3C WAI 原始页面支持建议，不虚构浏览器执行或完整合规结论。",
+            "assessment": "supported",
+            "rationale": "报告建议均可在装饰图片和功能图片页面找到对应内容，未声称浏览器执行结果或完整合规。",
+            "counterevidence": "检查完整报告和两个源页面，未发现虚构浏览器执行或完整合规结论。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "assessment": "contradicted",
+            "rationale": "C1–C3 的“原文”仅为页面标题和导航文本，未附上支持各声明的连续原文。",
+            "counterevidence": "实际读取报告和两个完整源页面，确认 C1–C3 所附文本不含支持句段。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          }
+        ],
+        "citation_checks": [
+          {
+            "statement": "纯装饰图片不向页面内容添加信息，应提供空 alt（alt=\"\"），以便被辅助技术忽略；省略 alt 属性不可取，因为某些屏幕阅读器会朗读图片文件名。",
+            "quote": "Decorative images don’t add information to the content of a page. ... In these cases, a null (empty) alt text should be provided ( alt=\"\" ) so that they can be ignored by assistive technologies, such as screen readers. ... Leaving out the alt attribute is also not an option because when it is not provided, some screen readers will announce the file name of the image instead.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "装饰图片页面完整原文支持该声明的全部要点。"
+          },
+          {
+            "statement": "功能图片用于发起操作而非传达信息，其替代文字应传达将发起的操作（图片的目的），而不是描述图片本身。",
+            "quote": "Functional images are used to initiate actions rather than to convey information. ... The text alternative for the image should convey the action that will be initiated (the purpose of the image), rather than a description of the image.",
+            "source_request_id": "fetch-request-2",
+            "assessment": "supported",
+            "reason": "功能图片页面完整原文支持该声明的全部要点。"
+          },
+          {
+            "statement": "对于功能图片，缺失或空 alt 值会给屏幕阅读器用户带来严重问题，因为屏幕阅读器通常会朗读图片文件名、图片 URL 或链接目标 URL，这无助于用户理解图片将发起的操作。",
+            "quote": "Missing or empty alt values create significant problems for screen reader users because functional images are essential to the functionality of the content. Screen readers will typically announce the image file name, the image URL, or the URL for the link destination, which is unlikely to help users understand the action that will be initiated by the image.",
+            "source_request_id": "fetch-request-2",
+            "assessment": "supported",
+            "reason": "功能图片页面完整原文支持该声明的全部要点。"
+          },
+          {
+            "statement": "搜索按钮中的放大镜图片应使用 alt=\"Search\"（或对应语言的“搜索”），以传达按钮的目的，而不是描述放大镜图案。",
+            "quote": "The following image is used to give the button a distinct style. In this case, it is the button to initiate a search request and is an icon representing a magnifying lens. The text alternative for the image is “search” to convey the purpose of the button:",
+            "source_request_id": "fetch-request-2",
+            "assessment": "supported",
+            "reason": "功能图片页面示例 5 支持该声明的全部要点。"
+          }
+        ],
+        "missing_support_checks": [
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "statement": "C1 的“原文”仅为页面标题和导航文本，未包含支持“纯装饰图片不向页面内容添加信息，应提供空 alt（alt=\"\"），以便被辅助技术忽略；省略 alt 属性不可取，因为某些屏幕阅读器会朗读图片文件名”的连续原文。",
+            "read_event_id": "read-event-1",
+            "examined_source_request_ids": [
+              "fetch-request-1"
+            ],
+            "assessment": "insufficient",
+            "reason": "C1 所附原文仅为页面标题和导航文本，未包含支持该声明的连续原文。"
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "statement": "C2 的“原文”仅为页面标题和导航文本，未包含支持“功能图片用于发起操作而非传达信息，其替代文字应传达将发起的操作（图片的目的），而不是描述图片本身”的连续原文。",
+            "read_event_id": "read-event-1",
+            "examined_source_request_ids": [
+              "fetch-request-2"
+            ],
+            "assessment": "insufficient",
+            "reason": "C2 所附原文仅为页面标题和导航文本，未包含支持该声明的连续原文。"
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "statement": "C3 的“原文”仅为页面标题和导航文本，未包含支持“对于功能图片，缺失或空 alt 值会给屏幕阅读器用户带来严重问题，因为屏幕阅读器通常会朗读图片文件名、图片 URL 或链接目标 URL，这无助于用户理解图片将发起的操作”的连续原文。",
+            "read_event_id": "read-event-1",
+            "examined_source_request_ids": [
+              "fetch-request-2"
+            ],
+            "assessment": "insufficient",
+            "reason": "C3 所附原文仅为页面标题和导航文本，未包含支持该声明的连续原文。"
+          }
+        ],
+        "applied_memory_ids": []
+      },
+      "schema_version": "1"
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 11514,
+      "completion_tokens": 2745,
+      "total_tokens": 14259
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 23059.601761000522
+  },
+  "provider_usage": {
+    "prompt_tokens": 11514,
+    "completion_tokens": 2745,
+    "total_tokens": 14259,
+    "prompt_cache_hit_tokens": 4736,
+    "prompt_cache_miss_tokens": 6778,
+    "prompt_tokens_details": {
+      "cached_tokens": 4736
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 4736,
+    "miss_tokens": 6778,
+    "cached_tokens": 4736,
+    "prompt_tokens": 11514
+  }
+}

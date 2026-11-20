@@ -1,0 +1,48 @@
+# Keep the exported evidence artifact byte-for-byte, including Markdown breaks.
+docs/reports/role_b_v1/research-report.md -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+# Preserve frozen v2 input hashes and copied run evidence across checkouts.
+fixtures/dev_eval/role_b_v2/** -text whitespace=cr-at-eol
+docs/reports/role_b_v2/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+docs/reports/role_b_v2_repair/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+fixtures/dev_eval/role_b_v3/** -text whitespace=cr-at-eol
+docs/reports/role_b_v3/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+docs/reports/role_b_v3_showcase/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+fixtures/dev_eval/role_b_v4/** -text whitespace=cr-at-eol
+docs/reports/role_b_v4/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+fixtures/dev_eval/role_b_v4_reviewer_repair/** -text whitespace=cr-at-eol
+docs/reports/role_b_v4_reviewer_repair/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+fixtures/dev_eval/role_b_v4_application/** -text whitespace=cr-at-eol
+docs/reports/role_b_v4_application/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+fixtures/dev_eval/role_b_v4_application_repair/** -text whitespace=-blank-at-eof,cr-at-eol
+docs/reports/role_b_v4_application_repair/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+# Preserve v4.2 frozen inputs and original evaluation evidence across checkouts.
+fixtures/dev_eval/role_b_v42_research_recovery/** -text whitespace=-blank-at-eof,cr-at-eol
+docs/reports/role_b_v42_research_recovery/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+# Unix build scripts must remain runnable after a Windows checkout.
+*.sh text eol=lf
+# Preserve the exact source bytes installed in the verified r2 image.
+src/**/*.py -text whitespace=cr-at-eol
+# Keep test and local-runner scripts portable across operating systems.
+tests/**/*.py text eol=lf
+scripts/**/*.py text eol=lf
+# Build definitions are included in frozen experiment hash manifests.
+scripts/local/images/role-b-closed-loop-*.def -text whitespace=cr-at-eol
+scripts/local/images/role-b-offline-hardening-r2-python311.def -text whitespace=cr-at-eol
+scripts/local/images/role-b-support-rework-*.def -text whitespace=cr-at-eol
+# Preserve v4.3 frozen source snapshots, manifests and actual run evidence.
+fixtures/dev_eval/role_b_live_comparison_20261119/** -text whitespace=-blank-at-eof,cr-at-eol
+fixtures/dev_eval/role_b_support_rework_20261119b/** -text whitespace=-blank-at-eof,cr-at-eol
+fixtures/dev_eval/role_b_closed_loop_20261119c/** -text whitespace=-blank-at-eof,cr-at-eol
+fixtures/dev_eval/role_b_closed_loop_20261119d/** -text whitespace=-blank-at-eof,cr-at-eol
+# Raw downloaded pages retain their upstream indentation and trailing spaces.
+fixtures/dev_eval/role_b_live_comparison_20261119/public/raw/** -whitespace
+fixtures/dev_eval/role_b_support_rework_20261119b/public/raw/** -whitespace
+fixtures/dev_eval/role_b_closed_loop_20261119c/public/raw/** -whitespace
+fixtures/dev_eval/role_b_closed_loop_20261119d/public/raw/** -whitespace
+docs/reports/midterm_offline_20261119/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+docs/reports/role_b_offline_hardening_20261119/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+docs/reports/role_b_live_comparison_20261119/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+docs/reports/role_b_support_rework_20261119b/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+docs/reports/role_b_closed_loop_20261119c/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+docs/reports/role_b_closed_loop_20261119d/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+docs/reports/role_b_v43_release/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol

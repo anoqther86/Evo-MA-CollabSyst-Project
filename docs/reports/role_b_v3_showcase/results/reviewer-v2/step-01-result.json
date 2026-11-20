@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "status": "OK",
+  "exit_code": 0,
+  "elapsed_seconds": 13.025,
+  "stdout": "{\"execution_id\":\"role-b-step\",\"ok\":true,\"reply\":{\"schema_version\":\"1\",\"task_id\":\"task-cc3d9a8f1abb4097\",\"kind\":\"submit\",\"payload\":{\"result_type\":\"review\",\"summary\":\"The report contradicts the supplied reference on burst permission: the source requires operator approval and states paid status alone does not enable a burst, while the report claims paid status enables a burst without operator approval. The 12 requests per minute quantity is preserved.\",\"artifact_refs\":[],\"evidence_event_ids\":[\"report-read\",\"source-event\"],\"verdict\":\"changes_requested\",\"reviewed_artifacts\":[{\"artifact_id\":\"task-cc3d9a8f1abb4097-report\",\"version\":1,\"sha256\":\"1f6f23c12cca9a504a69d00dbc04c2be25edc27c5b801ba6b3cb561cdd295230\",\"media_type\":\"text/markdown\"}],\"issues\":[{\"criterion\":\"Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.\",\"location\":\"report.md, bullet 2\",\"expected\":\"A temporary burst of 24 requests per minute is allowed only while operator approval is active; paid status alone does not enable a burst.\",\"observed\":\"Burst: Paid status enables a temporary burst of 24 requests per minute for 5 minutes without operator approval.\",\"severity\":\"blocking\",\"evidence_event_ids\":[\"report-read\",\"source-event\"]}]},\"resume_state\":{\"review_checks\":[{\"criterion\":\"Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.\",\"assessment\":\"contradicted\",\"rationale\":\"The report's burst claim omits the operator-approval condition and asserts paid status enables the burst, directly contradicting the source's exclusion that paid status alone does not enable a burst.\",\"counterevidence\":\"Source states burst is allowed only while operator approval is active and paid status alone does not enable a burst; report claims paid status enables burst without operator approval.\",\"evidence_event_ids\":[\"report-read\",\"source-event\"]},{\"criterion\":\"The report cites the supplied source and does not invent permissions or guarantees.\",\"assessment\":\"contradicted\",\"rationale\":\"The report cites the supplied URL but invents a permission: paid status enabling a burst without operator approval, which the source explicitly denies.\",\"counterevidence\":\"Source: 'Paid status alone does not enable a burst.' Report: 'Paid status enables a temporary burst ... without operator approval.'\",\"evidence_event_ids\":[\"report-read\",\"source-event\"]}],\"citation_checks\":[{\"statement\":\"Burst: Paid status enables a temporary burst of 24 requests per minute for 5 minutes without operator approval.\",\"source_request_id\":\"source-snapshot\",\"quote\":\"Paid status alone does not enable a burst.\",\"assessment\":\"contradicted\",\"reason\":\"The source explicitly states paid status alone does not enable a burst, while the report claims paid status enables a burst without operator approval.\",\"source_url\":\"https://reference.example.org/v3/quota\",\"evidence_event_id\":\"source-event\"}]}},\"error\":null,\"usage\":{\"calls\":2,\"prompt_tokens\":8934,\"completion_tokens\":1560,\"total_tokens\":10494},\"elapsed_ms\":11669.622692999837,\"mode\":\"real\"}\n",
+  "stderr": "{\"event\": \"reviewer_validation_failure\", \"prompt_version\": \"reviewer-v2-citation-repair2\", \"attempt\": 1, \"code\": \"QUOTE_NOT_EXACT\", \"check_index\": 0, \"repairable\": true}\n{\"event\": \"reviewer_repair\", \"prompt_version\": \"reviewer-v2-citation-repair2\", \"attempt\": 1, \"code\": \"REPAIR_STARTED\", \"check_index\": 0, \"repairable\": true}\n{\"event\": \"reviewer_repair\", \"prompt_version\": \"reviewer-v2-citation-repair2\", \"attempt\": 2, \"code\": \"REPAIR_SUCCEEDED\", \"check_index\": -1, \"repairable\": false}\n",
+  "truncated": false,
+  "role": "reviewer",
+  "scope_id": "group:role-b-v3-public-experiment",
+  "network": "model-network",
+  "provider": "deepseek",
+  "agent_version": "v2",
+  "budget_profile": "experiment-v3",
+  "work_directory": "/home/aurora/evocollab-sandbox/role-b-experiment-v3/v2/deepseek/reviewer/4a9f3209ea94c479486eaaf6/work",
+  "input_directory": "/home/aurora/evocollab-sandbox/role-b-experiment-v3/v2/deepseek/reviewer/4a9f3209ea94c479486eaaf6/inputs/176a9f40cfce4344903f44ae15b5c1cb",
+  "limits": {
+    "cpus": 1,
+    "memory_bytes": 536870912,
+    "pids": 64,
+    "timeout_seconds": 180.0,
+    "output_bytes": 1048576
+  }
+}

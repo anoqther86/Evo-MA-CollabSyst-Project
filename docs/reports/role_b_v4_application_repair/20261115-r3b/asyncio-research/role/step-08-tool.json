@@ -1,0 +1,95 @@
+{
+  "request_id": "tool-8",
+  "ok": true,
+  "data": {
+    "tool_name": "files.write",
+    "path": "report.md",
+    "sha256": "6945a237d658cb51ed0cb558366c308013f74bbe3eb93fc14d709767f43eff4e",
+    "validated_claims": [
+      {
+        "claim_id": "C1",
+        "statement": "If all awaitables are completed successfully, the result is an aggregate list of returned values.  The order of result values corresponds to the order of awaitables in aws .",
+        "source_url": "https://docs.python.org/3.11/library/asyncio-task.html",
+        "quote": "If all awaitables are completed successfully, the result is an aggregate list of returned values.  The order of result values corresponds to the order of awaitables in aws .",
+        "evidence_event_id": "event-2",
+        "limitations": "Python 3.11 asyncio-task documentation; applies to asyncio.gather."
+      },
+      {
+        "claim_id": "C2",
+        "statement": "If return_exceptions is False (default), the first raised exception is immediately propagated to the task that awaits on gather() .  Other awaitables in the aws sequence won’t be cancelled and will continue to run.",
+        "source_url": "https://docs.python.org/3.11/library/asyncio-task.html",
+        "quote": "If return_exceptions is False (default), the first raised exception is immediately propagated to the task that awaits on gather() .  Other awaitables in the aws sequence won’t be cancelled and will continue to run.",
+        "evidence_event_id": "event-2",
+        "limitations": "Python 3.11 asyncio-task documentation; applies to asyncio.gather."
+      },
+      {
+        "claim_id": "C3",
+        "statement": "The first time any of the tasks belonging to the group fails with an exception other than asyncio.CancelledError , the remaining tasks in the group are cancelled.",
+        "source_url": "https://docs.python.org/3.11/library/asyncio-task.html",
+        "quote": "The first time any of the tasks belonging to the group fails with an exception other than asyncio.CancelledError , the remaining tasks in the group are cancelled.",
+        "evidence_event_id": "event-2",
+        "limitations": "Python 3.11 asyncio-task documentation; applies to asyncio.TaskGroup."
+      },
+      {
+        "claim_id": "C4",
+        "statement": "Once all tasks have finished, if any tasks have failed with an exception other than asyncio.CancelledError , those exceptions are combined in an ExceptionGroup or BaseExceptionGroup (as appropriate; see their documentation) which is then raised.",
+        "source_url": "https://docs.python.org/3.11/library/asyncio-task.html",
+        "quote": "Once all tasks have finished, if any tasks have failed with an exception other than asyncio.CancelledError , those exceptions are combined in an ExceptionGroup or BaseExceptionGroup (as appropriate; see their documentation) which is then raised.",
+        "evidence_event_id": "event-2",
+        "limitations": "Python 3.11 asyncio-task documentation; applies to asyncio.TaskGroup."
+      },
+      {
+        "claim_id": "C5",
+        "statement": "If long_running_task takes more than 10 seconds to complete, the context manager will cancel the current task and handle the resulting asyncio.CancelledError internally, transforming it into a TimeoutError which can be caught and handled.",
+        "source_url": "https://docs.python.org/3.11/library/asyncio-task.html",
+        "quote": "If long_running_task takes more than 10 seconds to complete, the context manager will cancel the current task and handle the resulting asyncio.CancelledError internally, transforming it into a TimeoutError which can be caught and handled.",
+        "evidence_event_id": "event-2",
+        "limitations": "Python 3.11 asyncio-task documentation; applies to asyncio.timeout."
+      },
+      {
+        "claim_id": "C6",
+        "statement": "A semaphore manages an internal counter which is decremented by each acquire() call and incremented by each release() call. The counter can never go below zero; when acquire() finds that it is zero, it blocks, waiting until some task calls release() .",
+        "source_url": "https://docs.python.org/3.11/library/asyncio-sync.html",
+        "quote": "A semaphore manages an internal counter which is decremented by each acquire() call and incremented by each release() call. The counter can never go below zero; when acquire() finds that it is zero, it blocks, waiting until some task calls release() .",
+        "evidence_event_id": "event-6",
+        "limitations": "Python 3.11 asyncio-sync documentation; applies to asyncio.Semaphore."
+      }
+    ],
+    "requirements_fingerprint": "c21cdd4340aec38eac64d41499f8f5438e19119d64e8e6f9b3894314f40fdcf1",
+    "validated_handoff": {
+      "status": "partial",
+      "addressed_criteria": [
+        "Use actually fetched documentation applicable to Python 3.11; distinguish gather, TaskGroup and timeout behavior where relevant.",
+        "Address order, concurrency limiting, whole-batch deadlines, propagation of worker exceptions and complete cleanup on caller cancellation."
+      ],
+      "gaps": [
+        {
+          "criterion": "Provide actionable source-backed guidance and edge-case tests, label application-specific design choices and preserve limitations; do not claim unexecuted code was tested.",
+          "reason": "The report provides unexecuted design and test proposals, but the exact exception-shape and cleanup behavior for the proposed implementation is not fully verified against a single authoritative source.",
+          "next_action": "Optionally fetch additional official documentation on asyncio.timeout and task cancellation cleanup to strengthen the implementation guidance."
+        }
+      ],
+      "implementation_steps": [
+        "Use asyncio.Semaphore(limit) to bound concurrency.",
+        "Wrap each worker(item) in a helper that acquires the semaphore, runs the worker, and releases it in a finally block.",
+        "Create one task per input item, preserving input order by storing results in a list indexed by position.",
+        "Apply a whole-batch deadline with asyncio.timeout(timeout) around the collection of all tasks.",
+        "On timeout, cancel and await all remaining child tasks before raising built-in TimeoutError.",
+        "On an ordinary worker exception, re-raise that same exception type after cancelling and awaiting all remaining tasks.",
+        "On caller cancellation, propagate asyncio.CancelledError after cancelling and awaiting all remaining child tasks."
+      ],
+      "test_ideas": [
+        "Empty batch returns [] and invalid limit/timeout raise ValueError even for an empty batch.",
+        "Results are returned in input order when workers complete out of order.",
+        "At most limit workers execute concurrently.",
+        "Whole-batch timeout raises built-in TimeoutError and leaves no active workers.",
+        "Ordinary worker exception re-raises the same exception type and leaves no active workers.",
+        "Caller cancellation propagates asyncio.CancelledError and leaves no active workers."
+      ]
+    }
+  },
+  "artifact_refs": [],
+  "error": null,
+  "truncated": false,
+  "elapsed_ms": 0.0
+}

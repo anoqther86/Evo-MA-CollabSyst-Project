@@ -1,0 +1,176 @@
+{
+  "type": "final",
+  "mode": "w3c-review-replay",
+  "post_hoc_diagnostic": true,
+  "is_main_comparison": false,
+  "report_regenerated": false,
+  "artifact_written": false,
+  "role_completed": false,
+  "report_sha256": "0060af6acebb5d33069f0559b85a73d61e369a598759cb28e46c4d8131d330fb",
+  "events": [
+    {
+      "event": "reviewer_model_usage",
+      "data": {
+        "prompt_version": "reviewer-v4-verdict-recovery2",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 10669,
+          "completion_tokens": 2943,
+          "total_tokens": 13612
+        }
+      }
+    },
+    {
+      "event": "reviewer_validation_failure",
+      "data": {
+        "prompt_version": "reviewer-v4-verdict-recovery2",
+        "attempt": 1,
+        "code": "SUPPORT_GAP_REPORT",
+        "check_index": 0,
+        "repairable": true
+      }
+    },
+    {
+      "event": "reviewer_repair",
+      "data": {
+        "prompt_version": "reviewer-v4-verdict-recovery2",
+        "attempt": 1,
+        "code": "REPAIR_STARTED",
+        "check_index": 0,
+        "repairable": true
+      }
+    },
+    {
+      "event": "reviewer_model_usage",
+      "data": {
+        "prompt_version": "reviewer-v4-verdict-recovery2",
+        "attempt": 2,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 11514,
+          "completion_tokens": 2745,
+          "total_tokens": 14259
+        }
+      }
+    },
+    {
+      "event": "reviewer_validation_failure",
+      "data": {
+        "prompt_version": "reviewer-v4-verdict-recovery2",
+        "attempt": 2,
+        "code": "SUPPORT_GAP_REPORT",
+        "check_index": 0,
+        "repairable": true
+      }
+    },
+    {
+      "event": "reviewer_repair_exhausted",
+      "data": {
+        "prompt_version": "reviewer-v4-verdict-recovery2",
+        "attempt": 2,
+        "code": "SUPPORT_GAP_REPORT",
+        "check_index": 0,
+        "repairable": false
+      }
+    }
+  ],
+  "status": "review_step_completed",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "task-1",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "Review has unresolved evidence/verdict conflicts; provide anchored corrections or substantiation before release.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "read-event-1"
+      ],
+      "verdict": "blocked",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "brief",
+          "version": 1,
+          "sha256": "0060af6acebb5d33069f0559b85a73d61e369a598759cb28e46c4d8131d330fb",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "location": "Current report/code excerpt: 分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "expected": "Re-check this exact assertion against the current evidence; return a concrete correction, removal or substantiation request with current read/source events. Preserve supported content; do not erase the adverse finding to pass.",
+          "observed": "Unresolved prior Reviewer finding (not independently proven): 分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。 Prior rationale: C1–C3 的原文仅为页面标题和导航文本，未附上支持各声明的连续原文。",
+          "severity": "blocking",
+          "evidence_event_ids": [
+            "read-event-1"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_validation": {
+        "code": "SUPPORT_GAP_REPORT",
+        "check_index": 0,
+        "repairable": true,
+        "details": {
+          "statement_preview": "C1 的“原文”仅为页面标题和导航文本，未包含支持“纯装饰图片应提供空 alt；省略 alt 不可取，因为某些屏幕阅读器会朗读文件名”的连续原文。",
+          "read_event_id": "read-event-1",
+          "current_read_event_ids": [
+            "read-event-1"
+          ],
+          "statement_found_in_current_report": false
+        }
+      },
+      "pending_review_conflict": {
+        "version": "review-conflict-2",
+        "snapshot": "268c47d2ce8fdd9700051a4be91447054f656f64b3894cb0f208f6a6b566c9d5",
+        "findings": [
+          {
+            "field": "review_checks",
+            "check": {
+              "assessment": "contradicted",
+              "counterevidence": "实际读取报告和两个完整源页面，确认 C1–C3 所附文本不含支持句段。",
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "evidence_event_ids": [
+                "read-event-1",
+                "fetch-event-1",
+                "fetch-event-2"
+              ],
+              "rationale": "C1–C3 的原文仅为页面标题和导航文本，未附上支持各声明的连续原文。"
+            },
+            "read_events": [
+              "read-event-1"
+            ],
+            "source_events": []
+          }
+        ],
+        "source_urls": [
+          "https://www.w3.org/WAI/tutorials/images/decorative/",
+          "https://www.w3.org/WAI/tutorials/images/functional/"
+        ],
+        "validation": {
+          "code": "SUPPORT_GAP_REPORT",
+          "check_index": 0,
+          "repairable": true,
+          "details": {
+            "statement_preview": "C1 的“原文”仅为页面标题和导航文本，未包含支持“纯装饰图片应提供空 alt；省略 alt 不可取，因为某些屏幕阅读器会朗读文件名”的连续原文。",
+            "read_event_id": "read-event-1",
+            "current_read_event_ids": [
+              "read-event-1"
+            ],
+            "statement_found_in_current_report": false
+          }
+        }
+      },
+      "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+      "requirements_state": {
+        "fingerprint": "1da7b4b53e7a7e42513960337d3bf94bcd77e49b0a7f785fad1972fadbb4742a"
+      }
+    }
+  },
+  "original_model_results_replayed_without_http": 1,
+  "original_first_result_sha256": "8b1a5ee97864088fcf5cf372b749deb31511d062de4e7ba6919f8838c8c78639",
+  "replay_note": "Original first result replayed into updated Reviewer; only subsequent bridge requests are new provider calls."
+}

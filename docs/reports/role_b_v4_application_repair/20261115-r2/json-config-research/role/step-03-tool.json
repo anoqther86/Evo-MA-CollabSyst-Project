@@ -1,0 +1,94 @@
+{
+  "request_id": "tool-3",
+  "ok": true,
+  "data": {
+    "tool_name": "files.write",
+    "path": "report.md",
+    "sha256": "6b5e0df9ffbc4970bd0039e3aaf0f16d83203a55e2013ec4ed416a2d601156ec",
+    "validated_claims": [
+      {
+        "claim_id": "C1",
+        "statement": "Python 3.11's `json` decoder accepts duplicate object keys by default and keeps only the last value. It also accepts the nonstandard tokens `NaN`, `Infinity`, and `-Infinity` by default.",
+        "source_url": "https://docs.python.org/3.11/library/json.html",
+        "quote": "Repeated names within an object are accepted, and only the value of the last name-value pair is used.",
+        "evidence_event_id": "event-2",
+        "limitations": "Applies to Python 3.11 default decoder settings; application policy must add explicit rejection."
+      },
+      {
+        "claim_id": "C2",
+        "statement": "`object_pairs_hook` is called for every JSON object with an ordered list of pairs.",
+        "source_url": "https://docs.python.org/3.11/library/json.html",
+        "quote": "object_pairs_hook , if specified will be called with the result of every JSON object decoded with an ordered list of pairs.",
+        "evidence_event_id": "event-2",
+        "limitations": "Python 3.11 documentation; hook return value replaces the dict."
+      },
+      {
+        "claim_id": "C3",
+        "statement": "`parse_constant` is called with one of `'-Infinity'`, `'Infinity'`, or `'NaN'`.",
+        "source_url": "https://docs.python.org/3.11/library/json.html",
+        "quote": "parse_constant , if specified, will be called with one of the following strings: '-Infinity' , 'Infinity' , 'NaN' .",
+        "evidence_event_id": "event-2",
+        "limitations": "Python 3.11 documentation; this hook can raise an exception for invalid JSON numbers."
+      },
+      {
+        "claim_id": "C4",
+        "statement": "If the data is not a valid JSON document, `json.loads` raises `JSONDecodeError`, which is a subclass of `ValueError`.",
+        "source_url": "https://docs.python.org/3.11/library/json.html",
+        "quote": "If the data being deserialized is not a valid JSON document, a JSONDecodeError will be raised.",
+        "evidence_event_id": "event-2",
+        "limitations": "Python 3.11 documentation; JSONDecodeError is documented as a subclass of ValueError."
+      },
+      {
+        "claim_id": "C5",
+        "statement": "The decoder does not restrict the top-level value to an object; RFC 7159 removed that restriction and this module has never implemented it.",
+        "source_url": "https://docs.python.org/3.11/library/json.html",
+        "quote": "RFC 7159 removed that restriction, and this module does not and has never implemented that restriction in either its serializer or its deserializer.",
+        "evidence_event_id": "event-2",
+        "limitations": "Python 3.11 documentation; application-level root validation is required."
+      },
+      {
+        "claim_id": "C6",
+        "statement": "By default, this module does not raise an exception for repeated names; instead, it ignores all but the last name-value pair for a given name.",
+        "source_url": "https://docs.python.org/3.11/library/json.html",
+        "quote": "By default, this module does not raise an exception; instead, it ignores all but the last name-value pair for a given name:",
+        "evidence_event_id": "event-2",
+        "limitations": "Python 3.11 documentation; object_pairs_hook can alter this behavior."
+      }
+    ],
+    "requirements_fingerprint": "65a07bf2b6318ec6aa2be3f1d3912236d036a563290822aba251202a6e74c0d6",
+    "validated_handoff": {
+      "status": "partial",
+      "addressed_criteria": [
+        "Use actually fetched documentation applicable to Python 3.11 and distinguish decoder defaults from application policy.",
+        "Explain duplicate-object-key handling, named nonfinite tokens, errors and root validation using source-backed API facts."
+      ],
+      "gaps": [
+        {
+          "criterion": "Provide concrete implementation guidance and edge cases; clearly identify unavailable evidence and do not claim unexecuted code was tested.",
+          "reason": "Implementation guidance and test ideas are application design proposals, not executed code or documented facts.",
+          "next_action": "The coding agent should implement and test the proposed design; no execution evidence is available in this research task."
+        }
+      ],
+      "implementation_steps": [
+        "Use json.loads(text, object_pairs_hook=reject_duplicates, parse_constant=reject_nonfinite).",
+        "In reject_duplicates, raise ValueError on repeated keys and return dict(pairs).",
+        "In reject_nonfinite, raise ValueError for '-Infinity', 'Infinity', and 'NaN'.",
+        "After decoding, require isinstance(result, dict); otherwise raise ValueError.",
+        "Let JSONDecodeError propagate for invalid syntax."
+      ],
+      "test_ideas": [
+        "Valid object with nested values returns the expected dict.",
+        "Duplicate keys at root and nested depths raise ValueError.",
+        "Equal duplicate values raise ValueError.",
+        "Same key in different objects succeeds.",
+        "NaN, Infinity, and -Infinity at any depth raise ValueError.",
+        "Invalid syntax raises ValueError via JSONDecodeError.",
+        "Non-object roots raise ValueError."
+      ]
+    }
+  },
+  "artifact_refs": [],
+  "error": null,
+  "truncated": false,
+  "elapsed_ms": 0.0
+}

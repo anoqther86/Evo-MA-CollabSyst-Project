@@ -1,0 +1,104 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-629d1fd6ddf14356",
+    "task_id": "task-cbfe3d8e088a401c",
+    "assigned_agent": "researcher",
+    "scope_id": "group:612779a036cc4ad0",
+    "task_kind": "work",
+    "goal": "Produce report.md in English using only the supplied controlled reference snapshot. Include exactly one standalone bullet labeled Retention: and one labeled Eligibility: with the supported facts and conditions, then cite the source URL. Write the actual report, export it and submit the exported reference. This is synthetic development reference material; no web lookup is needed. Tools available in this bounded task are files.write, files.read and artifacts.export.",
+    "acceptance": [
+      "Retention and Eligibility correctly describe the standard plan and its applicability.",
+      "Cite the supplied reference and distinguish limitations from unsupported claims."
+    ],
+    "inputs": []
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "memories": [],
+    "resume_state": {
+      "report_path": "report.md",
+      "source_url": "https://reference.example.org/archive-policy",
+      "source_used": "s-01",
+      "step": "verify report content before export"
+    },
+    "observations": [
+      {
+        "request_id": "source-snapshot",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "source-snapshot",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "source_id": "s-01",
+            "url": "https://reference.example.org/archive-policy",
+            "text": "Archive service policy, revision 2. Standard-plan files remain recoverable for 30 days after deletion. Recovery is available only for files deleted from active workspaces. Files from closed workspaces are excluded.",
+            "sha256": "380e59ef0d7dd9e83f663f8f0fe8135ae17b2d6617fb2976b53675f7ab49a9a7",
+            "retrieved_at": "2026-11-14T13:48:51.750903+00:00",
+            "source_origin": "synthetic_fixture_snapshot",
+            "cache_reused": true,
+            "truncated": false
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "source-event"
+        ]
+      },
+      {
+        "request_id": "tool-1",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-1",
+          "ok": true,
+          "data": {
+            "tool_name": "files.write",
+            "path": "report.md",
+            "sha256": "38e30b7e6c3821d8c8d7fb62ea236da0f8f838539672a05e71f7d08d54e59efd"
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "event-1"
+        ]
+      },
+      {
+        "request_id": "tool-2",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-2",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "report.md",
+            "text": "# Archive Service Policy Report\n\n- Retention: Standard-plan files remain recoverable for 30 days after deletion.\n- Eligibility: Recovery is available only for files deleted from active workspaces. Files from closed workspaces are excluded.\n\nSource: https://reference.example.org/archive-policy\n\n## 来源获取记录\n\n- 已获取正文 — https://reference.example.org/archive-policy\n",
+            "sha256": "38e30b7e6c3821d8c8d7fb62ea236da0f8f838539672a05e71f7d08d54e59efd"
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "event-2"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 3,
+      "remaining_seconds": 295.279086732
+    }
+  }
+}

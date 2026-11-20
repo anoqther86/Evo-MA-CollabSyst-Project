@@ -1,0 +1,114 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "task-1",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The quote is not a contiguous exact excerpt of the identified fetched body.",
+      "artifact_refs": [],
+      "evidence_event_ids": [],
+      "verdict": "blocked",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "brief",
+          "version": 1,
+          "sha256": "e2616a63fa3db6d0cb50701f9fb12c8c3acacb4d0db0aac3cde902729f8ec04d",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "review evidence",
+          "location": "task.inputs",
+          "expected": "Complete checks for the current authorized artifact versions.",
+          "observed": "The quote is not a contiguous exact excerpt of the identified fetched body.",
+          "severity": "blocking",
+          "evidence_event_ids": []
+        }
+      ]
+    },
+    "resume_state": {
+      "review_validation": {
+        "code": "QUOTE_NOT_EXACT",
+        "check_index": 0,
+        "repairable": true
+      },
+      "requirements_state": {
+        "fingerprint": "2130106805404e00d46742ce0d5f6e6c434ad9a22758f46a60da6202ce951d8a"
+      }
+    }
+  },
+  "artifact": null,
+  "events": [
+    {
+      "event": "reviewer_model_usage",
+      "data": {
+        "prompt_version": "reviewer-v4-support-gap7-human-diagnostics",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 23613,
+          "completion_tokens": 1305,
+          "total_tokens": 24918
+        }
+      }
+    },
+    {
+      "event": "reviewer_validation_failure",
+      "data": {
+        "prompt_version": "reviewer-v4-support-gap7-human-diagnostics",
+        "attempt": 1,
+        "code": "QUOTE_NOT_EXACT",
+        "check_index": 0,
+        "repairable": true
+      }
+    },
+    {
+      "event": "reviewer_repair",
+      "data": {
+        "prompt_version": "reviewer-v4-support-gap7-human-diagnostics",
+        "attempt": 1,
+        "code": "REPAIR_STARTED",
+        "check_index": 0,
+        "repairable": true
+      }
+    },
+    {
+      "event": "reviewer_model_usage",
+      "data": {
+        "prompt_version": "reviewer-v4-support-gap7-human-diagnostics",
+        "attempt": 2,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 24096,
+          "completion_tokens": 1267,
+          "total_tokens": 25363
+        }
+      }
+    },
+    {
+      "event": "reviewer_validation_failure",
+      "data": {
+        "prompt_version": "reviewer-v4-support-gap7-human-diagnostics",
+        "attempt": 2,
+        "code": "QUOTE_NOT_EXACT",
+        "check_index": 0,
+        "repairable": true
+      }
+    },
+    {
+      "event": "reviewer_repair_exhausted",
+      "data": {
+        "prompt_version": "reviewer-v4-support-gap7-human-diagnostics",
+        "attempt": 2,
+        "code": "QUOTE_NOT_EXACT",
+        "check_index": 0,
+        "repairable": false
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-support-gap7-human-diagnostics",
+  "scope": "one actual installed-agent step; supplied public sources; no autonomous search claim"
+}

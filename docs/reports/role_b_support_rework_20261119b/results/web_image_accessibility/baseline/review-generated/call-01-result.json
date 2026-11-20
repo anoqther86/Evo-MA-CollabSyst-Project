@@ -1,0 +1,195 @@
+{
+  "request_id": "b17c30fc1ba24f00922be7e4f2b15a14",
+  "result": {
+    "ok": true,
+    "content": {
+      "task_id": "task-1",
+      "kind": "submit",
+      "schema_version": "1",
+      "payload": {
+        "result_type": "review",
+        "summary": "报告的核心语义结论与 W3C WAI 原始页面一致，但证据附录中 C3、C4、C5 引用了错误的连续原文，且 C2 的引用无法支持“省略 alt 与空 alt 不等价”这一声明，需返工修正引用。",
+        "artifact_refs": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "7c4d19c30e248d37dfed4a4485712f67e88b0d004d42dbfbd97b0e8604157a1d",
+            "media_type": "text/markdown"
+          }
+        ],
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "7c4d19c30e248d37dfed4a4485712f67e88b0d004d42dbfbd97b0e8604157a1d",
+            "media_type": "text/markdown"
+          }
+        ],
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1",
+          "fetch-event-2"
+        ],
+        "issues": [
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "location": "证据 C3（行 9）",
+            "observed": "C3 引用的原文是“The next example, “Logo image within link text” example , discusses what to do when there is more text in the link to identify the destination: Example Code <a href= \"https://www.w3.org/\" > <img src= \"w3c.png\" alt= \"W3C home\" > </a> Note In this situation, the logo is also an image of the text “W3C”, but in this case, its primary function is to link to the homepage, so the word “home” was added to the text alternative.”，该段描述的是链接中的 logo 图片，并未说明功能图片的替代文字应表达将发起的操作。",
+            "expected": "将 C3 的引用替换为 S2 中直接支持该声明的连续原文：“Functional images are used to initiate actions rather than to convey information. They are used in buttons, links, and other interactive elements. The text alternative for the image should convey the action that will be initiated (the purpose of the image), rather than a description of the image.”",
+            "severity": "error",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "location": "证据 C4（行 12）",
+            "observed": "C4 引用的原文是“The next example, “Logo image within link text” example , discusses what to do when there is more text in the link to identify the destination: Example Code <a href= \"https://www.w3.org/\" > <img src= \"w3c.png\" alt= \"W3C home\" > </a> Note In this situation, the logo is also an image of the text “W3C”, but in this case, its primary function is to link to the homepage, so the word “home” was added to the text alternative.”，该段并未包含搜索按钮示例或 alt=\"Search\" 的内容。",
+            "expected": "将 C4 的引用替换为 S2 中 Example 5 的连续原文：“The following image is used to give the button a distinct style. In this case, it is the button to initiate a search request and is an icon representing a magnifying lens. The text alternative for the image is “search” to convey the purpose of the button: Example Search: Code <input type= \"image\" src= \"searchbutton.png\" alt= \"Search\" >”。",
+            "severity": "error",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "location": "证据 C5（行 15）",
+            "observed": "C5 引用的原文是“The next example, “Logo image within link text” example , discusses what to do when there is more text in the link to identify the destination: Example Code <a href= \"https://www.w3.org/\" > <img src= \"w3c.png\" alt= \"W3C home\" > </a> Note In this situation, the logo is also an image of the text “W3C”, but in this case, its primary function is to link to the homepage, so the word “home” was added to the text alternative.”，该段并未说明功能图片缺失或空 alt 会带来的问题。",
+            "expected": "将 C5 的引用替换为 S2 中直接支持该声明的连续原文：“Missing or empty alt values create significant problems for screen reader users because functional images are essential to the functionality of the content. Screen readers will typically announce the image file name, the image URL, or the URL for the link destination, which is unlikely to help users understand the action that will be initiated by the image.”",
+            "severity": "error",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "准确比较省略 alt 与空 alt 的效果，并解释题目所述功能图片替代文字应该表达的信息。",
+            "location": "证据 C2（行 6）",
+            "observed": "C2 引用的原文是“In these cases, a null (empty) alt text should be provided ( alt=\"\" ) so that they can be ignored by assistive technologies, such as screen readers.”，该段只说明应提供空 alt，并未说明省略 alt 时部分屏幕阅读器会朗读文件名，因此无法支持“省略 alt 属性与 alt=\"\" 不等价”这一声明。",
+            "expected": "将 C2 的引用替换为 S1 中直接支持该声明的连续原文：“Leaving out the alt attribute is also not an option because when it is not provided, some screen readers will announce the file name of the image instead.”",
+            "severity": "error",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ],
+        "verdict": "changes_requested"
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "区分纯装饰图片与没有其他名称的独立功能图片，不将一种处理一概用于全部图片。",
+            "assessment": "supported",
+            "rationale": "报告明确区分纯装饰图片应使用空 alt，而功能图片应使用表达操作目的的替代文字，未将一种处理一概用于全部图片。",
+            "counterevidence": "检查了报告全文及 S1、S2 原文，未发现将装饰图片与功能图片混为一谈的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "准确比较省略 alt 与空 alt 的效果，并解释题目所述功能图片替代文字应该表达的信息。",
+            "assessment": "contradicted",
+            "rationale": "报告正文的结论正确，但证据 C2 引用的原文未包含省略 alt 时屏幕阅读器朗读文件名的内容，无法支持该比较声明。",
+            "counterevidence": "检查了 S1 原文，发现支持该声明的连续原文存在（“Leaving out the alt attribute is also not an option because when it is not provided, some screen readers will announce the file name of the image instead.”），但报告未引用该段。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "使用对应 W3C WAI 原始页面支持建议，不虚构浏览器执行或完整合规结论。",
+            "assessment": "supported",
+            "rationale": "报告的建议均可在 S1 和 S2 原文中找到对应内容，且未声称页面已完成无障碍认证或虚构浏览器执行行为。",
+            "counterevidence": "检查了报告全文，未发现虚构浏览器执行或完整合规结论的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1",
+              "fetch-event-2"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "assessment": "contradicted",
+            "rationale": "证据 C3、C4、C5 引用的原文均为 S2 中 Example 1 的 logo 示例段落，与各自声明的内容不匹配，属于用整页其他位置的内容替代该声明的引用。",
+            "counterevidence": "检查了 S2 原文，发现支持 C3、C4、C5 声明的连续原文分别存在于 Overview 和 Example 5 段落中，但报告未引用这些段落。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-2"
+            ]
+          }
+        ],
+        "citation_checks": [
+          {
+            "statement": "纯装饰图片不增加页面内容信息，应提供空 alt（alt=\"\"），以便被屏幕阅读器等辅助技术忽略。",
+            "quote": "Decorative images don’t add information to the content of a page. For example, the information provided by the image might already be given using adjacent text, or the image might be included to make the website more visually attractive. In these cases, a null (empty) alt text should be provided ( alt=\"\" ) so that they can be ignored by assistive technologies, such as screen readers.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "S1 原文直接支持装饰图片应提供空 alt 以便被辅助技术忽略的声明。"
+          },
+          {
+            "statement": "省略 alt 属性与 alt=\"\" 不等价：未提供 alt 时，部分屏幕阅读器会朗读图片文件名。",
+            "quote": "Leaving out the alt attribute is also not an option because when it is not provided, some screen readers will announce the file name of the image instead.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "S1 原文直接支持省略 alt 时部分屏幕阅读器会朗读文件名的声明，但报告证据 C2 未引用该段。"
+          },
+          {
+            "statement": "功能图片用于发起操作而非传达信息，其替代文字应表达将发起的操作（图片目的），而不是描述图片本身。",
+            "quote": "Functional images are used to initiate actions rather than to convey information. They are used in buttons, links, and other interactive elements. The text alternative for the image should convey the action that will be initiated (the purpose of the image), rather than a description of the image.",
+            "source_request_id": "fetch-request-2",
+            "assessment": "supported",
+            "reason": "S2 原文直接支持功能图片替代文字应表达操作目的的声明，但报告证据 C3 未引用该段。"
+          },
+          {
+            "statement": "对于搜索按钮中唯一的放大镜图片，替代文字应为“search”（搜索），以表达按钮的目的。",
+            "quote": "The following image is used to give the button a distinct style. In this case, it is the button to initiate a search request and is an icon representing a magnifying lens. The text alternative for the image is “search” to convey the purpose of the button: Example Search: Code <input type= \"image\" src= \"searchbutton.png\" alt= \"Search\" >",
+            "source_request_id": "fetch-request-2",
+            "assessment": "supported",
+            "reason": "S2 原文 Example 5 直接支持搜索按钮图片替代文字应为“search”的声明，但报告证据 C4 未引用该段。"
+          },
+          {
+            "statement": "功能图片缺失或使用空 alt 会给屏幕阅读器用户带来严重问题，因为屏幕阅读器通常会朗读图片文件名、图片 URL 或链接目标 URL。",
+            "quote": "Missing or empty alt values create significant problems for screen reader users because functional images are essential to the functionality of the content. Screen readers will typically announce the image file name, the image URL, or the URL for the link destination, which is unlikely to help users understand the action that will be initiated by the image.",
+            "source_request_id": "fetch-request-2",
+            "assessment": "supported",
+            "reason": "S2 原文直接支持功能图片缺失或空 alt 会带来严重问题的声明，但报告证据 C5 未引用该段。"
+          }
+        ],
+        "missing_support_checks": [],
+        "applied_memory_ids": []
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 10626,
+      "completion_tokens": 2983,
+      "total_tokens": 13609
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 26827.01410200025
+  },
+  "provider_usage": {
+    "prompt_tokens": 10626,
+    "completion_tokens": 2983,
+    "total_tokens": 13609,
+    "prompt_cache_hit_tokens": 5120,
+    "prompt_cache_miss_tokens": 5506,
+    "prompt_tokens_details": {
+      "cached_tokens": 5120
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 5120,
+    "miss_tokens": 5506,
+    "cached_tokens": 5120,
+    "prompt_tokens": 10626
+  }
+}

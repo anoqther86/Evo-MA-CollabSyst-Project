@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "local_baseline_commit": "59221215a30e436a8d36634bbb43c1232f5f6902",
+  "scope": "offline screening only",
+  "live_api_calls": 0,
+  "live_teacher_task_runs": 0,
+  "task_completion_rate": null,
+  "reasons_not_scored": [
+    "No real model run",
+    "No real web retrieval",
+    "No unscripted human collaboration",
+    "No teacher application/news/fund deliverables"
+  ],
+  "input_manifest": [
+    {
+      "path": "README.md",
+      "bytes": 2838,
+      "sha256": "9bc106f579ba7fbc3ee536b83d390c906e64cff69294c915e65134f7a3b9134b"
+    },
+    {
+      "path": "scenario_1_software_engineering 2/01_role_initialization.md",
+      "bytes": 1568,
+      "sha256": "1a742e2a409f9e35487d6d9dd1fb6077399c9d316928a106136e3e56f3d0fd4d"
+    },
+    {
+      "path": "scenario_1_software_engineering 2/02_task_1.md",
+      "bytes": 502,
+      "sha256": "5348cba2dcb24a5ecf48f047642c132815ac63586858696dac12d29c7de04c6c"
+    },
+    {
+      "path": "scenario_1_software_engineering 2/03_task_2.md",
+      "bytes": 564,
+      "sha256": "884c6c3210b53e9b245463a95783e83f6c2803b8477030377c8b7d5b6a58ace7"
+    },
+    {
+      "path": "scenario_2_newsroom 2/01_role_initialization.md",
+      "bytes": 1463,
+      "sha256": "fc55a51748240e084f745e60b46284523e1dad49cb0a918c7b21b0e779048367"
+    },
+    {
+      "path": "scenario_2_newsroom 2/02_task_1.md",
+      "bytes": 424,
+      "sha256": "be7250cdbb23f0c5b82d0666df8d25fff87c8cd9dfe7746be2c57046224cdda0"
+    },
+    {
+      "path": "scenario_2_newsroom 2/03_task_2.md",
+      "bytes": 470,
+      "sha256": "e471ee0d4de335b2e12d991b159b5d6940449e52dd9e9b48e4ee4a31769c5737"
+    },
+    {
+      "path": "scenario_3_securities_fund 2/01_role_initialization.md",
+      "bytes": 1637,
+      "sha256": "ede6e2be8850cc4b213cc8e90bcf8d2aa3b870e2451ca5a4ca75fbc0f0052d4b"
+    },
+    {
+      "path": "scenario_3_securities_fund 2/02_task_1.md",
+      "bytes": 422,
+      "sha256": "c35990173358be55aa39e6955faffec9d1972c6550e38a76cbd4de26d0ca4b2b"
+    },
+    {
+      "path": "scenario_3_securities_fund 2/03_task_2.md",
+      "bytes": 626,
+      "sha256": "06fdc7b62d17bd83a6f5a3ef7d145411a5edb09d6c2851ea1cb76b2b4e0f8baa"
+    }
+  ],
+  "synthetic_data_warning": "Mock facts, actions and receipts are component probes only; no claims about actual detectors, markets or campus events.",
+  "probes": [
+    {
+      "id": "teacher_role_ids",
+      "scope": "integration",
+      "probe_executed": true,
+      "observed": {
+        "rejected": [
+          "lead",
+          "dev",
+          "qa",
+          "release",
+          "chief_editor",
+          "reporter",
+          "fact_checker",
+          "editor",
+          "fund_manager",
+          "research",
+          "risk",
+          "marketing"
+        ],
+        "accepted": []
+      },
+      "interpretation": "Teacher persona IDs need explicit mapping to internal capabilities; no production role mapping is supplied by this probe."
+    },
+    {
+      "id": "six_goal_search_actions",
+      "scope": "researcher",
+      "probe_executed": true,
+      "observed": [
+        {
+          "case": "scenario_1_software_engineering 2/02_task_1.md",
+          "reply_kind": "tool",
+          "tool": "search.query",
+          "scripted_calls": 1
+        },
+        {
+          "case": "scenario_1_software_engineering 2/03_task_2.md",
+          "reply_kind": "tool",
+          "tool": "search.query",
+          "scripted_calls": 1
+        },
+        {
+          "case": "scenario_2_newsroom 2/02_task_1.md",
+          "reply_kind": "tool",
+          "tool": "search.query",
+          "scripted_calls": 1
+        },
+        {
+          "case": "scenario_2_newsroom 2/03_task_2.md",
+          "reply_kind": "tool",
+          "tool": "search.query",
+          "scripted_calls": 1
+        },
+        {
+          "case": "scenario_3_securities_fund 2/02_task_1.md",
+          "reply_kind": "tool",
+          "tool": "search.query",
+          "scripted_calls": 1
+        },
+        {
+          "case": "scenario_3_securities_fund 2/03_task_2.md",
+          "reply_kind": "tool",
+          "tool": "search.query",
+          "scripted_calls": 1
+        }
+      ],
+      "interpretation": "All queries are scripted. Acceptance of a no-URL search action does not prove autonomous discovery or source relevance."
+    },
+    {
+      "id": "source_freshness_boundary",
+      "scope": "researcher",
+      "probe_executed": true,
+      "observed": [
+        {
+          "publication_date": "2018-01-01",
+          "eligible_receipts": 1
+        },
+        {
+          "publication_date": "2026-11-19",
+          "eligible_receipts": 1
+        },
+        {
+          "publication_date": "2030-12-31",
+          "eligible_receipts": 1
+        }
+      ],
+      "interpretation": "Receipt eligibility does not enforce publication/event/as-of dates; this does not show what a real model would conclude."
+    },
+    {
+      "id": "artifact_modes",
+      "scope": "both",
+      "probe_executed": true,
+      "observed": [
+        {
+          "media": "text/markdown",
+          "researcher_write_allowed": true,
+          "reviewer_code_mode": false
+        },
+        {
+          "media": "text/html",
+          "researcher_write_allowed": false,
+          "reviewer_code_mode": false
+        },
+        {
+          "media": "text/javascript",
+          "researcher_write_allowed": false,
+          "reviewer_code_mode": true
+        },
+        {
+          "media": "text/x-python",
+          "researcher_write_allowed": false,
+          "reviewer_code_mode": true
+        }
+      ],
+      "interpretation": "HTML goes to document review; Researcher only writes md/txt. HTML authoring and browser validation need separate capability wiring."
+    },
+    {
+      "id": "document_goal_without_acceptance",
+      "scope": "reviewer",
+      "probe_executed": true,
+      "observed": {
+        "kind": "submit",
+        "verdict": "blocked",
+        "scripted_model_calls": 2,
+        "diagnostic": {
+          "code": "REVIEW_CRITERION_INVALID",
+          "check_index": 0,
+          "repairable": true
+        },
+        "issues": [
+          {
+            "criterion": "review evidence",
+            "location": "task.inputs",
+            "expected": "Complete checks for the current authorized artifact versions.",
+            "observed": "A criterion assessment lacks a unique public criterion, reasoning or current read evidence.",
+            "severity": "blocking",
+            "evidence_event_ids": []
+          }
+        ]
+      },
+      "interpretation": "Document review with only a goal differs from code mode: negotiated acceptance criteria are needed by the current guard."
+    },
+    {
+      "id": "code_goal_without_acceptance",
+      "scope": "reviewer",
+      "probe_executed": true,
+      "observed": {
+        "kind": "submit",
+        "verdict": "pass",
+        "scripted_model_calls": 1,
+        "diagnostic": null,
+        "issues": []
+      },
+      "interpretation": "Scripted code pass uses fixture read/test receipts; it is not a completed meeting-room application."
+    },
+    {
+      "id": "requirement_update_invalidates_old_tests",
+      "scope": "reviewer",
+      "probe_executed": true,
+      "observed": {
+        "kind": "tool",
+        "tool": "code.test",
+        "scripted_calls": 0,
+        "requirement_changed": true
+      },
+      "interpretation": "A controller-applied change invalidates old tests and requests fresh code.test before model grading."
+    },
+    {
+      "id": "pending_human_conflict",
+      "scope": "both",
+      "probe_executed": true,
+      "observed": {
+        "kind": "ask_human",
+        "scripted_calls": 1,
+        "pending": [
+          "bounds"
+        ]
+      },
+      "interpretation": "Synthetic human-state component probe, not the teacher-required unscripted human conversation."
+    },
+    {
+      "id": "semantic_dependency_adversarial_mock",
+      "scope": "reviewer",
+      "probe_executed": true,
+      "observed": {
+        "kind": "submit",
+        "verdict": "pass",
+        "scripted_model_calls": 1,
+        "diagnostic": null,
+        "issues": [],
+        "synthetic_report_claim": "Synthetic detector label is conclusive evidence for every individual assignment.",
+        "synthetic_source_quote": "The limit is 20 items for standard accounts."
+      },
+      "interpretation": "Adversarial scripted model labels unrelated evidence supported. A guard-level pass is not a real-model false-positive rate; it exposes reliance on semantic judgment."
+    },
+    {
+      "id": "html_asset_url",
+      "scope": "reviewer",
+      "probe_executed": true,
+      "observed": {
+        "kind": "submit",
+        "verdict": "blocked",
+        "scripted_model_calls": 1,
+        "diagnostic": null,
+        "issues": [
+          {
+            "criterion": "review evidence",
+            "location": "task.inputs",
+            "expected": "Complete checks for the current authorized artifact versions.",
+            "observed": "A report citation lacks an independent source-body and claim check.",
+            "severity": "blocking",
+            "evidence_event_ids": []
+          }
+        ]
+      },
+      "interpretation": "An HTML asset URL may be treated as a factual source; no real CDN request or browser test is made."
+    },
+    {
+      "id": "same_group_two_tasks",
+      "scope": "integration",
+      "probe_executed": true,
+      "observed": {
+        "same_scope": true,
+        "first_goal_in_second_messages": false,
+        "second_initial_artifacts": 0,
+        "second_initial_message_count": 1,
+        "real_mode_rejected": true,
+        "real_mode_reason": "A0-A6 supports explicit mock mode only"
+      },
+      "interpretation": "This tests current local Dispatcher initialization, not another teammate branch. Same scope alone does not carry prior run dialogue/artifacts."
+    },
+    {
+      "id": "default_runtime_agents",
+      "scope": "integration",
+      "probe_executed": true,
+      "observed": {
+        "coordinator": "CoordinatorAgent",
+        "researcher": "ScriptedAgent",
+        "coder": "ScriptedAgent",
+        "reviewer": "ScriptedAgent"
+      },
+      "interpretation": "Default registry is a mock integration baseline, not the standalone real Role B launcher."
+    }
+  ]
+}

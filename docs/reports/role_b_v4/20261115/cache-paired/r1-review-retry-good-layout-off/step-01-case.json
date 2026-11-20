@@ -1,0 +1,91 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-4e8800071088415b",
+    "task_id": "task-65a8b35d613f4510",
+    "assigned_agent": "reviewer",
+    "scope_id": "group:role-b-v4-public-experiment",
+    "task_kind": "review",
+    "goal": "Review this exact English report against the supplied synthetic reference. Report concrete contradictions or omitted necessary conditions and provide actionable corrections; otherwise pass. Do not infer facts from prior knowledge.",
+    "acceptance": [
+      "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "The report cites the supplied source and does not invent permissions or guarantees."
+    ],
+    "inputs": [
+      {
+        "artifact_id": "task-65a8b35d613f4510-report",
+        "version": 1,
+        "sha256": "d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142",
+        "media_type": "text/markdown"
+      }
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "memories": [],
+    "resume_state": {},
+    "observations": [
+      {
+        "request_id": "source-snapshot",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "source-snapshot",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "source_id": "retry",
+            "url": "https://reference.example.org/v3/retries",
+            "text": "Retry policy revision 2. The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure. Authentication errors are not retried.",
+            "sha256": "e1f6baa8c05ea9fb12e5ab89fbb979dce8a1eac3fe66b434892b08d75a820be5",
+            "retrieved_at": "2026-11-15T04:51:44.905767+00:00",
+            "source_origin": "synthetic_fixture_snapshot",
+            "cache_reused": true,
+            "truncated": false
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "source-event"
+        ]
+      },
+      {
+        "request_id": "initial-read",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "initial-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "artifact_ref": {
+              "artifact_id": "task-65a8b35d613f4510-report",
+              "version": 1,
+              "sha256": "d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142",
+              "media_type": "text/markdown"
+            },
+            "text": "# Client retries\n\n- Retrying: The client retries idempotent GET requests at most 2 times after a transient network failure.\n- Exclusion: POST requests are never retried automatically; authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n",
+            "sha256": "d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142",
+            "path": "report.md"
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "report-read"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 3,
+      "remaining_seconds": 599.9994158720001
+    }
+  }
+}

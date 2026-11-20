@@ -1,0 +1,229 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-3ce0bab94add4e25",
+    "task_id": "task-f8f287e538e5477a",
+    "assigned_agent": "researcher",
+    "scope_id": "group:role-b-v4-application-repair",
+    "task_kind": "work",
+    "goal": "Independently find and read Python 3.11 urllib.parse documentation. Explain URL component splitting/reassembly, ordered query-pair decoding including blanks, and correct encoding of repeated keys, delimiters and Unicode. Give a concise evidence-backed implementation handoff and edge-case ideas, noting limits and application policy. Do not implement the application.\nApplication requirements: Implement add_query(url, params) in solution.py using only Python 3.11 standard-library facilities. Inputs are valid absolute HTTP(S) URLs with a nonempty host and an ordered list of string key/value pairs. Append params after all existing query pairs, preserving existing and new pair order, repeated keys and blank values. Existing query values must be decoded then encoded exactly once; use standard application/x-www-form-urlencoded query encoding so delimiters, plus signs, spaces and Unicode in values do not become URL structure. Preserve scheme, authority, path and fragment. Normalization of query encoding is permitted; query pair meaning and order must be preserved. Empty params preserves existing query pairs. Perform no network or filesystem access; input validation beyond these preconditions is outside scope.\nInterface: add_query(url: str, params: list[tuple[str, str]]) -> str\nWrite a concise English report.md with at most six source-bound evidence claims, export it, then submit. Provide resume_state.handoff with status, addressed_criteria, gaps, implementation_steps and test_ideas. Cover each research acceptance criterion exactly once as addressed or a gap. Give concrete implementation and test proposals, clearly labeled as unexecuted application design. A useful partial handoff is allowed: preserve honest gaps and their next actions instead of claiming unsupported coverage.",
+    "acceptance": [
+      "Use actually fetched documentation applicable to Python 3.11 and distinguish documented behavior from application policy.",
+      "Explain URL component parsing/reassembly and query-pair handling with repeated keys, blank values and correct encoding.",
+      "Provide actionable implementation guidance and edge cases with honest source limits; do not claim unexecuted code was tested."
+    ],
+    "inputs": []
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "search-coverage",
+        "scope_id": "group:role-b-v4-application-repair",
+        "sender": "coordinator",
+        "content": "search.query offers public web discovery with documentation and encyclopedia fallbacks. Inspect returned relevance, backend and failure diagnostics; adjust queries when needed. Fetch real bodies before making source claims. No source or answer is preloaded."
+      }
+    ],
+    "memories": [],
+    "resume_state": {
+      "search_plan": {
+        "unanswered_criteria": [
+          "URL component parsing/reassembly",
+          "ordered query-pair decoding including blanks",
+          "correct encoding of repeated keys, delimiters and Unicode"
+        ],
+        "next_action": "Fetch official Python 3.11 urllib.parse documentation and inspect urlparse, urlsplit, urlunsplit, urlunparse, parse_qsl, urlencode behavior."
+      },
+      "requirements_state": {
+        "fingerprint": "85be5aa05b6ba38a0ad9e1968427d88b80231802f43681184198f9e24b07ca02"
+      }
+    },
+    "observations": [
+      {
+        "request_id": "application-researcher-tool-1",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "application-researcher-tool-1",
+          "ok": true,
+          "data": {
+            "tool_name": "search.query",
+            "query": "Python 3.11 urllib.parse urlencode parse_qsl documentation",
+            "effective_query": "Python 3.11 urllib.parse urlencode parse_qsl documentation",
+            "sources": [
+              {
+                "url": "https://docs.python.org/3/library/urllib.parse.html",
+                "title": "urllib.parse — Parse URLs into components — Python 3.15.2 documentation",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": true,
+                "relevance_terms_matched": 4,
+                "title_terms_matched": 4,
+                "source_id": "src-fc67104fc8b27190e452",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 urllib.parse urlencode parse_qsl documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T09:12:24.884986+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 urllib.parse urlencode parse_qsl documentation"
+              },
+              {
+                "url": "https://docs.python.org/3/library/urllib.html",
+                "title": "urllib — URL handling modules — Python 3.15.2 documentation",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": true,
+                "relevance_terms_matched": 3,
+                "title_terms_matched": 3,
+                "source_id": "src-11f16c8e0e7f3204ad2b",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 urllib.parse urlencode parse_qsl documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T09:12:24.884992+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 urllib.parse urlencode parse_qsl documentation"
+              },
+              {
+                "url": "https://urleditor.online/docs/parse-url-python",
+                "title": "Parse URLs in Python - urllib.parse Complete Guide",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 3,
+                "title_terms_matched": 3,
+                "source_id": "src-7f9b01ff42dc4f463c63",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 urllib.parse urlencode parse_qsl documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T09:12:24.884995+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 urllib.parse urlencode parse_qsl documentation"
+              },
+              {
+                "url": "https://urlencodedecode.com/blog/url-encoding-in-python.html",
+                "title": "URL Encoding in Python: urllib.parse Complete Guide",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 3,
+                "title_terms_matched": 3,
+                "source_id": "src-3014ab4726049ef0caa4",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 urllib.parse urlencode parse_qsl documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T09:12:24.885000+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 urllib.parse urlencode parse_qsl documentation"
+              },
+              {
+                "url": "https://stackoverflow.com/questions/40557606/how-to-url-encode-in-python-3",
+                "title": "How to URL encode in Python 3? - Stack Overflow",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 2,
+                "title_terms_matched": 2,
+                "source_id": "src-3ead7284da4c64033013",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 urllib.parse urlencode parse_qsl documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T09:12:24.885007+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 urllib.parse urlencode parse_qsl documentation"
+              },
+              {
+                "url": "https://stackoverflow.com/questions/5607551/how-to-urlencode-a-querystring-in-python",
+                "title": "How to urlencode a querystring in Python? - Stack Overflow",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 2,
+                "title_terms_matched": 2,
+                "source_id": "src-6905f9e25a1afadf7a32",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 urllib.parse urlencode parse_qsl documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T09:12:24.885010+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 urllib.parse urlencode parse_qsl documentation"
+              },
+              {
+                "url": "https://www.geeksforgeeks.org/python/python-urllib-module/",
+                "title": "Python Urllib Module - GeeksforGeeks",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 2,
+                "title_terms_matched": 2,
+                "source_id": "src-e093dc29ea23505c19b8",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 urllib.parse urlencode parse_qsl documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T09:12:24.885015+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 urllib.parse urlencode parse_qsl documentation"
+              },
+              {
+                "url": "https://pydata-sphinx-theme.readthedocs.io/en/stable/_modules/urllib/parse.html",
+                "title": "urllib.parse — PyData Theme 0.23.0 documentation",
+                "snippet": "Search title/link only; body not fetched.",
+                "preferred_source": false,
+                "relevance_terms_matched": 2,
+                "title_terms_matched": 2,
+                "source_id": "src-1e44b5606014455b13de",
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 urllib.parse urlencode parse_qsl documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T09:12:24.885018+00:00",
+                "truncated": false,
+                "fallback_used": false,
+                "backend_query": "Python 3.11 urllib.parse urlencode parse_qsl documentation"
+              }
+            ],
+            "domains": [],
+            "max_results": 8,
+            "backend": "duckduckgo_lite",
+            "attempts": [
+              {
+                "backend": "duckduckgo_lite",
+                "query": "Python 3.11 urllib.parse urlencode parse_qsl documentation",
+                "status": "ok",
+                "result_count": 8,
+                "discarded_count": 1,
+                "retrieved_at": "2026-11-15T09:12:24.884956+00:00",
+                "truncated": false
+              }
+            ],
+            "fallback_used": false,
+            "coverage": "open_web_with_fallbacks",
+            "body_fetched": false,
+            "network_used": true,
+            "retrieved_at": "2026-11-15T09:12:24.885299+00:00",
+            "truncated": false,
+            "search_status": "found",
+            "next_action": "fetch_sources"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 950.5678380000404,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "event-1"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 15,
+      "remaining_seconds": 1195.88335069
+    }
+  }
+}

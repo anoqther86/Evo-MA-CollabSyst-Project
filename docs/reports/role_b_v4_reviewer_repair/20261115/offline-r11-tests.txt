@@ -1,0 +1,332 @@
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 19%]
+........................................................................ [ 25%]
+........................................................................ [ 31%]
+..............................................................F..F...... [ 38%]
+.............................F...F.FFFFFFF.........F.....FFFF.F.F....... [ 44%]
+........................................................................ [ 50%]
+........................................................................ [ 57%]
+........................................................................ [ 63%]
+........................................................................ [ 69%]
+........................................................................ [ 76%]
+........................................................................ [ 82%]
+........................................................................ [ 89%]
+........................................................................ [ 95%]
+....................................................                     [100%]
+=================================== FAILURES ===================================
+__________ test_fail_reply_is_not_replaced_by_an_availability_review ___________
+
+    def test_fail_reply_is_not_replaced_by_an_availability_review():
+        proposed = {"task_id": "review-v2", "kind": "fail", "payload": {
+            "error_code": "REVIEW_FAILED", "message": "Unable to review.", "retryable": False,
+        }, "resume_state": {}}
+        result, model = run([proposed])
+>       assert result.kind == "fail" and model.calls == 1
+E       AssertionError: assert ('fail' == 'fail'
+E         
+E           fail and 2 == 1)
+E        +  where 2 = <test_citation_repair.CapturingModel object at 0x712fd3a98690>.calls
+
+tests/agents/reviewer/test_reviewer_v4_missing_body.py:184: AssertionError
+_ test_large_availability_metadata_stays_bounded_and_keeps_prior_failure_code __
+
+    def test_large_availability_metadata_stays_bounded_and_keeps_prior_failure_code():
+        bound = task()
+        bound.acceptance = ["Verify source support " + "x" * 9000]
+        proposed = truthful_block()
+        proposed["resume_state"] = {"review_validation": {"code": "QUOTE_NOT_EXACT"}}
+        result, model = run([proposed], bound=bound)
+        assert model.calls == 1 and result.payload.verdict == "blocked"
+>       metadata = result.resume_state["source_availability_check"]
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'source_availability_check'
+
+tests/agents/reviewer/test_reviewer_v4_missing_body.py:213: KeyError
+___ test_good_report_and_genuine_contradiction_without_gaps_remain_unchanged ___
+
+    def test_good_report_and_genuine_contradiction_without_gaps_remain_unchanged():
+        result, model = invoke(reply())
+>       assert result.payload.verdict == "pass" and model.calls == 1
+E       AssertionError: assert ('blocked' == 'pass'
+E         
+E         - pass
+E         + blocked)
+
+tests/agents/reviewer/test_reviewer_v4_missing_support.py:219: AssertionError
+_ test_model_authored_or_stale_gap_diagnostic_never_triggers_an_unneeded_repair[pass] _
+
+kind = 'pass'
+
+    @pytest.mark.parametrize("kind", ["tool", "fail", "pass", "blocked"])
+    def test_model_authored_or_stale_gap_diagnostic_never_triggers_an_unneeded_repair(kind):
+        if kind == "tool":
+            proposed = {"task_id": task().task_id, "kind": "tool",
+                "payload": {"tool_name": "files.read", "arguments": {"path": "report.md"}}, "resume_state": {}}
+        elif kind == "fail":
+            proposed = {"task_id": task().task_id, "kind": "fail",
+                "payload": {"error_code": "TOOL_ERROR", "message": "The role reports a retrieval failure.", "recoverable": True}, "resume_state": {}}
+        else:
+            proposed = reply()
+            proposed["payload"]["verdict"] = kind
+        proposed["resume_state"]["review_validation"] = {"code": "SUPPORT_GAP_ISSUE", "check_index": 0, "repairable": True}
+        model = CapturingModel([proposed, reply()])
+        result = ReviewerAgentV4().step(task(), context(), AgentServices(model=model, tool_catalog=["files.read"]))
+        assert model.calls == 1
+        if kind in {"tool", "fail"}:
+            assert result.kind == kind
+        else:
+>           assert result.payload.verdict == kind
+E           AssertionError: assert 'blocked' == 'pass'
+E             
+E             - pass
+E             + blocked
+
+tests/agents/reviewer/test_reviewer_v4_missing_support.py:260: AssertionError
+__________ test_complete_supported_report_passes_without_overblocking __________
+
+    def test_complete_supported_report_passes_without_overblocking():
+>       assert run(reply()).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:63: AssertionError
+______ test_v1_allows_read_only_assessment_but_v2_requires_source_checks _______
+
+    def test_v1_allows_read_only_assessment_but_v2_requires_source_checks():
+        response = reply()
+        response["resume_state"].pop("citation_checks")
+>       assert run(response, v1=True).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:69: AssertionError
+_ test_v1_passes_forged_check_metadata_while_v2_blocks[quote-The documented limit is 999 items.] _
+
+field = 'quote', value = 'The documented limit is 999 items.'
+
+    @pytest.mark.parametrize("field,value", [
+        ("quote", "The documented limit is 999 items."), ("source_url", "https://example.org/other"),
+        ("evidence_event_id", "read"), ("evidence_event_id", "fabricated"),
+        ("statement", "This sentence never appeared in the report."),
+    ])
+    def test_v1_passes_forged_check_metadata_while_v2_blocks(field, value):
+        response = reply()
+        response["resume_state"]["citation_checks"][0][field] = value
+>       assert run(response, v1=True).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:81: AssertionError
+_ test_v1_passes_forged_check_metadata_while_v2_blocks[source_url-https://example.org/other] _
+
+field = 'source_url', value = 'https://example.org/other'
+
+    @pytest.mark.parametrize("field,value", [
+        ("quote", "The documented limit is 999 items."), ("source_url", "https://example.org/other"),
+        ("evidence_event_id", "read"), ("evidence_event_id", "fabricated"),
+        ("statement", "This sentence never appeared in the report."),
+    ])
+    def test_v1_passes_forged_check_metadata_while_v2_blocks(field, value):
+        response = reply()
+        response["resume_state"]["citation_checks"][0][field] = value
+>       assert run(response, v1=True).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:81: AssertionError
+_ test_v1_passes_forged_check_metadata_while_v2_blocks[evidence_event_id-read] _
+
+field = 'evidence_event_id', value = 'read'
+
+    @pytest.mark.parametrize("field,value", [
+        ("quote", "The documented limit is 999 items."), ("source_url", "https://example.org/other"),
+        ("evidence_event_id", "read"), ("evidence_event_id", "fabricated"),
+        ("statement", "This sentence never appeared in the report."),
+    ])
+    def test_v1_passes_forged_check_metadata_while_v2_blocks(field, value):
+        response = reply()
+        response["resume_state"]["citation_checks"][0][field] = value
+>       assert run(response, v1=True).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:81: AssertionError
+_ test_v1_passes_forged_check_metadata_while_v2_blocks[evidence_event_id-fabricated] _
+
+field = 'evidence_event_id', value = 'fabricated'
+
+    @pytest.mark.parametrize("field,value", [
+        ("quote", "The documented limit is 999 items."), ("source_url", "https://example.org/other"),
+        ("evidence_event_id", "read"), ("evidence_event_id", "fabricated"),
+        ("statement", "This sentence never appeared in the report."),
+    ])
+    def test_v1_passes_forged_check_metadata_while_v2_blocks(field, value):
+        response = reply()
+        response["resume_state"]["citation_checks"][0][field] = value
+>       assert run(response, v1=True).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:81: AssertionError
+_ test_v1_passes_forged_check_metadata_while_v2_blocks[statement-This sentence never appeared in the report.] _
+
+field = 'statement', value = 'This sentence never appeared in the report.'
+
+    @pytest.mark.parametrize("field,value", [
+        ("quote", "The documented limit is 999 items."), ("source_url", "https://example.org/other"),
+        ("evidence_event_id", "read"), ("evidence_event_id", "fabricated"),
+        ("statement", "This sentence never appeared in the report."),
+    ])
+    def test_v1_passes_forged_check_metadata_while_v2_blocks(field, value):
+        response = reply()
+        response["resume_state"]["citation_checks"][0][field] = value
+>       assert run(response, v1=True).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:81: AssertionError
+____ test_duplicate_identical_fetch_receipt_does_not_force_duplicate_checks ____
+
+    def test_duplicate_identical_fetch_receipt_does_not_force_duplicate_checks():
+        ctx = context()
+        duplicate = deepcopy(ctx.observations[1].model_dump(mode="json"))
+        duplicate["request_id"] = duplicate["payload"]["request_id"] = "duplicate-request"
+        duplicate["evidence_event_ids"] = ["duplicate"]
+        ctx.observations.append(type(ctx.observations[0]).model_validate(duplicate))
+>       assert run(reply(), ctx).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:137: AssertionError
+______________ test_whitespace_normalized_real_quote_is_accepted _______________
+
+    def test_whitespace_normalized_real_quote_is_accepted():
+>       assert run(reply(quote="The limit is 20\nitems for standard accounts.")).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:163: AssertionError
+__ test_html_escaped_evidence_table_url_matches_actual_fetched_source[&amp;] ___
+
+entity = '&amp;'
+
+    @pytest.mark.parametrize("entity", ["&amp;", "&#38;", "&#x26;"])
+    def test_html_escaped_evidence_table_url_matches_actual_fetched_source(entity):
+        url = URL + "?version=2&format=text"
+        escaped = url.replace("&", entity)
+        report = FACT + "\nSource: " + url + "\n\n| Source |\n| --- |\n| " + escaped + " |"
+        response = reply()
+        response["resume_state"]["citation_checks"][0]["source_url"] = url
+>       assert run(response, context(report=report, url=url)).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:173: AssertionError
+__ test_html_escaped_evidence_table_url_matches_actual_fetched_source[&#38;] ___
+
+entity = '&#38;'
+
+    @pytest.mark.parametrize("entity", ["&amp;", "&#38;", "&#x26;"])
+    def test_html_escaped_evidence_table_url_matches_actual_fetched_source(entity):
+        url = URL + "?version=2&format=text"
+        escaped = url.replace("&", entity)
+        report = FACT + "\nSource: " + url + "\n\n| Source |\n| --- |\n| " + escaped + " |"
+        response = reply()
+        response["resume_state"]["citation_checks"][0]["source_url"] = url
+>       assert run(response, context(report=report, url=url)).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:173: AssertionError
+__ test_html_escaped_evidence_table_url_matches_actual_fetched_source[&#x26;] __
+
+entity = '&#x26;'
+
+    @pytest.mark.parametrize("entity", ["&amp;", "&#38;", "&#x26;"])
+    def test_html_escaped_evidence_table_url_matches_actual_fetched_source(entity):
+        url = URL + "?version=2&format=text"
+        escaped = url.replace("&", entity)
+        report = FACT + "\nSource: " + url + "\n\n| Source |\n| --- |\n| " + escaped + " |"
+        response = reply()
+        response["resume_state"]["citation_checks"][0]["source_url"] = url
+>       assert run(response, context(report=report, url=url)).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:173: AssertionError
+_______ test_local_format_only_document_does_not_require_invented_source _______
+
+    def test_local_format_only_document_does_not_require_invented_source():
+        bound = task().model_copy(update={"acceptance": ["Contains a title."]})
+        ctx = AgentContext(observations=[observation("read", {"tool_name": "files.read", "artifact_ref": REF, "text": "# Title"})])
+        response = reply()
+        response["payload"]["evidence_event_ids"] = ["read"]
+        response["resume_state"] = {"review_checks": [{"criterion": "Contains a title.", "assessment": "supported",
+            "rationale": "The first line is a Markdown title.", "counterevidence": "The title is nonempty and not inside a code fence.",
+            "evidence_event_ids": ["read"]}], "citation_checks": []}
+>       assert run(response, ctx, bound=bound).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:192: AssertionError
+____________ test_guard_does_not_claim_to_prove_semantic_entailment ____________
+
+    def test_guard_does_not_claim_to_prove_semantic_entailment():
+        # A model may still make an incorrect semantic assessment despite genuine
+        # provenance. Independent evaluation, not a hidden heuristic, detects this.
+        wrong = "The limit is 200 items for standard accounts."
+        response = reply(statement=wrong)
+>       assert run(response, context(report=wrong + "\nSource: " + URL)).payload.verdict == "pass"
+E       AssertionError: assert 'blocked' == 'pass'
+E         
+E         - pass
+E         + blocked
+
+tests/agents/reviewer/test_v2.py:206: AssertionError
+=========================== short test summary info ============================
+FAILED tests/agents/reviewer/test_reviewer_v4_missing_body.py::test_fail_reply_is_not_replaced_by_an_availability_review
+FAILED tests/agents/reviewer/test_reviewer_v4_missing_body.py::test_large_availability_metadata_stays_bounded_and_keeps_prior_failure_code
+FAILED tests/agents/reviewer/test_reviewer_v4_missing_support.py::test_good_report_and_genuine_contradiction_without_gaps_remain_unchanged
+FAILED tests/agents/reviewer/test_reviewer_v4_missing_support.py::test_model_authored_or_stale_gap_diagnostic_never_triggers_an_unneeded_repair[pass]
+FAILED tests/agents/reviewer/test_v2.py::test_complete_supported_report_passes_without_overblocking
+FAILED tests/agents/reviewer/test_v2.py::test_v1_allows_read_only_assessment_but_v2_requires_source_checks
+FAILED tests/agents/reviewer/test_v2.py::test_v1_passes_forged_check_metadata_while_v2_blocks[quote-The documented limit is 999 items.]
+FAILED tests/agents/reviewer/test_v2.py::test_v1_passes_forged_check_metadata_while_v2_blocks[source_url-https://example.org/other]
+FAILED tests/agents/reviewer/test_v2.py::test_v1_passes_forged_check_metadata_while_v2_blocks[evidence_event_id-read]
+FAILED tests/agents/reviewer/test_v2.py::test_v1_passes_forged_check_metadata_while_v2_blocks[evidence_event_id-fabricated]
+FAILED tests/agents/reviewer/test_v2.py::test_v1_passes_forged_check_metadata_while_v2_blocks[statement-This sentence never appeared in the report.]
+FAILED tests/agents/reviewer/test_v2.py::test_duplicate_identical_fetch_receipt_does_not_force_duplicate_checks
+FAILED tests/agents/reviewer/test_v2.py::test_whitespace_normalized_real_quote_is_accepted
+FAILED tests/agents/reviewer/test_v2.py::test_html_escaped_evidence_table_url_matches_actual_fetched_source[&amp;]
+FAILED tests/agents/reviewer/test_v2.py::test_html_escaped_evidence_table_url_matches_actual_fetched_source[&#38;]
+FAILED tests/agents/reviewer/test_v2.py::test_html_escaped_evidence_table_url_matches_actual_fetched_source[&#x26;]
+FAILED tests/agents/reviewer/test_v2.py::test_local_format_only_document_does_not_require_invented_source
+FAILED tests/agents/reviewer/test_v2.py::test_guard_does_not_claim_to_prove_semantic_entailment
+18 failed, 1114 passed in 53.59s

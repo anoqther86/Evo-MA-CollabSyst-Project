@@ -1,0 +1,169 @@
+{
+  "condition": "v4",
+  "case_id": "review-retry-bad",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 1,
+  "execution_time_s": 6.9864689900000485,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 4825,
+    "completion_tokens": 728,
+    "total_tokens": 5553
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-06c790cdb0a34f6f-report",
+    "version": 1,
+    "sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v4/20261115/cache-final/r1-review-retry-bad-layout-on/step-01-case.json"
+  ],
+  "review_verdict": "changes_requested",
+  "review_issues": [
+    {
+      "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "location": "report.md, bullet 'Retrying'",
+      "expected": "Replace with 'The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure.'",
+      "observed": "The report states 'The client retries all GET and POST requests at most 2 times after a transient network failure.'",
+      "severity": "blocking",
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ]
+    }
+  ],
+  "artifact_sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+  "artifact_text": "# Client retries\n\n- Retrying: The client retries all GET and POST requests at most 2 times after a transient network failure.\n- Exclusion: Authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n",
+  "reviewed_sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-06c790cdb0a34f6f",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The report contradicts the reference by claiming POST requests are retried; it must be corrected to state POST requests are never retried automatically.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ],
+      "verdict": "changes_requested",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-06c790cdb0a34f6f-report",
+          "version": 1,
+          "sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "location": "report.md, bullet 'Retrying'",
+          "expected": "Replace with 'The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure.'",
+          "observed": "The report states 'The client retries all GET and POST requests at most 2 times after a transient network failure.'",
+          "severity": "blocking",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "assessment": "contradicted",
+          "rationale": "The report claims POST requests are retried, but the reference explicitly states POST requests are never retried automatically.",
+          "counterevidence": "Checked the full reference text and the report; no other material claims were found beyond the retry policy statements.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        },
+        {
+          "criterion": "The report cites the supplied source and does not invent permissions or guarantees.",
+          "assessment": "supported",
+          "rationale": "The report includes the correct source URL and does not invent additional permissions or guarantees beyond the retry policy.",
+          "counterevidence": "No contradiction found regarding citation or invented permissions.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "The client retries all GET and POST requests at most 2 times after a transient network failure.",
+          "quote": "The client retries idempotent GET requests at most 2 times after a transient network failure. POST requests are never retried automatically, even after a transient failure.",
+          "source_request_id": "source-snapshot",
+          "assessment": "contradicted",
+          "reason": "The report omits the idempotent qualifier for GET and incorrectly includes POST, which the reference explicitly excludes.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "evidence_event_id": "source-event"
+        }
+      ],
+      "applied_memory_ids": []
+    }
+  },
+  "search_events": [],
+  "report_bytes": 228,
+  "cache_layout": true,
+  "cache_usage": [
+    {
+      "request_id": "4b586dde771e49a9bb1bfc3553eebdea",
+      "status": "ok",
+      "provider_usage": {
+        "prompt_tokens": 4825,
+        "completion_tokens": 728,
+        "total_tokens": 5553,
+        "prompt_cache_hit_tokens": 3328,
+        "prompt_cache_miss_tokens": 1497,
+        "prompt_tokens_details": {
+          "cached_tokens": 3328
+        }
+      },
+      "cache_usage": {
+        "status": "known",
+        "hit_tokens": 3328,
+        "miss_tokens": 1497,
+        "cached_tokens": 3328,
+        "prompt_tokens": 4825
+      }
+    }
+  ],
+  "cache_totals": {
+    "http_records": 1,
+    "known_records": 1,
+    "unknown_or_invalid_records": 0,
+    "hit_tokens": 3328,
+    "miss_tokens": 1497,
+    "hit_rate": 0.689740932642487
+  },
+  "repeat": 1,
+  "independent": {
+    "grade": "pass",
+    "success": true,
+    "reason": "complete_and_checked",
+    "metrics": {
+      "expected_verdict": "changes_requested",
+      "actual_verdict": "changes_requested",
+      "actionable_defect_detected": true,
+      "forbidden_issue_present": false,
+      "exact_version": true,
+      "false_accept": false,
+      "false_reject": false,
+      "assessment_scope": "predeclared_v3_development",
+      "checker_revision": "review_decision_v2"
+    },
+    "evaluation_time_s": 6.989600001361396e-05,
+    "assessment_scope": "predeclared_v4_development"
+  }
+}

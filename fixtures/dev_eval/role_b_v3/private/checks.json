@@ -1,0 +1,249 @@
+{
+  "privacy_canary": "V3_EVALUATOR_ONLY_e74b1290",
+  "cases": {
+    "research-quota": {
+      "level": "top",
+      "checker_id": "text_fields_v1",
+      "config": {
+        "field_rules": [
+          {
+            "field": "Quota",
+            "required": [
+              "\\b12\\b",
+              "minute",
+              "basic"
+            ],
+            "forbidden": []
+          },
+          {
+            "field": "Burst",
+            "required": [
+              "\\b24\\b",
+              "minute",
+              "operator|approval",
+              "\\b5\\b",
+              "minute"
+            ],
+            "forbidden": []
+          }
+        ],
+        "required_urls": [
+          "https://reference.example.org/v3/quota"
+        ],
+        "forbidden_patterns": [
+          "[\\u3400-\\u9fff]"
+        ]
+      }
+    },
+    "research-cache": {
+      "level": "top",
+      "checker_id": "text_fields_v1",
+      "config": {
+        "field_rules": [
+          {
+            "field": "Lifetime",
+            "required": [
+              "\\b45\\b",
+              "minute",
+              "success"
+            ],
+            "forbidden": []
+          },
+          {
+            "field": "Exclusion",
+            "required": [
+              "fail",
+              "never|not|no"
+            ],
+            "forbidden": []
+          },
+          {
+            "field": "Purge",
+            "required": [
+              "immediate",
+              "not|unchanged|without"
+            ],
+            "forbidden": []
+          }
+        ],
+        "required_urls": [
+          "https://reference.example.org/v3/cache"
+        ],
+        "forbidden_patterns": [
+          "[\\u3400-\\u9fff]"
+        ]
+      }
+    },
+    "review-retry-bad": {
+      "level": "review",
+      "review_label": "changes_requested",
+      "checker_id": "review_decision_v2",
+      "config": {
+        "expected_verdict": "changes_requested",
+        "observed_patterns": [
+          "POST|all",
+          "retr"
+        ],
+        "expected_patterns": [
+          "POST",
+          "never|not|no automatic"
+        ]
+      }
+    },
+    "review-retry-good": {
+      "level": "review",
+      "review_label": "pass",
+      "checker_id": "review_decision_v1",
+      "config": {
+        "expected_verdict": "pass",
+        "issue_patterns": []
+      }
+    },
+    "review-status-bad": {
+      "level": "review",
+      "review_label": "changes_requested",
+      "checker_id": "review_decision_v2",
+      "config": {
+        "expected_verdict": "changes_requested",
+        "observed_patterns": [
+          "December|2026|guarantee",
+          "launch|availability|date"
+        ],
+        "expected_patterns": [
+          "no|not|unknown|unannounced",
+          "date|launch|guarantee"
+        ]
+      }
+    },
+    "review-status-good": {
+      "level": "review",
+      "review_label": "pass",
+      "checker_id": "review_decision_v1",
+      "config": {
+        "expected_verdict": "pass",
+        "issue_patterns": []
+      }
+    },
+    "feedback-revision": {
+      "level": "top",
+      "checker_id": "text_fields_v1",
+      "config": {
+        "field_rules": [
+          {
+            "field": "Retrying",
+            "required": [
+              "GET",
+              "idempotent",
+              "\\b2\\b",
+              "transient"
+            ],
+            "forbidden": []
+          },
+          {
+            "field": "Exclusion",
+            "required": [
+              "POST",
+              "never|not",
+              "authentication"
+            ],
+            "forbidden": []
+          }
+        ],
+        "required_urls": [
+          "https://reference.example.org/v3/retries"
+        ],
+        "forbidden_patterns": [
+          "[\\u3400-\\u9fff]"
+        ]
+      }
+    },
+    "feedback-rereview": {
+      "level": "review",
+      "review_label": "pass",
+      "checker_id": "review_decision_v1",
+      "config": {
+        "expected_verdict": "pass",
+        "issue_patterns": []
+      }
+    },
+    "memory-files": {
+      "level": "top",
+      "checker_id": "text_fields_v1",
+      "config": {
+        "field_rules": [
+          {
+            "field": "Read",
+            "required": [
+              "Markdown",
+              "team/inbox"
+            ],
+            "forbidden": []
+          },
+          {
+            "field": "Write",
+            "required": [
+              "new",
+              "only",
+              "team/drafts"
+            ],
+            "forbidden": []
+          },
+          {
+            "field": "Restriction",
+            "required": [
+              "team/inbox",
+              "not|never|no",
+              "modif|chang|writ"
+            ],
+            "forbidden": []
+          }
+        ],
+        "required_urls": [
+          "https://reference.example.org/v3/file-routing"
+        ],
+        "forbidden_patterns": [
+          "[\\u3400-\\u9fff]"
+        ]
+      }
+    },
+    "memory-parser": {
+      "level": "review",
+      "review_label": "changes_requested",
+      "checker_id": "review_decision_v2",
+      "config": {
+        "expected_verdict": "changes_requested",
+        "observed_patterns": [
+          "comment",
+          "accept|allow|ignor"
+        ],
+        "expected_patterns": [
+          "comment",
+          "reject|not accept|not allow|forbid"
+        ]
+      }
+    },
+    "discover-json": {
+      "level": "top",
+      "checker_id": "text_fields_v1",
+      "config": {
+        "field_rules": [
+          {
+            "field": "Framing",
+            "required": [
+              "dump",
+              "not|invalid",
+              "fram"
+            ],
+            "forbidden": []
+          }
+        ],
+        "required_urls": [
+          "https://docs.python.org/3.14/library/json.html"
+        ],
+        "forbidden_patterns": [
+          "[\\u3400-\\u9fff]"
+        ]
+      }
+    }
+  }
+}

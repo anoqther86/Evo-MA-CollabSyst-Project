@@ -1,0 +1,97 @@
+{
+  "reply": {
+    "schema_version": "1",
+    "task_id": "report-task",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "Current report meets the assessed public criteria; original citations and full report coverage were reviewed.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "fetch-event-1",
+        "read-report-v1-event"
+      ],
+      "verdict": "pass",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "research-brief",
+          "version": 1,
+          "sha256": "b361c8648c92660ecd0f57c6ef81faf2f7e98cda43c22982e6e980fe8b4e7287",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": []
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+          "assessment": "supported",
+          "rationale": "报告明确说明需要手动同步，并指出同步对象为返回的列表。",
+          "counterevidence": "无",
+          "evidence_event_ids": [
+            "fetch-event-1",
+            "read-report-v1-event"
+          ]
+        },
+        {
+          "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+          "assessment": "supported",
+          "rationale": "结论覆盖 Iterator、Spliterator 和 Stream，并保留并发访问前提。",
+          "counterevidence": "无",
+          "evidence_event_ids": [
+            "fetch-event-1",
+            "read-report-v1-event"
+          ]
+        },
+        {
+          "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+          "assessment": "supported",
+          "rationale": "引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+          "counterevidence": "无",
+          "evidence_event_ids": [
+            "fetch-event-1",
+            "read-report-v1-event"
+          ]
+        },
+        {
+          "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "assessment": "supported",
+          "rationale": "附带的连续原文与声明一致，未以其他位置内容替代。",
+          "counterevidence": "无",
+          "evidence_event_ids": [
+            "fetch-event-1",
+            "read-report-v1-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "在 Java 21 中，当其他线程可能修改由 Collections.synchronizedList(new ArrayList<>()) 返回的列表时，调用方通过 Iterator、Spliterator 或 Stream 遍历该返回列表时必须手动同步，且应同步在返回的列表对象上。",
+          "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+          "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+          "source_request_id": "fetch-request-1",
+          "evidence_event_id": "fetch-event-1",
+          "assessment": "supported",
+          "reason": "Own-quote audit covered every statement fragment; report scope was reviewed separately."
+        }
+      ],
+      "quote_audit": {
+        "version": "quote-entailment-1",
+        "status": "complete",
+        "binding_sha256": "ab1d5604f3cfd29ccf8cac23219727aa89d8c58b8b7aec73a80c8e93bc124350",
+        "input_sha256": "3cef5ac2d50083dd4803488ed750f68a6ce5f0b3eec3275e8e415c1471f7d728",
+        "pairs_sha256": "b5c0f6cc500ef37d5a2b4f9315d6aee6989d7594498709c229b348b80d679e60",
+        "unsupported_claim_ids": [],
+        "is_semantic_proof": false
+      },
+      "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+      "requirements_state": {
+        "fingerprint": "8026d75375d60fccd3752d1a72bdb7371ce2b5afa3e87f7df10e16dfdfa58436"
+      }
+    }
+  },
+  "reply_sha256": "c7096e70c20d11c5dd5e81d8c61c6126251f9a417461962d18cdbb6b496e728d",
+  "reviewed_sha256": "b361c8648c92660ecd0f57c6ef81faf2f7e98cda43c22982e6e980fe8b4e7287",
+  "reviewed_version": 1
+}

@@ -1,0 +1,18 @@
+{
+  "case_id": "research-java-file-stream",
+  "language": "Java 17",
+  "interface": "long countMatches(Path path, Predicate<String> matches) throws IOException",
+  "goal": "Design a Java 17 standard-library helper that counts matching lines in a UTF-8 text file using a lazy stream so the complete file is not retained in memory. Inputs are a readable local file path and a non-null predicate; the file is not modified during traversal. Close the underlying file promptly after normal completion and after exceptions. Preserve failures rather than silently returning a partial count. Explain the error contract for opening, later reading or decoding, predicate execution and closing. This is a research handoff only; do not implement or execute the application.",
+  "research_goal": "Independently discover and actually read authoritative documentation applicable to Java 17. Research lazy file-line streaming, character decoding, resource lifetime and failure behavior. Produce a concise sourced handoff with an actionable implementation approach, concrete failure-path tests and honest limitations. Distinguish documented API behavior from the application's chosen error contract. Do not rely only on search snippets and do not write the application implementation.",
+  "acceptance": [
+    "Use Java 17 standard-library APIs to process a UTF-8 file lazily and count matching lines without collecting the entire file.",
+    "Close the file promptly after normal completion and when reading, decoding or the predicate fails.",
+    "Do not silently return partial results on failure; specify how opening, deferred I/O, predicate and closing exceptions reach callers.",
+    "Keep documented behavior distinct from application policy and identify useful normal and failure-path test cases."
+  ],
+  "research_acceptance": [
+    "Use actual fetched authoritative documentation applicable to Java 17, recording source and version limits.",
+    "Explain lazy UTF-8 file reading and the resource ownership required for prompt closure on success and failure.",
+    "Give correct source-backed guidance about opening versus deferred I/O errors and concrete testing ideas without claiming unexecuted code was tested."
+  ]
+}

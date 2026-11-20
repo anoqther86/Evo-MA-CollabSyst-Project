@@ -1,0 +1,216 @@
+[
+  {
+    "step": 1,
+    "role": "researcher",
+    "result": {
+      "execution_id": "role-b-step",
+      "ok": true,
+      "reply": {
+        "schema_version": "1",
+        "task_id": "researcher-task",
+        "kind": "tool",
+        "payload": {
+          "tool_name": "files.write",
+          "arguments": {
+            "path": "research-report.md",
+            "content": "# Example Domains: IANA Source Report\n\n## Key Facts\n\n1. **Documentation Examples**  \n   IANA states that domains such as `example.com` and `example.org` are maintained for documentation purposes. They may be used as illustrative examples in documents without prior coordination.\n\n2. **Not for Production HTTP Dependence**  \n   The web service on the example domain hosts is provided on a best-effort basis and is not designed to support production applications. Applications must not depend on these hosts having an operating HTTP service.\n\n## Source\n\n- URL: https://www.iana.org/help/example-domains\n- Retrieved: 2026-11-14\n- Source status: fetched\n- SHA-256: 3b8669627aee51b99102e51348e1d9c0b17fe949a481f3272b8f350b2a075c5f\n\nThe statements above come directly from the retrieved IANA page. No claims beyond the retrieved source are included.\n\n## 来源获取记录\n\n- 已获取正文 — https://www.iana.org/help/example-domains\n",
+            "mode": "create"
+          }
+        },
+        "resume_state": {
+          "step": "written-research-report",
+          "written_path": "research-report.md"
+        }
+      },
+      "error": null,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 3773,
+        "completion_tokens": 324,
+        "total_tokens": 4097
+      },
+      "elapsed_ms": 4150.693810000121,
+      "mode": "real"
+    }
+  },
+  {
+    "step": 2,
+    "role": "researcher",
+    "result": {
+      "execution_id": "role-b-step",
+      "ok": true,
+      "reply": {
+        "schema_version": "1",
+        "task_id": "researcher-task",
+        "kind": "tool",
+        "payload": {
+          "tool_name": "artifacts.export",
+          "arguments": {
+            "paths": [
+              "research-report.md"
+            ]
+          }
+        },
+        "resume_state": {
+          "step": "exported-research-report",
+          "written_path": "research-report.md"
+        }
+      },
+      "error": null,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 3913,
+        "completion_tokens": 92,
+        "total_tokens": 4005
+      },
+      "elapsed_ms": 2327.4182899999687,
+      "mode": "real"
+    }
+  },
+  {
+    "step": 3,
+    "role": "researcher",
+    "result": {
+      "execution_id": "role-b-step",
+      "ok": true,
+      "reply": {
+        "schema_version": "1",
+        "task_id": "researcher-task",
+        "kind": "submit",
+        "payload": {
+          "result_type": "research",
+          "summary": "Produced a Markdown report documenting that example.com and example.org are maintained for documentation purposes and that production applications should not depend on their HTTP service, citing https://www.iana.org/help/example-domains.",
+          "artifact_refs": [
+            {
+              "artifact_id": "live-b-7a5227fcfa4e-report",
+              "version": 1,
+              "sha256": "c1748c2471bf9cd32b2fb6d073a41443c618b0a58638800d65a5f7b77cc3af8a",
+              "media_type": "text/markdown"
+            }
+          ],
+          "evidence_event_ids": [
+            "source-fetched",
+            "event-1",
+            "event-2"
+          ],
+          "verdict": null,
+          "reviewed_artifacts": null,
+          "issues": null
+        },
+        "resume_state": {
+          "step": "submitted-research-report",
+          "written_path": "research-report.md"
+        }
+      },
+      "error": null,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 4146,
+        "completion_tokens": 232,
+        "total_tokens": 4378
+      },
+      "elapsed_ms": 3679.072073000043,
+      "mode": "real"
+    }
+  },
+  {
+    "step": 4,
+    "role": "reviewer",
+    "result": {
+      "execution_id": "role-b-step",
+      "ok": true,
+      "reply": {
+        "schema_version": "1",
+        "task_id": "reviewer-task",
+        "kind": "tool",
+        "payload": {
+          "tool_name": "files.read",
+          "arguments": {
+            "artifact_ref": {
+              "artifact_id": "live-b-7a5227fcfa4e-report",
+              "version": 1,
+              "sha256": "c1748c2471bf9cd32b2fb6d073a41443c618b0a58638800d65a5f7b77cc3af8a",
+              "media_type": "text/markdown"
+            }
+          }
+        },
+        "resume_state": {}
+      },
+      "error": null,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 3793,
+        "completion_tokens": 141,
+        "total_tokens": 3934
+      },
+      "elapsed_ms": 2332.9921040003683,
+      "mode": "real"
+    }
+  },
+  {
+    "step": 5,
+    "role": "reviewer",
+    "result": {
+      "execution_id": "role-b-step",
+      "ok": true,
+      "reply": {
+        "schema_version": "1",
+        "task_id": "reviewer-task",
+        "kind": "submit",
+        "payload": {
+          "result_type": "review",
+          "summary": "The report accurately reflects the IANA source statements about example domains being for documentation purposes and not for production HTTP dependence. The source URL is correctly cited, and the report distinguishes source evidence from speculation. All acceptance criteria are met.",
+          "artifact_refs": [],
+          "evidence_event_ids": [
+            "event-4",
+            "source-fetched"
+          ],
+          "verdict": "pass",
+          "reviewed_artifacts": [
+            {
+              "artifact_id": "live-b-7a5227fcfa4e-report",
+              "version": 1,
+              "sha256": "c1748c2471bf9cd32b2fb6d073a41443c618b0a58638800d65a5f7b77cc3af8a",
+              "media_type": "text/markdown"
+            }
+          ],
+          "issues": []
+        },
+        "resume_state": {
+          "review_checks": [
+            {
+              "criterion": "The report accurately states that example.com and example.org are maintained for documentation examples.",
+              "evidence_event_ids": [
+                "event-4",
+                "source-fetched"
+              ]
+            },
+            {
+              "criterion": "The report accurately states that production applications must not depend on the example domains' HTTP service.",
+              "evidence_event_ids": [
+                "event-4",
+                "source-fetched"
+              ]
+            },
+            {
+              "criterion": "The report cites https://www.iana.org/help/example-domains and distinguishes its source evidence from speculation.",
+              "evidence_event_ids": [
+                "event-4",
+                "source-fetched"
+              ]
+            }
+          ]
+        }
+      },
+      "error": null,
+      "usage": {
+        "calls": 1,
+        "prompt_tokens": 4196,
+        "completion_tokens": 377,
+        "total_tokens": 4573
+      },
+      "elapsed_ms": 3422.977628999888,
+      "mode": "real"
+    }
+  }
+]

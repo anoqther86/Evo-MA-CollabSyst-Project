@@ -1,0 +1,496 @@
+{
+  "ok": true,
+  "worker_final": {
+    "type": "final",
+    "reply": {
+      "schema_version": "1",
+      "task_id": "task-1",
+      "kind": "tool",
+      "payload": {
+        "tool_name": "files.write",
+        "arguments": {
+          "content": "## Research findings\n\nNamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.\n  - 条件: 适用于 Python 3.12 官方文档所述默认情形；delete_on_close 参数为 3.12 新增。\n- **C2** (行 6) → S1\n  - 原文: If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.\n  - 条件: 删除保证受对象最终化机制限制；文档未承诺最终化必然发生。\n- **C3** (行 9) → S1\n  - 原文: Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.\n  - 条件: 文档仅说明自动删除被禁用；调用者需自行负责删除。\n- **C4** (行 12) → S1\n  - 原文: This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .\n  - 条件: 仅限 POSIX；这是文档明确指出的自动删除失效情形。\n\n- S1: <https://docs.python.org/3.12/library/tempfile.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+          "mode": "create",
+          "path": "research.md"
+        }
+      },
+      "resume_state": {
+        "claims": [
+          {
+            "claim_id": "C1",
+            "statement": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "quote": "Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "适用于 Python 3.12 官方文档所述默认情形；delete_on_close 参数为 3.12 新增。"
+          },
+          {
+            "claim_id": "C2",
+            "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "删除保证受对象最终化机制限制；文档未承诺最终化必然发生。"
+          },
+          {
+            "claim_id": "C3",
+            "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "文档仅说明自动删除被禁用；调用者需自行负责删除。"
+          },
+          {
+            "claim_id": "C4",
+            "statement": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "quote": "This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "仅限 POSIX；这是文档明确指出的自动删除失效情形。"
+          }
+        ],
+        "handoff": {
+          "addressed_criteria": [
+            "准确区分题目给定的参数情形与删除时点。",
+            "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+            "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+            "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+          ],
+          "gaps": [],
+          "implementation_steps": [],
+          "status": "complete",
+          "test_ideas": []
+        },
+        "proposal_audit": {
+          "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+          "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+          "requirements_fingerprint": "a5a5a2028ca84f2388fbcd81d32e8546212c980db70921e5d67e642e223083c3",
+          "critic_version": "research-proposal-audit-v44-quote-scope1",
+          "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+          "verdict": "pass"
+        },
+        "requirements_state": {
+          "fingerprint": "a5a5a2028ca84f2388fbcd81d32e8546212c980db70921e5d67e642e223083c3"
+        }
+      }
+    },
+    "artifact": {
+      "text": "## Research findings\n\nNamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.\n  - 条件: 适用于 Python 3.12 官方文档所述默认情形；delete_on_close 参数为 3.12 新增。\n- **C2** (行 6) → S1\n  - 原文: If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.\n  - 条件: 删除保证受对象最终化机制限制；文档未承诺最终化必然发生。\n- **C3** (行 9) → S1\n  - 原文: Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.\n  - 条件: 文档仅说明自动删除被禁用；调用者需自行负责删除。\n- **C4** (行 12) → S1\n  - 原文: This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .\n  - 条件: 仅限 POSIX；这是文档明确指出的自动删除失效情形。\n\n- S1: <https://docs.python.org/3.12/library/tempfile.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+      "sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+      "stage": "accepted_write_only",
+      "exported": false,
+      "submitted": false
+    },
+    "diagnostic_draft": null,
+    "events": [
+      {
+        "event": "researcher_model_call",
+        "data": {
+          "prompt_version": "researcher-v4-claim-support12-evidence-policy1-proposal-audit44",
+          "attempt": 1,
+          "usage": {
+            "calls": 1,
+            "prompt_tokens": 16064,
+            "completion_tokens": 624,
+            "total_tokens": 16688
+          }
+        }
+      },
+      {
+        "event": "researcher_proposal_audit",
+        "data": {
+          "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+          "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+          "requirements_fingerprint": "a5a5a2028ca84f2388fbcd81d32e8546212c980db70921e5d67e642e223083c3",
+          "critic_version": "research-proposal-audit-v44-quote-scope1",
+          "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+          "verdict": "pass",
+          "model_called": true,
+          "judgment_is_model_based": true,
+          "audit_input": {
+            "task": {
+              "schema_version": "1",
+              "run_id": "generated-source-review",
+              "task_id": "task-1",
+              "parent_task_id": null,
+              "assigned_agent": "researcher",
+              "scope_id": "group:generated-source-review",
+              "task_kind": "work",
+              "goal": "请研究 Python 3.12 NamedTemporaryFile 的删除语义：默认参数、delete=False、delete=True 且 delete_on_close=False 三种情形下，关闭文件、正常退出 with 与对象最终化分别意味着什么？保留文档明确的保证边界。只给出带来源的研究简报，不执行文件操作或测试。正文用中文。\n根据提供的完整官方来源快照，直接用 files.write 写 research.md。可使用至多六条原子声明，不要为了减少条数而合并独立事实；每条陈述使用最短但足以完整支持它的连续原文（最多600字符），并与正确来源页面对应。只交付研究说明，不声称实现或执行测试。",
+              "inputs": [],
+              "acceptance": [
+                "准确区分题目给定的参数情形与删除时点。",
+                "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+              ]
+            },
+            "human_requirements": {},
+            "context": {
+              "observations": [],
+              "resume_state": {
+                "claims": [
+                  {
+                    "claim_id": "C1",
+                    "statement": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。",
+                    "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                    "quote": "Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "适用于 Python 3.12 官方文档所述默认情形；delete_on_close 参数为 3.12 新增。"
+                  },
+                  {
+                    "claim_id": "C2",
+                    "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。",
+                    "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                    "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "删除保证受对象最终化机制限制；文档未承诺最终化必然发生。"
+                  },
+                  {
+                    "claim_id": "C3",
+                    "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。",
+                    "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                    "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "文档仅说明自动删除被禁用；调用者需自行负责删除。"
+                  },
+                  {
+                    "claim_id": "C4",
+                    "statement": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。",
+                    "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                    "quote": "This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "仅限 POSIX；这是文档明确指出的自动删除失效情形。"
+                  }
+                ]
+              }
+            },
+            "proposed_report": {
+              "content": "## Research findings\n\nNamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.\n  - 条件: 适用于 Python 3.12 官方文档所述默认情形；delete_on_close 参数为 3.12 新增。\n- **C2** (行 6) → S1\n  - 原文: If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.\n  - 条件: 删除保证受对象最终化机制限制；文档未承诺最终化必然发生。\n- **C3** (行 9) → S1\n  - 原文: Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.\n  - 条件: 文档仅说明自动删除被禁用；调用者需自行负责删除。\n- **C4** (行 12) → S1\n  - 原文: This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .\n  - 条件: 仅限 POSIX；这是文档明确指出的自动删除失效情形。\n\n- S1: <https://docs.python.org/3.12/library/tempfile.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "适用于 Python 3.12 官方文档所述默认情形；delete_on_close 参数为 3.12 新增。"
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "删除保证受对象最终化机制限制；文档未承诺最终化必然发生。"
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "文档仅说明自动删除被禁用；调用者需自行负责删除。"
+                },
+                {
+                  "claim_id": "C4",
+                  "statement": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "仅限 POSIX；这是文档明确指出的自动删除失效情形。"
+                }
+              ],
+              "handoff": {
+                "addressed_criteria": [
+                  "准确区分题目给定的参数情形与删除时点。",
+                  "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                  "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                  "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+                ],
+                "gaps": [],
+                "implementation_steps": [],
+                "status": "complete",
+                "test_ideas": []
+              }
+            },
+            "step_catalog": [],
+            "judgment_schema_version": "3",
+            "audit_binding": {
+              "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+              "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+              "requirements_fingerprint": "a5a5a2028ca84f2388fbcd81d32e8546212c980db70921e5d67e642e223083c3",
+              "critic_version": "research-proposal-audit-v44-quote-scope1",
+              "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4"
+            },
+            "citation_pairs": [
+              {
+                "claim_id": "C1",
+                "statement": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。",
+                "attached_quote": "Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "适用于 Python 3.12 官方文档所述默认情形；delete_on_close 参数为 3.12 新增。"
+              },
+              {
+                "claim_id": "C2",
+                "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。",
+                "attached_quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "删除保证受对象最终化机制限制；文档未承诺最终化必然发生。"
+              },
+              {
+                "claim_id": "C3",
+                "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。",
+                "attached_quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "文档仅说明自动删除被禁用；调用者需自行负责删除。"
+              },
+              {
+                "claim_id": "C4",
+                "statement": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。",
+                "attached_quote": "This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "仅限 POSIX；这是文档明确指出的自动删除失效情形。"
+              }
+            ],
+            "source_receipt_index": [
+              {
+                "request_id": "fetch-request-1",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "evidence_event_ids": [
+                  "fetch-event-1"
+                ],
+                "partial": false,
+                "reported_date_metadata": {
+                  "retrieved_at": "2026-11-19T14:05:21.321374+00:00"
+                },
+                "body_withheld_for_quote_support_audit": true
+              }
+            ],
+            "source_receipts_omitted_from_index": 0,
+            "stage_contract": {
+              "stage": "pre_write_research_audit",
+              "action_executed": false,
+              "pending_action": {
+                "tool_name": "files.write",
+                "path": "research.md",
+                "mode": "create"
+              },
+              "require_existing_written_artifact": false,
+              "implementation_steps_required_by_schema": false,
+              "test_ideas_required_by_schema": false,
+              "implementation_step_count": 0,
+              "test_idea_count": 0,
+              "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+              "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+              "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+            },
+            "evidence_policy": {
+              "schema_version": "1",
+              "semantic_screen": "citation-risk-screen-2",
+              "temporal_policy": {
+                "version": "source-time-v1",
+                "as_of": "2026-11-19",
+                "max_age_days": null,
+                "require_publication_date": false
+              }
+            }
+          },
+          "input_sha256": "b1135b14796c1dd30e0ecba7174120e656834ff6dfd045797c60134d3a8d5fc2",
+          "critic_attempt": 1,
+          "usage": {
+            "calls": 1,
+            "prompt_tokens": 7421,
+            "completion_tokens": 860,
+            "total_tokens": 8281
+          },
+          "response_sha256": "f31a2b94b03336e295cbca70f9972bbeb9584af783d8ae2bc4794570337f1458",
+          "raw_judgment": {
+            "claim_checks": [
+              {
+                "assessment": "supported",
+                "claim_id": "C1",
+                "quote_coverage": "complete",
+                "rationale": "Quote shows both defaults and the statement only asserts defaults plus close-time deletion.",
+                "support_excerpt": "delete = True , * , errors = None , delete_on_close = True",
+                "uncovered_excerpt": null
+              },
+              {
+                "assessment": "supported",
+                "claim_id": "C2",
+                "quote_coverage": "complete",
+                "rationale": "Quote directly covers context exit, finalization, and the non-guarantee.",
+                "support_excerpt": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+                "uncovered_excerpt": null
+              },
+              {
+                "assessment": "supported",
+                "claim_id": "C3",
+                "quote_coverage": "complete",
+                "rationale": "Quote explicitly states delete_on_close is ignored when delete is false.",
+                "support_excerpt": "If delete is false, the value of delete_on_close is ignored.",
+                "uncovered_excerpt": null
+              },
+              {
+                "assessment": "supported",
+                "claim_id": "C4",
+                "quote_coverage": "complete",
+                "rationale": "Quote exactly matches the POSIX SIGKILL limitation.",
+                "support_excerpt": "On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created.",
+                "uncovered_excerpt": null
+              }
+            ],
+            "criterion_checks": [
+              {
+                "assessment": "supported",
+                "coverage": "addressed",
+                "criterion": "准确区分题目给定的参数情形与删除时点。",
+                "rationale": "Claims C1-C4 distinguish default, delete=False, and delete=True/delete_on_close=False with close, context exit, and finalization."
+              },
+              {
+                "assessment": "supported",
+                "coverage": "addressed",
+                "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                "rationale": "C2 and C4 preserve the documented non-guarantee for finalization and SIGKILL."
+              },
+              {
+                "assessment": "supported",
+                "coverage": "addressed",
+                "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                "rationale": "All claims are fully covered by their attached quotes and no execution claims are made."
+              },
+              {
+                "assessment": "supported",
+                "coverage": "addressed",
+                "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                "rationale": "Each claim uses a contiguous quote from the correct source page."
+              }
+            ],
+            "issues": [],
+            "report_checks": [
+              {
+                "assessment": "supported",
+                "axis": "source_entailment",
+                "rationale": "All claims are directly entailed by their attached quotes."
+              },
+              {
+                "assessment": "supported",
+                "axis": "recommendation_preconditions",
+                "rationale": "No implementation recommendations are present."
+              },
+              {
+                "assessment": "supported",
+                "axis": "task_preservation",
+                "rationale": "Report stays within the requested research brief and avoids execution claims."
+              },
+              {
+                "assessment": "supported",
+                "axis": "handoff_completeness",
+                "rationale": "Handoff accurately reflects the claims and criteria with no missing required outputs."
+              }
+            ],
+            "step_checks": [],
+            "verdict": "pass"
+          },
+          "judgment": {
+            "verdict": "pass",
+            "claim_checks": [
+              {
+                "claim_id": "C1",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_excerpt": "delete = True , * , errors = None , delete_on_close = True",
+                "uncovered_excerpt": null,
+                "rationale": "Quote shows both defaults and the statement only asserts defaults plus close-time deletion."
+              },
+              {
+                "claim_id": "C2",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_excerpt": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+                "uncovered_excerpt": null,
+                "rationale": "Quote directly covers context exit, finalization, and the non-guarantee."
+              },
+              {
+                "claim_id": "C3",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_excerpt": "If delete is false, the value of delete_on_close is ignored.",
+                "uncovered_excerpt": null,
+                "rationale": "Quote explicitly states delete_on_close is ignored when delete is false."
+              },
+              {
+                "claim_id": "C4",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_excerpt": "On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created.",
+                "uncovered_excerpt": null,
+                "rationale": "Quote exactly matches the POSIX SIGKILL limitation."
+              }
+            ],
+            "step_checks": [],
+            "criterion_checks": [
+              {
+                "criterion": "准确区分题目给定的参数情形与删除时点。",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "Claims C1-C4 distinguish default, delete=False, and delete=True/delete_on_close=False with close, context exit, and finalization."
+              },
+              {
+                "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "C2 and C4 preserve the documented non-guarantee for finalization and SIGKILL."
+              },
+              {
+                "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "All claims are fully covered by their attached quotes and no execution claims are made."
+              },
+              {
+                "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "Each claim uses a contiguous quote from the correct source page."
+              }
+            ],
+            "report_checks": [
+              {
+                "axis": "source_entailment",
+                "assessment": "supported",
+                "rationale": "All claims are directly entailed by their attached quotes."
+              },
+              {
+                "axis": "recommendation_preconditions",
+                "assessment": "supported",
+                "rationale": "No implementation recommendations are present."
+              },
+              {
+                "axis": "task_preservation",
+                "assessment": "supported",
+                "rationale": "Report stays within the requested research brief and avoids execution claims."
+              },
+              {
+                "axis": "handoff_completeness",
+                "assessment": "supported",
+                "rationale": "Handoff accurately reflects the claims and criteria with no missing required outputs."
+              }
+            ],
+            "issues": []
+          }
+        }
+      }
+    ],
+    "prompt_version": "researcher-v4-claim-support12-evidence-policy1-proposal-audit44",
+    "scope": "one actual installed-agent step; supplied public sources; no autonomous search claim"
+  },
+  "model_requests": 2,
+  "elapsed_seconds": 15.118,
+  "http_attempts_total": 4,
+  "phase_directory": "/home/aurora/evocollab-sandbox/reports/role-b-support-rework-20261119b/python_named_temporary_file/candidate/researcher"
+}

@@ -1,5 +1,7 @@
 # A0–A6 骨架：安装、CLI 与 B/C 接入
 
+> 本地 Role B 分支新增的 Researcher、Reviewer、模型与运行入口见 [ROLE_B_LOCAL.md](ROLE_B_LOCAL.md)。下文保留原 A0–A6 mock 骨架的阶段说明。
+
 署名：FENG Fuzhao。接口版本：候选 v1（`schema_version="1"`）。
 
 本文对应第一阶段骨架。四角色采用固定 mock 回复；没有真实模型调用、搜索、生成代码执行或操作系统沙箱验证。`DONE` 表示流程结束，`grading=ungraded` 表示尚未独立判分。不能把这些输出写成课程完成率或演化成果。实际验证记录见 `docs/reports/` 中的阶段报告。

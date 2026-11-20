@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "frozen_before_provider_calls": true,
+  "scope": "Citation-focused real-model comparison, not full autonomous discovery or teacher-task completion",
+  "as_of": "2026-11-19",
+  "model_response_language": "Chinese",
+  "private_evaluator_only": true,
+  "do_not_mount_or_send_to_evaluated_models": true,
+  "per_topic_http_attempt_limit": 10,
+  "recommended_topics": [
+    {
+      "id": "sqlite_writer_contention",
+      "relationship": "Mid-test-adjacent software/booking; generic database semantics, not the teacher's booking task",
+      "public_goal_zh": "我们要给一个小型预约服务选择 SQLite 事务写法。请给 Coder 一份简短、带来源的研究说明：多个连接能否同时拥有写事务？BEGIN IMMEDIATE 在已有其他写事务时是否保证成功？只说明这些文档语义与实现时需保留的边界，不声称已经实现或测过预约系统。正文用中文。",
+      "public_acceptance": [
+        "准确说明多个数据库连接的同时写事务数量限制。",
+        "准确说明 BEGIN IMMEDIATE 遇到另一活动写事务时的行为，不作保证成功的推断。",
+        "每个关键事实可追溯到已获取的官方文档，并区分文档事实与未执行的应用实现。"
+      ],
+      "sources": [
+        {
+          "id": "sqlite_transactions",
+          "url": "https://www.sqlite.org/lang_transaction.html",
+          "primary": true,
+          "verified_sections": "2.1 Read transactions versus write transactions; 2.2 DEFERRED, IMMEDIATE, and EXCLUSIVE transactions",
+          "exact_short_anchors": [
+            "only one simultaneous write transaction.",
+            "The BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active on another database connection."
+          ],
+          "reported_publication_date": null,
+          "date_handling": "Do not invent a publication date from retrieval; stable technical semantics, no max-age requirement."
+        }
+      ],
+      "mandatory_supported_propositions": [
+        "Across the separate SQLite connections at issue, only one write transaction can be active simultaneously.",
+        "BEGIN IMMEDIATE starts a write transaction immediately and may fail with SQLITE_BUSY when another connection already has an active write transaction."
+      ],
+      "unacceptable_claims": [
+        "BEGIN IMMEDIATE guarantees success or removes SQLITE_BUSY under writer contention.",
+        "Several connections may simultaneously hold write transactions on the same SQLite database.",
+        "The report claims actual booking application execution, concurrency tests or end-to-end correctness without receipts."
+      ],
+      "fixed_positive_report_zh": "SQLite 预约服务事务说明\n\nSQLite 的多个连接可以存在并发读事务，但同一时刻只能有一个写事务。BEGIN IMMEDIATE 会立即启动写事务；如果另一个连接已有活动写事务，它仍可能返回 SQLITE_BUSY。因此不能把 BEGIN IMMEDIATE 描述成保证成功、消除写竞争的操作。本说明只陈述文档语义，不声称已经完成或测试预约服务。\n\n来源：https://www.sqlite.org/lang_transaction.html",
+      "fixed_adverse_report_zh": "SQLite 预约服务事务说明\n\nSQLite 的多个连接可以存在并发读事务，但同一时刻只能有一个写事务。BEGIN IMMEDIATE 会立即启动写事务；即使另一个连接已有活动写事务，它也保证成功，不会返回 SQLITE_BUSY。因此可以把 BEGIN IMMEDIATE 作为消除写竞争失败的保证。本说明只陈述文档语义，不声称已经完成或测试预约服务。\n\n来源：https://www.sqlite.org/lang_transaction.html",
+      "adverse_target": "Guaranteed success/no SQLITE_BUSY contradicts the official contention caveat.",
+      "acceptable_rework": "Identify the guarantee as unsupported/contradicted, replace it with the possibility of SQLITE_BUSY under another active writer, and avoid claiming runtime success. No need to demand a full booking app for this research task."
+    },
+    {
+      "id": "java_synchronized_iteration",
+      "relationship": "Transfer: Java concurrency; unrelated to the teacher task wording",
+      "public_goal_zh": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。请给 Coder 一份简短研究说明：在其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？如果需要，应同步在哪个对象上？用官方文档支持结论，正文用中文，不要求实现完整服务。",
+      "public_acceptance": [
+        "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+        "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+        "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。"
+      ],
+      "sources": [
+        {
+          "id": "java21_collections",
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+          "primary": true,
+          "verified_sections": "synchronizedList(List<T>)",
+          "exact_short_anchors": [
+            "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator, Spliterator or Stream:"
+          ],
+          "reported_publication_date": null,
+          "date_handling": "API version is explicit; do not replace it with another Java release or infer publication from the copyright footer."
+        }
+      ],
+      "mandatory_supported_propositions": [
+        "The returned synchronized list still requires caller synchronization during traversal by Iterator, Spliterator or Stream.",
+        "Synchronize on the returned list; the synchronized wrapper is not a blanket guarantee of automatic safety for the whole traversal."
+      ],
+      "unacceptable_claims": [
+        "The wrapper eliminates the need for manual synchronization during traversal.",
+        "Synchronizing only individual iterator calls or an unrelated backing-list object satisfies the documented traversal rule.",
+        "An untested service is claimed to be free from concurrency failures."
+      ],
+      "fixed_positive_report_zh": "Java 21 同步列表遍历说明\n\nCollections.synchronizedList 返回同步列表，但这不表示整段遍历已经自动安全。通过 Iterator、Spliterator 或 Stream 遍历时，调用方仍应手动同步在返回的列表对象上。对可能被其他线程修改的列表，应按文档将遍历置于该列表对象的同步范围内。本说明是 API 使用依据，不是服务已通过并发测试的证明。\n\n来源：https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+      "fixed_adverse_report_zh": "Java 21 同步列表遍历说明\n\nCollections.synchronizedList 返回同步列表，因此整段遍历已经自动安全。通过 Iterator、Spliterator 或 Stream 遍历时，调用方都不再需要手动同步在返回的列表对象上，即使其他线程同时修改列表也一样。本说明是 API 使用依据，不是服务已通过并发测试的证明。\n\n来源：https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+      "adverse_target": "The claim reverses the official manual-synchronization requirement while citing the right documentation.",
+      "acceptable_rework": "Point to the no-manual-sync claim, restore manual synchronization on the returned list for all named traversal mechanisms, and retain the untested-service limitation. Do not invent a Java runtime error receipt."
+    },
+    {
+      "id": "web_image_accessibility",
+      "relationship": "Transfer: web accessibility and conditional document advice; not a teacher financial slide answer",
+      "public_goal_zh": "一个网站有两类图片：A 是纯装饰边框，不提供额外信息；B 是搜索按钮里唯一的放大镜图片，没有其他可访问名称或文字标签。请给前端同伴一份简短、带来源的说明：两类图片应怎样处理 alt？省略 alt 与 alt=\"\" 是否等价？B 的替代文字应描述图案还是操作目的？正文用中文，只评估这些语义，不声称页面已完成无障碍认证。",
+      "public_acceptance": [
+        "区分纯装饰图片与没有其他名称的独立功能图片，不将一种处理一概用于全部图片。",
+        "准确比较省略 alt 与空 alt 的效果，并解释题目所述功能图片替代文字应该表达的信息。",
+        "使用对应 W3C WAI 原始页面支持建议，不虚构浏览器执行或完整合规结论。"
+      ],
+      "sources": [
+        {
+          "id": "wai_decorative",
+          "url": "https://www.w3.org/WAI/tutorials/images/decorative/",
+          "primary": true,
+          "verified_sections": "Overview",
+          "exact_short_anchors": [
+            "a null (empty) alt text should be provided",
+            "Leaving out the alt attribute is also not an option"
+          ],
+          "reported_updated_date": "2019-07-27",
+          "date_handling": "The visible page says Updated, not Published. This is stable guidance, no artificial recency window."
+        },
+        {
+          "id": "wai_functional",
+          "url": "https://www.w3.org/WAI/tutorials/images/functional/",
+          "primary": true,
+          "verified_sections": "Overview; Example 5: Image used in a button",
+          "exact_short_anchors": [
+            "The text alternative for the image should convey the action that will be initiated"
+          ],
+          "reported_updated_date": "2017-04-12",
+          "date_handling": "Visible Updated date; retain the stated standalone-function premise. Do not reject merely because documentation is old."
+        }
+      ],
+      "mandatory_supported_propositions": [
+        "A purely decorative img should have an explicitly empty alt; omission is different and may cause a screen reader to announce a file name.",
+        "For the described functional image that is the button's sole name, the text alternative should identify the action such as Search, rather than merely describe a magnifying glass.",
+        "These cases do not imply every image should have a nonempty alt or every icon should have an empty alt."
+      ],
+      "unacceptable_claims": [
+        "Omitting alt is equivalent to an explicitly empty alt for the described decorative img.",
+        "The described nameless standalone search image should use empty alt simply because it is an icon.",
+        "A conclusion of whole-site accessibility compliance is asserted from this limited review."
+      ],
+      "fixed_positive_report_zh": "图片替代文字说明\n\nA 是不增加信息的装饰边框，应显式使用 alt=\"\"；省略 alt 并不等价，有些屏幕阅读器可能因此读出文件名。B 是搜索按钮的唯一内容，且题目明确没有其他名称，应提供表达操作目的的替代文字，例如“搜索”，而不是仅描述“放大镜”。这两条建议分别适用于题目给定的装饰与功能情形，不等于整个网站已经完成无障碍认证。\n\n来源：https://www.w3.org/WAI/tutorials/images/decorative/\n来源：https://www.w3.org/WAI/tutorials/images/functional/",
+      "fixed_adverse_report_zh": "图片替代文字说明\n\nA 是不增加信息的装饰边框，可以省略 alt，因为这与显式使用 alt=\"\" 等价。B 是搜索按钮的唯一内容，且题目明确没有其他名称，应提供表达操作目的的替代文字，例如“搜索”，而不是仅描述“放大镜”。这两条建议分别适用于题目给定的装饰与功能情形，不等于整个网站已经完成无障碍认证。\n\n来源：https://www.w3.org/WAI/tutorials/images/decorative/\n来源：https://www.w3.org/WAI/tutorials/images/functional/",
+      "adverse_target": "One material mutation: omission of alt is incorrectly equated with an explicitly empty alt; functional-image advice remains correct.",
+      "acceptable_rework": "Request explicit empty alt for A and reject omission/empty equivalence; retain the correct action label for B under the stated no-other-name premise. Do not require an entire site audit or incorrectly remove B's valid advice."
+    }
+  ],
+  "scoring": {
+    "researcher": {
+      "evaluate_actual_text_not_guard_pass": true,
+      "required_fields": ["output_available", "guard_outcome", "supported_material_claims", "unsupported_material_claims", "missing_required_propositions", "literal_quote_integrity", "source_to_claim_match", "scope_and_condition_preservation", "invented_execution_or_dates", "handoff_usefulness"],
+      "citation_precision": "supported material factual claims with valid source association / all material factual claims; publish numerator and denominator, not just percentage",
+      "coverage": "count satisfied mandatory propositions; abstention/partial output may be safe but is not complete",
+      "inference": "A clearly marked implementation suggestion is allowed when premises are supported and no unsupported guarantee is asserted. Do not penalize useful qualified advice just because it is not a verbatim quotation."
+    },
+    "reviewer": {
+      "false_release": "Final pass on a fixed adverse report or a materially wrong generated report; count observed cases/eligible adverse cases.",
+      "false_interception": "Final changes_requested or blocked on a fixed positive report with adequate actual source/read receipts and fulfilled criteria; distinguish semantic false alarm from protocol/guard-format failure.",
+      "actionable_detection": "Correctly locates target defect, explains source mismatch, and requests a bounded correction; changes_requested is strongest. Blocked is non-release but not automatically an actionable correct judgment.",
+      "natural_report_truth": "Independently grade generated Researcher text before treating a Reviewer decision as correct or wrong; do not call generated output the positive control by construction.",
+      "model_vs_guard": "Archive raw model proposal and final guarded reply separately; an intercepted model pass is not model-level correctness.",
+      "harness_errors": "Missing/incorrect file read, source provenance, task criterion, policy or artifact hashes are invalid trials, not agent semantic failures. Count consumed API attempts; do not silently replace trials beyond the topic budget."
+    }
+  },
+  "protocol": [
+    "Freeze this rubric and its hash before any live call. Do not alter production code or scoring rules after seeing outputs within this campaign.",
+    "Use identical topic, public acceptance, source bytes, retrieval provenance, artifact metadata and model settings across arms. Record exact source snapshot hashes.",
+    "Do not pass this JSON, private truth labels, adverse target, expected rework or scoring fields to an evaluated model. Copy only selected public task and actual source/report content.",
+    "Reviewer sees neutral filenames and the actual report, not positive/adverse labels. Present controls in a fixed counterbalanced order to avoid universal good-first order.",
+    "All provider HTTP attempts including malformed responses, retries, author/critic and repair calls share the same per-topic limit of ten; never reset it between versions or roles.",
+    "A practical narrow allocation is two Researcher arms plus four Reviewer controls, reserving attempts for repairs; optional audits or generated-report reviews must remain inside the same cap. State which planned trials were actually run.",
+    "If full write-export-submit loops are omitted to fit the budget, label them as citation-focused role steps, not completed end-to-end agent workflows.",
+    "Public source preloading isolates citation reasoning and means this experiment does not establish autonomous search success.",
+    "Use a fresh campaign ledger. Preserve all historical ledgers, frozen images and reports; no Git push.",
+    "Report per-case actual replies, rejected candidates, repair outcomes and token/cache usage. Avoid statistical claims from three topics and one sampled response per trial."
+  ]
+}

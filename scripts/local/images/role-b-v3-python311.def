@@ -1,0 +1,20 @@
+Bootstrap: localimage
+From: /home/aurora/evocollab-sandbox/images/role-b-python311.sif
+
+%files
+    /home/aurora/evocollab-sandbox/build/role-b-v3-quoterepair/src /opt/role-b-v3/src
+    /home/aurora/evocollab-sandbox/build/role-b-v3-quoterepair/pyproject.toml /opt/role-b-v3/pyproject.toml
+
+%post
+    set -eu
+    python -m pip install --no-index --no-cache-dir --no-deps --no-build-isolation /opt/role-b-v3
+    mkdir -p /work /input /control
+    python -m pip check
+
+%labels
+    RoleBCampaign experiment-v3
+    BaselineCommit cc34ece92087c4394b99d1d1edf0cfa5d3ad40bb
+    PrivateChecks Not included; host evaluator only
+
+%test
+    python -I -c 'from evo_ma.agents.researcher import ResearcherAgentV2, ResearcherAgentV3; from evo_ma.agents.reviewer import ReviewerAgentV2, ReviewerAgentV3; from evo_ma.memory.reflection import reflect; from evo_ma.providers.profiles import select_profile; p = select_profile("deepseek", "v3", "experiment-v3"); assert p.max_output_tokens == 4096 and p.binding()["max_calls_by_agent"] == {"v2": 24, "v3": 100}'

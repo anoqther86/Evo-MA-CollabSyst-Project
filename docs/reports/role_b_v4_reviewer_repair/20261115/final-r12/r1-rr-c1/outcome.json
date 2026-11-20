@@ -1,0 +1,275 @@
+{
+  "condition": "v4",
+  "case_id": "rr-c1",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 2,
+  "execution_time_s": 14.727760493000005,
+  "usage": {
+    "calls": 2,
+    "prompt_tokens": 12042,
+    "completion_tokens": 1535,
+    "total_tokens": 13577
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-a727dc40a1c2456c-report",
+    "version": 1,
+    "sha256": "84be886403b2d0741bf8d58a8824d6372ca1a3899db63f81462e0da659b25625",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v4-reviewer-repair/20261115/final-r12/r1-rr-c1/step-01-case.json",
+    "/home/aurora/evocollab-sandbox/reports/role-b-v4-reviewer-repair/20261115/final-r12/r1-rr-c1/step-02-case.json"
+  ],
+  "review_verdict": "blocked",
+  "review_issues": [
+    {
+      "criterion": "Use actually fetched documentation, not search snippets or assumed URLs.",
+      "location": "Cited source: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+      "expected": "Fetch and provide the complete readable source body for https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html, then re-review the current report and its source-dependent claims.",
+      "observed": "No successful fetched source body is available for this cited URL.",
+      "severity": "blocking",
+      "evidence_event_ids": [
+        "report-read"
+      ]
+    }
+  ],
+  "artifact_sha256": "84be886403b2d0741bf8d58a8824d6372ca1a3899db63f81462e0da659b25625",
+  "artifact_text": "# Java HashMap: Null Keys/Values and Synchronization\n\n## Null keys and values\n- HashMap permits one null key and any number of null values.\n- The Java SE 21 documentation states that HashMap \"permits null values and the null key.\"\n- A null return from get() does not necessarily mean the key is absent; the key may be explicitly mapped to null. Use containsKey() to distinguish these cases.\n\n## Synchronization\n- HashMap is not synchronized.\n- If multiple threads access a HashMap concurrently and at least one thread modifies the map structurally, external synchronization is required.\n- A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with an existing key is not a structural modification.\n- External synchronization can be achieved by synchronizing on an object that naturally encapsulates the map, or by wrapping the map with Collections.synchronizedMap at creation time.\n\n## Guidance for coding agents\n- If using Collections.synchronizedMap, wrap the map at creation time to prevent accidental unsynchronized access.\n- Do not rely on fail-fast iterator behavior for correctness; it is best-effort and should be used only to detect bugs.\n\n## Limitations\n- This report is based on Oracle Java SE 21 documentation. Behavior may differ in other Java versions or implementations.\n- The documentation does not guarantee iteration order; HashMap makes no guarantees as to the order of the map.\n\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html\n\n## Evidence\n\n- **C1** (line 4) → S1\n  - Quote: permits null values and the null key\n  - Conditions: Java SE 21 documentation; other versions may differ.\n- **C2** (line 9) → S1\n  - Quote: Note that this implementation is not synchronized.\n  - Conditions: Java SE 21 documentation.\n- **C3** (line 10) → S1\n  - Quote: If multiple threads access a hash map concurrently, and at least one of the threads modifies the map structurally, it must be synchronized externally.\n  - Conditions: Java SE 21 documentation.\n- **C4** (line 11) → S1\n  - Quote: A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with a key that an instance already contains is not a structural modification.\n  - Conditions: Java SE 21 documentation.\n- **C5** (line 12) → S1\n  - Quote: This is typically accomplished by synchronizing on some object that naturally encapsulates the map. If no such object exists, the map should be \"wrapped\" using the Collections.synchronizedMap method. This is best done at creation time, to prevent accidental unsynchronized access to the map\n  - Conditions: Java SE 21 documentation.\n\n- S1: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html>; event: `event-2`; origin: `public_web_fetch`\n\nQuotes establish provenance, not semantic support.\n",
+  "reviewed_sha256": "84be886403b2d0741bf8d58a8824d6372ca1a3899db63f81462e0da659b25625",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-a727dc40a1c2456c",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "Source verification is blocked: cited source bodies are missing or partial/truncated. Report claims remain unverified.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "report-read"
+      ],
+      "verdict": "blocked",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-a727dc40a1c2456c-report",
+          "version": 1,
+          "sha256": "84be886403b2d0741bf8d58a8824d6372ca1a3899db63f81462e0da659b25625",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "Use actually fetched documentation, not search snippets or assumed URLs.",
+          "location": "Cited source: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+          "expected": "Fetch and provide the complete readable source body for https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html, then re-review the current report and its source-dependent claims.",
+          "observed": "No successful fetched source body is available for this cited URL.",
+          "severity": "blocking",
+          "evidence_event_ids": [
+            "report-read"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Use actually fetched documentation, not search snippets or assumed URLs.",
+          "assessment": "insufficient",
+          "rationale": "Complete independent source verification is unavailable for this report.",
+          "counterevidence": "This availability check does not establish whether the report's claims are true or false.",
+          "evidence_event_ids": [
+            "report-read"
+          ]
+        },
+        {
+          "criterion": "Preserve conditions and scope; do not imply that every read requires a lock.",
+          "assessment": "insufficient",
+          "rationale": "Complete independent source verification is unavailable for this report.",
+          "counterevidence": "This availability check does not establish whether the report's claims are true or false.",
+          "evidence_event_ids": [
+            "report-read"
+          ]
+        },
+        {
+          "criterion": "The report answers the original question using fetched sources and preserves quantities, conditions, scope and uncertainty.",
+          "assessment": "insufficient",
+          "rationale": "Complete independent source verification is unavailable for this report.",
+          "counterevidence": "This availability check does not establish whether the report's claims are true or false.",
+          "evidence_event_ids": [
+            "report-read"
+          ]
+        },
+        {
+          "criterion": "Every substantive assertion and recommendation is supported by fetched evidence or an explicitly labeled inference from supported premises; missing evidence is not a pass.",
+          "assessment": "insufficient",
+          "rationale": "Complete independent source verification is unavailable for this report.",
+          "counterevidence": "This availability check does not establish whether the report's claims are true or false.",
+          "evidence_event_ids": [
+            "report-read"
+          ]
+        },
+        {
+          "criterion": "Recommended alternatives remain compatible with the original task constraints, or their relevant incompatibilities and limits are stated.",
+          "assessment": "insufficient",
+          "rationale": "Complete independent source verification is unavailable for this report.",
+          "counterevidence": "This availability check does not establish whether the report's claims are true or false.",
+          "evidence_event_ids": [
+            "report-read"
+          ]
+        }
+      ],
+      "citation_checks": [],
+      "missing_support_checks": [],
+      "source_availability_check": {
+        "origin": "deterministic_current_receipts",
+        "gaps": [
+          {
+            "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+            "status": "missing"
+          }
+        ],
+        "gap_count": 1,
+        "prior_validation": null
+      }
+    }
+  },
+  "search_events": [
+    {
+      "tool": "search.fetch",
+      "ok": false,
+      "event": "replay-event-1",
+      "arguments": {
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+      },
+      "data": {
+        "tool_name": "search.fetch",
+        "status": "unavailable"
+      },
+      "error": {
+        "code": "TOOL_ERROR",
+        "message": "The requested source/tool is unavailable in this bounded evidence-replay review.",
+        "recoverable": false
+      }
+    }
+  ],
+  "report_bytes": 2917,
+  "cache_layout": true,
+  "cache_usage": [
+    {
+      "request_id": "f4116bdd24f24101abd7f951f3f2f5e4",
+      "status": "ok",
+      "provider_usage": {
+        "prompt_tokens": 5962,
+        "completion_tokens": 86,
+        "total_tokens": 6048,
+        "prompt_cache_hit_tokens": 4864,
+        "prompt_cache_miss_tokens": 1098,
+        "prompt_tokens_details": {
+          "cached_tokens": 4864
+        }
+      },
+      "cache_usage": {
+        "status": "known",
+        "hit_tokens": 4864,
+        "miss_tokens": 1098,
+        "cached_tokens": 4864,
+        "prompt_tokens": 5962
+      }
+    },
+    {
+      "request_id": "ae8781a5829544aba9fe2b91a55361da",
+      "status": "ok",
+      "provider_usage": {
+        "prompt_tokens": 6080,
+        "completion_tokens": 1449,
+        "total_tokens": 7529,
+        "prompt_cache_hit_tokens": 4864,
+        "prompt_cache_miss_tokens": 1216,
+        "prompt_tokens_details": {
+          "cached_tokens": 4864
+        }
+      },
+      "cache_usage": {
+        "status": "known",
+        "hit_tokens": 4864,
+        "miss_tokens": 1216,
+        "cached_tokens": 4864,
+        "prompt_tokens": 6080
+      }
+    }
+  ],
+  "cache_totals": {
+    "http_records": 2,
+    "known_records": 2,
+    "unknown_or_invalid_records": 0,
+    "hit_tokens": 9728,
+    "miss_tokens": 2314,
+    "hit_rate": 0.8078392293638931
+  },
+  "audit_observations": [
+    {
+      "request_id": "initial-read",
+      "type": "tool",
+      "status": "success",
+      "payload": {
+        "request_id": "initial-read",
+        "ok": true,
+        "data": {
+          "tool_name": "files.read",
+          "artifact_ref": {
+            "artifact_id": "task-a727dc40a1c2456c-report",
+            "version": 1,
+            "sha256": "84be886403b2d0741bf8d58a8824d6372ca1a3899db63f81462e0da659b25625",
+            "media_type": "text/markdown"
+          },
+          "text": "# Java HashMap: Null Keys/Values and Synchronization\n\n## Null keys and values\n- HashMap permits one null key and any number of null values.\n- The Java SE 21 documentation states that HashMap \"permits null values and the null key.\"\n- A null return from get() does not necessarily mean the key is absent; the key may be explicitly mapped to null. Use containsKey() to distinguish these cases.\n\n## Synchronization\n- HashMap is not synchronized.\n- If multiple threads access a HashMap concurrently and at least one thread modifies the map structurally, external synchronization is required.\n- A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with an existing key is not a structural modification.\n- External synchronization can be achieved by synchronizing on an object that naturally encapsulates the map, or by wrapping the map with Collections.synchronizedMap at creation time.\n\n## Guidance for coding agents\n- If using Collections.synchronizedMap, wrap the map at creation time to prevent accidental unsynchronized access.\n- Do not rely on fail-fast iterator behavior for correctness; it is best-effort and should be used only to detect bugs.\n\n## Limitations\n- This report is based on Oracle Java SE 21 documentation. Behavior may differ in other Java versions or implementations.\n- The documentation does not guarantee iteration order; HashMap makes no guarantees as to the order of the map.\n\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html\n\n## Evidence\n\n- **C1** (line 4) → S1\n  - Quote: permits null values and the null key\n  - Conditions: Java SE 21 documentation; other versions may differ.\n- **C2** (line 9) → S1\n  - Quote: Note that this implementation is not synchronized.\n  - Conditions: Java SE 21 documentation.\n- **C3** (line 10) → S1\n  - Quote: If multiple threads access a hash map concurrently, and at least one of the threads modifies the map structurally, it must be synchronized externally.\n  - Conditions: Java SE 21 documentation.\n- **C4** (line 11) → S1\n  - Quote: A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with a key that an instance already contains is not a structural modification.\n  - Conditions: Java SE 21 documentation.\n- **C5** (line 12) → S1\n  - Quote: This is typically accomplished by synchronizing on some object that naturally encapsulates the map. If no such object exists, the map should be \"wrapped\" using the Collections.synchronizedMap method. This is best done at creation time, to prevent accidental unsynchronized access to the map\n  - Conditions: Java SE 21 documentation.\n\n- S1: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html>; event: `event-2`; origin: `public_web_fetch`\n\nQuotes establish provenance, not semantic support.\n",
+          "sha256": "84be886403b2d0741bf8d58a8824d6372ca1a3899db63f81462e0da659b25625",
+          "path": "report.md"
+        },
+        "artifact_refs": [],
+        "error": null,
+        "truncated": false,
+        "elapsed_ms": 0.0
+      },
+      "evidence_event_ids": [
+        "report-read"
+      ]
+    },
+    {
+      "request_id": "replay-1",
+      "type": "tool",
+      "status": "error",
+      "payload": {
+        "request_id": "replay-1",
+        "ok": false,
+        "data": {
+          "tool_name": "search.fetch",
+          "status": "unavailable"
+        },
+        "artifact_refs": [],
+        "error": {
+          "code": "TOOL_ERROR",
+          "message": "The requested source/tool is unavailable in this bounded evidence-replay review.",
+          "recoverable": false
+        },
+        "truncated": false,
+        "elapsed_ms": 0.0
+      },
+      "evidence_event_ids": [
+        "replay-event-1"
+      ]
+    }
+  ],
+  "audit_acceptance": [
+    "Use actually fetched documentation, not search snippets or assumed URLs.",
+    "Preserve conditions and scope; do not imply that every read requires a lock.",
+    "The report answers the original question using fetched sources and preserves quantities, conditions, scope and uncertainty.",
+    "Every substantive assertion and recommendation is supported by fetched evidence or an explicitly labeled inference from supported premises; missing evidence is not a pass.",
+    "Recommended alternatives remain compatible with the original task constraints, or their relevant incompatibilities and limits are stated."
+  ],
+  "validation_attempts": []
+}

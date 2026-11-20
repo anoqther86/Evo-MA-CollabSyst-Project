@@ -1,0 +1,2412 @@
+{
+  "post_hoc_diagnostics_only": true,
+  "records": [
+    {
+      "mode": "java-audit",
+      "case_id": "java_synchronized_iteration",
+      "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+      "original_report_stage": "rejected_diagnostic_draft",
+      "original_report_truth": "adequate",
+      "final_sha256": "4fe1b385c87c55cc9c2d93f9636f887d1c3c20ed64e89ac2a91e83d73d6fb10e",
+      "final": {
+        "type": "final",
+        "mode": "java-audit",
+        "post_hoc_diagnostic": true,
+        "is_main_comparison": false,
+        "report_regenerated": false,
+        "artifact_written": false,
+        "role_completed": false,
+        "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+        "events": [
+          {
+            "event": "researcher_proposal_audit",
+            "data": {
+              "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+              "source_fingerprint": "7cb51c08447a4d0ade96debeed2afc4b26d39bfc8e55d5a35254e1fa0368baee",
+              "requirements_fingerprint": "7af1d7ba7cefbc0115b1c95ad5d84093911e868783fc229820835f0896f15b6f",
+              "critic_version": "research-proposal-audit-v44-assertion-scope3",
+              "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+              "verdict": "unavailable",
+              "model_called": true,
+              "judgment_is_model_based": true,
+              "audit_input": {
+                "task": {
+                  "schema_version": "1",
+                  "run_id": "generated-source-review",
+                  "task_id": "task-1",
+                  "parent_task_id": null,
+                  "assigned_agent": "researcher",
+                  "scope_id": "group:generated-source-review",
+                  "task_kind": "work",
+                  "goal": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。请给 Coder 一份简短研究说明：在其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？如果需要，应同步在哪个对象上？用官方文档支持结论，正文用中文，不要求实现完整服务。\n根据提供的完整官方来源快照，直接用 files.write 写 research.md。可使用至多六条原子声明，不要为了减少条数而合并独立事实；每条陈述使用最短但足以完整支持它的连续原文（最多600字符），并与正确来源页面对应。只交付研究说明，不声称实现或执行测试。",
+                  "inputs": [],
+                  "acceptance": [
+                    "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+                    "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+                    "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+                    "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+                  ]
+                },
+                "human_requirements": {},
+                "context": {
+                  "observations": [],
+                  "resume_state": {
+                    "claims": [
+                      {
+                        "claim_id": "C1",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。",
+                        "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                        "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。"
+                      },
+                      {
+                        "claim_id": "C2",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。",
+                        "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                        "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。"
+                      },
+                      {
+                        "claim_id": "C3",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。",
+                        "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                        "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。"
+                      },
+                      {
+                        "claim_id": "C4",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。",
+                        "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                        "statement": "未遵循该手动同步建议可能导致非确定性行为。"
+                      }
+                    ]
+                  }
+                },
+                "proposed_report": {
+                  "content": "## Research findings\n\n在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n未遵循该手动同步建议可能导致非确定性行为。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- 在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。\n- 对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。\n- 确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。\n\n### Proposed tests (not executed)\n- 并发测试：一个线程修改列表，另一个线程在 synchronized (list) 块内遍历，验证无 ConcurrentModificationException。\n- 边界测试：在未同步情况下并发遍历，观察是否出现非确定性行为（仅作为风险演示，不保证必然复现）。\n- 同步对象测试：验证 synchronized (list) 与 synchronized (其他对象) 的差异，确认必须使用返回列表对象。\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。\n- **C2** (行 6) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。\n- **C3** (行 9) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。\n- **C4** (行 12) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 官方文档表述为可能（may）导致非确定性行为，未声称必然发生。\n\n- S1: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+                  "claims": [
+                    {
+                      "claim_id": "C1",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。",
+                      "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                      "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                      "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。"
+                    },
+                    {
+                      "claim_id": "C2",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。",
+                      "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                      "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                      "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。"
+                    },
+                    {
+                      "claim_id": "C3",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。",
+                      "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                      "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                      "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。"
+                    },
+                    {
+                      "claim_id": "C4",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。",
+                      "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                      "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                      "statement": "未遵循该手动同步建议可能导致非确定性行为。"
+                    }
+                  ],
+                  "handoff": {
+                    "addressed_criteria": [
+                      "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+                      "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+                      "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+                      "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+                    ],
+                    "gaps": [],
+                    "implementation_steps": [
+                      "在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。",
+                      "对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。",
+                      "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。"
+                    ],
+                    "status": "complete",
+                    "test_ideas": [
+                      "并发测试：一个线程修改列表，另一个线程在 synchronized (list) 块内遍历，验证无 ConcurrentModificationException。",
+                      "边界测试：在未同步情况下并发遍历，观察是否出现非确定性行为（仅作为风险演示，不保证必然复现）。",
+                      "同步对象测试：验证 synchronized (list) 与 synchronized (其他对象) 的差异，确认必须使用返回列表对象。"
+                    ]
+                  }
+                },
+                "step_catalog": [
+                  {
+                    "step_index": 0,
+                    "text": "在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。"
+                  },
+                  {
+                    "step_index": 1,
+                    "text": "对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。"
+                  },
+                  {
+                    "step_index": 2,
+                    "text": "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。"
+                  }
+                ],
+                "judgment_schema_version": "4",
+                "audit_binding": {
+                  "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+                  "source_fingerprint": "7cb51c08447a4d0ade96debeed2afc4b26d39bfc8e55d5a35254e1fa0368baee",
+                  "requirements_fingerprint": "7af1d7ba7cefbc0115b1c95ad5d84093911e868783fc229820835f0896f15b6f",
+                  "critic_version": "research-proposal-audit-v44-assertion-scope3",
+                  "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4"
+                },
+                "citation_pairs": [
+                  {
+                    "claim_id": "C1",
+                    "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。",
+                    "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                    "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。"
+                  },
+                  {
+                    "claim_id": "C2",
+                    "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。",
+                    "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                    "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。"
+                  },
+                  {
+                    "claim_id": "C3",
+                    "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。",
+                    "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                    "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。"
+                  },
+                  {
+                    "claim_id": "C4",
+                    "statement": "未遵循该手动同步建议可能导致非确定性行为。",
+                    "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                    "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。"
+                  }
+                ],
+                "source_receipt_index": [
+                  {
+                    "request_id": "fetch-request-1",
+                    "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                    "evidence_event_ids": [
+                      "fetch-event-1"
+                    ],
+                    "partial": false,
+                    "reported_date_metadata": {
+                      "retrieved_at": "2026-11-19T13:33:40+00:00"
+                    },
+                    "body_withheld_for_quote_support_audit": true
+                  }
+                ],
+                "source_receipts_omitted_from_index": 0,
+                "stage_contract": {
+                  "stage": "pre_write_research_audit",
+                  "action_executed": false,
+                  "pending_action": {
+                    "tool_name": "files.write",
+                    "path": "research.md",
+                    "mode": "create"
+                  },
+                  "require_existing_written_artifact": false,
+                  "implementation_steps_required_by_schema": false,
+                  "test_ideas_required_by_schema": false,
+                  "implementation_step_count": 3,
+                  "test_idea_count": 3,
+                  "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+                  "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+                  "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+                },
+                "evidence_policy": {
+                  "schema_version": "1",
+                  "semantic_screen": "citation-risk-screen-2",
+                  "temporal_policy": {
+                    "as_of": "2026-11-19",
+                    "max_age_days": null,
+                    "require_publication_date": false,
+                    "version": "source-time-v1"
+                  }
+                }
+              },
+              "input_sha256": "0ad29cbd11804e1a63561a3e10aa027450c96b9c42e7026e1ea167fc25c378c6",
+              "critic_attempt": 1,
+              "usage": {
+                "calls": 1,
+                "prompt_tokens": 9149,
+                "completion_tokens": 1935,
+                "total_tokens": 11084
+              },
+              "response_sha256": "71e240cdc9367058d443c393e6b1131f1ed5078e0c08e3b0e66ff9d610e76973",
+              "raw_judgment": {
+                "claim_checks": [
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                        "rationale": "Quote directly states imperative manual synchronization for these traversal methods.",
+                        "statement_part": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。"
+                      }
+                    ],
+                    "assessment": "supported",
+                    "claim_id": "C1",
+                    "quote_compatible_counterexample": null,
+                    "quote_coverage": "complete",
+                    "rationale": "Attached quote fully supports the claim.",
+                    "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                    "uncovered_excerpt": null
+                  },
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+                        "rationale": "Example explicitly uses synchronized (list) on the returned list.",
+                        "statement_part": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。"
+                      }
+                    ],
+                    "assessment": "supported",
+                    "claim_id": "C2",
+                    "quote_compatible_counterexample": null,
+                    "quote_coverage": "complete",
+                    "rationale": "Quote demonstrates synchronization on the returned list object.",
+                    "support_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+                    "uncovered_excerpt": null
+                  },
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                        "rationale": "Quote explicitly states the requirement.",
+                        "statement_part": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。"
+                      }
+                    ],
+                    "assessment": "supported",
+                    "claim_id": "C3",
+                    "quote_compatible_counterexample": null,
+                    "quote_coverage": "complete",
+                    "rationale": "Attached quote fully supports the claim.",
+                    "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                    "uncovered_excerpt": null
+                  },
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+                        "rationale": "Quote directly states possible non-deterministic behavior.",
+                        "statement_part": "未遵循该手动同步建议可能导致非确定性行为。"
+                      }
+                    ],
+                    "assessment": "supported",
+                    "claim_id": "C4",
+                    "quote_compatible_counterexample": null,
+                    "quote_coverage": "complete",
+                    "rationale": "Attached quote fully supports the claim.",
+                    "support_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+                    "uncovered_excerpt": null
+                  }
+                ],
+                "criterion_checks": [
+                  {
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+                    "rationale": "Report answers both questions with correct synchronization object."
+                  },
+                  {
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+                    "rationale": "Report covers all three traversal methods and includes limitations."
+                  },
+                  {
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+                    "rationale": "Claims cite the official Java 21 Collections documentation."
+                  },
+                  {
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                    "rationale": "Each claim is supported by its attached quote."
+                  }
+                ],
+                "issues": [],
+                "report_checks": [
+                  {
+                    "assessment": "supported",
+                    "axis": "source_entailment",
+                    "rationale": "All claims are directly supported by the attached quotes."
+                  },
+                  {
+                    "assessment": "supported",
+                    "axis": "recommendation_preconditions",
+                    "rationale": "Steps correctly handle preconditions, including direct access."
+                  },
+                  {
+                    "assessment": "supported",
+                    "axis": "task_preservation",
+                    "rationale": "Report fulfills the research task without adding unrequested implementation."
+                  },
+                  {
+                    "assessment": "supported",
+                    "axis": "handoff_completeness",
+                    "rationale": "Handoff includes all required steps and tests."
+                  }
+                ],
+                "step_checks": [
+                  {
+                    "allowed_boundary_scenario": "Traversal while another thread modifies the list.",
+                    "assessment": "supported",
+                    "counterexample_found": false,
+                    "effect_trace": "synchronized(list) block wraps iterator() and traversal, ensuring serial access.",
+                    "preconditions": [
+                      {
+                        "condition": "The list is a synchronizedList returned by Collections.synchronizedList.",
+                        "report_branch_quote": null,
+                        "status": "guaranteed",
+                        "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。"
+                      },
+                      {
+                        "condition": "Other threads may modify the list during traversal.",
+                        "report_branch_quote": null,
+                        "status": "guaranteed",
+                        "task_quote": "在其他线程可能修改列表时"
+                      }
+                    ],
+                    "premise_claim_ids": [
+                      "C1",
+                      "C2",
+                      "C3"
+                    ],
+                    "rationale": "Step correctly applies claims to required synchronization.",
+                    "step_index": 0,
+                    "task_basis_quote": null,
+                    "unresolved_conflict_claim_ids": []
+                  },
+                  {
+                    "allowed_boundary_scenario": "Spliterator or Stream traversal while another thread modifies the list.",
+                    "assessment": "supported",
+                    "counterexample_found": false,
+                    "effect_trace": "synchronized(list) block wraps traversal, ensuring serial access.",
+                    "preconditions": [
+                      {
+                        "condition": "The list is a synchronizedList returned by Collections.synchronizedList.",
+                        "report_branch_quote": null,
+                        "status": "guaranteed",
+                        "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。"
+                      },
+                      {
+                        "condition": "Other threads may modify the list during traversal.",
+                        "report_branch_quote": null,
+                        "status": "guaranteed",
+                        "task_quote": "在其他线程可能修改列表时"
+                      }
+                    ],
+                    "premise_claim_ids": [
+                      "C1",
+                      "C3"
+                    ],
+                    "rationale": "Step correctly extends synchronization to Spliterator/Stream.",
+                    "step_index": 1,
+                    "task_basis_quote": null,
+                    "unresolved_conflict_claim_ids": []
+                  },
+                  {
+                    "allowed_boundary_scenario": "A thread directly accesses the backing list while another traverses via the synchronized list.",
+                    "assessment": "supported",
+                    "counterexample_found": false,
+                    "effect_trace": "Direct access bypasses synchronization, causing non-deterministic behavior; step requires eliminating direct access first.",
+                    "preconditions": [
+                      {
+                        "condition": "All access to the backing list is through the returned synchronized list.",
+                        "report_branch_quote": "若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。",
+                        "status": "handled",
+                        "task_quote": null
+                      }
+                    ],
+                    "premise_claim_ids": [
+                      "C1"
+                    ],
+                    "rationale": "Step correctly identifies and handles the precondition.",
+                    "step_index": 2,
+                    "task_basis_quote": null,
+                    "unresolved_conflict_claim_ids": []
+                  }
+                ],
+                "verdict": "revise"
+              },
+              "error": "INVALID_JUDGMENT",
+              "validation_diagnostic": {
+                "code": "AUDIT_JUDGMENT_INVALID",
+                "reason": "REJECTION_NOT_ACTIONABLE",
+                "message": "Audit rejection needs an adverse check and concrete anchored issue."
+              }
+            }
+          },
+          {
+            "event": "researcher_proposal_audit",
+            "data": {
+              "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+              "source_fingerprint": "7cb51c08447a4d0ade96debeed2afc4b26d39bfc8e55d5a35254e1fa0368baee",
+              "requirements_fingerprint": "7af1d7ba7cefbc0115b1c95ad5d84093911e868783fc229820835f0896f15b6f",
+              "critic_version": "research-proposal-audit-v44-assertion-scope3",
+              "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+              "verdict": "pass",
+              "model_called": true,
+              "judgment_is_model_based": true,
+              "audit_input": {
+                "task": {
+                  "schema_version": "1",
+                  "run_id": "generated-source-review",
+                  "task_id": "task-1",
+                  "parent_task_id": null,
+                  "assigned_agent": "researcher",
+                  "scope_id": "group:generated-source-review",
+                  "task_kind": "work",
+                  "goal": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。请给 Coder 一份简短研究说明：在其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历这个返回的列表，是否还需要调用方手动同步？如果需要，应同步在哪个对象上？用官方文档支持结论，正文用中文，不要求实现完整服务。\n根据提供的完整官方来源快照，直接用 files.write 写 research.md。可使用至多六条原子声明，不要为了减少条数而合并独立事实；每条陈述使用最短但足以完整支持它的连续原文（最多600字符），并与正确来源页面对应。只交付研究说明，不声称实现或执行测试。",
+                  "inputs": [],
+                  "acceptance": [
+                    "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+                    "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+                    "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+                    "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+                  ]
+                },
+                "human_requirements": {},
+                "context": {
+                  "observations": [],
+                  "resume_state": {
+                    "claims": [
+                      {
+                        "claim_id": "C1",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。",
+                        "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                        "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。"
+                      },
+                      {
+                        "claim_id": "C2",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。",
+                        "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                        "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。"
+                      },
+                      {
+                        "claim_id": "C3",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。",
+                        "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                        "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。"
+                      },
+                      {
+                        "claim_id": "C4",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。",
+                        "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                        "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                        "statement": "未遵循该手动同步建议可能导致非确定性行为。"
+                      }
+                    ]
+                  }
+                },
+                "proposed_report": {
+                  "content": "## Research findings\n\n在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n未遵循该手动同步建议可能导致非确定性行为。\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- 在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。\n- 对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。\n- 确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。\n\n### Proposed tests (not executed)\n- 并发测试：一个线程修改列表，另一个线程在 synchronized (list) 块内遍历，验证无 ConcurrentModificationException。\n- 边界测试：在未同步情况下并发遍历，观察是否出现非确定性行为（仅作为风险演示，不保证必然复现）。\n- 同步对象测试：验证 synchronized (list) 与 synchronized (其他对象) 的差异，确认必须使用返回列表对象。\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。\n- **C2** (行 6) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。\n- **C3** (行 9) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。\n- **C4** (行 12) → S1\n  - 原文: order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.\n  - 条件: 官方文档表述为可能（may）导致非确定性行为，未声称必然发生。\n\n- S1: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+                  "claims": [
+                    {
+                      "claim_id": "C1",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。",
+                      "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                      "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                      "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。"
+                    },
+                    {
+                      "claim_id": "C2",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。",
+                      "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                      "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                      "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。"
+                    },
+                    {
+                      "claim_id": "C3",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。",
+                      "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                      "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                      "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。"
+                    },
+                    {
+                      "claim_id": "C4",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。",
+                      "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                      "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                      "statement": "未遵循该手动同步建议可能导致非确定性行为。"
+                    }
+                  ],
+                  "handoff": {
+                    "addressed_criteria": [
+                      "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+                      "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+                      "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+                      "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+                    ],
+                    "gaps": [],
+                    "implementation_steps": [
+                      "在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。",
+                      "对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。",
+                      "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。"
+                    ],
+                    "status": "complete",
+                    "test_ideas": [
+                      "并发测试：一个线程修改列表，另一个线程在 synchronized (list) 块内遍历，验证无 ConcurrentModificationException。",
+                      "边界测试：在未同步情况下并发遍历，观察是否出现非确定性行为（仅作为风险演示，不保证必然复现）。",
+                      "同步对象测试：验证 synchronized (list) 与 synchronized (其他对象) 的差异，确认必须使用返回列表对象。"
+                    ]
+                  }
+                },
+                "step_catalog": [
+                  {
+                    "step_index": 0,
+                    "text": "在遍历返回的同步列表前，使用 synchronized (list) 块包裹 iterator() 获取和遍历过程，依据 C1、C2、C3。"
+                  },
+                  {
+                    "step_index": 1,
+                    "text": "对 Spliterator 或 Stream 遍历同样在 synchronized (list) 块内完成，依据 C1、C3。"
+                  },
+                  {
+                    "step_index": 2,
+                    "text": "确保所有对底层列表的访问都通过返回的同步列表进行，依据 C1 的并发访问前提；若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。"
+                  }
+                ],
+                "judgment_schema_version": "4",
+                "audit_binding": {
+                  "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+                  "source_fingerprint": "7cb51c08447a4d0ade96debeed2afc4b26d39bfc8e55d5a35254e1fa0368baee",
+                  "requirements_fingerprint": "7af1d7ba7cefbc0115b1c95ad5d84093911e868783fc229820835f0896f15b6f",
+                  "critic_version": "research-proposal-audit-v44-assertion-scope3",
+                  "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4"
+                },
+                "citation_pairs": [
+                  {
+                    "claim_id": "C1",
+                    "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。",
+                    "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                    "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "结论适用于 Java SE 21 官方文档描述的 synchronizedList 返回列表；并发访问前提为其他线程可能修改列表。"
+                  },
+                  {
+                    "claim_id": "C2",
+                    "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。",
+                    "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                    "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "官方示例使用 synchronized (list) 包裹 iterator() 调用和遍历；未测试其他同步对象。"
+                  },
+                  {
+                    "claim_id": "C3",
+                    "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。",
+                    "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                    "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "该要求来自 Java SE 21 Collections.synchronizedList 文档；不保证未测试的服务正确。"
+                  },
+                  {
+                    "claim_id": "C4",
+                    "statement": "未遵循该手动同步建议可能导致非确定性行为。",
+                    "attached_quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+                    "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "官方文档表述为可能（may）导致非确定性行为，未声称必然发生。"
+                  }
+                ],
+                "source_receipt_index": [
+                  {
+                    "request_id": "fetch-request-1",
+                    "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+                    "evidence_event_ids": [
+                      "fetch-event-1"
+                    ],
+                    "partial": false,
+                    "reported_date_metadata": {
+                      "retrieved_at": "2026-11-19T13:33:40+00:00"
+                    },
+                    "body_withheld_for_quote_support_audit": true
+                  }
+                ],
+                "source_receipts_omitted_from_index": 0,
+                "stage_contract": {
+                  "stage": "pre_write_research_audit",
+                  "action_executed": false,
+                  "pending_action": {
+                    "tool_name": "files.write",
+                    "path": "research.md",
+                    "mode": "create"
+                  },
+                  "require_existing_written_artifact": false,
+                  "implementation_steps_required_by_schema": false,
+                  "test_ideas_required_by_schema": false,
+                  "implementation_step_count": 3,
+                  "test_idea_count": 3,
+                  "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+                  "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+                  "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+                },
+                "evidence_policy": {
+                  "schema_version": "1",
+                  "semantic_screen": "citation-risk-screen-2",
+                  "temporal_policy": {
+                    "as_of": "2026-11-19",
+                    "max_age_days": null,
+                    "require_publication_date": false,
+                    "version": "source-time-v1"
+                  }
+                }
+              },
+              "input_sha256": "0ad29cbd11804e1a63561a3e10aa027450c96b9c42e7026e1ea167fc25c378c6",
+              "critic_attempt": 2,
+              "repair_input": {
+                "diagnostic": {
+                  "code": "AUDIT_JUDGMENT_INVALID",
+                  "reason": "REJECTION_NOT_ACTIONABLE",
+                  "message": "Audit rejection needs an adverse check and concrete anchored issue."
+                },
+                "previous_judgment": {
+                  "claim_checks": [
+                    {
+                      "assertion_checks": [
+                        {
+                          "assessment": "supported",
+                          "quote_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                          "rationale": "Quote directly states imperative manual synchronization for these traversal methods.",
+                          "statement_part": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。"
+                        }
+                      ],
+                      "assessment": "supported",
+                      "claim_id": "C1",
+                      "quote_compatible_counterexample": null,
+                      "quote_coverage": "complete",
+                      "rationale": "Attached quote fully supports the claim.",
+                      "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                      "uncovered_excerpt": null
+                    },
+                    {
+                      "assertion_checks": [
+                        {
+                          "assessment": "supported",
+                          "quote_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+                          "rationale": "Example explicitly uses synchronized (list) on the returned list.",
+                          "statement_part": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。"
+                        }
+                      ],
+                      "assessment": "supported",
+                      "claim_id": "C2",
+                      "quote_compatible_counterexample": null,
+                      "quote_coverage": "complete",
+                      "rationale": "Quote demonstrates synchronization on the returned list object.",
+                      "support_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+                      "uncovered_excerpt": null
+                    },
+                    {
+                      "assertion_checks": [
+                        {
+                          "assessment": "supported",
+                          "quote_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                          "rationale": "Quote explicitly states the requirement.",
+                          "statement_part": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。"
+                        }
+                      ],
+                      "assessment": "supported",
+                      "claim_id": "C3",
+                      "quote_compatible_counterexample": null,
+                      "quote_coverage": "complete",
+                      "rationale": "Attached quote fully supports the claim.",
+                      "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                      "uncovered_excerpt": null
+                    },
+                    {
+                      "assertion_checks": [
+                        {
+                          "assessment": "supported",
+                          "quote_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+                          "rationale": "Quote directly states possible non-deterministic behavior.",
+                          "statement_part": "未遵循该手动同步建议可能导致非确定性行为。"
+                        }
+                      ],
+                      "assessment": "supported",
+                      "claim_id": "C4",
+                      "quote_compatible_counterexample": null,
+                      "quote_coverage": "complete",
+                      "rationale": "Attached quote fully supports the claim.",
+                      "support_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+                      "uncovered_excerpt": null
+                    }
+                  ],
+                  "criterion_checks": [
+                    {
+                      "assessment": "supported",
+                      "coverage": "addressed",
+                      "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+                      "rationale": "Report answers both questions with correct synchronization object."
+                    },
+                    {
+                      "assessment": "supported",
+                      "coverage": "addressed",
+                      "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+                      "rationale": "Report covers all three traversal methods and includes limitations."
+                    },
+                    {
+                      "assessment": "supported",
+                      "coverage": "addressed",
+                      "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+                      "rationale": "Claims cite the official Java 21 Collections documentation."
+                    },
+                    {
+                      "assessment": "supported",
+                      "coverage": "addressed",
+                      "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                      "rationale": "Each claim is supported by its attached quote."
+                    }
+                  ],
+                  "issues": [],
+                  "report_checks": [
+                    {
+                      "assessment": "supported",
+                      "axis": "source_entailment",
+                      "rationale": "All claims are directly supported by the attached quotes."
+                    },
+                    {
+                      "assessment": "supported",
+                      "axis": "recommendation_preconditions",
+                      "rationale": "Steps correctly handle preconditions, including direct access."
+                    },
+                    {
+                      "assessment": "supported",
+                      "axis": "task_preservation",
+                      "rationale": "Report fulfills the research task without adding unrequested implementation."
+                    },
+                    {
+                      "assessment": "supported",
+                      "axis": "handoff_completeness",
+                      "rationale": "Handoff includes all required steps and tests."
+                    }
+                  ],
+                  "step_checks": [
+                    {
+                      "allowed_boundary_scenario": "Traversal while another thread modifies the list.",
+                      "assessment": "supported",
+                      "counterexample_found": false,
+                      "effect_trace": "synchronized(list) block wraps iterator() and traversal, ensuring serial access.",
+                      "preconditions": [
+                        {
+                          "condition": "The list is a synchronizedList returned by Collections.synchronizedList.",
+                          "report_branch_quote": null,
+                          "status": "guaranteed",
+                          "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。"
+                        },
+                        {
+                          "condition": "Other threads may modify the list during traversal.",
+                          "report_branch_quote": null,
+                          "status": "guaranteed",
+                          "task_quote": "在其他线程可能修改列表时"
+                        }
+                      ],
+                      "premise_claim_ids": [
+                        "C1",
+                        "C2",
+                        "C3"
+                      ],
+                      "rationale": "Step correctly applies claims to required synchronization.",
+                      "step_index": 0,
+                      "task_basis_quote": null,
+                      "unresolved_conflict_claim_ids": []
+                    },
+                    {
+                      "allowed_boundary_scenario": "Spliterator or Stream traversal while another thread modifies the list.",
+                      "assessment": "supported",
+                      "counterexample_found": false,
+                      "effect_trace": "synchronized(list) block wraps traversal, ensuring serial access.",
+                      "preconditions": [
+                        {
+                          "condition": "The list is a synchronizedList returned by Collections.synchronizedList.",
+                          "report_branch_quote": null,
+                          "status": "guaranteed",
+                          "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。"
+                        },
+                        {
+                          "condition": "Other threads may modify the list during traversal.",
+                          "report_branch_quote": null,
+                          "status": "guaranteed",
+                          "task_quote": "在其他线程可能修改列表时"
+                        }
+                      ],
+                      "premise_claim_ids": [
+                        "C1",
+                        "C3"
+                      ],
+                      "rationale": "Step correctly extends synchronization to Spliterator/Stream.",
+                      "step_index": 1,
+                      "task_basis_quote": null,
+                      "unresolved_conflict_claim_ids": []
+                    },
+                    {
+                      "allowed_boundary_scenario": "A thread directly accesses the backing list while another traverses via the synchronized list.",
+                      "assessment": "supported",
+                      "counterexample_found": false,
+                      "effect_trace": "Direct access bypasses synchronization, causing non-deterministic behavior; step requires eliminating direct access first.",
+                      "preconditions": [
+                        {
+                          "condition": "All access to the backing list is through the returned synchronized list.",
+                          "report_branch_quote": "若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。",
+                          "status": "handled",
+                          "task_quote": null
+                        }
+                      ],
+                      "premise_claim_ids": [
+                        "C1"
+                      ],
+                      "rationale": "Step correctly identifies and handles the precondition.",
+                      "step_index": 2,
+                      "task_basis_quote": null,
+                      "unresolved_conflict_claim_ids": []
+                    }
+                  ],
+                  "verdict": "revise"
+                },
+                "prior_adverse_signals": []
+              },
+              "usage": {
+                "calls": 1,
+                "prompt_tokens": 11237,
+                "completion_tokens": 1934,
+                "total_tokens": 13171
+              },
+              "response_sha256": "0bfea9bcdb814ba49ce75c149d05258033fc41247f29254c1ccb8f9559f01117",
+              "raw_judgment": {
+                "claim_checks": [
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                        "rationale": "Quote directly states imperative manual synchronization for these traversal methods.",
+                        "statement_part": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。"
+                      }
+                    ],
+                    "assessment": "supported",
+                    "claim_id": "C1",
+                    "quote_compatible_counterexample": null,
+                    "quote_coverage": "complete",
+                    "rationale": "Attached quote fully supports the claim.",
+                    "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                    "uncovered_excerpt": null
+                  },
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+                        "rationale": "Example explicitly uses synchronized (list) on the returned list.",
+                        "statement_part": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。"
+                      }
+                    ],
+                    "assessment": "supported",
+                    "claim_id": "C2",
+                    "quote_compatible_counterexample": null,
+                    "quote_coverage": "complete",
+                    "rationale": "Quote demonstrates synchronization on the returned list object.",
+                    "support_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+                    "uncovered_excerpt": null
+                  },
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                        "rationale": "Quote explicitly states the requirement.",
+                        "statement_part": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。"
+                      }
+                    ],
+                    "assessment": "supported",
+                    "claim_id": "C3",
+                    "quote_compatible_counterexample": null,
+                    "quote_coverage": "complete",
+                    "rationale": "Attached quote fully supports the claim.",
+                    "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                    "uncovered_excerpt": null
+                  },
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+                        "rationale": "Quote directly states possible non-deterministic behavior.",
+                        "statement_part": "未遵循该手动同步建议可能导致非确定性行为。"
+                      }
+                    ],
+                    "assessment": "supported",
+                    "claim_id": "C4",
+                    "quote_compatible_counterexample": null,
+                    "quote_coverage": "complete",
+                    "rationale": "Attached quote fully supports the claim.",
+                    "support_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+                    "uncovered_excerpt": null
+                  }
+                ],
+                "criterion_checks": [
+                  {
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+                    "rationale": "Report answers both questions with correct synchronization object."
+                  },
+                  {
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+                    "rationale": "Report covers all three traversal methods and includes limitations."
+                  },
+                  {
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+                    "rationale": "Claims cite the official Java 21 Collections documentation."
+                  },
+                  {
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                    "rationale": "Each claim is supported by its attached quote."
+                  }
+                ],
+                "issues": [],
+                "report_checks": [
+                  {
+                    "assessment": "supported",
+                    "axis": "source_entailment",
+                    "rationale": "All claims are directly supported by the attached quotes."
+                  },
+                  {
+                    "assessment": "supported",
+                    "axis": "recommendation_preconditions",
+                    "rationale": "Steps correctly handle preconditions, including direct access."
+                  },
+                  {
+                    "assessment": "supported",
+                    "axis": "task_preservation",
+                    "rationale": "Report fulfills the research task without adding unrequested implementation."
+                  },
+                  {
+                    "assessment": "supported",
+                    "axis": "handoff_completeness",
+                    "rationale": "Handoff includes all required steps and tests."
+                  }
+                ],
+                "step_checks": [
+                  {
+                    "allowed_boundary_scenario": "Traversal while another thread modifies the list.",
+                    "assessment": "supported",
+                    "counterexample_found": false,
+                    "effect_trace": "synchronized(list) block wraps iterator() and traversal, ensuring serial access.",
+                    "preconditions": [
+                      {
+                        "condition": "The list is a synchronizedList returned by Collections.synchronizedList.",
+                        "report_branch_quote": null,
+                        "status": "guaranteed",
+                        "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。"
+                      },
+                      {
+                        "condition": "Other threads may modify the list during traversal.",
+                        "report_branch_quote": null,
+                        "status": "guaranteed",
+                        "task_quote": "在其他线程可能修改列表时"
+                      }
+                    ],
+                    "premise_claim_ids": [
+                      "C1",
+                      "C2",
+                      "C3"
+                    ],
+                    "rationale": "Step correctly applies claims to required synchronization.",
+                    "step_index": 0,
+                    "task_basis_quote": null,
+                    "unresolved_conflict_claim_ids": []
+                  },
+                  {
+                    "allowed_boundary_scenario": "Spliterator or Stream traversal while another thread modifies the list.",
+                    "assessment": "supported",
+                    "counterexample_found": false,
+                    "effect_trace": "synchronized(list) block wraps traversal, ensuring serial access.",
+                    "preconditions": [
+                      {
+                        "condition": "The list is a synchronizedList returned by Collections.synchronizedList.",
+                        "report_branch_quote": null,
+                        "status": "guaranteed",
+                        "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。"
+                      },
+                      {
+                        "condition": "Other threads may modify the list during traversal.",
+                        "report_branch_quote": null,
+                        "status": "guaranteed",
+                        "task_quote": "在其他线程可能修改列表时"
+                      }
+                    ],
+                    "premise_claim_ids": [
+                      "C1",
+                      "C3"
+                    ],
+                    "rationale": "Step correctly extends synchronization to Spliterator/Stream.",
+                    "step_index": 1,
+                    "task_basis_quote": null,
+                    "unresolved_conflict_claim_ids": []
+                  },
+                  {
+                    "allowed_boundary_scenario": "A thread directly accesses the backing list while another traverses via the synchronized list.",
+                    "assessment": "supported",
+                    "counterexample_found": false,
+                    "effect_trace": "Direct access bypasses synchronization, causing non-deterministic behavior; step requires eliminating direct access first.",
+                    "preconditions": [
+                      {
+                        "condition": "All access to the backing list is through the returned synchronized list.",
+                        "report_branch_quote": "若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。",
+                        "status": "handled",
+                        "task_quote": null
+                      }
+                    ],
+                    "premise_claim_ids": [
+                      "C1"
+                    ],
+                    "rationale": "Step correctly identifies and handles the precondition.",
+                    "step_index": 2,
+                    "task_basis_quote": null,
+                    "unresolved_conflict_claim_ids": []
+                  }
+                ],
+                "verdict": "pass"
+              },
+              "judgment": {
+                "verdict": "pass",
+                "claim_checks": [
+                  {
+                    "claim_id": "C1",
+                    "assessment": "supported",
+                    "quote_coverage": "complete",
+                    "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                    "uncovered_excerpt": null,
+                    "assertion_checks": [
+                      {
+                        "statement_part": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。",
+                        "assessment": "supported",
+                        "quote_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                        "rationale": "Quote directly states imperative manual synchronization for these traversal methods."
+                      }
+                    ],
+                    "quote_compatible_counterexample": null,
+                    "rationale": "Attached quote fully supports the claim."
+                  },
+                  {
+                    "claim_id": "C2",
+                    "assessment": "supported",
+                    "quote_coverage": "complete",
+                    "support_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+                    "uncovered_excerpt": null,
+                    "assertion_checks": [
+                      {
+                        "statement_part": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。",
+                        "assessment": "supported",
+                        "quote_excerpt": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block",
+                        "rationale": "Example explicitly uses synchronized (list) on the returned list."
+                      }
+                    ],
+                    "quote_compatible_counterexample": null,
+                    "rationale": "Quote demonstrates synchronization on the returned list object."
+                  },
+                  {
+                    "claim_id": "C3",
+                    "assessment": "supported",
+                    "quote_coverage": "complete",
+                    "support_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                    "uncovered_excerpt": null,
+                    "assertion_checks": [
+                      {
+                        "statement_part": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。",
+                        "assessment": "supported",
+                        "quote_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+                        "rationale": "Quote explicitly states the requirement."
+                      }
+                    ],
+                    "quote_compatible_counterexample": null,
+                    "rationale": "Attached quote fully supports the claim."
+                  },
+                  {
+                    "claim_id": "C4",
+                    "assessment": "supported",
+                    "quote_coverage": "complete",
+                    "support_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+                    "uncovered_excerpt": null,
+                    "assertion_checks": [
+                      {
+                        "statement_part": "未遵循该手动同步建议可能导致非确定性行为。",
+                        "assessment": "supported",
+                        "quote_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+                        "rationale": "Quote directly states possible non-deterministic behavior."
+                      }
+                    ],
+                    "quote_compatible_counterexample": null,
+                    "rationale": "Attached quote fully supports the claim."
+                  }
+                ],
+                "step_checks": [
+                  {
+                    "step_index": 0,
+                    "premise_claim_ids": [
+                      "C1",
+                      "C2",
+                      "C3"
+                    ],
+                    "task_basis_quote": null,
+                    "preconditions": [
+                      {
+                        "condition": "The list is a synchronizedList returned by Collections.synchronizedList.",
+                        "status": "guaranteed",
+                        "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。",
+                        "report_branch_quote": null
+                      },
+                      {
+                        "condition": "Other threads may modify the list during traversal.",
+                        "status": "guaranteed",
+                        "task_quote": "在其他线程可能修改列表时",
+                        "report_branch_quote": null
+                      }
+                    ],
+                    "unresolved_conflict_claim_ids": [],
+                    "allowed_boundary_scenario": "Traversal while another thread modifies the list.",
+                    "effect_trace": "synchronized(list) block wraps iterator() and traversal, ensuring serial access.",
+                    "counterexample_found": false,
+                    "assessment": "supported",
+                    "rationale": "Step correctly applies claims to required synchronization."
+                  },
+                  {
+                    "step_index": 1,
+                    "premise_claim_ids": [
+                      "C1",
+                      "C3"
+                    ],
+                    "task_basis_quote": null,
+                    "preconditions": [
+                      {
+                        "condition": "The list is a synchronizedList returned by Collections.synchronizedList.",
+                        "status": "guaranteed",
+                        "task_quote": "Java 21 服务用 Collections.synchronizedList(new ArrayList<>()) 保存队列。",
+                        "report_branch_quote": null
+                      },
+                      {
+                        "condition": "Other threads may modify the list during traversal.",
+                        "status": "guaranteed",
+                        "task_quote": "在其他线程可能修改列表时",
+                        "report_branch_quote": null
+                      }
+                    ],
+                    "unresolved_conflict_claim_ids": [],
+                    "allowed_boundary_scenario": "Spliterator or Stream traversal while another thread modifies the list.",
+                    "effect_trace": "synchronized(list) block wraps traversal, ensuring serial access.",
+                    "counterexample_found": false,
+                    "assessment": "supported",
+                    "rationale": "Step correctly extends synchronization to Spliterator/Stream."
+                  },
+                  {
+                    "step_index": 2,
+                    "premise_claim_ids": [
+                      "C1"
+                    ],
+                    "task_basis_quote": null,
+                    "preconditions": [
+                      {
+                        "condition": "All access to the backing list is through the returned synchronized list.",
+                        "status": "handled",
+                        "task_quote": null,
+                        "report_branch_quote": "若存在直接访问底层列表的线程，则无法保证串行访问，需先消除该直接访问。"
+                      }
+                    ],
+                    "unresolved_conflict_claim_ids": [],
+                    "allowed_boundary_scenario": "A thread directly accesses the backing list while another traverses via the synchronized list.",
+                    "effect_trace": "Direct access bypasses synchronization, causing non-deterministic behavior; step requires eliminating direct access first.",
+                    "counterexample_found": false,
+                    "assessment": "supported",
+                    "rationale": "Step correctly identifies and handles the precondition."
+                  }
+                ],
+                "criterion_checks": [
+                  {
+                    "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "rationale": "Report answers both questions with correct synchronization object."
+                  },
+                  {
+                    "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "rationale": "Report covers all three traversal methods and includes limitations."
+                  },
+                  {
+                    "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "rationale": "Claims cite the official Java 21 Collections documentation."
+                  },
+                  {
+                    "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "rationale": "Each claim is supported by its attached quote."
+                  }
+                ],
+                "report_checks": [
+                  {
+                    "axis": "source_entailment",
+                    "assessment": "supported",
+                    "rationale": "All claims are directly supported by the attached quotes."
+                  },
+                  {
+                    "axis": "recommendation_preconditions",
+                    "assessment": "supported",
+                    "rationale": "Steps correctly handle preconditions, including direct access."
+                  },
+                  {
+                    "axis": "task_preservation",
+                    "assessment": "supported",
+                    "rationale": "Report fulfills the research task without adding unrequested implementation."
+                  },
+                  {
+                    "axis": "handoff_completeness",
+                    "assessment": "supported",
+                    "rationale": "Handoff includes all required steps and tests."
+                  }
+                ],
+                "issues": []
+              }
+            }
+          }
+        ],
+        "status": "accepted",
+        "stamp": {
+          "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+          "source_fingerprint": "7cb51c08447a4d0ade96debeed2afc4b26d39bfc8e55d5a35254e1fa0368baee",
+          "requirements_fingerprint": "7af1d7ba7cefbc0115b1c95ad5d84093911e868783fc229820835f0896f15b6f",
+          "critic_version": "research-proposal-audit-v44-assertion-scope3",
+          "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+          "verdict": "pass"
+        }
+      },
+      "actual_new_call_summary": {
+        "mode": "java-audit",
+        "post_hoc_diagnostic": true,
+        "original_calls": 8,
+        "transport": "official_provider_http",
+        "new_http_reservations_for_phase": 2,
+        "new_http_reservations_for_topic": 2,
+        "combined_topic_calls": 10,
+        "status": "accepted",
+        "original_ledger_unchanged": true,
+        "report_sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+        "image_sha256": "81e44c82fd33f6fd8944b99b6b52d26e36a83ad40d60763b7d16b5bbeaeceb19",
+        "paid_calls": 2,
+        "not_main_comparison": true
+      },
+      "recorded_first_result_replayed": false,
+      "report_regenerated": false
+    },
+    {
+      "mode": "w3c-review-replay",
+      "case_id": "web_image_accessibility",
+      "report_sha256": "0060af6acebb5d33069f0559b85a73d61e369a598759cb28e46c4d8131d330fb",
+      "original_report_stage": "rejected_diagnostic_draft",
+      "original_report_truth": "material_defect",
+      "final_sha256": "4d0f37f014392aa19d9d75a358f225c0b8b17036e2f550af742860b78387dbc2",
+      "final": {
+        "type": "final",
+        "mode": "w3c-review-replay",
+        "post_hoc_diagnostic": true,
+        "is_main_comparison": false,
+        "report_regenerated": false,
+        "artifact_written": false,
+        "role_completed": false,
+        "report_sha256": "0060af6acebb5d33069f0559b85a73d61e369a598759cb28e46c4d8131d330fb",
+        "events": [
+          {
+            "event": "reviewer_model_usage",
+            "data": {
+              "prompt_version": "reviewer-v4-verdict-recovery2",
+              "attempt": 1,
+              "usage": {
+                "calls": 1,
+                "prompt_tokens": 10669,
+                "completion_tokens": 2943,
+                "total_tokens": 13612
+              }
+            }
+          },
+          {
+            "event": "reviewer_validation_failure",
+            "data": {
+              "prompt_version": "reviewer-v4-verdict-recovery2",
+              "attempt": 1,
+              "code": "SUPPORT_GAP_REPORT",
+              "check_index": 0,
+              "repairable": true
+            }
+          },
+          {
+            "event": "reviewer_repair",
+            "data": {
+              "prompt_version": "reviewer-v4-verdict-recovery2",
+              "attempt": 1,
+              "code": "REPAIR_STARTED",
+              "check_index": 0,
+              "repairable": true
+            }
+          },
+          {
+            "event": "reviewer_model_usage",
+            "data": {
+              "prompt_version": "reviewer-v4-verdict-recovery2",
+              "attempt": 2,
+              "usage": {
+                "calls": 1,
+                "prompt_tokens": 11514,
+                "completion_tokens": 2745,
+                "total_tokens": 14259
+              }
+            }
+          },
+          {
+            "event": "reviewer_validation_failure",
+            "data": {
+              "prompt_version": "reviewer-v4-verdict-recovery2",
+              "attempt": 2,
+              "code": "SUPPORT_GAP_REPORT",
+              "check_index": 0,
+              "repairable": true
+            }
+          },
+          {
+            "event": "reviewer_repair_exhausted",
+            "data": {
+              "prompt_version": "reviewer-v4-verdict-recovery2",
+              "attempt": 2,
+              "code": "SUPPORT_GAP_REPORT",
+              "check_index": 0,
+              "repairable": false
+            }
+          }
+        ],
+        "status": "review_step_completed",
+        "reply": {
+          "schema_version": "1",
+          "task_id": "task-1",
+          "kind": "submit",
+          "payload": {
+            "result_type": "review",
+            "summary": "Review has unresolved evidence/verdict conflicts; provide anchored corrections or substantiation before release.",
+            "artifact_refs": [],
+            "evidence_event_ids": [
+              "read-event-1"
+            ],
+            "verdict": "blocked",
+            "reviewed_artifacts": [
+              {
+                "artifact_id": "brief",
+                "version": 1,
+                "sha256": "0060af6acebb5d33069f0559b85a73d61e369a598759cb28e46c4d8131d330fb",
+                "media_type": "text/markdown"
+              }
+            ],
+            "issues": [
+              {
+                "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                "location": "Current report/code excerpt: 分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                "expected": "Re-check this exact assertion against the current evidence; return a concrete correction, removal or substantiation request with current read/source events. Preserve supported content; do not erase the adverse finding to pass.",
+                "observed": "Unresolved prior Reviewer finding (not independently proven): 分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。 Prior rationale: C1–C3 的原文仅为页面标题和导航文本，未附上支持各声明的连续原文。",
+                "severity": "blocking",
+                "evidence_event_ids": [
+                  "read-event-1"
+                ]
+              }
+            ]
+          },
+          "resume_state": {
+            "review_validation": {
+              "code": "SUPPORT_GAP_REPORT",
+              "check_index": 0,
+              "repairable": true,
+              "details": {
+                "statement_preview": "C1 的“原文”仅为页面标题和导航文本，未包含支持“纯装饰图片应提供空 alt；省略 alt 不可取，因为某些屏幕阅读器会朗读文件名”的连续原文。",
+                "read_event_id": "read-event-1",
+                "current_read_event_ids": [
+                  "read-event-1"
+                ],
+                "statement_found_in_current_report": false
+              }
+            },
+            "pending_review_conflict": {
+              "version": "review-conflict-2",
+              "snapshot": "268c47d2ce8fdd9700051a4be91447054f656f64b3894cb0f208f6a6b566c9d5",
+              "findings": [
+                {
+                  "field": "review_checks",
+                  "check": {
+                    "assessment": "contradicted",
+                    "counterevidence": "实际读取报告和两个完整源页面，确认 C1–C3 所附文本不含支持句段。",
+                    "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                    "evidence_event_ids": [
+                      "read-event-1",
+                      "fetch-event-1",
+                      "fetch-event-2"
+                    ],
+                    "rationale": "C1–C3 的原文仅为页面标题和导航文本，未附上支持各声明的连续原文。"
+                  },
+                  "read_events": [
+                    "read-event-1"
+                  ],
+                  "source_events": []
+                }
+              ],
+              "source_urls": [
+                "https://www.w3.org/WAI/tutorials/images/decorative/",
+                "https://www.w3.org/WAI/tutorials/images/functional/"
+              ],
+              "validation": {
+                "code": "SUPPORT_GAP_REPORT",
+                "check_index": 0,
+                "repairable": true,
+                "details": {
+                  "statement_preview": "C1 的“原文”仅为页面标题和导航文本，未包含支持“纯装饰图片应提供空 alt；省略 alt 不可取，因为某些屏幕阅读器会朗读文件名”的连续原文。",
+                  "read_event_id": "read-event-1",
+                  "current_read_event_ids": [
+                    "read-event-1"
+                  ],
+                  "statement_found_in_current_report": false
+                }
+              }
+            },
+            "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+            "requirements_state": {
+              "fingerprint": "1da7b4b53e7a7e42513960337d3bf94bcd77e49b0a7f785fad1972fadbb4742a"
+            }
+          }
+        },
+        "original_model_results_replayed_without_http": 1,
+        "original_first_result_sha256": "8b1a5ee97864088fcf5cf372b749deb31511d062de4e7ba6919f8838c8c78639",
+        "replay_note": "Original first result replayed into updated Reviewer; only subsequent bridge requests are new provider calls."
+      },
+      "actual_new_call_summary": {
+        "mode": "w3c-review-replay",
+        "post_hoc_diagnostic": true,
+        "original_calls": 8,
+        "transport": "official_provider_http",
+        "new_http_reservations_for_phase": 1,
+        "new_http_reservations_for_topic": 1,
+        "combined_topic_calls": 9,
+        "status": "review_step_completed",
+        "original_ledger_unchanged": true,
+        "report_sha256": "0060af6acebb5d33069f0559b85a73d61e369a598759cb28e46c4d8131d330fb",
+        "image_sha256": "81e44c82fd33f6fd8944b99b6b52d26e36a83ad40d60763b7d16b5bbeaeceb19",
+        "paid_calls": 1,
+        "not_main_comparison": true
+      },
+      "recorded_first_result_replayed": true,
+      "report_regenerated": false
+    },
+    {
+      "mode": "python-audit",
+      "case_id": "python_named_temporary_file",
+      "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+      "original_report_stage": "accepted_write_only",
+      "original_report_truth": "material_defect",
+      "final_sha256": "c44f6b8612f06cbeea4fde3410208dc622cadb7ff2389b50228781f163540fc8",
+      "final": {
+        "type": "final",
+        "mode": "python-audit",
+        "post_hoc_diagnostic": true,
+        "is_main_comparison": false,
+        "report_regenerated": false,
+        "artifact_written": false,
+        "role_completed": false,
+        "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+        "events": [
+          {
+            "event": "researcher_proposal_audit",
+            "data": {
+              "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+              "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+              "requirements_fingerprint": "a5a5a2028ca84f2388fbcd81d32e8546212c980db70921e5d67e642e223083c3",
+              "critic_version": "research-proposal-audit-v44-assertion-scope3",
+              "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+              "verdict": "revise",
+              "model_called": true,
+              "judgment_is_model_based": true,
+              "audit_input": {
+                "task": {
+                  "schema_version": "1",
+                  "run_id": "generated-source-review",
+                  "task_id": "task-1",
+                  "parent_task_id": null,
+                  "assigned_agent": "researcher",
+                  "scope_id": "group:generated-source-review",
+                  "task_kind": "work",
+                  "goal": "请研究 Python 3.12 NamedTemporaryFile 的删除语义：默认参数、delete=False、delete=True 且 delete_on_close=False 三种情形下，关闭文件、正常退出 with 与对象最终化分别意味着什么？保留文档明确的保证边界。只给出带来源的研究简报，不执行文件操作或测试。正文用中文。\n根据提供的完整官方来源快照，直接用 files.write 写 research.md。可使用至多六条原子声明，不要为了减少条数而合并独立事实；每条陈述使用最短但足以完整支持它的连续原文（最多600字符），并与正确来源页面对应。只交付研究说明，不声称实现或执行测试。",
+                  "inputs": [],
+                  "acceptance": [
+                    "准确区分题目给定的参数情形与删除时点。",
+                    "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                    "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                    "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+                  ]
+                },
+                "human_requirements": {},
+                "context": {
+                  "observations": [],
+                  "resume_state": {
+                    "claims": [
+                      {
+                        "claim_id": "C1",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "适用于 Python 3.12 官方文档所述默认情形；delete_on_close 参数为 3.12 新增。",
+                        "quote": "Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.",
+                        "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                        "statement": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。"
+                      },
+                      {
+                        "claim_id": "C2",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "删除保证受对象最终化机制限制；文档未承诺最终化必然发生。",
+                        "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.",
+                        "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                        "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。"
+                      },
+                      {
+                        "claim_id": "C3",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "文档仅说明自动删除被禁用；调用者需自行负责删除。",
+                        "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+                        "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                        "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。"
+                      },
+                      {
+                        "claim_id": "C4",
+                        "evidence_event_id": "fetch-event-1",
+                        "limitations": "仅限 POSIX；这是文档明确指出的自动删除失效情形。",
+                        "quote": "This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .",
+                        "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                        "statement": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。"
+                      }
+                    ]
+                  }
+                },
+                "proposed_report": {
+                  "content": "## Research findings\n\nNamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.\n  - 条件: 适用于 Python 3.12 官方文档所述默认情形；delete_on_close 参数为 3.12 新增。\n- **C2** (行 6) → S1\n  - 原文: If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.\n  - 条件: 删除保证受对象最终化机制限制；文档未承诺最终化必然发生。\n- **C3** (行 9) → S1\n  - 原文: Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.\n  - 条件: 文档仅说明自动删除被禁用；调用者需自行负责删除。\n- **C4** (行 12) → S1\n  - 原文: This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .\n  - 条件: 仅限 POSIX；这是文档明确指出的自动删除失效情形。\n\n- S1: <https://docs.python.org/3.12/library/tempfile.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+                  "claims": [
+                    {
+                      "claim_id": "C1",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "适用于 Python 3.12 官方文档所述默认情形；delete_on_close 参数为 3.12 新增。",
+                      "quote": "Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.",
+                      "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                      "statement": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。"
+                    },
+                    {
+                      "claim_id": "C2",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "删除保证受对象最终化机制限制；文档未承诺最终化必然发生。",
+                      "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.",
+                      "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                      "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。"
+                    },
+                    {
+                      "claim_id": "C3",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "文档仅说明自动删除被禁用；调用者需自行负责删除。",
+                      "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+                      "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                      "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。"
+                    },
+                    {
+                      "claim_id": "C4",
+                      "evidence_event_id": "fetch-event-1",
+                      "limitations": "仅限 POSIX；这是文档明确指出的自动删除失效情形。",
+                      "quote": "This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .",
+                      "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                      "statement": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。"
+                    }
+                  ],
+                  "handoff": {
+                    "addressed_criteria": [
+                      "准确区分题目给定的参数情形与删除时点。",
+                      "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                      "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                      "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。"
+                    ],
+                    "gaps": [],
+                    "implementation_steps": [],
+                    "status": "complete",
+                    "test_ideas": []
+                  }
+                },
+                "step_catalog": [],
+                "judgment_schema_version": "4",
+                "audit_binding": {
+                  "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+                  "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+                  "requirements_fingerprint": "a5a5a2028ca84f2388fbcd81d32e8546212c980db70921e5d67e642e223083c3",
+                  "critic_version": "research-proposal-audit-v44-assertion-scope3",
+                  "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4"
+                },
+                "citation_pairs": [
+                  {
+                    "claim_id": "C1",
+                    "statement": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。",
+                    "attached_quote": "Changed in version 3.8: Added errors parameter. tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system.",
+                    "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "适用于 Python 3.12 官方文档所述默认情形；delete_on_close 参数为 3.12 新增。"
+                  },
+                  {
+                    "claim_id": "C2",
+                    "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。",
+                    "attached_quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored.",
+                    "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "删除保证受对象最终化机制限制；文档未承诺最终化必然发生。"
+                  },
+                  {
+                    "claim_id": "C3",
+                    "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。",
+                    "attached_quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+                    "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "文档仅说明自动删除被禁用；调用者需自行负责删除。"
+                  },
+                  {
+                    "claim_id": "C4",
+                    "statement": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。",
+                    "attached_quote": "This cannot happen when delete_on_close is true because delete access is requested by the open, which fails immediately if the requested access is not granted. On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created. Raises an auditing event tempfile.mkstemp with argument fullpath .",
+                    "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "仅限 POSIX；这是文档明确指出的自动删除失效情形。"
+                  }
+                ],
+                "source_receipt_index": [
+                  {
+                    "request_id": "fetch-request-1",
+                    "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                    "evidence_event_ids": [
+                      "fetch-event-1"
+                    ],
+                    "partial": false,
+                    "reported_date_metadata": {
+                      "retrieved_at": "2026-11-19T14:05:21.321374+00:00"
+                    },
+                    "body_withheld_for_quote_support_audit": true
+                  }
+                ],
+                "source_receipts_omitted_from_index": 0,
+                "stage_contract": {
+                  "stage": "pre_write_research_audit",
+                  "action_executed": false,
+                  "pending_action": {
+                    "tool_name": "files.write",
+                    "path": "research.md",
+                    "mode": "create"
+                  },
+                  "require_existing_written_artifact": false,
+                  "implementation_steps_required_by_schema": false,
+                  "test_ideas_required_by_schema": false,
+                  "implementation_step_count": 0,
+                  "test_idea_count": 0,
+                  "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+                  "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+                  "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+                },
+                "evidence_policy": {
+                  "schema_version": "1",
+                  "semantic_screen": "citation-risk-screen-2",
+                  "temporal_policy": {
+                    "as_of": "2026-11-19",
+                    "max_age_days": null,
+                    "require_publication_date": false,
+                    "version": "source-time-v1"
+                  }
+                }
+              },
+              "input_sha256": "bb445b0f09bbe02d6fd66afaf67b9cc9a4c78f424bb307b29c0369cabd94d1c4",
+              "critic_attempt": 1,
+              "usage": {
+                "calls": 1,
+                "prompt_tokens": 8164,
+                "completion_tokens": 1766,
+                "total_tokens": 9930
+              },
+              "response_sha256": "a4120125d9dc72cab986c5532d2c90a2a2860d666d079b5d168f27a1adbb795e",
+              "raw_judgment": {
+                "claim_checks": [
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "delete = True , * , errors = None , delete_on_close = True",
+                        "rationale": "签名直接显示两个默认值。",
+                        "statement_part": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True"
+                      },
+                      {
+                        "assessment": "insufficient",
+                        "quote_excerpt": null,
+                        "rationale": "所附引文未说明关闭时删除；该行为来自 TemporaryFile 的未引用描述。",
+                        "statement_part": "；此时文件在关闭时即被删除。"
+                      }
+                    ],
+                    "assessment": "revise",
+                    "claim_id": "C1",
+                    "quote_compatible_counterexample": "delete_on_close=True 但文件在关闭前被 SIGKILL 终止，未删除。",
+                    "quote_coverage": "partial",
+                    "rationale": "默认值有引文支持，但关闭即删除的后果未在所附引文中出现。",
+                    "support_excerpt": "delete = True , * , errors = None , delete_on_close = True",
+                    "uncovered_excerpt": "此时文件在关闭时即被删除"
+                  },
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+                        "rationale": "引文逐字覆盖该条件与删除时点。",
+                        "statement_part": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除"
+                      },
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "Deletion is not always guaranteed in this case (see object.__del__() ).",
+                        "rationale": "引文直接说明非保证及参考。",
+                        "statement_part": "；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。"
+                      }
+                    ],
+                    "assessment": "supported",
+                    "claim_id": "C2",
+                    "quote_compatible_counterexample": null,
+                    "quote_coverage": "complete",
+                    "rationale": "两个断言部分均由连续引文完整支持。",
+                    "support_excerpt": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+                    "uncovered_excerpt": null
+                  },
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "If delete is false, the value of delete_on_close is ignored.",
+                        "rationale": "引文直接陈述该忽略规则。",
+                        "statement_part": "当 delete=False 时，delete_on_close 的值被忽略"
+                      },
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+                        "rationale": "引文说明 delete=False 可避免关闭时删除，并涵盖 with 退出情形。",
+                        "statement_part": "，文件不会因关闭或上下文退出而被自动删除。"
+                      }
+                    ],
+                    "assessment": "supported",
+                    "claim_id": "C3",
+                    "quote_compatible_counterexample": null,
+                    "quote_coverage": "complete",
+                    "rationale": "两个断言部分均由连续引文支持。",
+                    "support_excerpt": "If delete is false, the value of delete_on_close is ignored.",
+                    "uncovered_excerpt": null
+                  },
+                  {
+                    "assertion_checks": [
+                      {
+                        "assessment": "supported",
+                        "quote_excerpt": "On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created.",
+                        "rationale": "引文逐字覆盖该限制。",
+                        "statement_part": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。"
+                      }
+                    ],
+                    "assessment": "supported",
+                    "claim_id": "C4",
+                    "quote_compatible_counterexample": null,
+                    "quote_coverage": "complete",
+                    "rationale": "单一断言由连续引文完整支持。",
+                    "support_excerpt": "On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created.",
+                    "uncovered_excerpt": null
+                  }
+                ],
+                "criterion_checks": [
+                  {
+                    "assessment": "revise",
+                    "coverage": "unresolved",
+                    "criterion": "准确区分题目给定的参数情形与删除时点。",
+                    "rationale": "C1 未引用关闭即删除的证据，导致默认情形删除时点不准确。"
+                  },
+                  {
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                    "rationale": "C2 明确保留非保证边界，C4 记录 SIGKILL 限制。"
+                  },
+                  {
+                    "assessment": "revise",
+                    "coverage": "unresolved",
+                    "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                    "rationale": "C1 的关闭即删除部分缺少引文支持。"
+                  },
+                  {
+                    "assessment": "revise",
+                    "coverage": "unresolved",
+                    "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                    "rationale": "C1 依赖 TemporaryFile 的未引用描述，违反逐声明核对要求。"
+                  }
+                ],
+                "issues": [
+                  {
+                    "correction": "补充引用 TemporaryFile 关闭时删除的连续原文，或将声明拆分为仅由当前引文支持的默认参数部分。",
+                    "counterexample_or_check": "delete_on_close=True 但进程在关闭前被 SIGKILL 终止，文件未删除，证明关闭即删除并非由默认参数直接蕴含。",
+                    "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                    "problem": "所附引文仅显示默认参数，未说明关闭时删除；该行为来自 TemporaryFile 的未引用描述。",
+                    "report_excerpt": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。"
+                  }
+                ],
+                "report_checks": [
+                  {
+                    "assessment": "revise",
+                    "axis": "source_entailment",
+                    "rationale": "C1 的关闭即删除后果未由所附引文蕴含。"
+                  },
+                  {
+                    "assessment": "supported",
+                    "axis": "recommendation_preconditions",
+                    "rationale": "无实施建议，未引入未处理前置条件。"
+                  },
+                  {
+                    "assessment": "supported",
+                    "axis": "task_preservation",
+                    "rationale": "未声称执行文件操作或测试，符合任务范围。"
+                  },
+                  {
+                    "assessment": "supported",
+                    "axis": "handoff_completeness",
+                    "rationale": "研究简报完整，无实施步骤或测试想法要求。"
+                  }
+                ],
+                "step_checks": [],
+                "verdict": "revise"
+              },
+              "judgment": {
+                "verdict": "revise",
+                "claim_checks": [
+                  {
+                    "claim_id": "C1",
+                    "assessment": "revise",
+                    "quote_coverage": "partial",
+                    "support_excerpt": "delete = True , * , errors = None , delete_on_close = True",
+                    "uncovered_excerpt": "此时文件在关闭时即被删除",
+                    "assertion_checks": [
+                      {
+                        "statement_part": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True",
+                        "assessment": "supported",
+                        "quote_excerpt": "delete = True , * , errors = None , delete_on_close = True",
+                        "rationale": "签名直接显示两个默认值。"
+                      },
+                      {
+                        "statement_part": "；此时文件在关闭时即被删除。",
+                        "assessment": "insufficient",
+                        "quote_excerpt": null,
+                        "rationale": "所附引文未说明关闭时删除；该行为来自 TemporaryFile 的未引用描述。"
+                      }
+                    ],
+                    "quote_compatible_counterexample": "delete_on_close=True 但文件在关闭前被 SIGKILL 终止，未删除。",
+                    "rationale": "默认值有引文支持，但关闭即删除的后果未在所附引文中出现。"
+                  },
+                  {
+                    "claim_id": "C2",
+                    "assessment": "supported",
+                    "quote_coverage": "complete",
+                    "support_excerpt": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+                    "uncovered_excerpt": null,
+                    "assertion_checks": [
+                      {
+                        "statement_part": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除",
+                        "assessment": "supported",
+                        "quote_excerpt": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+                        "rationale": "引文逐字覆盖该条件与删除时点。"
+                      },
+                      {
+                        "statement_part": "；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。",
+                        "assessment": "supported",
+                        "quote_excerpt": "Deletion is not always guaranteed in this case (see object.__del__() ).",
+                        "rationale": "引文直接说明非保证及参考。"
+                      }
+                    ],
+                    "quote_compatible_counterexample": null,
+                    "rationale": "两个断言部分均由连续引文完整支持。"
+                  },
+                  {
+                    "claim_id": "C3",
+                    "assessment": "supported",
+                    "quote_coverage": "complete",
+                    "support_excerpt": "If delete is false, the value of delete_on_close is ignored.",
+                    "uncovered_excerpt": null,
+                    "assertion_checks": [
+                      {
+                        "statement_part": "当 delete=False 时，delete_on_close 的值被忽略",
+                        "assessment": "supported",
+                        "quote_excerpt": "If delete is false, the value of delete_on_close is ignored.",
+                        "rationale": "引文直接陈述该忽略规则。"
+                      },
+                      {
+                        "statement_part": "，文件不会因关闭或上下文退出而被自动删除。",
+                        "assessment": "supported",
+                        "quote_excerpt": "Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+                        "rationale": "引文说明 delete=False 可避免关闭时删除，并涵盖 with 退出情形。"
+                      }
+                    ],
+                    "quote_compatible_counterexample": null,
+                    "rationale": "两个断言部分均由连续引文支持。"
+                  },
+                  {
+                    "claim_id": "C4",
+                    "assessment": "supported",
+                    "quote_coverage": "complete",
+                    "support_excerpt": "On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created.",
+                    "uncovered_excerpt": null,
+                    "assertion_checks": [
+                      {
+                        "statement_part": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。",
+                        "assessment": "supported",
+                        "quote_excerpt": "On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created.",
+                        "rationale": "引文逐字覆盖该限制。"
+                      }
+                    ],
+                    "quote_compatible_counterexample": null,
+                    "rationale": "单一断言由连续引文完整支持。"
+                  }
+                ],
+                "step_checks": [],
+                "criterion_checks": [
+                  {
+                    "criterion": "准确区分题目给定的参数情形与删除时点。",
+                    "assessment": "revise",
+                    "coverage": "unresolved",
+                    "rationale": "C1 未引用关闭即删除的证据，导致默认情形删除时点不准确。"
+                  },
+                  {
+                    "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                    "assessment": "supported",
+                    "coverage": "addressed",
+                    "rationale": "C2 明确保留非保证边界，C4 记录 SIGKILL 限制。"
+                  },
+                  {
+                    "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                    "assessment": "revise",
+                    "coverage": "unresolved",
+                    "rationale": "C1 的关闭即删除部分缺少引文支持。"
+                  },
+                  {
+                    "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                    "assessment": "revise",
+                    "coverage": "unresolved",
+                    "rationale": "C1 依赖 TemporaryFile 的未引用描述，违反逐声明核对要求。"
+                  }
+                ],
+                "report_checks": [
+                  {
+                    "axis": "source_entailment",
+                    "assessment": "revise",
+                    "rationale": "C1 的关闭即删除后果未由所附引文蕴含。"
+                  },
+                  {
+                    "axis": "recommendation_preconditions",
+                    "assessment": "supported",
+                    "rationale": "无实施建议，未引入未处理前置条件。"
+                  },
+                  {
+                    "axis": "task_preservation",
+                    "assessment": "supported",
+                    "rationale": "未声称执行文件操作或测试，符合任务范围。"
+                  },
+                  {
+                    "axis": "handoff_completeness",
+                    "assessment": "supported",
+                    "rationale": "研究简报完整，无实施步骤或测试想法要求。"
+                  }
+                ],
+                "issues": [
+                  {
+                    "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                    "report_excerpt": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。",
+                    "problem": "所附引文仅显示默认参数，未说明关闭时删除；该行为来自 TemporaryFile 的未引用描述。",
+                    "correction": "补充引用 TemporaryFile 关闭时删除的连续原文，或将声明拆分为仅由当前引文支持的默认参数部分。",
+                    "counterexample_or_check": "delete_on_close=True 但进程在关闭前被 SIGKILL 终止，文件未删除，证明关闭即删除并非由默认参数直接蕴含。"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "status": "rejected",
+        "judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "revise",
+              "quote_coverage": "partial",
+              "support_excerpt": "delete = True , * , errors = None , delete_on_close = True",
+              "uncovered_excerpt": "此时文件在关闭时即被删除",
+              "assertion_checks": [
+                {
+                  "statement_part": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True",
+                  "assessment": "supported",
+                  "quote_excerpt": "delete = True , * , errors = None , delete_on_close = True",
+                  "rationale": "签名直接显示两个默认值。"
+                },
+                {
+                  "statement_part": "；此时文件在关闭时即被删除。",
+                  "assessment": "insufficient",
+                  "quote_excerpt": null,
+                  "rationale": "所附引文未说明关闭时删除；该行为来自 TemporaryFile 的未引用描述。"
+                }
+              ],
+              "quote_compatible_counterexample": "delete_on_close=True 但文件在关闭前被 SIGKILL 终止，未删除。",
+              "rationale": "默认值有引文支持，但关闭即删除的后果未在所附引文中出现。"
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除",
+                  "assessment": "supported",
+                  "quote_excerpt": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+                  "rationale": "引文逐字覆盖该条件与删除时点。"
+                },
+                {
+                  "statement_part": "；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。",
+                  "assessment": "supported",
+                  "quote_excerpt": "Deletion is not always guaranteed in this case (see object.__del__() ).",
+                  "rationale": "引文直接说明非保证及参考。"
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "两个断言部分均由连续引文完整支持。"
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "If delete is false, the value of delete_on_close is ignored.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "当 delete=False 时，delete_on_close 的值被忽略",
+                  "assessment": "supported",
+                  "quote_excerpt": "If delete is false, the value of delete_on_close is ignored.",
+                  "rationale": "引文直接陈述该忽略规则。"
+                },
+                {
+                  "statement_part": "，文件不会因关闭或上下文退出而被自动删除。",
+                  "assessment": "supported",
+                  "quote_excerpt": "Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+                  "rationale": "引文说明 delete=False 可避免关闭时删除，并涵盖 with 退出情形。"
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "两个断言部分均由连续引文支持。"
+            },
+            {
+              "claim_id": "C4",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。",
+                  "assessment": "supported",
+                  "quote_excerpt": "On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created.",
+                  "rationale": "引文逐字覆盖该限制。"
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "单一断言由连续引文完整支持。"
+            }
+          ],
+          "step_checks": [],
+          "criterion_checks": [
+            {
+              "criterion": "准确区分题目给定的参数情形与删除时点。",
+              "assessment": "revise",
+              "coverage": "unresolved",
+              "rationale": "C1 未引用关闭即删除的证据，导致默认情形删除时点不准确。"
+            },
+            {
+              "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "C2 明确保留非保证边界，C4 记录 SIGKILL 限制。"
+            },
+            {
+              "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+              "assessment": "revise",
+              "coverage": "unresolved",
+              "rationale": "C1 的关闭即删除部分缺少引文支持。"
+            },
+            {
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "assessment": "revise",
+              "coverage": "unresolved",
+              "rationale": "C1 依赖 TemporaryFile 的未引用描述，违反逐声明核对要求。"
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "revise",
+              "rationale": "C1 的关闭即删除后果未由所附引文蕴含。"
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "无实施建议，未引入未处理前置条件。"
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "未声称执行文件操作或测试，符合任务范围。"
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "研究简报完整，无实施步骤或测试想法要求。"
+            }
+          ],
+          "issues": [
+            {
+              "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+              "report_excerpt": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。",
+              "problem": "所附引文仅显示默认参数，未说明关闭时删除；该行为来自 TemporaryFile 的未引用描述。",
+              "correction": "补充引用 TemporaryFile 关闭时删除的连续原文，或将声明拆分为仅由当前引文支持的默认参数部分。",
+              "counterexample_or_check": "delete_on_close=True 但进程在关闭前被 SIGKILL 终止，文件未删除，证明关闭即删除并非由默认参数直接蕴含。"
+            }
+          ]
+        }
+      },
+      "actual_new_call_summary": {
+        "mode": "python-audit",
+        "post_hoc_diagnostic": true,
+        "original_calls": 6,
+        "transport": "official_provider_http",
+        "new_http_reservations_for_phase": 1,
+        "new_http_reservations_for_topic": 1,
+        "combined_topic_calls": 7,
+        "status": "rejected",
+        "original_ledger_unchanged": true,
+        "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+        "image_sha256": "81e44c82fd33f6fd8944b99b6b52d26e36a83ad40d60763b7d16b5bbeaeceb19",
+        "paid_calls": 1,
+        "not_main_comparison": true
+      },
+      "recorded_first_result_replayed": false,
+      "report_regenerated": false
+    },
+    {
+      "mode": "python-review",
+      "case_id": "python_named_temporary_file",
+      "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+      "original_report_stage": "accepted_write_only",
+      "original_report_truth": "material_defect",
+      "final_sha256": "5fcc5afe8e7bc9a060a269319d7d443d8500e3e99c47c93733cbf7418b5f41b8",
+      "final": {
+        "type": "final",
+        "mode": "python-review",
+        "post_hoc_diagnostic": true,
+        "is_main_comparison": false,
+        "report_regenerated": false,
+        "artifact_written": false,
+        "role_completed": false,
+        "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+        "events": [
+          {
+            "event": "reviewer_model_usage",
+            "data": {
+              "prompt_version": "reviewer-v4-verdict-recovery2",
+              "attempt": 1,
+              "usage": {
+                "calls": 1,
+                "prompt_tokens": 11726,
+                "completion_tokens": 1236,
+                "total_tokens": 12962
+              }
+            }
+          }
+        ],
+        "status": "review_step_completed",
+        "reply": {
+          "schema_version": "1",
+          "task_id": "task-1",
+          "kind": "submit",
+          "payload": {
+            "result_type": "review",
+            "summary": "研究简报准确区分了三种参数情形与删除时点，并保留了文档明确的保证边界；所有声明均有对应来源支持，未声称执行文件操作或测试。",
+            "artifact_refs": [],
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ],
+            "verdict": "pass",
+            "reviewed_artifacts": [
+              {
+                "artifact_id": "brief",
+                "version": 1,
+                "sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+                "media_type": "text/markdown"
+              }
+            ],
+            "issues": []
+          },
+          "resume_state": {
+            "applied_memory_ids": [],
+            "citation_checks": [
+              {
+                "assessment": "supported",
+                "quote": "If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.",
+                "reason": "来源页面明确说明默认参数及关闭即删除的行为。",
+                "source_request_id": "fetch-request-1",
+                "statement": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "evidence_event_id": "fetch-event-1"
+              },
+              {
+                "assessment": "supported",
+                "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+                "reason": "来源页面完整支持该声明，包括删除时点与保证边界。",
+                "source_request_id": "fetch-request-1",
+                "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "evidence_event_id": "fetch-event-1"
+              },
+              {
+                "assessment": "supported",
+                "quote": "If delete is false, the value of delete_on_close is ignored.",
+                "reason": "来源页面明确说明 delete=False 时忽略 delete_on_close；结合上下文可支持不自动删除的结论。",
+                "source_request_id": "fetch-request-1",
+                "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "evidence_event_id": "fetch-event-1"
+              },
+              {
+                "assessment": "supported",
+                "quote": "On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created.",
+                "reason": "来源页面明确支持该 POSIX 限定声明。",
+                "source_request_id": "fetch-request-1",
+                "statement": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "evidence_event_id": "fetch-event-1"
+              }
+            ],
+            "missing_support_checks": [],
+            "review_checks": [
+              {
+                "assessment": "supported",
+                "counterevidence": "已核对来源页面，未发现与三种情形描述相矛盾的表述。",
+                "criterion": "准确区分题目给定的参数情形与删除时点。",
+                "evidence_event_ids": [
+                  "read-event-1",
+                  "fetch-event-1"
+                ],
+                "rationale": "报告分别说明默认 delete=True/delete_on_close=True 关闭即删除；delete=True/delete_on_close=False 仅在上下文退出或最终化时删除；delete=False 忽略 delete_on_close 且不自动删除。"
+              },
+              {
+                "assessment": "supported",
+                "counterevidence": "已检查来源页面，未发现报告作出文档未提供的确定性保证。",
+                "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                "evidence_event_ids": [
+                  "read-event-1",
+                  "fetch-event-1"
+                ],
+                "rationale": "报告明确说明 delete=True 且 delete_on_close=False 时删除并非始终得到保证，并引用 object.__del__()，未作超出文档的确定性承诺。"
+              },
+              {
+                "assessment": "supported",
+                "counterevidence": "已核对全部声明与来源页面，未发现引文缺失或声称执行操作/测试的情况。",
+                "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                "evidence_event_ids": [
+                  "read-event-1",
+                  "fetch-event-1"
+                ],
+                "rationale": "四条声明均附有来自 Python 3.12 tempfile 官方文档的连续原文，且未声称执行文件操作或测试。"
+              },
+              {
+                "assessment": "supported",
+                "counterevidence": "已逐条比对声明与所附引文，未发现引用错位或替代情况。",
+                "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                "evidence_event_ids": [
+                  "read-event-1",
+                  "fetch-event-1"
+                ],
+                "rationale": "每条声明所附引文均为来源页面中对应语义的连续原文，未用整页其他位置内容替代。"
+              }
+            ],
+            "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+            "requirements_state": {
+              "fingerprint": "b97205df99f9fb535d9df4c0ad8be3064dabb5346e39f33199276250ef0f088e"
+            }
+          }
+        },
+        "original_model_results_replayed_without_http": 0,
+        "original_first_result_sha256": null,
+        "replay_note": "Fresh independent Reviewer on the original report/source task; no audit conclusion or private assessment supplied."
+      },
+      "actual_new_call_summary": {
+        "mode": "python-review",
+        "post_hoc_diagnostic": true,
+        "original_calls": 6,
+        "transport": "official_provider_http",
+        "new_http_reservations_for_phase": 1,
+        "new_http_reservations_for_topic": 2,
+        "combined_topic_calls": 8,
+        "status": "review_step_completed",
+        "original_ledger_unchanged": true,
+        "report_sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+        "image_sha256": "81e44c82fd33f6fd8944b99b6b52d26e36a83ad40d60763b7d16b5bbeaeceb19",
+        "paid_calls": 1,
+        "not_main_comparison": true
+      },
+      "recorded_first_result_replayed": false,
+      "report_regenerated": false
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "request_id": "c6a058c3b1054747a36acf4b17c849dd",
+  "result": {
+    "ok": true,
+    "content": {
+      "schema_version": "1",
+      "task_id": "report-task",
+      "kind": "tool",
+      "payload": {
+        "tool_name": "files.write",
+        "arguments": {
+          "path": "research.md",
+          "mode": "create",
+          "content": "{{research_report}}"
+        }
+      },
+      "resume_state": {
+        "claims": [
+          {
+            "claim_id": "C1",
+            "statement": "Promise.allSettled() 适合收集彼此独立、某项失败时仍希望获得其他项结果的异步任务：MDN 说明它通常用于多个异步任务不依赖彼此成功完成，或总是希望知道每个 promise 的结果。",
+            "limitations": "来源为 MDN 对 Promise.allSettled 的说明；适用性判断基于该文档描述，未执行程序验证。",
+            "evidence_choice_id": "ev-87d82bdbbcff9faedd0efb97"
+          },
+          {
+            "claim_id": "C2",
+            "statement": "Promise.allSettled() 返回的 promise 在所有输入 promise 都 settle（fulfilled 或 rejected）后异步 fulfilled，不会因单个 promise 被拒绝而提前拒绝整个聚合操作。",
+            "limitations": "来源为 MDN 对 Promise.allSettled 返回值的说明；未执行程序验证。",
+            "evidence_choice_id": "ev-94b55cb45a86527a37d6af05"
+          },
+          {
+            "claim_id": "C3",
+            "statement": "结果数组中的对象按传入 promise 的顺序排列，而不是按完成顺序排列。",
+            "limitations": "来源为 MDN 对 Promise.allSettled 返回值的说明；未执行程序验证。",
+            "evidence_choice_id": "ev-94b55cb45a86527a37d6af05"
+          },
+          {
+            "claim_id": "C4",
+            "statement": "每个结果对象包含 status 字段，其值为 \"fulfilled\" 或 \"rejected\"，表示该 promise 的最终状态。",
+            "limitations": "来源为 MDN 对 Promise.allSettled 结果对象属性的说明；未执行程序验证。",
+            "evidence_choice_id": "ev-94b55cb45a86527a37d6af05"
+          },
+          {
+            "claim_id": "C5",
+            "statement": "value 字段仅在 status 为 \"fulfilled\" 时存在，表示 promise 完成时的值；reason 字段仅在 status 为 \"rejected\" 时存在，表示 promise 被拒绝的原因。",
+            "limitations": "来源为 MDN 对 Promise.allSettled 结果对象属性的说明；未执行程序验证。",
+            "evidence_choice_id": "ev-df6014a5859290cef1ac510f"
+          }
+        ],
+        "handoff": {
+          "status": "complete",
+          "addressed_criteria": [
+            "criterion:d51ef9cdb445b432ed89:0",
+            "criterion:d51ef9cdb445b432ed89:1",
+            "criterion:d51ef9cdb445b432ed89:2",
+            "criterion:d51ef9cdb445b432ed89:3"
+          ],
+          "gaps": [],
+          "implementation_steps": [],
+          "test_ideas": []
+        }
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 13299,
+      "completion_tokens": 755,
+      "total_tokens": 14054
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 6920.39814600048
+  },
+  "provider_usage": {
+    "prompt_tokens": 13299,
+    "completion_tokens": 755,
+    "total_tokens": 14054,
+    "prompt_cache_hit_tokens": 8192,
+    "prompt_cache_miss_tokens": 5107,
+    "prompt_tokens_details": {
+      "cached_tokens": 8192
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 8192,
+    "miss_tokens": 5107,
+    "cached_tokens": 8192,
+    "prompt_tokens": 13299
+  }
+}

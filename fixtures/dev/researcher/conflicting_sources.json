@@ -1,0 +1,88 @@
+{
+  "task": {
+    "inputs": [],
+    "scope_id": "group-research",
+    "goal": "Explain the conflict between current and pinned Python documentation.",
+    "run_id": "researcher-cases",
+    "schema_version": "1",
+    "task_id": "research-conflicting-sources",
+    "assigned_agent": "researcher",
+    "acceptance": [
+      "Use visible source evidence and state uncertainty."
+    ],
+    "task_kind": "work"
+  },
+  "mode": "mock",
+  "model_responses": [
+    {
+      "resume_state": {
+        "stage": "await_report_write"
+      },
+      "payload": {
+        "tool_name": "files.write",
+        "arguments": {
+          "content": "The two version labels differ. The project pins Python 3.11, so its applicable behavior must be checked in that version. Sources: https://docs.python.org/3/library/json.html and https://docs.python.org/3.11/library/json.html",
+          "path": "comparison.md",
+          "mode": "create"
+        }
+      },
+      "kind": "tool"
+    }
+  ],
+  "context": {
+    "observations": [
+      {
+        "payload": {
+          "request_id": "req-current",
+          "data": {
+            "url": "https://docs.python.org/3/library/json.html",
+            "source_id": "source-1",
+            "text": "Current documentation uses a newer version label.",
+            "status": "fetched"
+          },
+          "ok": true,
+          "artifact_refs": [],
+          "truncated": false,
+          "elapsed_ms": 1.0,
+          "error": null
+        },
+        "evidence_event_ids": [
+          "event-current"
+        ],
+        "request_id": "req-current",
+        "type": "tool",
+        "status": "success"
+      },
+      {
+        "payload": {
+          "request_id": "req-version",
+          "data": {
+            "url": "https://docs.python.org/3.11/library/json.html",
+            "source_id": "source-2",
+            "text": "The pinned Python 3.11 documentation has a different version label.",
+            "status": "fetched"
+          },
+          "ok": true,
+          "artifact_refs": [],
+          "truncated": false,
+          "elapsed_ms": 1.0,
+          "error": null
+        },
+        "evidence_event_ids": [
+          "event-version"
+        ],
+        "request_id": "req-version",
+        "type": "tool",
+        "status": "success"
+      }
+    ],
+    "memories": [],
+    "remaining_budget": {
+      "remaining_seconds": 60.0,
+      "steps_remaining": 10
+    },
+    "messages": [],
+    "resume_state": {},
+    "phase": "work"
+  }
+}

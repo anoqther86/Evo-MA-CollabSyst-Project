@@ -1,0 +1,86 @@
+{
+  "request_id": "513f1b02446145e8a8d931fa4b00b0fb",
+  "result": {
+    "ok": true,
+    "content": {
+      "summary": "报告基本准确，但 C1 和 C3 的所附引文未直接支持关闭/上下文退出时的删除行为，需补充或调整引文。",
+      "criteria": [
+        {
+          "criterion_index": 0,
+          "assessment": "insufficient",
+          "rationale": "C1 引文未说明关闭时删除，无法支持该声明。",
+          "counterevidence": "引文仅说明默认参数和可见名称，未提及关闭时删除。"
+        },
+        {
+          "criterion_index": 1,
+          "assessment": "supported",
+          "rationale": "C2 引文明确说明删除保证边界，符合要求。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 2,
+          "assessment": "insufficient",
+          "rationale": "C3 引文未说明关闭或上下文退出时不删除。",
+          "counterevidence": "引文仅说明 delete_on_close 被忽略，未明确不删除。"
+        },
+        {
+          "criterion_index": 3,
+          "assessment": "insufficient",
+          "rationale": "C1 和 C3 的引文未覆盖完整声明，需补充连续原文。",
+          "counterevidence": "C1 和 C3 的引文缺少关键删除行为描述。"
+        }
+      ],
+      "issues": [
+        {
+          "criterion_index": 0,
+          "kind": "quote_support",
+          "claim_id": "C1",
+          "report_excerpt": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。",
+          "reason": "引文未说明关闭时删除。",
+          "expected": "补充包含关闭时删除的连续原文，或调整声明以仅涵盖引文内容。",
+          "evidence_quote": "If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.",
+          "scope_witness": null
+        },
+        {
+          "criterion_index": 2,
+          "kind": "quote_support",
+          "claim_id": "C3",
+          "report_excerpt": "当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。",
+          "reason": "引文未说明关闭或上下文退出时不删除。",
+          "expected": "补充包含关闭和上下文退出时不删除的连续原文，或调整声明以仅涵盖引文内容。",
+          "evidence_quote": "If delete is false, the value of delete_on_close is ignored.",
+          "scope_witness": null
+        }
+      ],
+      "human_decisions": [],
+      "clarification_question": null
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 10837,
+      "completion_tokens": 611,
+      "total_tokens": 11448
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 6496.5689740001835
+  },
+  "provider_usage": {
+    "prompt_tokens": 10837,
+    "completion_tokens": 611,
+    "total_tokens": 11448,
+    "prompt_cache_hit_tokens": 1792,
+    "prompt_cache_miss_tokens": 9045,
+    "prompt_tokens_details": {
+      "cached_tokens": 1792
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 1792,
+    "miss_tokens": 9045,
+    "cached_tokens": 1792,
+    "prompt_tokens": 10837
+  }
+}

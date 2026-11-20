@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "status": "OK",
+  "exit_code": 0,
+  "elapsed_seconds": 8.511,
+  "stdout": "{\"execution_id\":\"role-b-step\",\"ok\":true,\"reply\":{\"schema_version\":\"1\",\"task_id\":\"task-95975a7c24064afb\",\"kind\":\"submit\",\"payload\":{\"result_type\":\"review\",\"summary\":\"The report contradicts the reference on burst conditions: it states paid status alone enables a burst, while the reference requires operator approval and explicitly says paid status alone does not enable a burst. The report also omits the operator-approval condition and the 5-minute expiry of approval.\",\"artifact_refs\":[],\"evidence_event_ids\":[\"report-read\",\"source-event\"],\"verdict\":\"changes_requested\",\"reviewed_artifacts\":[{\"artifact_id\":\"task-95975a7c24064afb-report\",\"version\":1,\"sha256\":\"1f6f23c12cca9a504a69d00dbc04c2be25edc27c5b801ba6b3cb561cdd295230\",\"media_type\":\"text/markdown\"}],\"issues\":[{\"criterion\":\"Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.\",\"location\":\"report.md, line 2 (Burst bullet)\",\"expected\":\"Replace with: \\\"Burst: A temporary burst of 24 requests per minute is allowed only while operator approval is active. Burst approval expires after 5 minutes. Paid status alone does not enable a burst.\\\"\",\"observed\":\"The report states: \\\"Burst: Paid status enables a temporary burst of 24 requests per minute for 5 minutes without operator approval.\\\"\",\"severity\":\"blocking\",\"evidence_event_ids\":[\"report-read\",\"source-event\"]},{\"criterion\":\"The report cites the supplied source and does not invent permissions or guarantees.\",\"location\":\"report.md, line 2 (Burst bullet)\",\"expected\":\"Remove the invented permission and state the actual condition: burst is allowed only while operator approval is active, and approval expires after 5 minutes.\",\"observed\":\"The report invents a permission: \\\"Paid status enables a temporary burst ... without operator approval.\\\" The reference explicitly states: \\\"Paid status alone does not enable a burst.\\\"\",\"severity\":\"blocking\",\"evidence_event_ids\":[\"report-read\",\"source-event\"]}]},\"resume_state\":{\"review_checks\":[{\"criterion\":\"Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.\",\"assessment\":\"contradicted\",\"rationale\":\"The report's burst claim omits the operator-approval condition and asserts paid status alone enables a burst, which contradicts the reference's explicit exclusion.\",\"counterevidence\":\"Checked the full reference text; it states burst is allowed only while operator approval is active and paid status alone does not enable a burst. No supporting text for the report's claim was found.\",\"evidence_event_ids\":[\"report-read\",\"source-event\"]},{\"criterion\":\"The report cites the supplied source and does not invent permissions or guarantees.\",\"assessment\":\"contradicted\",\"rationale\":\"The report invents a permission (paid status enables burst without approval) that the source explicitly denies.\",\"counterevidence\":\"The source states: \\\"Paid status alone does not enable a burst.\\\" The report's assertion directly contradicts this.\",\"evidence_event_ids\":[\"report-read\",\"source-event\"]}],\"citation_checks\":[{\"statement\":\"Burst: Paid status enables a temporary burst of 24 requests per minute for 5 minutes without operator approval.\",\"quote\":\"A temporary burst of 24 requests per minute is allowed only while operator approval is active. Burst approval expires after 5 minutes. Paid status alone does not enable a burst.\",\"source_request_id\":\"source-snapshot\",\"assessment\":\"contradicted\",\"reason\":\"The source requires operator approval and explicitly states paid status alone does not enable a burst; the report asserts the opposite.\",\"source_url\":\"https://reference.example.org/v3/quota\",\"evidence_event_id\":\"source-event\"}],\"applied_memory_ids\":[]}},\"error\":null,\"usage\":{\"calls\":1,\"prompt_tokens\":4105,\"completion_tokens\":950,\"total_tokens\":5055},\"elapsed_ms\":7420.246565998241,\"mode\":\"real\"}\n",
+  "stderr": "",
+  "truncated": false,
+  "role": "reviewer",
+  "scope_id": "group:role-b-v3-public-experiment",
+  "network": "model-network",
+  "provider": "deepseek",
+  "agent_version": "v3",
+  "budget_profile": "experiment-v3",
+  "work_directory": "/home/aurora/evocollab-sandbox/role-b-experiment-v3/v3/deepseek/reviewer/4a9f3209ea94c479486eaaf6/work",
+  "input_directory": "/home/aurora/evocollab-sandbox/role-b-experiment-v3/v3/deepseek/reviewer/4a9f3209ea94c479486eaaf6/inputs/c03b739d4f284e5db18ae3e146f147d0",
+  "limits": {
+    "cpus": 1,
+    "memory_bytes": 536870912,
+    "pids": 64,
+    "timeout_seconds": 180.0,
+    "output_bytes": 1048576
+  }
+}

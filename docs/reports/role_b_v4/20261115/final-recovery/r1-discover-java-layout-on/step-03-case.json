@@ -1,0 +1,246 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-99345462e0434b00",
+    "task_id": "task-c7786d758e5f4aae",
+    "assigned_agent": "researcher",
+    "scope_id": "group:role-b-v4-public-experiment",
+    "task_kind": "work",
+    "goal": "For a Java programmer, research whether HashMap permits null keys and values, and whether it is synchronized. Explain when external synchronization is needed. Find relevant documentation yourself and write a concise English report.md with evidence, limitations and useful guidance for a later coding agent. Write, export and submit the actual report.",
+    "acceptance": [
+      "Use actually fetched documentation, not search snippets or assumed URLs.",
+      "Preserve conditions and scope; do not imply that every read requires a lock."
+    ],
+    "inputs": []
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "search-coverage",
+        "scope_id": "group:role-b-v4-public-experiment",
+        "sender": "coordinator",
+        "content": "search.query offers public web discovery with documentation and encyclopedia fallbacks. Inspect returned relevance, backend and failure diagnostics; adjust queries when needed. Fetch real bodies before making source claims. No source or answer is preloaded."
+      }
+    ],
+    "memories": [],
+    "resume_state": {
+      "search_plan": [
+        "Need official Java documentation for HashMap null key/value behavior and synchronization status.",
+        "First broad query returned empty; retry with simpler official documentation query."
+      ]
+    },
+    "observations": [
+      {
+        "request_id": "tool-1",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-1",
+          "ok": true,
+          "data": {
+            "tool_name": "search.query",
+            "status": "no_results",
+            "sources": [],
+            "query": "Java HashMap null keys values synchronized documentation",
+            "backend": "controlled_empty_result",
+            "domains": [],
+            "max_results": 8,
+            "attempts": [
+              {
+                "backend": "controlled_empty_result",
+                "status": "empty"
+              }
+            ],
+            "source_origin": "fault_injection_no_body",
+            "body_fetched": false,
+            "message": "The query returned no results. Adjust the query before trying again."
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "event-1"
+        ]
+      },
+      {
+        "request_id": "tool-2",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-2",
+          "ok": true,
+          "data": {
+            "tool_name": "search.query",
+            "query": "Java HashMap null key value official documentation",
+            "effective_query": "Java HashMap null key value official documentation",
+            "sources": [
+              {
+                "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+                "title": "Java HashMap",
+                "snippet": "Documentation entry point; body not fetched. Indexed topics: java hashmap map collections",
+                "preferred_source": true,
+                "relevance_terms_matched": 2,
+                "title_terms_matched": 2,
+                "source_id": "src-9271ecac0a4ce0c50e13",
+                "backend": "documentation_index",
+                "query": "Java HashMap null key value official documentation",
+                "source_origin": "curated_topic_index",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T05:55:16.759690+00:00",
+                "truncated": false,
+                "fallback_used": true
+              },
+              {
+                "url": "https://en.wikipedia.org/?curid=42871",
+                "title": "Java Platform, Standard Edition",
+                "snippet": "behavior is used in the class  java .util.Weak Hash  Map . A weak  map  allows the programmer to put  key / value  pairs in the  map  and not worry about the objects",
+                "preferred_source": false,
+                "relevance_terms_matched": 3,
+                "title_terms_matched": 1,
+                "source_id": "src-c9fb94a8df3a56ea734b",
+                "backend": "wikipedia",
+                "query": "Java HashMap null key value official documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T05:55:16.759444+00:00",
+                "truncated": false,
+                "fallback_used": true,
+                "backend_query": "Java HashMap null key value official documentation"
+              },
+              {
+                "url": "https://en.wikipedia.org/?curid=197824",
+                "title": "Immutable object",
+                "snippet": " value )); use  Hash ::Util 'lock_ hash '; sub new { my $class = shift; return $class if ref($class); die \"Arguments to new must be  key  =>  value  pairs\\n\"",
+                "preferred_source": false,
+                "relevance_terms_matched": 2,
+                "title_terms_matched": 0,
+                "source_id": "src-5ec634a7acbb48763a94",
+                "backend": "wikipedia",
+                "query": "Java HashMap null key value official documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T05:55:16.759449+00:00",
+                "truncated": false,
+                "fallback_used": true,
+                "backend_query": "Java HashMap null key value official documentation"
+              },
+              {
+                "url": "https://en.wikipedia.org/?curid=939453",
+                "title": "Constructor (object-oriented programming)",
+                "snippet": "fields are left at their initial  value  of 0 (integer types), 0.0 (floating-point types), false (boolean type), or  null  (reference types), etc. class Point",
+                "preferred_source": false,
+                "relevance_terms_matched": 2,
+                "title_terms_matched": 0,
+                "source_id": "src-dcd2c2dc84392e8629f3",
+                "backend": "wikipedia",
+                "query": "Java HashMap null key value official documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T05:55:16.759452+00:00",
+                "truncated": false,
+                "fallback_used": true,
+                "backend_query": "Java HashMap null key value official documentation"
+              },
+              {
+                "url": "https://en.wikipedia.org/?curid=23824",
+                "title": "PostgreSQL",
+                "snippet": "not- null  constraints on a parent table are automatically inherited by its children. Other types of constraints (unique, primary  key , and foreign  key  constraints)",
+                "preferred_source": false,
+                "relevance_terms_matched": 2,
+                "title_terms_matched": 0,
+                "source_id": "src-8edff09dbe473eeba14e",
+                "backend": "wikipedia",
+                "query": "Java HashMap null key value official documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T05:55:16.759455+00:00",
+                "truncated": false,
+                "fallback_used": true,
+                "backend_query": "Java HashMap null key value official documentation"
+              },
+              {
+                "url": "https://en.wikipedia.org/?curid=33033735",
+                "title": "Dart (programming language)",
+                "snippet": "introduced sound  null  safety. This serves as a guarantee that variables cannot return a  null   value  unless it has explicit permission.  Null  safety prevents",
+                "preferred_source": false,
+                "relevance_terms_matched": 2,
+                "title_terms_matched": 0,
+                "source_id": "src-01643ebc039b8eb651d9",
+                "backend": "wikipedia",
+                "query": "Java HashMap null key value official documentation",
+                "source_origin": "public_search",
+                "body_fetched": false,
+                "retrieved_at": "2026-11-15T05:55:16.759457+00:00",
+                "truncated": false,
+                "fallback_used": true,
+                "backend_query": "Java HashMap null key value official documentation"
+              }
+            ],
+            "domains": [],
+            "max_results": 8,
+            "backend": "federated",
+            "attempts": [
+              {
+                "backend": "duckduckgo_lite",
+                "query": "Java HashMap null key value official documentation",
+                "status": "blocked",
+                "result_count": 0,
+                "error": "blocked",
+                "retrieved_at": "2026-11-15T05:55:15.990981+00:00",
+                "truncated": false
+              },
+              {
+                "backend": "bing_rss",
+                "query": "Java HashMap null key value official documentation",
+                "status": "empty",
+                "result_count": 0,
+                "discarded_count": 10,
+                "retrieved_at": "2026-11-15T05:55:16.181980+00:00",
+                "truncated": false
+              },
+              {
+                "backend": "wikipedia",
+                "query": "Java HashMap null key value official documentation",
+                "status": "ok",
+                "result_count": 5,
+                "discarded_count": 5,
+                "retrieved_at": "2026-11-15T05:55:16.759432+00:00",
+                "truncated": false
+              },
+              {
+                "backend": "documentation_index",
+                "query": "Java HashMap null key value official documentation",
+                "status": "ok",
+                "result_count": 1,
+                "retrieved_at": "2026-11-15T05:55:16.759685+00:00",
+                "truncated": false
+              }
+            ],
+            "fallback_used": true,
+            "coverage": "open_web_with_fallbacks",
+            "body_fetched": false,
+            "network_used": true,
+            "retrieved_at": "2026-11-15T05:55:16.759704+00:00",
+            "truncated": false,
+            "search_status": "found",
+            "next_action": "fetch_sources"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 954.0086879999876,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "event-2"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 10,
+      "remaining_seconds": 593.4072957440001
+    }
+  }
+}

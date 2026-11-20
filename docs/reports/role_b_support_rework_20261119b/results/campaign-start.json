@@ -1,0 +1,58 @@
+{
+  "started_at": "2026-11-19T14:24:48.870435+00:00",
+  "plan": {
+    "campaign": "support-rework-20261119b",
+    "as_of": "2026-11-19",
+    "cases_sha256": "dec5aac86a0e43b8f481af03d68bd225bb119f81a201cc045f7d5ab659c90252",
+    "max_calls_per_topic": 10,
+    "max_calls_per_arm": 6,
+    "researcher_cap": 4,
+    "reviewer_cap": 2,
+    "allocation_policy": {
+      "name": "research_both_then_review_pool_v1",
+      "topic_http_cap": 10,
+      "per_arm_max": 6,
+      "researcher_phase_cap": 4,
+      "reviewer_phase_cap": 2,
+      "order": "Complete both Researcher phases in predeclared arm_order, then review in the same order.",
+      "review_cap": "Before each Reviewer phase: min(2, 10 - actual topic reservations - count of later arms with report bytes).",
+      "no_artifact": "Skip Reviewer for this arm, never replace with a control report or rerun Researcher.",
+      "unused_review_quota": "May fund a later Reviewer up to 2; no earlier phase is resumed or resubmitted.",
+      "interpretation": "Effective arm totals may differ. Publish caps/costs and separate budget-censored outcomes from quality errors."
+    },
+    "draft_handoff": "Rejected diagnostic draft is reviewed if no accepted artifact; never label it delivered.",
+    "cases": [
+      {
+        "case_id": "java_synchronized_iteration",
+        "arm_order": [
+          "baseline",
+          "candidate"
+        ],
+        "topic_sha256": "1fb6b4e6782b4a2d9375fc032f971e3630107432c47bdd0fa18a19c71201b34d"
+      },
+      {
+        "case_id": "web_image_accessibility",
+        "arm_order": [
+          "candidate",
+          "baseline"
+        ],
+        "topic_sha256": "2234e344abe93f089271589f8f6f5897fcb22685fd3855fb069511a8b793ef3f"
+      },
+      {
+        "case_id": "python_named_temporary_file",
+        "arm_order": [
+          "baseline",
+          "candidate"
+        ],
+        "topic_sha256": "b2dec3835220dcb640b4ad771b41fc14afd705667df1e9b649a898507e723a05"
+      }
+    ]
+  },
+  "images": {
+    "baseline": "b29b9f80005806c276b8f3957c329f8d302aaba64563deb66c4087fac9d3a548",
+    "candidate": "3266a5760ed9e50f8c461266481348ca8e1b18aa78a49dd9a3509475fb328a6f"
+  },
+  "runner_sha256": "f4e5ae750af01ba23fd8c9f7393d6848bd53a2c0590e91e5ce04bc54e1a40c6f",
+  "controller_sha256": "9d50b48e5163ffb84f20403191dd1ee9160d851cff056834c1633fbef50f0728",
+  "worker_sha256": "cd9ad3957f5bf662b703ab5226522a12532dbb07339699c345862f72f28a2d8b"
+}

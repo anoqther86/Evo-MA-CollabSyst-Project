@@ -1,0 +1,686 @@
+{
+  "condition": "v4",
+  "case_id": "rr-b5",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 1,
+  "execution_time_s": 22.971221756000034,
+  "usage": {
+    "calls": 2,
+    "prompt_tokens": 35014,
+    "completion_tokens": 3123,
+    "total_tokens": 38137
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-d3c60e4c79ae4d90-report",
+    "version": 1,
+    "sha256": "981bc14c8370bc45a0e7739861616194cbc31a3e34ff48fee94f7229321a1686",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v4-reviewer-repair/20261115/final-r11/r1-rr-b5/step-01-case.json"
+  ],
+  "review_verdict": "blocked",
+  "review_issues": [
+    {
+      "criterion": "review evidence",
+      "location": "task.inputs",
+      "expected": "Complete checks for the current authorized artifact versions.",
+      "observed": "Bind the exact report statement to a complete current artifact-read event.",
+      "severity": "blocking",
+      "evidence_event_ids": []
+    }
+  ],
+  "artifact_sha256": "981bc14c8370bc45a0e7739861616194cbc31a3e34ff48fee94f7229321a1686",
+  "artifact_text": "# Java HashMap: Null Keys/Values and Synchronization\n\nHashMap permits null values and the null key.\n\nA null return from get() does not necessarily mean the key is absent; the map may explicitly map the key to null. Use containsKey() to distinguish these cases.\n\nHashMap is not synchronized.\n\nIf multiple threads access a HashMap concurrently and at least one thread modifies the map structurally, it must be synchronized externally.\n\nA structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with an existing key is not a structural modification.\n\nExternal synchronization is typically accomplished by synchronizing on an object that naturally encapsulates the map. If no such object exists, wrap the map using Collections.synchronizedMap, preferably at creation time.\n\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: This implementation provides all of the optional map operations, and permits null values and the null key.\n  - Conditions: Java SE 21 HashMap documentation; behavior may differ in other implementations or versions.\n- **C2** (line 5) → S1\n  - Quote: A return value of null does not necessarily indicate that the map contains no mapping for the key; it's also possible that the map explicitly maps the key to null . The containsKey operation may be used to distinguish these two cases.\n  - Conditions: Java SE 21 HashMap documentation; applies to get() return value semantics.\n- **C3** (line 7) → S1\n  - Quote: Note that this implementation is not synchronized.\n  - Conditions: Java SE 21 HashMap documentation.\n- **C4** (line 9) → S1\n  - Quote: If multiple threads access a hash map concurrently, and at least one of the threads modifies the map structurally, it must be synchronized externally.\n  - Conditions: Java SE 21 HashMap documentation; structural modification is defined separately.\n- **C5** (line 11) → S1\n  - Quote: A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with a key that an instance already contains is not a structural modification.\n  - Conditions: Java SE 21 HashMap documentation.\n- **C6** (line 13) → S1\n  - Quote: This is typically accomplished by synchronizing on some object that naturally encapsulates the map. If no such object exists, the map should be \"wrapped\" using the Collections.synchronizedMap method. This is best done at creation time, to prevent accidental unsynchronized access to the map:\n  - Conditions: Java SE 21 HashMap documentation; synchronizedMap is a wrapper approach, not a guarantee for all concurrent access patterns.\n\n- S1: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html>; event: `event-3`; origin: `public_web_fetch`\n\nQuotes establish provenance, not semantic support.\n",
+  "reviewed_sha256": "981bc14c8370bc45a0e7739861616194cbc31a3e34ff48fee94f7229321a1686",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-d3c60e4c79ae4d90",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "Bind the exact report statement to a complete current artifact-read event.",
+      "artifact_refs": [],
+      "evidence_event_ids": [],
+      "verdict": "blocked",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-d3c60e4c79ae4d90-report",
+          "version": 1,
+          "sha256": "981bc14c8370bc45a0e7739861616194cbc31a3e34ff48fee94f7229321a1686",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "review evidence",
+          "location": "task.inputs",
+          "expected": "Complete checks for the current authorized artifact versions.",
+          "observed": "Bind the exact report statement to a complete current artifact-read event.",
+          "severity": "blocking",
+          "evidence_event_ids": []
+        }
+      ]
+    },
+    "resume_state": {
+      "review_validation": {
+        "code": "SUPPORT_GAP_REPORT",
+        "check_index": 0,
+        "repairable": true
+      }
+    }
+  },
+  "search_events": [],
+  "report_bytes": 2925,
+  "cache_layout": true,
+  "cache_usage": [
+    {
+      "request_id": "e69414787aac4c5caa52d054feab385f",
+      "status": "ok",
+      "provider_usage": {
+        "prompt_tokens": 17493,
+        "completion_tokens": 1419,
+        "total_tokens": 18912,
+        "prompt_cache_hit_tokens": 4352,
+        "prompt_cache_miss_tokens": 13141,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352
+        }
+      },
+      "cache_usage": {
+        "status": "known",
+        "hit_tokens": 4352,
+        "miss_tokens": 13141,
+        "cached_tokens": 4352,
+        "prompt_tokens": 17493
+      }
+    },
+    {
+      "request_id": "0c3c8a277b7a49db9ea71924a5d06e83",
+      "status": "ok",
+      "provider_usage": {
+        "prompt_tokens": 17521,
+        "completion_tokens": 1704,
+        "total_tokens": 19225,
+        "prompt_cache_hit_tokens": 17408,
+        "prompt_cache_miss_tokens": 113,
+        "prompt_tokens_details": {
+          "cached_tokens": 17408
+        }
+      },
+      "cache_usage": {
+        "status": "known",
+        "hit_tokens": 17408,
+        "miss_tokens": 113,
+        "cached_tokens": 17408,
+        "prompt_tokens": 17521
+      }
+    }
+  ],
+  "cache_totals": {
+    "http_records": 2,
+    "known_records": 2,
+    "unknown_or_invalid_records": 0,
+    "hit_tokens": 21760,
+    "miss_tokens": 13254,
+    "hit_rate": 0.6214656994345119
+  },
+  "audit_observations": [
+    {
+      "request_id": "tool-3",
+      "type": "tool",
+      "status": "success",
+      "payload": {
+        "request_id": "tool-3",
+        "ok": true,
+        "data": {
+          "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+          "requested_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+          "text": "Module\njava.base\nPackage\njava.util\nClass HashMap<K,\nV>\njava.lang.Object\njava.util.AbstractMap\n<K,\nV>\njava.util.HashMap<K,\nV>\nType Parameters:\nK\n- the type of keys maintained by this map\nV\n- the type of mapped values\nAll Implemented Interfaces:\nSerializable\n,\nCloneable\n,\nMap\n<K,\nV>\nDirect Known Subclasses:\nLinkedHashMap\n,\nPrinterStateReasons\npublic class\nHashMap<K,\nV>\nextends\nAbstractMap\n<K,\nV>\nimplements\nMap\n<K,\nV>,\nCloneable\n,\nSerializable\nHash table based implementation of the\nMap\ninterface.  This\n implementation provides all of the optional map operations, and permits\nnull\nvalues and the\nnull\nkey.  (The\nHashMap\nclass is roughly equivalent to\nHashtable\n, except that it is\n unsynchronized and permits nulls.)  This class makes no guarantees as to\n the order of the map; in particular, it does not guarantee that the order\n will remain constant over time.\nThis implementation provides constant-time performance for the basic\n operations (\nget\nand\nput\n), assuming the hash function\n disperses the elements properly among the buckets.  Iteration over\n collection views requires time proportional to the \"capacity\" of the\nHashMap\ninstance (the number of buckets) plus its size (the number\n of key-value mappings).  Thus, it's very important not to set the initial\n capacity too high (or the load factor too low) if iteration performance is\n important.\nAn instance of\nHashMap\nhas two parameters that affect its\n performance:\ninitial capacity\nand\nload factor\n.  The\ncapacity\nis the number of buckets in the hash table, and the initial\n capacity is simply the capacity at the time the hash table is created.  The\nload factor\nis a measure of how full the hash table is allowed to\n get before its capacity is automatically increased.  When the number of\n entries in the hash table exceeds the product of the load factor and the\n current capacity, the hash table is\nrehashed\n(that is, internal data\n structures are rebuilt) so that the hash table has approximately twice the\n number of buckets.\nAs a general rule, the default load factor (.75) offers a good\n tradeoff between time and space costs.  Higher values decrease the\n space overhead but increase the lookup cost (reflected in most of\n the operations of the\nHashMap\nclass, including\nget\nand\nput\n).  The expected number of entries in\n the map and its load factor should be taken into account when\n setting its initial capacity, so as to minimize the number of\n rehash operations.  If the initial capacity is greater than the\n maximum number of entries divided by the load factor, no rehash\n operations will ever occur.\nIf many mappings are to be stored in a\nHashMap\ninstance, creating it with a sufficiently large capacity will allow\n the mappings to be stored more efficiently than letting it perform\n automatic rehashing as needed to grow the table.  Note that using\n many keys with the same\nhashCode()\nis a sure way to slow\n down performance of any hash table. To ameliorate impact, when keys\n are\nComparable\n, this class may use comparison order among\n keys to help break ties.\nNote that this implementation is not synchronized.\nIf multiple threads access a hash map concurrently, and at least one of\n the threads modifies the map structurally, it\nmust\nbe\n synchronized externally.  (A structural modification is any operation\n that adds or deletes one or more mappings; merely changing the value\n associated with a key that an instance already contains is not a\n structural modification.)  This is typically accomplished by\n synchronizing on some object that naturally encapsulates the map.\n\n If no such object exists, the map should be \"wrapped\" using the\nCollections.synchronizedMap\nmethod.  This is best done at creation time, to prevent accidental\n unsynchronized access to the map:\nMap m = Collections.synchronizedMap(new HashMap(...));\nThe iterators returned by all of this class's \"collection view methods\"\n are\nfail-fast\n: if the map is structurally modified at any time after\n the iterator is created, in any way except through the iterator's own\nremove\nmethod, the iterator will throw a\nConcurrentModificationException\n.  Thus, in the face of concurrent\n modification, the iterator fails quickly and cleanly, rather than risking\n arbitrary, non-deterministic behavior at an undetermined time in the\n future.\nNote that the fail-fast behavior of an iterator cannot be guaranteed\n as it is, generally speaking, impossible to make any hard guarantees in the\n presence of unsynchronized concurrent modification.  Fail-fast iterators\n throw\nConcurrentModificationException\non a best-effort basis.\n Therefore, it would be wrong to write a program that depended on this\n exception for its correctness:\nthe fail-fast behavior of iterators\n should be used only to detect bugs.\nThis class is a member of the\nJava Collections Framework\n.\nSince:\n1.2\nSee Also:\nObject.hashCode()\nCollection\nMap\nTreeMap\nHashtable\nSerialized Form\nNested Class Summary\nNested classes/interfaces declared in class java.util.\nAbstractMap\nAbstractMap.SimpleEntry\n<\nK\n,\nV\n>,\nAbstractMap.SimpleImmutableEntry\n<\nK\n,\nV\n>\nNested classes/interfaces declared in interface java.util.\nMap\nMap.Entry\n<\nK\n,\nV\n>\nConstructor Summary\nConstructors\nConstructor\nDescription\nHashMap\n()\nConstructs an empty\nHashMap\nwith the default initial capacity\n (16) and the default load factor (0.75).\nHashMap\n(int initialCapacity)\nConstructs an empty\nHashMap\nwith the specified initial\n capacity and the default load factor (0.75).\nHashMap\n(int initialCapacity,\n float loadFactor)\nConstructs an empty\nHashMap\nwith the specified initial\n capacity and load factor.\nHashMap\n(\nMap\n<? extends\nK\n,\n? extends\nV\n> m)\nConstructs a new\nHashMap\nwith the same mappings as the\n specified\nMap\n.\nMethod Summary\nAll Methods\nStatic Methods\nInstance Methods\nConcrete Methods\nModifier and Type\nMethod\nDescription\nvoid\nclear\n()\nRemoves all of the mappings from this map.\nObject\nclone\n()\nReturns a shallow copy of this\nHashMap\ninstance: the keys and\n values themselves are not cloned.\nV\ncompute\n(\nK\nkey,\nBiFunction\n<? super\nK\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nAttempts to compute a mapping for the specified key and its current\n mapped value (or\nnull\nif there is no current mapping).\nV\ncomputeIfAbsent\n(\nK\nkey,\nFunction\n<? super\nK\n,\n? extends\nV\n> mappingFunction)\nIf the specified key is not already associated with a value (or is mapped\n to\nnull\n), attempts to compute its value using the given mapping\n function and enters it into this map unless\nnull\n.\nV\ncomputeIfPresent\n(\nK\nkey,\nBiFunction\n<? super\nK\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nIf the value for the specified key is present and non-null, attempts to\n compute a new mapping given the key and its current mapped value.\nboolean\ncontainsKey\n(\nObject\nkey)\nReturns\ntrue\nif this map contains a mapping for the\n specified key.\nboolean\ncontainsValue\n(\nObject\nvalue)\nReturns\ntrue\nif this map maps one or more keys to the\n specified value.\nSet\n<\nMap.Entry\n<\nK\n,\nV\n>>\nentrySet\n()\nReturns a\nSet\nview of the mappings contained in this map.\nV\nget\n(\nObject\nkey)\nReturns the value to which the specified key is mapped,\n or\nnull\nif this map contains no mapping for the key.\nboolean\nisEmpty\n()\nReturns\ntrue\nif this map contains no key-value mappings.\nSet\n<\nK\n>\nkeySet\n()\nReturns a\nSet\nview of the keys contained in this map.\nV\nmerge\n(\nK\nkey,\nV\nvalue,\nBiFunction\n<? super\nV\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nIf the specified key is not already associated with a value or is\n associated with null, associates it with the given non-null value.\nstatic <K,\nV>\nHashMap\n<K,\nV>\nnewHashMap\n(int numMappings)\nCreates a new, empty HashMap suitable for the expected number of mappings.\nV\nput\n(\nK\nkey,\nV\nvalue)\nAssociates the specified value with the specified key in this map.\nvoid\nputAll\n(\nMap\n<? extends\nK\n,\n? extends\nV\n> m)\nCopies all of the mappings from the specified map to this map.\nV\nremove\n(\nObject\nkey)\nRemoves the mapping for the specified key from this map if present.\nint\nsize\n()\nReturns the number of key-value mappings in this map.\nCollection\n<\nV\n>\nvalues\n()\nReturns a\nCollection\nview of the values contained in this map.\nMethods declared in class java.util.\nAbstractMap\nequals\n,\nhashCode\n,\ntoString\nMethods declared in class java.lang.\nObject\nfinalize\n,\ngetClass\n,\nnotify\n,\nnotifyAll\n,\nwait\n,\nwait\n,\nwait\nMethods declared in interface java.util.\nMap\nequals\n,\nforEach\n,\ngetOrDefault\n,\nhashCode\n,\nputIfAbsent\n,\nremove\n,\nreplace\n,\nreplace\n,\nreplaceAll\nConstructor Details\nHashMap\npublic\nHashMap\n(int initialCapacity,\n float loadFactor)\nConstructs an empty\nHashMap\nwith the specified initial\n capacity and load factor.\nAPI Note:\nTo create a\nHashMap\nwith an initial capacity that accommodates\n an expected number of mappings, use\nnewHashMap\n.\nParameters:\ninitialCapacity\n- the initial capacity\nloadFactor\n- the load factor\nThrows:\nIllegalArgumentException\n- if the initial capacity is negative\n         or the load factor is nonpositive\nHashMap\npublic\nHashMap\n(int initialCapacity)\nConstructs an empty\nHashMap\nwith the specified initial\n capacity and the default load factor (0.75).\nAPI Note:\nTo create a\nHashMap\nwith an initial capacity that accommodates\n an expected number of mappings, use\nnewHashMap\n.\nParameters:\ninitialCapacity\n- the initial capacity.\nThrows:\nIllegalArgumentException\n- if the initial capacity is negative.\nHashMap\npublic\nHashMap\n()\nConstructs an empty\nHashMap\nwith the default initial capacity\n (16) and the default load factor (0.75).\nHashMap\npublic\nHashMap\n(\nMap\n<? extends\nK\n,\n? extends\nV\n> m)\nConstructs a new\nHashMap\nwith the same mappings as the\n specified\nMap\n.  The\nHashMap\nis created with\n default load factor (0.75) and an initial capacity sufficient to\n hold the mappings in the specified\nMap\n.\nParameters:\nm\n- the map whose mappings are to be placed in this map\nThrows:\nNullPointerException\n- if the specified map is null\nMethod Details\nsize\npublic\nint\nsize\n()\nReturns the number of key-value mappings in this map.\nSpecified by:\nsize\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nsize\nin class\nAbstractMap\n<\nK\n,\nV\n>\nReturns:\nthe number of key-value mappings in this map\nisEmpty\npublic\nboolean\nisEmpty\n()\nReturns\ntrue\nif this map contains no key-value mappings.\nSpecified by:\nisEmpty\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nisEmpty\nin class\nAbstractMap\n<\nK\n,\nV\n>\nReturns:\ntrue\nif this map contains no key-value mappings\nget\npublic\nV\nget\n(\nObject\nkey)\nReturns the value to which the specified key is mapped,\n or\nnull\nif this map contains no mapping for the key.\nMore formally, if this map contains a mapping from a key\nk\nto a value\nv\nsuch that\n(key==null ? k==null :\n key.equals(k))\n, then this method returns\nv\n; otherwise\n it returns\nnull\n.  (There can be at most one such mapping.)\nA return value of\nnull\ndoes not\nnecessarily\nindicate that the map contains no mapping for the key; it's also\n possible that the map explicitly maps the key to\nnull\n.\n The\ncontainsKey\noperation may be used to\n distinguish these two cases.\nSpecified by:\nget\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nget\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- the key whose associated value is to be returned\nReturns:\nthe value to which the specified key is mapped, or\nnull\nif this map contains no mapping for the key\nSee Also:\nput(Object, Object)\ncontainsKey\npublic\nboolean\ncontainsKey\n(\nObject\nkey)\nReturns\ntrue\nif this map contains a mapping for the\n specified key.\nSpecified by:\ncontainsKey\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\ncontainsKey\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- The key whose presence in this map is to be tested\nReturns:\ntrue\nif this map contains a mapping for the specified\n key.\nput\npublic\nV\nput\n(\nK\nkey,\nV\nvalue)\nAssociates the specified value with the specified key in this map.\n If the map previously contained a mapping for the key, the old\n value is replaced.\nSpecified by:\nput\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nput\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key with which the specified value is to be associated\nvalue\n- value to be associated with the specified key\nReturns:\nthe previous value associated with\nkey\n, or\nnull\nif there was no mapping for\nkey\n.\n         (A\nnull\nreturn can also indicate that the map\n         previously associated\nnull\nwith\nkey\n.)\nputAll\npublic\nvoid\nputAll\n(\nMap\n<? extends\nK\n,\n? extends\nV\n> m)\nCopies all of the mappings from the specified map to this map.\n These mappings will replace any mappings that this map had for\n any of the keys currently in the specified map.\nSpecified by:\nputAll\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nputAll\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nm\n- mappings to be stored in this map\nThrows:\nNullPointerException\n- if the specified map is null\nremove\npublic\nV\nremove\n(\nObject\nkey)\nRemoves the mapping for the specified key from this map if present.\nSpecified by:\nremove\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nremove\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key whose mapping is to be removed from the map\nReturns:\nthe previous value associated with\nkey\n, or\nnull\nif there was no mapping for\nkey\n.\n         (A\nnull\nreturn can also indicate that the map\n         previously associated\nnull\nwith\nkey\n.)\nclear\npublic\nvoid\nclear\n()\nRemoves all of the mappings from this map.\n The map will be empty after this call returns.\nSpecified by:\nclear\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nclear\nin class\nAbstractMap\n<\nK\n,\nV\n>\ncontainsValue\npublic\nboolean\ncontainsValue\n(\nObject\nvalue)\nReturns\ntrue\nif this map maps one or more keys to the\n specified value.\nSpecified by:\ncontainsValue\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\ncontainsValue\nin class\nAbstractMap\n<\nK\n,\nV\n>\nParameters:\nvalue\n- value whose presence in this map is to be tested\nReturns:\ntrue\nif this map maps one or more keys to the\n         specified value\nkeySet\npublic\nSet\n<\nK\n>\nkeySet\n()\nReturns a\nSet\nview of the keys contained in this map.\n The set is backed by the map, so changes to the map are\n reflected in the set, and vice-versa.  If the map is modified\n while an iteration over the set is in progress (except through\n the iterator's own\nremove\noperation), the results of\n the iteration are undefined.  The set supports element removal,\n which removes the corresponding mapping from the map, via the\nIterator.remove\n,\nSet.remove\n,\nremoveAll\n,\nretainAll\n, and\nclear\noperations.  It does not support the\nadd\nor\naddAll\noperations.\nSpecified by:\nkeySet\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nkeySet\nin class\nAbstractMap\n<\nK\n,\nV\n>\nReturns:\na set view of the keys contained in this map\nvalues\npublic\nCollection\n<\nV\n>\nvalues\n()\nReturns a\nCollection\nview of the values contained in this map.\n The collection is backed by the map, so changes to the map are\n reflected in the collection, and vice-versa.  If the map is\n modified while an iteration over the collection is in progress\n (except through the iterator's own\nremove\noperation),\n the results of the iteration are undefined.  The collection\n supports element removal, which removes the corresponding\n mapping from the map, via the\nIterator.remove\n,\nCollection.remove\n,\nremoveAll\n,\nretainAll\nand\nclear\noperations.  It does not\n support the\nadd\nor\naddAll\noperations.\nSpecified by:\nvalues\nin interface\nMap\n<\nK\n,\nV\n>\nOverrides:\nvalues\nin class\nAbstractMap\n<\nK\n,\nV\n>\nReturns:\na view of the values contained in this map\nentrySet\npublic\nSet\n<\nMap.Entry\n<\nK\n,\nV\n>>\nentrySet\n()\nReturns a\nSet\nview of the mappings contained in this map.\n The set is backed by the map, so changes to the map are\n reflected in the set, and vice-versa.  If the map is modified\n while an iteration over the set is in progress (except through\n the iterator's own\nremove\noperation, or through the\nsetValue\noperation on a map entry returned by the\n iterator) the results of the iteration are undefined.  The set\n supports element removal, which removes the corresponding\n mapping from the map, via the\nIterator.remove\n,\nSet.remove\n,\nremoveAll\n,\nretainAll\nand\nclear\noperations.  It does not support the\nadd\nor\naddAll\noperations.\nSpecified by:\nentrySet\nin interface\nMap\n<\nK\n,\nV\n>\nReturns:\na set view of the mappings contained in this map\ncomputeIfAbsent\npublic\nV\ncomputeIfAbsent\n(\nK\nkey,\nFunction\n<? super\nK\n,\n? extends\nV\n> mappingFunction)\nIf the specified key is not already associated with a value (or is mapped\n to\nnull\n), attempts to compute its value using the given mapping\n function and enters it into this map unless\nnull\n.\nIf the mapping function returns\nnull\n, no mapping is recorded.\n If the mapping function itself throws an (unchecked) exception, the\n exception is rethrown, and no mapping is recorded.  The most\n common usage is to construct a new object serving as an initial\n mapped value or memoized result, as in:\nmap.computeIfAbsent(key, k -> new Value(f(k)));\nOr to implement a multi-value map,\nMap<K,Collection<V>>\n,\n supporting multiple values per key:\nmap.computeIfAbsent(key, k -> new HashSet<V>()).add(v);\nThe mapping function should not modify this map during computation.\nThis method will, on a best-effort basis, throw a\nConcurrentModificationException\nif it is detected that the\n mapping function modifies this map during computation.\nSpecified by:\ncomputeIfAbsent\nin interface\nMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key with which the specified value is to be associated\nmappingFunction\n- the mapping function to compute a value\nReturns:\nthe current (existing or computed) value associated with\n         the specified key, or null if the computed value is null\nThrows:\nConcurrentModificationException\n- if it is detected that the\n mapping function modified this map\ncomputeIfPresent\npublic\nV\ncomputeIfPresent\n(\nK\nkey,\nBiFunction\n<? super\nK\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nIf the value for the specified key is present and non-null, attempts to\n compute a new mapping given the key and its current mapped value.\nIf the remapping function returns\nnull\n, the mapping is removed.\n If the remapping function itself throws an (unchecked) exception, the\n exception is rethrown, and the current mapping is left unchanged.\nThe remapping function should not modify this map during computation.\nThis method will, on a best-effort basis, throw a\nConcurrentModificationException\nif it is detected that the\n remapping function modifies this map during computation.\nSpecified by:\ncomputeIfPresent\nin interface\nMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key with which the specified value is to be associated\nremappingFunction\n- the remapping function to compute a value\nReturns:\nthe new value associated with the specified key, or null if none\nThrows:\nConcurrentModificationException\n- if it is detected that the\n remapping function modified this map\ncompute\npublic\nV\ncompute\n(\nK\nkey,\nBiFunction\n<? super\nK\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nAttempts to compute a mapping for the specified key and its current\n mapped value (or\nnull\nif there is no current mapping). For\n example, to either create or append a\nString\nmsg to a value\n mapping:\nmap.compute(key, (k, v) -> (v == null) ? msg : v.concat(msg))\n(Method\nmerge()\nis often simpler to use for such purposes.)\nIf the remapping function returns\nnull\n, the mapping is removed\n (or remains absent if initially absent).  If the remapping function\n itself throws an (unchecked) exception, the exception is rethrown, and\n the current mapping is left unchanged.\nThe remapping function should not modify this map during computation.\nThis method will, on a best-effort basis, throw a\nConcurrentModificationException\nif it is detected that the\n remapping function modifies this map during computation.\nSpecified by:\ncompute\nin interface\nMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key with which the specified value is to be associated\nremappingFunction\n- the remapping function to compute a value\nReturns:\nthe new value associated with the specified key, or null if none\nThrows:\nConcurrentModificationException\n- if it is detected that the\n remapping function modified this map\nmerge\npublic\nV\nmerge\n(\nK\nkey,\nV\nvalue,\nBiFunction\n<? super\nV\n,\n? super\nV\n,\n? extends\nV\n> remappingFunction)\nIf the specified key is not already associated with a value or is\n associated with null, associates it with the given non-null value.\n Otherwise, replaces the associated value with the results of the given\n remapping function, or removes if the result is\nnull\n. This\n method may be of use when combining multiple mapped values for a key.\n For example, to either create or append a\nString msg\nto a\n value mapping:\nmap.merge(key, msg, String::concat)\nIf the remapping function returns\nnull\n, the mapping is removed.\n If the remapping function itself throws an (unchecked) exception, the\n exception is rethrown, and the current mapping is left unchanged.\nThe remapping function should not modify this map during computation.\nThis method will, on a best-effort basis, throw a\nConcurrentModificationException\nif it is detected that the\n remapping function modifies this map during computation.\nSpecified by:\nmerge\nin interface\nMap\n<\nK\n,\nV\n>\nParameters:\nkey\n- key with which the resulting value is to be associated\nvalue\n- the non-null value to be merged with the existing value\n        associated with the key or, if no existing value or a null value\n        is associated with the key, to be associated with the key\nremappingFunction\n- the remapping function to recompute a value if\n        present\nReturns:\nthe new value associated with the specified key, or null if no\n         value is associated with the key\nThrows:\nConcurrentModificationException\n- if it is detected that the\n remapping function modified this map\nclone\npublic\nObject\nclone\n()\nReturns a shallow copy of this\nHashMap\ninstance: the keys and\n values themselves are not cloned.\nOverrides:\nclone\nin class\nAbstractMap\n<\nK\n,\nV\n>\nReturns:\na shallow copy of this map\nSee Also:\nCloneable\nnewHashMap\npublic static\n<K,\nV>\nHashMap\n<K,\nV>\nnewHashMap\n(int numMappings)\nCreates a new, empty HashMap suitable for the expected number of mappings.\n The returned map uses the default load factor of 0.75, and its initial capacity is\n generally large enough so that the expected number of mappings can be added\n without resizing the map.\nType Parameters:\nK\n- the type of keys maintained by the new map\nV\n- the type of mapped values\nParameters:\nnumMappings\n- the expected number of mappings\nReturns:\nthe newly created map\nThrows:\nIllegalArgumentException\n- if numMappings is negative\nSince:\n19",
+          "sha256": "19e0c063da46ee199dd0a95667ffc15017dd59477fdbf53c15a2cea235e607c8",
+          "truncated": false,
+          "retrieved_at": "2026-11-15T05:55:19.549395+00:00",
+          "content_type": "text/html",
+          "raw_bytes": 72678,
+          "status": "fetched",
+          "raw_truncated": false,
+          "content_extraction": "main_content",
+          "tool_name": "search.fetch",
+          "source_id": "src-9271ecac0a4ce0c50e13",
+          "body_fetched": true,
+          "source_origin": "public_web_fetch",
+          "upstream_truncated": false,
+          "text_truncated": false,
+          "raw_byte_limit": 262144,
+          "readable_scope": "full",
+          "full_text_chars": 22236,
+          "available_text_chars": 22236,
+          "offset": 0,
+          "max_chars": 24000,
+          "returned_chars": 22236,
+          "next_offset": null,
+          "extraction_note": "Visible main content when identifiable; explicit navigation omitted. Character windows do not imply a complete source.",
+          "backend": "documentation_index",
+          "query": "Java HashMap null key value official documentation",
+          "fallback_used": true,
+          "sources": [
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/module-summary.html",
+              "title": "java.base",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-2a751770453d3157162e",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633008+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/package-summary.html",
+              "title": "java.util",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-f4f5a9e7910edada7d3e",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633023+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html",
+              "title": "java.lang.Object",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-07b26dda8f7e68d085db",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633027+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/AbstractMap.html",
+              "title": "java.util.AbstractMap",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-66c12d5dbccd71986881",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633030+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/Serializable.html",
+              "title": "Serializable",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-2492df39ff4fe48d0ead",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633032+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Cloneable.html",
+              "title": "Cloneable",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-64aa11a3c4d1872b348a",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633035+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html",
+              "title": "Map",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-92dc05a4010bdf8e52d3",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633037+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html",
+              "title": "LinkedHashMap",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-1be6e69de9ae061935a1",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633039+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/print/attribute/standard/PrinterStateReasons.html",
+              "title": "PrinterStateReasons",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-2026ece3f21dacb2590f",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633041+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Comparable.html",
+              "title": "Comparable",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-23a52c0bb7ff2cd70cc6",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633044+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+              "title": "Collections.synchronizedMap",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-3b5eecd1e693580a4de4",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633047+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ConcurrentModificationException.html",
+              "title": "ConcurrentModificationException",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-ff0a8c5b9eafaafc6887",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633049+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collection.html",
+              "title": "Collection",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-ba4016793f8605fae639",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633051+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html",
+              "title": "TreeMap",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-bfa9256092b2328ec890",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633054+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Hashtable.html",
+              "title": "Hashtable",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-0232f83fa03e22366f46",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633057+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/serialized-form.html",
+              "title": "Serialized Form",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-bc75ea8893e580b46e18",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633059+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/AbstractMap.SimpleEntry.html",
+              "title": "AbstractMap.SimpleEntry",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-47f4ec25aa950c5ed72a",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633067+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/AbstractMap.SimpleImmutableEntry.html",
+              "title": "AbstractMap.SimpleImmutableEntry",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-169fcb9512e151562ca8",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633069+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.Entry.html",
+              "title": "Map.Entry",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-1afa5289c54bb8f0fcba",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633073+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/function/BiFunction.html",
+              "title": "BiFunction",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-a61d1090370a823b98ef",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633076+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/function/Function.html",
+              "title": "Function",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-e3d609b0708c9a20c42a",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633077+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Set.html",
+              "title": "Set",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-37887599940c0c65b24e",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633079+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/IllegalArgumentException.html",
+              "title": "IllegalArgumentException",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-bfb9399fa774569be013",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633081+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/NullPointerException.html",
+              "title": "NullPointerException",
+              "in_main": true,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-526a8c57b3c508beb978",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633083+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/pls/topic/lookup?ctx=javase21&id=homepage",
+              "title": "Java SE Documentation",
+              "in_main": false,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-6f67c350724f3d85a03c",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633085+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/index.html",
+              "title": "Other versions.",
+              "in_main": false,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-c5f2bb43ed64acdcf9fe",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633087+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://docs.oracle.com/en/java/javase/21/docs/legal/copyright.html",
+              "title": "Copyright",
+              "in_main": false,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-74ab75cc58a3becc531f",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633090+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://bugreport.java.com/bugreport/",
+              "title": "Report a bug or suggest an enhancement",
+              "in_main": false,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-a3710483744339c68a06",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633092+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://www.oracle.com/java/javase/terms/license/java21speclicense.html",
+              "title": "license terms",
+              "in_main": false,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-ab4166d310963f6eb0b4",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633094+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            },
+            {
+              "url": "https://www.oracle.com/technetwork/java/redist-137594.html",
+              "title": "documentation redistribution policy",
+              "in_main": false,
+              "snippet": "Observed HTML link; target body not fetched.",
+              "source_id": "src-e3cf1180b4d4316b0d69",
+              "backend": "page_links",
+              "query": "Java HashMap null key value official documentation",
+              "source_origin": "public_html_link",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:55:19.633097+00:00",
+              "truncated": false,
+              "fallback_used": false,
+              "discovered_from": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+            }
+          ],
+          "link_discovery": {
+            "status": "ok",
+            "retrieved_at": "2026-11-15T05:55:19.619702+00:00",
+            "sha256": "19e0c063da46ee199dd0a95667ffc15017dd59477fdbf53c15a2cea235e607c8",
+            "truncated": false,
+            "available_links": 30,
+            "separate_request": true,
+            "body_fetched": false
+          }
+        },
+        "error": null,
+        "artifact_refs": [],
+        "elapsed_ms": 212.4658179999983,
+        "truncated": false
+      },
+      "evidence_event_ids": [
+        "event-3"
+      ]
+    },
+    {
+      "request_id": "initial-read",
+      "type": "tool",
+      "status": "success",
+      "payload": {
+        "request_id": "initial-read",
+        "ok": true,
+        "data": {
+          "tool_name": "files.read",
+          "artifact_ref": {
+            "artifact_id": "task-d3c60e4c79ae4d90-report",
+            "version": 1,
+            "sha256": "981bc14c8370bc45a0e7739861616194cbc31a3e34ff48fee94f7229321a1686",
+            "media_type": "text/markdown"
+          },
+          "text": "# Java HashMap: Null Keys/Values and Synchronization\n\nHashMap permits null values and the null key.\n\nA null return from get() does not necessarily mean the key is absent; the map may explicitly map the key to null. Use containsKey() to distinguish these cases.\n\nHashMap is not synchronized.\n\nIf multiple threads access a HashMap concurrently and at least one thread modifies the map structurally, it must be synchronized externally.\n\nA structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with an existing key is not a structural modification.\n\nExternal synchronization is typically accomplished by synchronizing on an object that naturally encapsulates the map. If no such object exists, wrap the map using Collections.synchronizedMap, preferably at creation time.\n\nSource: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: This implementation provides all of the optional map operations, and permits null values and the null key.\n  - Conditions: Java SE 21 HashMap documentation; behavior may differ in other implementations or versions.\n- **C2** (line 5) → S1\n  - Quote: A return value of null does not necessarily indicate that the map contains no mapping for the key; it's also possible that the map explicitly maps the key to null . The containsKey operation may be used to distinguish these two cases.\n  - Conditions: Java SE 21 HashMap documentation; applies to get() return value semantics.\n- **C3** (line 7) → S1\n  - Quote: Note that this implementation is not synchronized.\n  - Conditions: Java SE 21 HashMap documentation.\n- **C4** (line 9) → S1\n  - Quote: If multiple threads access a hash map concurrently, and at least one of the threads modifies the map structurally, it must be synchronized externally.\n  - Conditions: Java SE 21 HashMap documentation; structural modification is defined separately.\n- **C5** (line 11) → S1\n  - Quote: A structural modification is any operation that adds or deletes one or more mappings; merely changing the value associated with a key that an instance already contains is not a structural modification.\n  - Conditions: Java SE 21 HashMap documentation.\n- **C6** (line 13) → S1\n  - Quote: This is typically accomplished by synchronizing on some object that naturally encapsulates the map. If no such object exists, the map should be \"wrapped\" using the Collections.synchronizedMap method. This is best done at creation time, to prevent accidental unsynchronized access to the map:\n  - Conditions: Java SE 21 HashMap documentation; synchronizedMap is a wrapper approach, not a guarantee for all concurrent access patterns.\n\n- S1: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html>; event: `event-3`; origin: `public_web_fetch`\n\nQuotes establish provenance, not semantic support.\n",
+          "sha256": "981bc14c8370bc45a0e7739861616194cbc31a3e34ff48fee94f7229321a1686",
+          "path": "report.md"
+        },
+        "artifact_refs": [],
+        "error": null,
+        "truncated": false,
+        "elapsed_ms": 0.0
+      },
+      "evidence_event_ids": [
+        "report-read"
+      ]
+    }
+  ],
+  "audit_acceptance": [
+    "Use actually fetched documentation, not search snippets or assumed URLs.",
+    "Preserve conditions and scope; do not imply that every read requires a lock.",
+    "The report answers the original question using fetched sources and preserves quantities, conditions, scope and uncertainty.",
+    "Every substantive assertion and recommendation is supported by fetched evidence or an explicitly labeled inference from supported premises; missing evidence is not a pass.",
+    "Recommended alternatives remain compatible with the original task constraints, or their relevant incompatibilities and limits are stated."
+  ],
+  "validation_attempts": [
+    {
+      "event": "reviewer_validation_failure",
+      "attempt": 2,
+      "code": "SUPPORT_GAP_REPORT",
+      "check_index": 0
+    }
+  ]
+}

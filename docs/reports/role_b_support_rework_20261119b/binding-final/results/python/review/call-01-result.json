@@ -1,0 +1,129 @@
+{
+  "request_id": "19028ce1ba6549ad9f7072a9eb98737a",
+  "result": {
+    "ok": true,
+    "content": {
+      "task_id": "task-1",
+      "kind": "submit",
+      "schema_version": "1",
+      "payload": {
+        "result_type": "review",
+        "summary": "报告四条声明均与其附带的连续原文及 Python 3.12 官方文档页面相符，未发现超出文档保证边界的确定性承诺，也未声称执行文件操作或测试。",
+        "verdict": "pass",
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "media_type": "text/markdown",
+            "sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+            "version": 1
+          }
+        ],
+        "artifact_refs": [],
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1"
+        ],
+        "issues": null
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "准确区分题目给定的参数情形与删除时点。",
+            "assessment": "supported",
+            "rationale": "报告分别说明默认 delete=True/delete_on_close=True 时关闭即删除、delete=True/delete_on_close=False 时上下文退出或最终化删除、delete=False 时忽略 delete_on_close，与文档一致。",
+            "counterevidence": "检查了完整页面，未发现与这些参数情形或删除时点相矛盾的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+            "assessment": "supported",
+            "rationale": "报告明确写出 delete=True 且 delete_on_close=False 时删除并非始终得到保证，并引用 object.__del__()，未作绝对承诺。",
+            "counterevidence": "检查了完整页面，未发现报告作出超出文档保证的确定性承诺。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+            "assessment": "supported",
+            "rationale": "四条声明均附有来自 Python 3.12 tempfile 官方文档的连续原文，且报告未声称执行文件操作或测试。",
+            "counterevidence": "检查了报告全文，未发现声称执行文件操作或测试的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "assessment": "supported",
+            "rationale": "逐条核对 C1-C4，每条声明均与其实际附带的连续原文对应，未用页面其他位置替代。",
+            "counterevidence": "检查了每条声明附带的原文与页面其他位置，未发现引用错位或替代。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ],
+        "citation_checks": [
+          {
+            "report_claim_id": "C1",
+            "assessment": "supported",
+            "reason": "附带的函数签名显示 delete=True 和 delete_on_close=True，页面正文说明默认均为 true 时文件关闭即删除，完整支持该声明。",
+            "source_request_id": "fetch-request-1"
+          },
+          {
+            "report_claim_id": "C2",
+            "assessment": "supported",
+            "reason": "附带的连续原文明确说明 delete=true 且 delete_on_close=false 时在上下文退出或最终化时删除，并说明删除并非始终得到保证，完整支持该声明。",
+            "source_request_id": "fetch-request-1"
+          },
+          {
+            "report_claim_id": "C3",
+            "assessment": "supported",
+            "reason": "附带的连续原文明确说明 delete=false 时 delete_on_close 被忽略，且后续建议表明关闭或上下文退出不会自动删除，完整支持该声明。",
+            "source_request_id": "fetch-request-1"
+          },
+          {
+            "report_claim_id": "C4",
+            "assessment": "supported",
+            "reason": "附带的连续原文明确说明仅在 POSIX 上被 SIGKILL 突然终止的进程无法自动删除其创建的 NamedTemporaryFile，完整支持该声明。",
+            "source_request_id": "fetch-request-1"
+          }
+        ],
+        "missing_support_checks": [],
+        "applied_memory_ids": []
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 14028,
+      "completion_tokens": 1071,
+      "total_tokens": 15099
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 11230.635943999914
+  },
+  "provider_usage": {
+    "prompt_tokens": 14028,
+    "completion_tokens": 1071,
+    "total_tokens": 15099,
+    "prompt_cache_hit_tokens": 5120,
+    "prompt_cache_miss_tokens": 8908,
+    "prompt_tokens_details": {
+      "cached_tokens": 5120
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 5120,
+    "miss_tokens": 8908,
+    "cached_tokens": 5120,
+    "prompt_tokens": 14028
+  }
+}

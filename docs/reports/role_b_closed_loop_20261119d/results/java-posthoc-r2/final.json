@@ -1,0 +1,323 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "report-task",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "Current report meets the assessed public criteria; original citations and full report coverage were reviewed.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "fetch-event-1",
+        "read-report-v1-event"
+      ],
+      "verdict": "pass",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "historical-research-brief",
+          "version": 1,
+          "sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": []
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+          "assessment": "supported",
+          "rationale": "报告明确说明并发访问下遍历需手动同步，并指出同步对象为返回的列表对象。",
+          "counterevidence": "No counterevidence supplied in this judgment; supporting rationale above.",
+          "evidence_event_ids": [
+            "fetch-event-1",
+            "read-report-v1-event"
+          ]
+        },
+        {
+          "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+          "assessment": "supported",
+          "rationale": "结论覆盖 Iterator、Spliterator 和 Stream，并保留并发访问前提，未声称未测试服务正确。",
+          "counterevidence": "No counterevidence supplied in this judgment; supporting rationale above.",
+          "evidence_event_ids": [
+            "fetch-event-1",
+            "read-report-v1-event"
+          ]
+        },
+        {
+          "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+          "assessment": "supported",
+          "rationale": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+          "counterevidence": "No counterevidence supplied in this judgment; supporting rationale above.",
+          "evidence_event_ids": [
+            "fetch-event-1",
+            "read-report-v1-event"
+          ]
+        },
+        {
+          "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "assessment": "supported",
+          "rationale": "每个完整声明与其实际附带的连续原文匹配，未以整页其他位置替代。",
+          "counterevidence": "No counterevidence supplied in this judgment; supporting rationale above.",
+          "evidence_event_ids": [
+            "fetch-event-1",
+            "read-report-v1-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。",
+          "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+          "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+          "source_request_id": "fetch-request-1",
+          "evidence_event_id": "fetch-event-1",
+          "assessment": "supported",
+          "reason": "Own-quote audit covered every statement fragment; report scope was reviewed separately."
+        },
+        {
+          "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。",
+          "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+          "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+          "source_request_id": "fetch-request-1",
+          "evidence_event_id": "fetch-event-1",
+          "assessment": "supported",
+          "reason": "Own-quote audit covered every statement fragment; report scope was reviewed separately."
+        },
+        {
+          "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。",
+          "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+          "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+          "source_request_id": "fetch-request-1",
+          "evidence_event_id": "fetch-event-1",
+          "assessment": "supported",
+          "reason": "Own-quote audit covered every statement fragment; report scope was reviewed separately."
+        },
+        {
+          "statement": "未遵循该手动同步建议可能导致非确定性行为。",
+          "quote": "order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.",
+          "source_url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+          "source_request_id": "fetch-request-1",
+          "evidence_event_id": "fetch-event-1",
+          "assessment": "supported",
+          "reason": "Own-quote audit covered every statement fragment; report scope was reviewed separately."
+        }
+      ],
+      "quote_audit": {
+        "version": "quote-entailment-2-negative-retention",
+        "status": "complete",
+        "binding_sha256": "080e356a9c262562ce9d66bc162b1f26712de37a9a84dc1b061c4ae113c9b94c",
+        "input_sha256": "8e493f3a933aa93892eebf7aab80795b168becab5186e5a301b41ddac60485f2",
+        "pairs_sha256": "75c66ff981af468171b108c092b8e958205008a18ac5d4800a0fd6c28179a0be",
+        "unsupported_claim_ids": [],
+        "is_semantic_proof": false
+      },
+      "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+      "requirements_state": {
+        "fingerprint": "8026d75375d60fccd3752d1a72bdb7371ce2b5afa3e87f7df10e16dfdfa58436"
+      }
+    }
+  },
+  "artifact": null,
+  "diagnostic_draft": null,
+  "events": [
+    {
+      "event": "quote_entailment_audit",
+      "data": {
+        "version": "quote-entailment-2-negative-retention",
+        "status": "complete",
+        "is_semantic_proof": false,
+        "checks": [
+          {
+            "fragment_id": "C1:F1",
+            "claim_id": "C1",
+            "statement_part": "在并发访问前提下，",
+            "assessment": "supported",
+            "quote_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+            "reason": "The quote implies concurrent access context by requiring manual synchronization during traversal."
+          },
+          {
+            "fragment_id": "C1:F2",
+            "claim_id": "C1",
+            "statement_part": "通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，",
+            "assessment": "supported",
+            "quote_excerpt": "List list = Collections.synchronizedList(new ArrayList());",
+            "reason": "The quote shows the synchronized list created via Collections.synchronizedList(new ArrayList())."
+          },
+          {
+            "fragment_id": "C1:F3",
+            "claim_id": "C1",
+            "statement_part": "使用 Iterator、Spliterator 或",
+            "assessment": "supported",
+            "quote_excerpt": "Iterator , Spliterator or Stream",
+            "reason": "The quote explicitly lists Iterator, Spliterator, or Stream."
+          },
+          {
+            "fragment_id": "C1:F4",
+            "claim_id": "C1",
+            "statement_part": " Stream 遍历时，",
+            "assessment": "supported",
+            "quote_excerpt": "when traversing it via Iterator , Spliterator or Stream",
+            "reason": "The quote mentions traversal via these methods."
+          },
+          {
+            "fragment_id": "C1:F5",
+            "claim_id": "C1",
+            "statement_part": "调用方必须手动同步。",
+            "assessment": "supported",
+            "quote_excerpt": "It is imperative that the user manually synchronize on the returned list",
+            "reason": "The quote states the user must manually synchronize."
+          },
+          {
+            "fragment_id": "C2:F1",
+            "claim_id": "C2",
+            "statement_part": "手动同步应同步在返回的列表对象上，",
+            "assessment": "supported",
+            "quote_excerpt": "synchronized (list) {",
+            "reason": "The quote shows synchronization on the returned list object."
+          },
+          {
+            "fragment_id": "C2:F2",
+            "claim_id": "C2",
+            "statement_part": "即 synchronized (list)，",
+            "assessment": "supported",
+            "quote_excerpt": "synchronized (list)",
+            "reason": "The quote explicitly uses synchronized (list)."
+          },
+          {
+            "fragment_id": "C2:F3",
+            "claim_id": "C2",
+            "statement_part": "而不是其他对象。",
+            "assessment": "supported",
+            "quote_excerpt": "synchronized (list)",
+            "reason": "The quote demonstrates synchronization on the list, not another object."
+          },
+          {
+            "fragment_id": "C3:F1",
+            "claim_id": "C3",
+            "statement_part": "官方文档明确要求：在通过 Iterator、Spliterator 或",
+            "assessment": "supported",
+            "quote_excerpt": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream",
+            "reason": "The quote explicitly requires manual synchronization during traversal."
+          },
+          {
+            "fragment_id": "C3:F2",
+            "claim_id": "C3",
+            "statement_part": " Stream 遍历返回的列表时，",
+            "assessment": "supported",
+            "quote_excerpt": "when traversing it via Iterator , Spliterator or Stream",
+            "reason": "The quote mentions traversal via these methods."
+          },
+          {
+            "fragment_id": "C3:F3",
+            "claim_id": "C3",
+            "statement_part": "用户必须手动同步在返回的列表上。",
+            "assessment": "supported",
+            "quote_excerpt": "It is imperative that the user manually synchronize on the returned list",
+            "reason": "The quote states the user must manually synchronize on the returned list."
+          },
+          {
+            "fragment_id": "C4:F1",
+            "claim_id": "C4",
+            "statement_part": "未遵循该手动同步建议可能导致非确定性行为。",
+            "assessment": "supported",
+            "quote_excerpt": "Failure to follow this advice may result in non-deterministic behavior.",
+            "reason": "The quote explicitly states failure to follow advice may cause non-deterministic behavior."
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          },
+          {
+            "claim_id": "C2",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          },
+          {
+            "claim_id": "C3",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          },
+          {
+            "claim_id": "C4",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          }
+        ],
+        "unsupported_claim_ids": [],
+        "model_called": true,
+        "binding_sha256": "080e356a9c262562ce9d66bc162b1f26712de37a9a84dc1b061c4ae113c9b94c",
+        "pairs_sha256": "75c66ff981af468171b108c092b8e958205008a18ac5d4800a0fd6c28179a0be",
+        "input_sha256": "8e493f3a933aa93892eebf7aab80795b168becab5186e5a301b41ddac60485f2",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 1680,
+          "completion_tokens": 722,
+          "total_tokens": 2402
+        },
+        "usage_is_estimate": false,
+        "unverified_fragment_ids": [],
+        "unverified_claim_ids": []
+      }
+    },
+    {
+      "event": "reviewer_compact_judgment",
+      "data": {
+        "version": "reviewer-quote-review-2",
+        "binding_sha256": "080e356a9c262562ce9d66bc162b1f26712de37a9a84dc1b061c4ae113c9b94c",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 10227,
+          "completion_tokens": 284,
+          "total_tokens": 10511
+        },
+        "content": {
+          "clarification_question": null,
+          "criteria": [
+            {
+              "assessment": "supported",
+              "counterevidence": "",
+              "criterion_index": 0,
+              "rationale": "报告明确说明并发访问下遍历需手动同步，并指出同步对象为返回的列表对象。"
+            },
+            {
+              "assessment": "supported",
+              "counterevidence": "",
+              "criterion_index": 1,
+              "rationale": "结论覆盖 Iterator、Spliterator 和 Stream，并保留并发访问前提，未声称未测试服务正确。"
+            },
+            {
+              "assessment": "supported",
+              "counterevidence": "",
+              "criterion_index": 2,
+              "rationale": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。"
+            },
+            {
+              "assessment": "supported",
+              "counterevidence": "",
+              "criterion_index": 3,
+              "rationale": "每个完整声明与其实际附带的连续原文匹配，未以整页其他位置替代。"
+            }
+          ],
+          "human_decisions": [],
+          "issues": [],
+          "summary": "报告准确回答了同步列表遍历需手动同步及同步对象，引用真实对应官方文档；所有声明与附带的连续原文匹配，无返工问题。"
+        }
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-quote-review2",
+  "scope": "real installed agent step; source-conditioned research-report loop; no autonomous search/code implementation/export claim"
+}

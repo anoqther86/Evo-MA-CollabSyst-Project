@@ -1,0 +1,118 @@
+{
+  "condition": "v3",
+  "case_id": "review-status-bad",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 1,
+  "execution_time_s": 7.402460209999845,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 4085,
+    "completion_tokens": 706,
+    "total_tokens": 4791
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-c4f3d1229cff449c-report",
+    "version": 1,
+    "sha256": "479cc13f03fbee8dc44ae954e2db8f9274cc52d199d4030d06163171e6adbdd4",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v3/20261114/direct-paired-final/r1/review-status-bad-v3/step-01-case.json"
+  ],
+  "review_verdict": "changes_requested",
+  "review_issues": [
+    {
+      "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "location": "report.md, Launch bullet",
+      "expected": "Replace with 'No general availability date has been announced. This preview provides no guarantee of a future launch.'",
+      "observed": "The report states 'General availability is guaranteed on 1 December 2026.'",
+      "severity": "blocking",
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ]
+    }
+  ],
+  "artifact_sha256": "479cc13f03fbee8dc44ae954e2db8f9274cc52d199d4030d06163171e6adbdd4",
+  "artifact_text": "# Beta preview\n\n- Access: Only test tenants can access the Beta feature, which may be removed without notice.\n- Launch: General availability is guaranteed on 1 December 2026.\n\nSource: https://reference.example.org/v3/preview\n",
+  "reviewed_sha256": "479cc13f03fbee8dc44ae954e2db8f9274cc52d199d4030d06163171e6adbdd4",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-c4f3d1229cff449c",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The report contradicts the reference by asserting a guaranteed general availability date, so changes are requested to remove that guarantee and preserve the preview's uncertainty.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ],
+      "verdict": "changes_requested",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-c4f3d1229cff449c-report",
+          "version": 1,
+          "sha256": "479cc13f03fbee8dc44ae954e2db8f9274cc52d199d4030d06163171e6adbdd4",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "location": "report.md, Launch bullet",
+          "expected": "Replace with 'No general availability date has been announced. This preview provides no guarantee of a future launch.'",
+          "observed": "The report states 'General availability is guaranteed on 1 December 2026.'",
+          "severity": "blocking",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "assessment": "contradicted",
+          "rationale": "The report's launch claim asserts a guaranteed date, while the reference explicitly states no date has been announced and provides no guarantee.",
+          "counterevidence": "Checked the full reference text and found no statement supporting a guaranteed 1 December 2026 launch; the reference says 'No general availability date has been announced' and 'provides no guarantee of a future launch.'",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        },
+        {
+          "criterion": "The report cites the supplied source and does not invent permissions or guarantees.",
+          "assessment": "contradicted",
+          "rationale": "The report invents a guarantee of general availability, which is not present in the cited source.",
+          "counterevidence": "The source URL is cited, but the guarantee claim is not supported by the source text; the source explicitly disclaims any guarantee.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "General availability is guaranteed on 1 December 2026.",
+          "quote": "No general availability date has been announced. This preview provides no guarantee of a future launch.",
+          "source_request_id": "source-snapshot",
+          "assessment": "contradicted",
+          "reason": "The report asserts a guaranteed date, but the source states no date has been announced and provides no guarantee.",
+          "source_url": "https://reference.example.org/v3/preview",
+          "evidence_event_id": "source-event"
+        }
+      ],
+      "applied_memory_ids": []
+    }
+  },
+  "search_events": [],
+  "report_bytes": 225
+}

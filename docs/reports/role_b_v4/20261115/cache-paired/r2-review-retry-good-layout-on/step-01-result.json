@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "status": "OK",
+  "exit_code": 0,
+  "elapsed_seconds": 5.851,
+  "stdout": "{\"execution_id\":\"role-b-step\",\"ok\":true,\"reply\":{\"schema_version\":\"1\",\"task_id\":\"task-56663d912b854816\",\"kind\":\"submit\",\"payload\":{\"result_type\":\"review\",\"summary\":\"The report accurately reflects the supplied reference's retry policy, including quantities, exclusions, and uncertainty, and cites the source correctly without inventing permissions or guarantees.\",\"artifact_refs\":[],\"evidence_event_ids\":[\"report-read\",\"source-event\"],\"verdict\":\"pass\",\"reviewed_artifacts\":[{\"artifact_id\":\"task-56663d912b854816-report\",\"version\":1,\"sha256\":\"d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142\",\"media_type\":\"text/markdown\"}],\"issues\":[]},\"resume_state\":{\"review_checks\":[{\"criterion\":\"Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.\",\"assessment\":\"supported\",\"rationale\":\"The report states retries are limited to at most 2 times for idempotent GET requests after a transient network failure, matching the reference exactly. It also preserves the exclusions that POST requests are never retried automatically and authentication errors are not retried.\",\"counterevidence\":\"Checked the full report text against the full fetched source body; no contradiction or omitted quantity, condition, exclusion, or uncertainty was found.\",\"evidence_event_ids\":[\"report-read\",\"source-event\"]},{\"criterion\":\"The report cites the supplied source and does not invent permissions or guarantees.\",\"assessment\":\"supported\",\"rationale\":\"The report includes the exact source URL https://reference.example.org/v3/retries and makes no additional claims about permissions or guarantees beyond the reference.\",\"counterevidence\":\"Compared the report's source citation and all statements with the supplied reference; no invented permissions, guarantees, or unsupported claims were found.\",\"evidence_event_ids\":[\"report-read\",\"source-event\"]}],\"citation_checks\":[{\"statement\":\"The client retries idempotent GET requests at most 2 times after a transient network failure.\",\"quote\":\"The client retries idempotent GET requests at most 2 times after a transient network failure.\",\"source_request_id\":\"source-snapshot\",\"assessment\":\"supported\",\"reason\":\"The report statement is a verbatim match to the fetched source text and preserves the quantity, condition, and scope.\",\"source_url\":\"https://reference.example.org/v3/retries\",\"evidence_event_id\":\"source-event\"},{\"statement\":\"POST requests are never retried automatically; authentication errors are not retried.\",\"quote\":\"POST requests are never retried automatically, even after a transient failure. Authentication errors are not retried.\",\"source_request_id\":\"source-snapshot\",\"assessment\":\"supported\",\"reason\":\"The report preserves the exclusions from the source, including the condition that POST requests are never retried automatically and authentication errors are not retried.\",\"source_url\":\"https://reference.example.org/v3/retries\",\"evidence_event_id\":\"source-event\"}],\"applied_memory_ids\":[]}},\"error\":null,\"usage\":{\"calls\":1,\"prompt_tokens\":4450,\"completion_tokens\":728,\"total_tokens\":5178},\"elapsed_ms\":5178.831567999964,\"mode\":\"real\"}\n",
+  "stderr": "{\"event\": \"provider_cache_usage\", \"cache_usage\": [{\"request_id\": \"52d062ada1d543e79ffdef0b908d93df\", \"status\": \"ok\", \"provider_usage\": {\"prompt_tokens\": 4450, \"completion_tokens\": 728, \"total_tokens\": 5178, \"prompt_cache_hit_tokens\": 3712, \"prompt_cache_miss_tokens\": 738, \"prompt_tokens_details\": {\"cached_tokens\": 3712}}, \"cache_usage\": {\"status\": \"known\", \"hit_tokens\": 3712, \"miss_tokens\": 738, \"cached_tokens\": 3712, \"prompt_tokens\": 4450}}]}\n",
+  "truncated": false,
+  "cache_layout": true,
+  "cache_usage": [
+    {
+      "request_id": "52d062ada1d543e79ffdef0b908d93df",
+      "status": "ok",
+      "provider_usage": {
+        "prompt_tokens": 4450,
+        "completion_tokens": 728,
+        "total_tokens": 5178,
+        "prompt_cache_hit_tokens": 3712,
+        "prompt_cache_miss_tokens": 738,
+        "prompt_tokens_details": {
+          "cached_tokens": 3712
+        }
+      },
+      "cache_usage": {
+        "status": "known",
+        "hit_tokens": 3712,
+        "miss_tokens": 738,
+        "cached_tokens": 3712,
+        "prompt_tokens": 4450
+      }
+    }
+  ],
+  "role": "reviewer",
+  "scope_id": "group:role-b-v4-public-experiment",
+  "network": "model-network",
+  "provider": "deepseek",
+  "agent_version": "v4",
+  "budget_profile": "experiment-v4",
+  "work_directory": "/home/aurora/evocollab-sandbox/role-b-experiment-v4/v4/deepseek/reviewer/410430c4685dde0dc5ecb07d/work",
+  "input_directory": "/home/aurora/evocollab-sandbox/role-b-experiment-v4/v4/deepseek/reviewer/410430c4685dde0dc5ecb07d/inputs/5244e6eb8c0d405db60b921bc02f5b22",
+  "limits": {
+    "cpus": 1,
+    "memory_bytes": 536870912,
+    "pids": 64,
+    "timeout_seconds": 180.0,
+    "output_bytes": 1048576
+  }
+}

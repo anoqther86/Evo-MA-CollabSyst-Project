@@ -1,0 +1,21 @@
+Bootstrap: docker
+From: python:3.11-slim-bookworm
+
+%files
+    /home/aurora/evocollab-sandbox/build/framework/src /opt/evo-ma/src
+    /home/aurora/evocollab-sandbox/build/framework/pyproject.toml /opt/evo-ma/pyproject.toml
+    /home/aurora/evocollab-sandbox/build/framework/requirements.lock /opt/evo-ma/requirements.lock
+
+%post
+    set -eu
+    python -m pip install --no-cache-dir -r /opt/evo-ma/requirements.lock
+    python -m pip install --no-cache-dir --no-deps --no-build-isolation /opt/evo-ma
+    mkdir -p /work /input
+    python -m pip check
+
+%labels
+    FrameworkCommit 18093a86ae3ed8b5b049fa7db90919d51ecaef04
+    Purpose Local agent and code sandbox validation
+
+%test
+    python -I -c 'import sys, evo_ma, pydantic, langgraph; assert sys.version_info[:2] == (3, 11)'

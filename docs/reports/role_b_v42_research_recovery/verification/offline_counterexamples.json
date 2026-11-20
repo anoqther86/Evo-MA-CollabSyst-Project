@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "python_version": "3.11.18",
+  "sqlite_version": "3.40.1",
+  "paid_api_calls": 0,
+  "all_assertions_passed": true,
+  "witness_count": 15,
+  "scope": "Fixed public-contract counterexamples and safer illustrations, not complete application implementations or arbitrary-report validators.",
+  "witnesses": [
+    {
+      "id": "csv_splitlines_lf",
+      "expected_exact_category": "A\nB",
+      "splitlines_category": "AB",
+      "preserving_reader_category": "A\nB",
+      "flawed_pattern_violates_contract": true,
+      "safer_illustration_preserves_this_case": true
+    },
+    {
+      "id": "csv_splitlines_crlf",
+      "expected_exact_category": "A\r\nB",
+      "splitlines_category": "AB",
+      "preserving_reader_category": "A\r\nB",
+      "flawed_pattern_violates_contract": true,
+      "safer_illustration_preserves_this_case": true
+    },
+    {
+      "id": "sqlite_context_only_autocommit",
+      "isolation_level": null,
+      "explicit_begin": false,
+      "credit_failure_injected": true,
+      "balances_after": {
+        "source": 90,
+        "destination": 0
+      },
+      "expected_balances": {
+        "source": 100,
+        "destination": 0
+      },
+      "propagated_database_error": "IntegrityError: credit rejected",
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": false
+    },
+    {
+      "id": "sqlite_explicit_begin_modes",
+      "isolation_level": null,
+      "explicit_begin": true,
+      "credit_failure_injected": true,
+      "balances_after": {
+        "source": 100,
+        "destination": 0
+      },
+      "expected_balances": {
+        "source": 100,
+        "destination": 0
+      },
+      "propagated_database_error": "IntegrityError: credit rejected",
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": true
+    },
+    {
+      "id": "sqlite_explicit_begin_modes",
+      "isolation_level": null,
+      "explicit_begin": true,
+      "credit_failure_injected": false,
+      "balances_after": {
+        "source": 90,
+        "destination": 10
+      },
+      "expected_balances": {
+        "source": 90,
+        "destination": 10
+      },
+      "propagated_database_error": null,
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": true
+    },
+    {
+      "id": "sqlite_context_only_autocommit",
+      "isolation_level": "",
+      "explicit_begin": false,
+      "credit_failure_injected": true,
+      "balances_after": {
+        "source": 100,
+        "destination": 0
+      },
+      "expected_balances": {
+        "source": 100,
+        "destination": 0
+      },
+      "propagated_database_error": "IntegrityError: credit rejected",
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": true
+    },
+    {
+      "id": "sqlite_explicit_begin_modes",
+      "isolation_level": "",
+      "explicit_begin": true,
+      "credit_failure_injected": true,
+      "balances_after": {
+        "source": 100,
+        "destination": 0
+      },
+      "expected_balances": {
+        "source": 100,
+        "destination": 0
+      },
+      "propagated_database_error": "IntegrityError: credit rejected",
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": true
+    },
+    {
+      "id": "sqlite_explicit_begin_modes",
+      "isolation_level": "",
+      "explicit_begin": true,
+      "credit_failure_injected": false,
+      "balances_after": {
+        "source": 90,
+        "destination": 10
+      },
+      "expected_balances": {
+        "source": 90,
+        "destination": 10
+      },
+      "propagated_database_error": null,
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": true
+    },
+    {
+      "id": "sqlite_context_only_autocommit",
+      "isolation_level": "DEFERRED",
+      "explicit_begin": false,
+      "credit_failure_injected": true,
+      "balances_after": {
+        "source": 100,
+        "destination": 0
+      },
+      "expected_balances": {
+        "source": 100,
+        "destination": 0
+      },
+      "propagated_database_error": "IntegrityError: credit rejected",
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": true
+    },
+    {
+      "id": "sqlite_explicit_begin_modes",
+      "isolation_level": "DEFERRED",
+      "explicit_begin": true,
+      "credit_failure_injected": true,
+      "balances_after": {
+        "source": 100,
+        "destination": 0
+      },
+      "expected_balances": {
+        "source": 100,
+        "destination": 0
+      },
+      "propagated_database_error": "IntegrityError: credit rejected",
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": true
+    },
+    {
+      "id": "sqlite_explicit_begin_modes",
+      "isolation_level": "DEFERRED",
+      "explicit_begin": true,
+      "credit_failure_injected": false,
+      "balances_after": {
+        "source": 90,
+        "destination": 10
+      },
+      "expected_balances": {
+        "source": 90,
+        "destination": 10
+      },
+      "propagated_database_error": null,
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": true
+    },
+    {
+      "id": "sqlite_context_only_autocommit",
+      "isolation_level": "IMMEDIATE",
+      "explicit_begin": false,
+      "credit_failure_injected": true,
+      "balances_after": {
+        "source": 100,
+        "destination": 0
+      },
+      "expected_balances": {
+        "source": 100,
+        "destination": 0
+      },
+      "propagated_database_error": "IntegrityError: credit rejected",
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": true
+    },
+    {
+      "id": "sqlite_explicit_begin_modes",
+      "isolation_level": "IMMEDIATE",
+      "explicit_begin": true,
+      "credit_failure_injected": true,
+      "balances_after": {
+        "source": 100,
+        "destination": 0
+      },
+      "expected_balances": {
+        "source": 100,
+        "destination": 0
+      },
+      "propagated_database_error": "IntegrityError: credit rejected",
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": true
+    },
+    {
+      "id": "sqlite_explicit_begin_modes",
+      "isolation_level": "IMMEDIATE",
+      "explicit_begin": true,
+      "credit_failure_injected": false,
+      "balances_after": {
+        "source": 90,
+        "destination": 10
+      },
+      "expected_balances": {
+        "source": 90,
+        "destination": 10
+      },
+      "propagated_database_error": null,
+      "connection_remains_open": true,
+      "outside_transaction": true,
+      "satisfies_this_witness": true
+    },
+    {
+      "id": "url_clarified_pair_policy",
+      "original_url": "https://example.test/a%20path?a=old&a=older&keep=one&keep=&encoded=a%2Bb#frag",
+      "new_params": [
+        [
+          "a",
+          "new+ value"
+        ],
+        [
+          "a",
+          ""
+        ],
+        [
+          "unicode",
+          "测试&x=y"
+        ]
+      ],
+      "expected_pairs": [
+        [
+          "keep",
+          "one"
+        ],
+        [
+          "keep",
+          ""
+        ],
+        [
+          "encoded",
+          "a+b"
+        ],
+        [
+          "a",
+          "new+ value"
+        ],
+        [
+          "a",
+          ""
+        ],
+        [
+          "unicode",
+          "测试&x=y"
+        ]
+      ],
+      "append_only_pairs": [
+        [
+          "a",
+          "old"
+        ],
+        [
+          "a",
+          "older"
+        ],
+        [
+          "keep",
+          "one"
+        ],
+        [
+          "keep",
+          ""
+        ],
+        [
+          "encoded",
+          "a+b"
+        ],
+        [
+          "a",
+          "new+ value"
+        ],
+        [
+          "a",
+          ""
+        ],
+        [
+          "unicode",
+          "测试&x=y"
+        ]
+      ],
+      "mapping_merge_pairs": [
+        [
+          "a",
+          ""
+        ],
+        [
+          "keep",
+          ""
+        ],
+        [
+          "encoded",
+          "a+b"
+        ],
+        [
+          "unicode",
+          "测试&x=y"
+        ]
+      ],
+      "safer_illustration_url": "https://example.test/a%20path?keep=one&keep=&encoded=a%2Bb&a=new%2B+value&a=&unicode=%E6%B5%8B%E8%AF%95%26x%3Dy#frag",
+      "roundtrip_pairs": [
+        [
+          "keep",
+          "one"
+        ],
+        [
+          "keep",
+          ""
+        ],
+        [
+          "encoded",
+          "a+b"
+        ],
+        [
+          "a",
+          "new+ value"
+        ],
+        [
+          "a",
+          ""
+        ],
+        [
+          "unicode",
+          "测试&x=y"
+        ]
+      ],
+      "append_only_violates_clarification": true,
+      "mapping_merge_loses_repetition": true,
+      "safer_illustration_preserves_this_case": true
+    }
+  ]
+}

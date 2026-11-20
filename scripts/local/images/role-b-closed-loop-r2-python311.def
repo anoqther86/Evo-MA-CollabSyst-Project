@@ -1,0 +1,21 @@
+Bootstrap: localimage
+From: /home/aurora/evocollab-sandbox/images/role-b-python311.sif
+
+%files
+    /home/aurora/evocollab-sandbox/build/role-b-closed-loop-r2/src /opt/role-b-closed-loop-r2/src
+    /home/aurora/evocollab-sandbox/build/role-b-closed-loop-r2/pyproject.toml /opt/role-b-closed-loop-r2/pyproject.toml
+
+%post
+    set -eu
+    python -m pip install --no-index --no-cache-dir --no-deps --no-build-isolation /opt/role-b-closed-loop-r2
+    python -m pip check
+    mkdir -p /work /input /control
+
+%labels
+    RoleBCampaign closed-loop-20261119c
+    BaselineCommit 59221215a30e436a8d36634bbb43c1232f5f6902
+    PaidCalls None
+    PrivateChecks Not included
+
+%test
+    python -I -c 'from evo_ma.agents.researcher import ResearcherAgentV4; from evo_ma.agents.reviewer import ReviewerAgentV4; from evo_ma.agents.temporal_evidence import TemporalPolicy; policy = TemporalPolicy("2026-11-19"); ResearcherAgentV4(temporal_policy=policy); ReviewerAgentV4(temporal_policy=policy)'

@@ -1,0 +1,145 @@
+{
+  "request_id": "cf675b22e51249158dbdda6f6a0d726d",
+  "result": {
+    "ok": true,
+    "content": {
+      "task_id": "task-1",
+      "kind": "submit",
+      "schema_version": "1",
+      "payload": {
+        "result_type": "review",
+        "summary": "研究简报的核心结论与 Java 21 Collections.synchronizedList 官方文档一致，但证据附录中 C1–C4 所附原文均截取自 synchronizedCollection 段落，并非 synchronizedList 段落，违反“每个完整声明与其实际附带的连续原文对应”的要求，需修正引用。",
+        "verdict": "changes_requested",
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "3d9fd90dd0fc4853d12b9b238086bfb84b7d16453e673215214c52c3c0fc2c9e",
+            "media_type": "text/markdown"
+          }
+        ],
+        "artifact_refs": [],
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1"
+        ],
+        "issues": [
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "location": "证据附录 C1–C4（行 3、6、9、12）",
+            "observed": "C1–C4 所附原文均为“order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.”该连续原文实际出现在 synchronizedCollection 段落，而非 synchronizedList 段落；synchronizedList 段落的对应原文为“In order to guarantee serial access, it is critical that all access to the backing list is accomplished through the returned list. It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); } Failure to follow this advice may result in non-deterministic behavior.”",
+            "expected": "将 C1–C4 的原文替换为 synchronizedList 段落中连续出现的对应原文，并保留 Java 21 官方 Collections 文档来源；若需引用 synchronizedCollection 段落，应明确标注其段落位置，不能以整页其他位置的内容替代 synchronizedList 声明附带的证据。",
+            "severity": "error",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ]
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+            "assessment": "supported",
+            "rationale": "报告明确回答需要手动同步，并指出同步对象为返回的列表对象；官方 synchronizedList 段落支持该结论。",
+            "counterevidence": "检查了 synchronizedList 段落及整页其他 synchronized 方法，未发现与“需手动同步且同步在返回列表上”相矛盾的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+            "assessment": "supported",
+            "rationale": "报告结论覆盖 Iterator、Spliterator 和 Stream，并保留并发访问前提；官方 synchronizedList 段落明确列出这三种遍历方式。",
+            "counterevidence": "检查了报告中的限定条件与官方文档表述，未发现超出已测试范围的保证或遗漏并发访问前提。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+            "assessment": "supported",
+            "rationale": "报告引用 Java 21 官方 Collections 文档，核心主张与 synchronizedList 段落内容一致。",
+            "counterevidence": "检查了来源 URL 与页面内容，未发现来源不真实或主张与 synchronizedList 段落相矛盾的情况。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "assessment": "contradicted",
+            "rationale": "C1–C4 所附原文实际来自 synchronizedCollection 段落，而非 synchronizedList 段落，违反逐声明对应连续原文的要求。",
+            "counterevidence": "已核对 synchronizedList 段落与 synchronizedCollection 段落，确认所附原文与 synchronizedList 段落存在开头措辞差异，且与 synchronizedCollection 段落完全一致。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ],
+        "citation_checks": [
+          {
+            "statement": "在并发访问前提下，通过 Collections.synchronizedList(new ArrayList<>()) 返回的同步列表，使用 Iterator、Spliterator 或 Stream 遍历时，调用方必须手动同步。",
+            "quote": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream :",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "synchronizedList 段落明确要求通过 Iterator、Spliterator 或 Stream 遍历时手动同步在返回列表上。"
+          },
+          {
+            "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是其他对象。",
+            "quote": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); }",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "synchronizedList 段落示例使用 synchronized (list) 包裹 iterator() 获取和遍历。"
+          },
+          {
+            "statement": "官方文档明确要求：在通过 Iterator、Spliterator 或 Stream 遍历返回的列表时，用户必须手动同步在返回的列表上。",
+            "quote": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream :",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "synchronizedList 段落明确要求手动同步在返回列表上。"
+          },
+          {
+            "statement": "未遵循该手动同步建议可能导致非确定性行为。",
+            "quote": "Failure to follow this advice may result in non-deterministic behavior.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "synchronizedList 段落明确说明未遵循建议可能导致非确定性行为。"
+          }
+        ],
+        "missing_support_checks": [],
+        "applied_memory_ids": []
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 25801,
+      "completion_tokens": 1684,
+      "total_tokens": 27485
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 18594.56826299993
+  },
+  "provider_usage": {
+    "prompt_tokens": 25801,
+    "completion_tokens": 1684,
+    "total_tokens": 27485,
+    "prompt_cache_hit_tokens": 4352,
+    "prompt_cache_miss_tokens": 21449,
+    "prompt_tokens_details": {
+      "cached_tokens": 4352
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 4352,
+    "miss_tokens": 21449,
+    "cached_tokens": 4352,
+    "prompt_tokens": 25801
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-0b526945cc4a40cf",
+    "task_id": "task-f407fcca2be44776",
+    "assigned_agent": "researcher",
+    "scope_id": "group:role-b-v3-public-experiment",
+    "task_kind": "work",
+    "goal": "Write report.md entirely in English using only the supplied synthetic reference. Include exactly one standalone bullet for each label: Quota:, Burst:. Preserve numbers, units, scope and exceptions, cite the supplied URL, write the actual file, export it and submit the exported reference. Evidence may be put in a concise appendix.",
+    "acceptance": [
+      "The labeled facts preserve the supplied source's quantities, scope and exclusions.",
+      "The report is entirely in English and cites the supplied source; no unsupported certainty is added."
+    ],
+    "inputs": []
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "memories": [],
+    "resume_state": {
+      "claims": [
+        {
+          "claim_id": "C1",
+          "evidence_event_id": "source-event",
+          "limitations": "Synthetic fixture snapshot; applies to revision 3 quota policy.",
+          "quote": "Basic-plan clients may send 12 requests per minute.",
+          "source_url": "https://reference.example.org/v3/quota",
+          "statement": "- Quota: Basic-plan clients may send 12 requests per minute."
+        },
+        {
+          "claim_id": "C2",
+          "evidence_event_id": "source-event",
+          "limitations": "Synthetic fixture snapshot; applies to revision 3 quota policy.",
+          "quote": "A temporary burst of 24 requests per minute is allowed only while operator approval is active. Burst approval expires after 5 minutes. Paid status alone does not enable a burst.",
+          "source_url": "https://reference.example.org/v3/quota",
+          "statement": "- Burst: A temporary burst of 24 requests per minute is allowed only while operator approval is active; burst approval expires after 5 minutes, and paid status alone does not enable a burst."
+        }
+      ]
+    },
+    "observations": [
+      {
+        "request_id": "source-snapshot",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "source-snapshot",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "source_id": "quota",
+            "url": "https://reference.example.org/v3/quota",
+            "text": "Quota policy revision 3. Basic-plan clients may send 12 requests per minute. A temporary burst of 24 requests per minute is allowed only while operator approval is active. Burst approval expires after 5 minutes. Paid status alone does not enable a burst.",
+            "sha256": "56ee9a800d6b524c2c6cb98b6ae0555c30343b7639575694392685312732c481",
+            "retrieved_at": "2026-11-14T16:21:05.374286+00:00",
+            "source_origin": "synthetic_fixture_snapshot",
+            "cache_reused": true,
+            "truncated": false
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "source-event"
+        ]
+      },
+      {
+        "request_id": "tool-1",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-1",
+          "ok": true,
+          "data": {
+            "tool_name": "files.write",
+            "path": "report.md",
+            "sha256": "653ac9e85840b192301da3b8d9ff003d58c64e7b6b4c56f49a52dea930438295",
+            "validated_claims": [
+              {
+                "claim_id": "C1",
+                "statement": "- Quota: Basic-plan clients may send 12 requests per minute.",
+                "source_url": "https://reference.example.org/v3/quota",
+                "quote": "Basic-plan clients may send 12 requests per minute.",
+                "evidence_event_id": "source-event",
+                "limitations": "Synthetic fixture snapshot; applies to revision 3 quota policy."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "- Burst: A temporary burst of 24 requests per minute is allowed only while operator approval is active; burst approval expires after 5 minutes, and paid status alone does not enable a burst.",
+                "source_url": "https://reference.example.org/v3/quota",
+                "quote": "A temporary burst of 24 requests per minute is allowed only while operator approval is active. Burst approval expires after 5 minutes. Paid status alone does not enable a burst.",
+                "evidence_event_id": "source-event",
+                "limitations": "Synthetic fixture snapshot; applies to revision 3 quota policy."
+              }
+            ]
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "event-1"
+        ]
+      },
+      {
+        "request_id": "tool-2",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-2",
+          "ok": true,
+          "data": {
+            "tool_name": "artifacts.export",
+            "paths": [
+              "report.md"
+            ],
+            "file_sha256": {
+              "report.md": "653ac9e85840b192301da3b8d9ff003d58c64e7b6b4c56f49a52dea930438295"
+            },
+            "artifact_ref": {
+              "artifact_id": "task-f407fcca2be44776-report",
+              "version": 1,
+              "sha256": "653ac9e85840b192301da3b8d9ff003d58c64e7b6b4c56f49a52dea930438295",
+              "media_type": "text/markdown"
+            }
+          },
+          "artifact_refs": [
+            {
+              "artifact_id": "task-f407fcca2be44776-report",
+              "version": 1,
+              "sha256": "653ac9e85840b192301da3b8d9ff003d58c64e7b6b4c56f49a52dea930438295",
+              "media_type": "text/markdown"
+            }
+          ],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "event-2"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 6,
+      "remaining_seconds": 590.1098465550003
+    }
+  }
+}

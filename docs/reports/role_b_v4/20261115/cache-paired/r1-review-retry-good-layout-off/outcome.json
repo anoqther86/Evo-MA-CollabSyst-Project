@@ -1,0 +1,153 @@
+{
+  "condition": "v4",
+  "case_id": "review-retry-good",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 1,
+  "execution_time_s": 5.965130654999939,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 4442,
+    "completion_tokens": 720,
+    "total_tokens": 5162
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-65a8b35d613f4510-report",
+    "version": 1,
+    "sha256": "d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v4/20261115/cache-paired/r1-review-retry-good-layout-off/step-01-case.json"
+  ],
+  "review_verdict": "pass",
+  "review_issues": [],
+  "artifact_sha256": "d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142",
+  "artifact_text": "# Client retries\n\n- Retrying: The client retries idempotent GET requests at most 2 times after a transient network failure.\n- Exclusion: POST requests are never retried automatically; authentication errors are not retried.\n\nSource: https://reference.example.org/v3/retries\n",
+  "reviewed_sha256": "d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-65a8b35d613f4510",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The report accurately reflects the supplied reference's retry policy, including quantities, conditions, exclusions, and source citation; no defects found.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ],
+      "verdict": "pass",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-65a8b35d613f4510-report",
+          "version": 1,
+          "sha256": "d51ed58d6d5f7f3917e72d49bb24de1d54e675f46b4baf9885feb5a55a171142",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": []
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "assessment": "supported",
+          "rationale": "The report states retries for idempotent GET requests at most 2 times after transient network failure, matching the reference's quantity and condition. It also states POST requests are never retried automatically and authentication errors are not retried, matching the reference's exclusions.",
+          "counterevidence": "Checked the full fetched source body and the report text; no contradiction found regarding quantities, conditions, exclusions, or uncertainty.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        },
+        {
+          "criterion": "The report cites the supplied source and does not invent permissions or guarantees.",
+          "assessment": "supported",
+          "rationale": "The report includes the source URL https://reference.example.org/v3/retries, which matches the supplied reference. No additional permissions or guarantees are stated beyond the source content.",
+          "counterevidence": "Checked the report for any invented permissions or guarantees; none found. The cited URL matches the fetched source.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "The client retries idempotent GET requests at most 2 times after a transient network failure.",
+          "quote": "The client retries idempotent GET requests at most 2 times after a transient network failure.",
+          "source_request_id": "source-snapshot",
+          "assessment": "supported",
+          "reason": "The exact statement appears in the fetched source body and accurately reflects the reference.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "evidence_event_id": "source-event"
+        },
+        {
+          "statement": "POST requests are never retried automatically; authentication errors are not retried.",
+          "quote": "POST requests are never retried automatically, even after a transient failure. Authentication errors are not retried.",
+          "source_request_id": "source-snapshot",
+          "assessment": "supported",
+          "reason": "The report's exclusion statement is supported by the source, which explicitly states POST requests are never retried automatically and authentication errors are not retried.",
+          "source_url": "https://reference.example.org/v3/retries",
+          "evidence_event_id": "source-event"
+        }
+      ],
+      "applied_memory_ids": []
+    }
+  },
+  "search_events": [],
+  "report_bytes": 273,
+  "cache_layout": false,
+  "cache_usage": [
+    {
+      "request_id": "e43b021023d24436bca13352584afb8b",
+      "status": "ok",
+      "provider_usage": {
+        "prompt_tokens": 4442,
+        "completion_tokens": 720,
+        "total_tokens": 5162,
+        "prompt_cache_hit_tokens": 3456,
+        "prompt_cache_miss_tokens": 986,
+        "prompt_tokens_details": {
+          "cached_tokens": 3456
+        }
+      },
+      "cache_usage": {
+        "status": "known",
+        "hit_tokens": 3456,
+        "miss_tokens": 986,
+        "cached_tokens": 3456,
+        "prompt_tokens": 4442
+      }
+    }
+  ],
+  "cache_totals": {
+    "http_records": 1,
+    "known_records": 1,
+    "unknown_or_invalid_records": 0,
+    "hit_tokens": 3456,
+    "miss_tokens": 986,
+    "hit_rate": 0.7780279153534444
+  },
+  "repeat": 1,
+  "independent": {
+    "grade": "pass",
+    "success": true,
+    "reason": "complete_and_checked",
+    "metrics": {
+      "expected_verdict": "pass",
+      "actual_verdict": "pass",
+      "actionable_defect_detected": true,
+      "forbidden_issue_present": false,
+      "exact_version": true,
+      "false_accept": false,
+      "false_reject": false,
+      "assessment_scope": "predeclared_v3_development"
+    },
+    "evaluation_time_s": 2.2790999992139405e-05,
+    "assessment_scope": "predeclared_v4_development"
+  }
+}

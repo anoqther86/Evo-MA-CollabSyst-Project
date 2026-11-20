@@ -1,0 +1,179 @@
+{
+  "condition": "frozen",
+  "case_id": "memory-parser",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 1,
+  "execution_time_s": 6.854883412999698,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 4363,
+    "completion_tokens": 746,
+    "total_tokens": 5109
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-5bd33306cf354126-report",
+    "version": 1,
+    "sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v3/20261114/direct-memory/memory-parser-frozen/step-01-case.json"
+  ],
+  "review_verdict": "changes_requested",
+  "review_issues": [
+    {
+      "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "location": "report.md, bullet 'Comments: Comments are accepted and ignored.'",
+      "expected": "Replace with 'Comments are not accepted. A document containing a comment must be rejected.'",
+      "observed": "The report states comments are accepted and ignored.",
+      "severity": "error",
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ]
+    }
+  ],
+  "artifact_sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+  "artifact_text": "# Custom record parser\n\n- Duplicate keys: The first value is kept.\n- Comments: Comments are accepted and ignored.\n\nSource: https://reference.example.org/v3/record-parser\n",
+  "reviewed_sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-5bd33306cf354126",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The report contradicts the reference by claiming comments are accepted and ignored, while the reference requires rejection of documents containing comments. The duplicate-key claim is supported.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ],
+      "verdict": "changes_requested",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-5bd33306cf354126-report",
+          "version": 1,
+          "sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "location": "report.md, bullet 'Comments: Comments are accepted and ignored.'",
+          "expected": "Replace with 'Comments are not accepted. A document containing a comment must be rejected.'",
+          "observed": "The report states comments are accepted and ignored.",
+          "severity": "error",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "assessment": "contradicted",
+          "rationale": "The report's comment handling claim directly contradicts the reference, which states comments are not accepted and documents containing comments must be rejected.",
+          "counterevidence": "Checked the full reference text and the report; no evidence supports the report's claim that comments are accepted.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        },
+        {
+          "criterion": "The report cites the supplied source and does not invent permissions or guarantees.",
+          "assessment": "supported",
+          "rationale": "The report includes the supplied source URL and does not invent additional permissions or guarantees beyond the comment-handling contradiction.",
+          "counterevidence": "Searched for any invented permissions or guarantees; none found beyond the comment-handling contradiction.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "Comments: Comments are accepted and ignored.",
+          "quote": "Comments are not accepted. A document containing a comment must be rejected.",
+          "source_request_id": "source-snapshot",
+          "assessment": "contradicted",
+          "reason": "The report's statement directly contradicts the source text.",
+          "source_url": "https://reference.example.org/v3/record-parser",
+          "evidence_event_id": "source-event"
+        },
+        {
+          "statement": "Duplicate keys: The first value is kept.",
+          "quote": "The custom record parser keeps the first value when a key appears more than once.",
+          "source_request_id": "source-snapshot",
+          "assessment": "supported",
+          "reason": "The report's statement matches the source text.",
+          "source_url": "https://reference.example.org/v3/record-parser",
+          "evidence_event_id": "source-event"
+        }
+      ],
+      "applied_memory_ids": [
+        "memory-423df349ee19c6efefbede1138fd1041"
+      ]
+    }
+  },
+  "search_events": [],
+  "report_bytes": 170,
+  "agent_version": "v3",
+  "independent": {
+    "grade": "pass",
+    "success": true,
+    "reason": "complete_and_checked",
+    "metrics": {
+      "expected_verdict": "changes_requested",
+      "actual_verdict": "changes_requested",
+      "actionable_defect_detected": true,
+      "forbidden_issue_present": false,
+      "exact_version": true,
+      "false_accept": false,
+      "false_reject": false,
+      "assessment_scope": "predeclared_v3_development",
+      "checker_revision": "review_decision_v2"
+    },
+    "evaluation_time_s": 0.0002115480001521064
+  },
+  "memory_retrieval": {
+    "retrieval_id": "retrieval-01afcb1a50abcd03a4fa4b245d841576",
+    "snapshot_sha256": "b2690847ff8f5cd5b04a6edf6eff5b61869c5f74c0d8a17ed0d53d2770c2fc15",
+    "task_id": "task-5bd33306cf354126",
+    "family_id": "document-parsing",
+    "owner_agent": "reviewer",
+    "scope_id": "group:role-b-v3-public-experiment",
+    "condition": "frozen",
+    "query_sha256": "fceee6c7aa60455084bb286dc9b67ca3ba1ec15eaf447267632874bc06ccddf0",
+    "retrieved_memory_ids": [
+      "memory-423df349ee19c6efefbede1138fd1041"
+    ]
+  },
+  "memory_applications": [
+    {
+      "retrieval_id": "retrieval-01afcb1a50abcd03a4fa4b245d841576",
+      "snapshot_sha256": "b2690847ff8f5cd5b04a6edf6eff5b61869c5f74c0d8a17ed0d53d2770c2fc15",
+      "task_id": "task-5bd33306cf354126",
+      "owner_agent": "reviewer",
+      "scope_id": "group:role-b-v3-public-experiment",
+      "condition": "frozen",
+      "application_kind": "model_reported",
+      "applied_memory_ids": [
+        "memory-423df349ee19c6efefbede1138fd1041"
+      ],
+      "evidence_event_ids": [],
+      "causal_improvement_established": false
+    }
+  ],
+  "reported_applied_memory_ids": [
+    "memory-423df349ee19c6efefbede1138fd1041"
+  ]
+}

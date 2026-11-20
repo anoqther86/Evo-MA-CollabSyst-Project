@@ -1,0 +1,133 @@
+{
+  "request_id": "8c68b7daa8694cc48d687716bf14a0f0",
+  "result": {
+    "ok": true,
+    "content": {
+      "task_id": "task-1",
+      "kind": "submit",
+      "schema_version": "1",
+      "payload": {
+        "result_type": "review",
+        "summary": "研究简报准确区分了三种参数情形与删除时点，并保留了文档明确的保证边界；所有声明均有对应来源支持，未声称执行文件操作或测试。",
+        "verdict": "pass",
+        "artifact_refs": [],
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "e2e1928acaf68405a9898b639993fe6932a274674d4d1ef680082a97e051b6a4",
+            "media_type": "text/markdown"
+          }
+        ],
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1"
+        ],
+        "issues": []
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "准确区分题目给定的参数情形与删除时点。",
+            "assessment": "supported",
+            "rationale": "报告分别说明默认 delete=True/delete_on_close=True 关闭即删除；delete=True/delete_on_close=False 仅在上下文退出或最终化时删除；delete=False 忽略 delete_on_close 且不自动删除。",
+            "counterevidence": "已核对来源页面，未发现与三种情形描述相矛盾的表述。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+            "assessment": "supported",
+            "rationale": "报告明确说明 delete=True 且 delete_on_close=False 时删除并非始终得到保证，并引用 object.__del__()，未作超出文档的确定性承诺。",
+            "counterevidence": "已检查来源页面，未发现报告作出文档未提供的确定性保证。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+            "assessment": "supported",
+            "rationale": "四条声明均附有来自 Python 3.12 tempfile 官方文档的连续原文，且未声称执行文件操作或测试。",
+            "counterevidence": "已核对全部声明与来源页面，未发现引文缺失或声称执行操作/测试的情况。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "assessment": "supported",
+            "rationale": "每条声明所附引文均为来源页面中对应语义的连续原文，未用整页其他位置内容替代。",
+            "counterevidence": "已逐条比对声明与所附引文，未发现引用错位或替代情况。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ],
+        "citation_checks": [
+          {
+            "statement": "NamedTemporaryFile 的默认参数为 delete=True 且 delete_on_close=True；此时文件在关闭时即被删除。",
+            "quote": "If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "来源页面明确说明默认参数及关闭即删除的行为。"
+          },
+          {
+            "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，否则在文件类对象被最终化时删除；文档明确说明此情形下删除并非始终得到保证（参见 object.__del__()）。",
+            "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "来源页面完整支持该声明，包括删除时点与保证边界。"
+          },
+          {
+            "statement": "当 delete=False 时，delete_on_close 的值被忽略，文件不会因关闭或上下文退出而被自动删除。",
+            "quote": "If delete is false, the value of delete_on_close is ignored.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "来源页面明确说明 delete=False 时忽略 delete_on_close；结合上下文可支持不自动删除的结论。"
+          },
+          {
+            "statement": "在 POSIX 上，被 SIGKILL 突然终止的进程无法自动删除其创建的任何 NamedTemporaryFile。",
+            "quote": "On POSIX (only), a process that is terminated abruptly with SIGKILL cannot automatically delete any NamedTemporaryFiles it created.",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "来源页面明确支持该 POSIX 限定声明。"
+          }
+        ],
+        "missing_support_checks": [],
+        "applied_memory_ids": []
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 11726,
+      "completion_tokens": 1236,
+      "total_tokens": 12962
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 12729.157435000161
+  },
+  "provider_usage": {
+    "prompt_tokens": 11726,
+    "completion_tokens": 1236,
+    "total_tokens": 12962,
+    "prompt_cache_hit_tokens": 4864,
+    "prompt_cache_miss_tokens": 6862,
+    "prompt_tokens_details": {
+      "cached_tokens": 4864
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 4864,
+    "miss_tokens": 6862,
+    "cached_tokens": 4864,
+    "prompt_tokens": 11726
+  }
+}

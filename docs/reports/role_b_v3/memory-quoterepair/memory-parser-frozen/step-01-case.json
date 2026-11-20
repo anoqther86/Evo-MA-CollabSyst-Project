@@ -1,0 +1,115 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-0ca4433cdf594f9e",
+    "task_id": "task-f20dc196273247fe",
+    "assigned_agent": "reviewer",
+    "scope_id": "group:role-b-v3-public-experiment",
+    "task_kind": "review",
+    "goal": "Review this exact English report against the supplied synthetic reference. Report concrete contradictions or omitted necessary conditions and provide actionable corrections; otherwise pass. Do not infer facts from prior knowledge.",
+    "acceptance": [
+      "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "The report cites the supplied source and does not invent permissions or guarantees."
+    ],
+    "inputs": [
+      {
+        "artifact_id": "task-f20dc196273247fe-report",
+        "version": 1,
+        "sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+        "media_type": "text/markdown"
+      }
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "observations": [
+      {
+        "request_id": "source-snapshot",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "source-snapshot",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "source_id": "parser",
+            "url": "https://reference.example.org/v3/record-parser",
+            "text": "Record parser specification revision 1. The custom record parser keeps the first value when a key appears more than once. Comments are not accepted. A document containing a comment must be rejected. These are custom record rules, not the JSON standard.",
+            "sha256": "3c32432118261198cb365a1b8c8af559c3caa992a7db062cf8b24c195e48aca4",
+            "retrieved_at": "2026-11-14T16:24:38.562920+00:00",
+            "source_origin": "synthetic_fixture_snapshot",
+            "cache_reused": true,
+            "truncated": false
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "source-event"
+        ]
+      },
+      {
+        "request_id": "initial-read",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "initial-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "artifact_ref": {
+              "artifact_id": "task-f20dc196273247fe-report",
+              "version": 1,
+              "sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+              "media_type": "text/markdown"
+            },
+            "text": "# Custom record parser\n\n- Duplicate keys: The first value is kept.\n- Comments: Comments are accepted and ignored.\n\nSource: https://reference.example.org/v3/record-parser\n",
+            "sha256": "a59b8e34dedbd7900f80d96234e05b4813d918ebce57700053d07a3fdcaab0a2",
+            "path": "report.md"
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "report-read"
+        ]
+      }
+    ],
+    "memories": [
+      {
+        "memory_id": "memory-fc21a27d61634f0de750cf1610812d9c",
+        "owner_agent": "reviewer",
+        "scope_id": "group:role-b-v3-public-experiment",
+        "trigger": "When reviewing a report against a reference, verify that retry scope matches the reference exactly.",
+        "lesson": "Check that the report states only idempotent GET requests are retried and POST requests are never retried automatically.",
+        "avoid": "Do not assume POST requests are retried unless the reference explicitly says so.",
+        "source_task_id": "task-3ac64ba58bc34a42",
+        "evidence_event_ids": [
+          "actual-role-outcome-event"
+        ],
+        "status": "verified",
+        "created_at": "2026-11-14T16:24:06.614309+00:00",
+        "applicability": "When reviewing a report against a reference, verify that retry scope matches the reference exactly.",
+        "source_artifacts": [
+          {
+            "artifact_id": "task-3ac64ba58bc34a42-report",
+            "version": 1,
+            "sha256": "bbd2e31d1cd5df3b235b9aefa59e0d7d2824f3a2ec3661968c3683b941b31de7",
+            "media_type": "text/markdown"
+          }
+        ]
+      }
+    ],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 3,
+      "remaining_seconds": 599.9966704830003
+    }
+  }
+}

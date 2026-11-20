@@ -1,0 +1,138 @@
+{
+  "request_id": "1503303ae0574eef86842244fafbf884",
+  "result": {
+    "ok": true,
+    "content": {
+      "task_id": "task-1",
+      "kind": "submit",
+      "schema_version": "1",
+      "payload": {
+        "result_type": "review",
+        "summary": "研究简报的核心结论与 Java 21 官方 Collections 文档一致，但证据附录中 C1–C3 的原文引用被截断，未包含 synchronized (list) 示例，无法满足逐条连续原文核验要求。",
+        "verdict": "changes_requested",
+        "reviewed_artifacts": [
+          {
+            "artifact_id": "brief",
+            "version": 1,
+            "sha256": "4ab61404785e83e799abfbcde67cf6ea867158d60dbc9ac6755216b793d71f2f",
+            "media_type": "text/markdown"
+          }
+        ],
+        "artifact_refs": [],
+        "evidence_event_ids": [
+          "read-event-1",
+          "fetch-event-1"
+        ],
+        "issues": [
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "location": "证据附录 C1–C3（行 3、6、9）",
+            "observed": "C1–C3 的原文均为：It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... 该引用在 synchronized (list) 示例前被截断，未包含实际附带的连续原文。",
+            "expected": "将 C1–C3 的原文补充为包含 synchronized (list) 示例的连续原文，例如：It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); }",
+            "severity": "error",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ]
+      },
+      "resume_state": {
+        "review_checks": [
+          {
+            "criterion": "结合并发访问前提，准确回答返回的同步列表在遍历时是否需要手动同步，以及同步对象的选择。",
+            "assessment": "supported",
+            "rationale": "报告明确说明在并发修改前提下必须手动同步，并指出同步对象为返回的列表对象。",
+            "counterevidence": "已检查官方文档 synchronizedList 段落，未发现与报告结论相矛盾的内容。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "结论覆盖 Iterator、Spliterator 和 Stream，保留并发访问前提，不保证未测试的服务正确。",
+            "assessment": "supported",
+            "rationale": "报告结论明确覆盖 Iterator、Spliterator 和 Stream，并保留并发访问前提及未测试服务不保证的限定。",
+            "counterevidence": "已检查官方文档 synchronizedList 段落，未发现与报告结论相矛盾的内容。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "关键结论引用 Java 21 官方 Collections 文档，来源与主张真实对应。",
+            "assessment": "supported",
+            "rationale": "报告引用的 URL 为 Java 21 官方 Collections 文档，且该文档确实包含 synchronizedList 的同步要求。",
+            "counterevidence": "已检查官方文档 synchronizedList 段落，未发现与报告结论相矛盾的内容。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          },
+          {
+            "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+            "assessment": "contradicted",
+            "rationale": "C1–C3 的原文引用在 synchronized (list) 示例前被截断，未包含实际附带的连续原文。",
+            "counterevidence": "已检查官方文档 synchronizedList 段落，未发现与报告结论相矛盾的内容。",
+            "evidence_event_ids": [
+              "read-event-1",
+              "fetch-event-1"
+            ]
+          }
+        ],
+        "citation_checks": [
+          {
+            "statement": "在 Java 21 中，当其他线程可能修改列表时，通过 Iterator、Spliterator 或 Stream 遍历 Collections.synchronizedList(new ArrayList<>()) 返回的列表，调用方必须手动同步。",
+            "quote": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream :",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "官方文档 synchronizedList 段落明确要求手动同步。"
+          },
+          {
+            "statement": "手动同步应同步在返回的列表对象上，即 synchronized (list)，而不是原始 ArrayList 或其他对象。",
+            "quote": "synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); }",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "官方文档 synchronizedList 示例明确使用 synchronized (list)。"
+          },
+          {
+            "statement": "官方文档明确要求遍历返回列表时通过 Iterator、Spliterator 或 Stream 手动同步，并给出 synchronized (list) 的示例。",
+            "quote": "It is imperative that the user manually synchronize on the returned list when traversing it via Iterator , Spliterator or Stream : List list = Collections.synchronizedList(new ArrayList()); ... synchronized (list) { Iterator i = list.iterator(); // Must be in synchronized block while (i.hasNext()) foo(i.next()); }",
+            "source_request_id": "fetch-request-1",
+            "assessment": "supported",
+            "reason": "官方文档 synchronizedList 段落包含该要求及示例。"
+          }
+        ],
+        "missing_support_checks": [],
+        "applied_memory_ids": []
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 25055,
+      "completion_tokens": 1406,
+      "total_tokens": 26461
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 13925.691105000169
+  },
+  "provider_usage": {
+    "prompt_tokens": 25055,
+    "completion_tokens": 1406,
+    "total_tokens": 26461,
+    "prompt_cache_hit_tokens": 5120,
+    "prompt_cache_miss_tokens": 19935,
+    "prompt_tokens_details": {
+      "cached_tokens": 5120
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 5120,
+    "miss_tokens": 19935,
+    "cached_tokens": 5120,
+    "prompt_tokens": 25055
+  }
+}

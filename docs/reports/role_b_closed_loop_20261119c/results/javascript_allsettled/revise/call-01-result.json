@@ -1,0 +1,120 @@
+{
+  "request_id": "23fb648970a546fe8e0afe4895d2f27e",
+  "result": {
+    "ok": true,
+    "content": {
+      "schema_version": "1",
+      "task_id": "report-task",
+      "kind": "tool",
+      "payload": {
+        "tool_name": "files.write",
+        "arguments": {
+          "path": "research.md",
+          "mode": "update",
+          "expected_sha256": "5ac1f3c08c3d588aa0404b7673a548abfeb8d3326ca42878227d3dce615308e4",
+          "content": "{{research_report}}"
+        }
+      },
+      "resume_state": {
+        "human_decisions": [
+          {
+            "message_id": "simulated-change-settlement-timing",
+            "disposition": "applied",
+            "rationale": "控制器已应用该补充需求，当前任务验收标准已包含空 iterable 与非空但无 pending Promise 的 fulfilled 时点区分；无需再次确认。",
+            "effect": "研究简报需新增两条原子声明，分别引用 MDN 对空 iterable 的 already fulfilled 与非空无 pending Promise 的 asynchronously fulfilled 的原文。"
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "statement": "Promise.allSettled() 适合收集彼此独立、某项失败时仍希望获得其他项结果的异步任务：MDN 说明它通常用于多个异步任务不依赖彼此成功完成，或总是希望知道每个 promise 的结果。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "来源为 MDN 对 Promise.allSettled 的说明；适用性判断基于该文档描述，未执行程序验证。"
+          },
+          {
+            "claim_id": "C2",
+            "statement": "Promise.allSettled() 返回的 promise 在所有输入 promise 都 settle（fulfilled 或 rejected）后异步 fulfilled，不会因单个 promise 被拒绝而提前拒绝整个聚合操作。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "Asynchronously fulfilled , when all promises in the given iterable have settled (either fulfilled or rejected).",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "来源为 MDN 对 Promise.allSettled 返回值的说明；未执行程序验证。"
+          },
+          {
+            "claim_id": "C3",
+            "statement": "结果数组中的对象按传入 promise 的顺序排列，而不是按完成顺序排列。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "The fulfillment value is an array of objects, each describing the outcome of one promise in the iterable , in the order of the promises passed, regardless of completion order.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "来源为 MDN 对 Promise.allSettled 返回值的说明；未执行程序验证。"
+          },
+          {
+            "claim_id": "C4",
+            "statement": "每个结果对象包含 status 字段，其值为 \"fulfilled\" 或 \"rejected\"，表示该 promise 的最终状态。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "status A string, either \"fulfilled\" or \"rejected\" , indicating the eventual state of the promise.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "来源为 MDN 对 Promise.allSettled 结果对象属性的说明；未执行程序验证。"
+          },
+          {
+            "claim_id": "C5",
+            "statement": "value 字段仅在 status 为 \"fulfilled\" 时存在，表示 promise 完成时的值；reason 字段仅在 status 为 \"rejected\" 时存在，表示 promise 被拒绝的原因。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with. reason Only present if status is \"rejected\" . The reason that the promise was rejected with.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "来源为 MDN 对 Promise.allSettled 结果对象属性的说明；未执行程序验证。"
+          },
+          {
+            "claim_id": "C6",
+            "statement": "当传入的 iterable 为空时，Promise.allSettled() 返回的 promise 是 already fulfilled；当 iterable 非空但其中没有 pending promise 时，返回的 promise 仍 asynchronously fulfilled，而不是 synchronously fulfilled。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "Already fulfilled , if the iterable passed is empty. Asynchronously fulfilled , when all promises in the given iterable have settled (either fulfilled or rejected). If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "来源为 MDN 对 Promise.allSettled 返回值的说明；未执行程序验证。"
+          }
+        ],
+        "handoff": {
+          "status": "complete",
+          "addressed_criteria": [
+            "criterion:497b997156a8686acd62:0",
+            "criterion:497b997156a8686acd62:1",
+            "criterion:497b997156a8686acd62:2",
+            "criterion:497b997156a8686acd62:3",
+            "criterion:497b997156a8686acd62:4"
+          ],
+          "gaps": [],
+          "implementation_steps": [],
+          "test_ideas": []
+        }
+      }
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 17048,
+      "completion_tokens": 1432,
+      "total_tokens": 18480
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 10885.039853999842
+  },
+  "provider_usage": {
+    "prompt_tokens": 17048,
+    "completion_tokens": 1432,
+    "total_tokens": 18480,
+    "prompt_cache_hit_tokens": 8192,
+    "prompt_cache_miss_tokens": 8856,
+    "prompt_tokens_details": {
+      "cached_tokens": 8192
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 8192,
+    "miss_tokens": 8856,
+    "cached_tokens": 8192,
+    "prompt_tokens": 17048
+  }
+}

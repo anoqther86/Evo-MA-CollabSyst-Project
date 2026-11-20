@@ -1,0 +1,480 @@
+[
+  {
+    "condition": "v4",
+    "case_id": "discover-cpp",
+    "role": "researcher",
+    "attempt": 1,
+    "terminal_status": "DONE",
+    "reason": "",
+    "steps": 5,
+    "execution_time_s": 41.7625089820001,
+    "usage": {
+      "calls": 6,
+      "prompt_tokens": 68279,
+      "completion_tokens": 5547,
+      "total_tokens": 73826
+    },
+    "currency_cost": null,
+    "currency_cost_status": "not_queried",
+    "artifact_ref": {
+      "artifact_id": "task-fbdbde6fdc204540-report",
+      "version": 1,
+      "sha256": "f897096af75e87e7e9593f70489b496cf37006529e917f6db496a6e5a0c99baa",
+      "media_type": "text/markdown"
+    },
+    "worker_case_files": [
+      "/home/aurora/evocollab-sandbox/reports/role-b-v4/20261115/final-cpp/r1-discover-cpp-layout-on/step-01-case.json",
+      "/home/aurora/evocollab-sandbox/reports/role-b-v4/20261115/final-cpp/r1-discover-cpp-layout-on/step-02-case.json",
+      "/home/aurora/evocollab-sandbox/reports/role-b-v4/20261115/final-cpp/r1-discover-cpp-layout-on/step-03-case.json",
+      "/home/aurora/evocollab-sandbox/reports/role-b-v4/20261115/final-cpp/r1-discover-cpp-layout-on/step-04-case.json",
+      "/home/aurora/evocollab-sandbox/reports/role-b-v4/20261115/final-cpp/r1-discover-cpp-layout-on/step-05-case.json"
+    ],
+    "review_verdict": null,
+    "review_issues": [],
+    "artifact_sha256": "f897096af75e87e7e9593f70489b496cf37006529e917f6db496a6e5a0c99baa",
+    "artifact_text": "# std::unique_ptr: Ownership, Destruction, and Copy/Move Semantics\n\nstd::unique_ptr is a smart pointer that owns and manages another object via a pointer. The unique_ptr itself is the owner; it is responsible for disposing of the managed object when the unique_ptr goes out of scope.\n\nThe managed object is disposed of using the associated deleter when either of the following happens: the managing unique_ptr object is destroyed; the managing unique_ptr object is assigned another pointer via operator= or reset().\n\nThe default deleter (std::default_delete) uses the delete operator, which destroys the object and deallocates the memory.\n\nstd::unique_ptr satisfies the requirements of MoveConstructible and MoveAssignable, but not CopyConstructible or CopyAssignable. Therefore, ownership can be moved but not copied.\n\nOnly non-const unique_ptr can transfer ownership to another unique_ptr. A const std::unique_ptr limits the managed object's lifetime to the scope in which the pointer was created.\n\nIf T is a derived class of base B, unique_ptr<T> is implicitly convertible to unique_ptr<B>. The default deleter of the resulting unique_ptr<B> will use operator delete for B, leading to undefined behavior unless B's destructor is virtual.\n\nSource: https://en.cppreference.com/cpp/memory/unique_ptr\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: std::unique_ptr is a smart pointer that owns (is responsible for) and manages another object via a pointer and subsequently disposes of that object when the unique_ptr goes out of scope.\n  - Conditions: Source is cppreference documentation for C++11 and later; wording is paraphrased in the report.\n- **C2** (line 5) → S1\n  - Quote: The object is disposed of, using the associated deleter, when either of the following happens: the managing unique_ptr object is destroyed. the managing unique_ptr object is assigned another pointer via operator= or reset() .\n  - Conditions: Source is cppreference documentation for C++11 and later.\n- **C3** (line 7) → S1\n  - Quote: The default deleter ( std::default_delete ) uses the delete operator, which destroys the object and deallocates the memory.\n  - Conditions: Source is cppreference documentation for C++11 and later.\n- **C4** (line 9) → S1\n  - Quote: The class satisfies the requirements of MoveConstructible and MoveAssignable , but of neither CopyConstructible nor CopyAssignable .\n  - Conditions: Source is cppreference documentation for C++11 and later. The inference that ownership can be moved but not copied follows from these requirements.\n- **C5** (line 11) → S1\n  - Quote: Only non-const unique_ptr can transfer the ownership of the managed object to another unique_ptr . If an object's lifetime is managed by a const std :: unique_ptr , it is limited to the scope in which the pointer was created.\n  - Conditions: Source is cppreference documentation for C++11 and later.\n- **C6** (line 13) → S1\n  - Quote: If T is a derived class of some base B , then unique_ptr &lt; T &gt; is implicitly convertible to unique_ptr &lt; B &gt; . The default deleter of the resulting unique_ptr &lt; B &gt; will use operator delete for B , leading to undefined behavior unless the destructor of B is virtual .\n  - Conditions: Source is cppreference documentation for C++11 and later.\n\n- S1: <https://en.cppreference.com/cpp/memory/unique_ptr>; event: `event-2`; origin: `public_web_fetch`\n\nQuotes establish provenance, not semantic support.\n",
+    "final_reply": {
+      "schema_version": "1",
+      "task_id": "task-fbdbde6fdc204540",
+      "kind": "submit",
+      "payload": {
+        "result_type": "research",
+        "summary": "Researched std::unique_ptr using cppreference documentation. The unique_ptr owns and manages another object via a pointer, disposing of it when the unique_ptr goes out of scope or is assigned another pointer via operator= or reset(). The default deleter uses delete, destroying the object and deallocating memory. unique_ptr is MoveConstructible and MoveAssignable but not CopyConstructible or CopyAssignable, so ownership can be moved but not copied. Only non-const unique_ptr can transfer ownership; a const unique_ptr limits the managed object's lifetime to its creation scope. Implicit conversion from unique_ptr<T> to unique_ptr<B> for derived T requires a virtual destructor in B to avoid undefined behavior.",
+        "artifact_refs": [
+          {
+            "artifact_id": "task-fbdbde6fdc204540-report",
+            "version": 1,
+            "sha256": "f897096af75e87e7e9593f70489b496cf37006529e917f6db496a6e5a0c99baa",
+            "media_type": "text/markdown"
+          }
+        ],
+        "evidence_event_ids": [
+          "event-2",
+          "event-3",
+          "event-4"
+        ],
+        "verdict": null,
+        "reviewed_artifacts": null,
+        "issues": null
+      },
+      "resume_state": {
+        "claims": [
+          {
+            "claim_id": "C1",
+            "evidence_event_id": "event-2",
+            "limitations": "Source is cppreference documentation for C++11 and later; wording is paraphrased in the report.",
+            "quote": "std::unique_ptr is a smart pointer that owns (is responsible for) and manages another object via a pointer and subsequently disposes of that object when the unique_ptr goes out of scope.",
+            "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+            "statement": "std::unique_ptr is a smart pointer that owns and manages another object via a pointer. The unique_ptr itself is the owner; it is responsible for disposing of the managed object when the unique_ptr goes out of scope."
+          },
+          {
+            "claim_id": "C2",
+            "evidence_event_id": "event-2",
+            "limitations": "Source is cppreference documentation for C++11 and later.",
+            "quote": "The object is disposed of, using the associated deleter, when either of the following happens: the managing unique_ptr object is destroyed. the managing unique_ptr object is assigned another pointer via operator= or reset() .",
+            "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+            "statement": "The managed object is disposed of using the associated deleter when either of the following happens: the managing unique_ptr object is destroyed; the managing unique_ptr object is assigned another pointer via operator= or reset()."
+          },
+          {
+            "claim_id": "C3",
+            "evidence_event_id": "event-2",
+            "limitations": "Source is cppreference documentation for C++11 and later.",
+            "quote": "The default deleter ( std::default_delete ) uses the delete operator, which destroys the object and deallocates the memory.",
+            "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+            "statement": "The default deleter (std::default_delete) uses the delete operator, which destroys the object and deallocates the memory."
+          },
+          {
+            "claim_id": "C4",
+            "evidence_event_id": "event-2",
+            "limitations": "Source is cppreference documentation for C++11 and later. The inference that ownership can be moved but not copied follows from these requirements.",
+            "quote": "The class satisfies the requirements of MoveConstructible and MoveAssignable , but of neither CopyConstructible nor CopyAssignable .",
+            "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+            "statement": "std::unique_ptr satisfies the requirements of MoveConstructible and MoveAssignable, but not CopyConstructible or CopyAssignable. Therefore, ownership can be moved but not copied."
+          },
+          {
+            "claim_id": "C5",
+            "evidence_event_id": "event-2",
+            "limitations": "Source is cppreference documentation for C++11 and later.",
+            "quote": "Only non-const unique_ptr can transfer the ownership of the managed object to another unique_ptr . If an object's lifetime is managed by a const std :: unique_ptr , it is limited to the scope in which the pointer was created.",
+            "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+            "statement": "Only non-const unique_ptr can transfer ownership to another unique_ptr. A const std::unique_ptr limits the managed object's lifetime to the scope in which the pointer was created."
+          },
+          {
+            "claim_id": "C6",
+            "evidence_event_id": "event-2",
+            "limitations": "Source is cppreference documentation for C++11 and later.",
+            "quote": "If T is a derived class of some base B , then unique_ptr < T > is implicitly convertible to unique_ptr < B > . The default deleter of the resulting unique_ptr < B > will use operator delete for B , leading to undefined behavior unless the destructor of B is virtual .",
+            "source_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+            "statement": "If T is a derived class of base B, unique_ptr<T> is implicitly convertible to unique_ptr<B>. The default deleter of the resulting unique_ptr<B> will use operator delete for B, leading to undefined behavior unless B's destructor is virtual."
+          }
+        ],
+        "search_plan": {
+          "next": "Submitted report.md after successful export.",
+          "unanswered": []
+        }
+      }
+    },
+    "search_events": [
+      {
+        "tool": "search.query",
+        "ok": true,
+        "event": "event-1",
+        "arguments": {
+          "query": "std::unique_ptr ownership move copy cppreference",
+          "max_results": 6
+        },
+        "data": {
+          "tool_name": "search.query",
+          "query": "std::unique_ptr ownership move copy cppreference",
+          "effective_query": "std::unique_ptr ownership move copy cppreference",
+          "sources": [
+            {
+              "url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+              "title": "C++ std::unique_ptr",
+              "snippet": "Documentation entry point; body not fetched. Indexed topics: c++ cpp unique_ptr unique ownership move copy destruction smart pointer",
+              "preferred_source": true,
+              "relevance_terms_matched": 6,
+              "title_terms_matched": 2,
+              "source_id": "src-039c0e56f304f385188c",
+              "backend": "documentation_index",
+              "query": "std::unique_ptr ownership move copy cppreference",
+              "source_origin": "curated_topic_index",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:31:33.898441+00:00",
+              "truncated": false,
+              "fallback_used": true
+            },
+            {
+              "url": "https://en.cppreference.com/cpp/memory/shared_ptr",
+              "title": "C++ std::shared_ptr",
+              "snippet": "Documentation entry point; body not fetched. Indexed topics: c++ cpp shared_ptr shared ownership reference counting smart pointer",
+              "preferred_source": true,
+              "relevance_terms_matched": 3,
+              "title_terms_matched": 1,
+              "source_id": "src-6a9ac16a5e59ed00d02d",
+              "backend": "documentation_index",
+              "query": "std::unique_ptr ownership move copy cppreference",
+              "source_origin": "curated_topic_index",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:31:33.898444+00:00",
+              "truncated": false,
+              "fallback_used": true
+            },
+            {
+              "url": "https://en.cppreference.com/cpp/memory/weak_ptr",
+              "title": "C++ std::weak_ptr",
+              "snippet": "Documentation entry point; body not fetched. Indexed topics: c++ cpp weak_ptr nonowning ownership smart pointer",
+              "preferred_source": true,
+              "relevance_terms_matched": 3,
+              "title_terms_matched": 1,
+              "source_id": "src-67a4306fb6068b96c275",
+              "backend": "documentation_index",
+              "query": "std::unique_ptr ownership move copy cppreference",
+              "source_origin": "curated_topic_index",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:31:33.898447+00:00",
+              "truncated": false,
+              "fallback_used": true
+            },
+            {
+              "url": "https://en.wikipedia.org/?curid=319861",
+              "title": "Smart pointer",
+              "snippet": " \" std :: unique _ ptr \".  cppreference .com.  cppreference .com. Retrieved 2026-07-11.  cppreference .com. \" std ::shared_ ptr \".  cppreference .com.  cppreference .com",
+              "preferred_source": false,
+              "relevance_terms_matched": 2,
+              "title_terms_matched": 0,
+              "source_id": "src-b697d59e65f9214bd7e3",
+              "backend": "wikipedia",
+              "query": "std::unique_ptr ownership move copy cppreference",
+              "source_origin": "public_search",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:31:33.898119+00:00",
+              "truncated": false,
+              "fallback_used": true,
+              "backend_query": "std::unique_ptr ownership move copy cppreference"
+            },
+            {
+              "url": "https://en.wikipedia.org/?curid=7474508",
+              "title": "C++ syntax",
+              "snippet": "open- std .org. WG21.  cppreference .com. \" std ::execution::env\".  cppreference .com.  cppreference .com. Retrieved 11 November 2026.  cppreference .com. \" std ::execution::sync_wait\"",
+              "preferred_source": false,
+              "relevance_terms_matched": 2,
+              "title_terms_matched": 0,
+              "source_id": "src-3bc3b60418d1caa606d1",
+              "backend": "wikipedia",
+              "query": "std::unique_ptr ownership move copy cppreference",
+              "source_origin": "public_search",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:31:33.898130+00:00",
+              "truncated": false,
+              "fallback_used": true,
+              "backend_query": "std::unique_ptr ownership move copy cppreference"
+            },
+            {
+              "url": "https://en.wikipedia.org/?curid=6734",
+              "title": "Garbage collection (computer science)",
+              "snippet": "pointers.  std :: unique _ ptr  ties lifetimes to  ownership , while  std ::shared_ ptr  uses reference counting to determine lifetime.  std ::weak_ ptr  can be used",
+              "preferred_source": false,
+              "relevance_terms_matched": 2,
+              "title_terms_matched": 0,
+              "source_id": "src-58cdf256d0092910bcb1",
+              "backend": "wikipedia",
+              "query": "std::unique_ptr ownership move copy cppreference",
+              "source_origin": "public_search",
+              "body_fetched": false,
+              "retrieved_at": "2026-11-15T05:31:33.898134+00:00",
+              "truncated": false,
+              "fallback_used": true,
+              "backend_query": "std::unique_ptr ownership move copy cppreference"
+            }
+          ],
+          "domains": [],
+          "max_results": 6,
+          "backend": "federated",
+          "attempts": [
+            {
+              "backend": "duckduckgo_lite",
+              "query": "std::unique_ptr ownership move copy cppreference",
+              "status": "blocked",
+              "result_count": 0,
+              "error": "blocked",
+              "retrieved_at": "2026-11-15T05:31:33.119247+00:00",
+              "truncated": false
+            },
+            {
+              "backend": "bing_rss",
+              "query": "std::unique_ptr ownership move copy cppreference",
+              "status": "empty",
+              "result_count": 0,
+              "discarded_count": 10,
+              "retrieved_at": "2026-11-15T05:31:33.301613+00:00",
+              "truncated": false
+            },
+            {
+              "backend": "wikipedia",
+              "query": "std::unique_ptr ownership move copy cppreference",
+              "status": "ok",
+              "result_count": 3,
+              "discarded_count": 1,
+              "retrieved_at": "2026-11-15T05:31:33.898100+00:00",
+              "truncated": false
+            },
+            {
+              "backend": "documentation_index",
+              "query": "std::unique_ptr ownership move copy cppreference",
+              "status": "ok",
+              "result_count": 3,
+              "retrieved_at": "2026-11-15T05:31:33.898434+00:00",
+              "truncated": false
+            }
+          ],
+          "fallback_used": true,
+          "coverage": "open_web_with_fallbacks",
+          "body_fetched": false,
+          "network_used": true,
+          "retrieved_at": "2026-11-15T05:31:33.898480+00:00",
+          "truncated": false,
+          "search_status": "found",
+          "next_action": "fetch_sources"
+        },
+        "error": null,
+        "elapsed_ms": 950.206162999848
+      },
+      {
+        "tool": "search.fetch",
+        "ok": true,
+        "event": "event-2",
+        "arguments": {
+          "url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+          "max_chars": 24000
+        },
+        "data": {
+          "url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+          "requested_url": "https://en.cppreference.com/cpp/memory/unique_ptr",
+          "text": "Defined in header\n<memory>\ntemplate\n<\nclass\nT\n,\nclass\nDeleter\n=\nstd\n::\ndefault_delete\n<\nT\n>\n>\nclass\nunique_ptr\n;\n(1)\n(since C++11)\ntemplate\n<\nclass\nT\n,\nclass\nDeleter\n>\nclass\nunique_ptr\n<\nT\n[],\nDeleter\n>\n;\n(2)\n(since C++11)\nstd::unique_ptr\nis a smart pointer that owns (is responsible for) and manages another object via a pointer and subsequently disposes of that object when the\nunique_ptr\ngoes out of scope.\nThe object is disposed of, using the associated deleter, when either of the following happens:\nthe managing\nunique_ptr\nobject is destroyed.\nthe managing\nunique_ptr\nobject is assigned another pointer via\noperator=\nor\nreset()\n.\nThe object is disposed of, using a potentially user-supplied deleter, by calling\nget_deleter\n()(\nptr\n)\n. The default deleter (\nstd::default_delete\n) uses the\ndelete\noperator, which destroys the object and deallocates the memory.\nA\nunique_ptr\nmay alternatively own no object, in which case it is described as\nempty\n.\nThere are two versions of\nunique_ptr\n:\nManages a single object (e.g., allocated with\nnew\n).\nManages a dynamically-allocated array of objects (e.g., allocated with\nnew\n[]\n).\nThe class satisfies the requirements of\nMoveConstructible\nand\nMoveAssignable\n, but of neither\nCopyConstructible\nnor\nCopyAssignable\n.\nIf\nT*\nwas not a valid type (e.g.,\nT\nis a reference type), a program that instantiates the definition of\nstd\n::\nunique_ptr\n<\nT\n,\nDeleter\n>\nis ill-formed.\nType requirements\n-\nDeleter\nmust be\nFunctionObject\nor lvalue reference to a\nFunctionObject\nor lvalue reference to function, callable with an argument of type\nunique_ptr\n<\nT\n,\nDeleter\n>::\npointer\n.\nContents\n1\nNotes\n2\nNested types\n3\nMember functions\n3.1\nModifiers\n3.2\nObservers\n3.3\nSingle-object version, unique_ptr<T>\n3.4\nArray version, unique_ptr<T[]>\n4\nNon-member functions\n5\nHelper classes\n6\nExample\n7\nDefect reports\n8\nSee also\nNotes\nOnly non-const\nunique_ptr\ncan transfer the ownership of the managed object to another\nunique_ptr\n. If an object's lifetime is managed by a\nconst\nstd\n::\nunique_ptr\n, it is limited to the scope in which the pointer was created.\nunique_ptr\nis commonly used to manage the lifetime of objects, including:\nproviding exception safety to classes and functions that handle objects with dynamic lifetime, by guaranteeing deletion on both normal exit and exit through exception.\npassing ownership of uniquely-owned objects with dynamic lifetime into functions.\nacquiring ownership of uniquely-owned objects with dynamic lifetime from functions.\nas the element type in move-aware containers, such as\nstd::vector\n, which hold pointers to dynamically-allocated objects (e.g. if polymorphic behavior is desired).\nunique_ptr\nmay be constructed for an\nincomplete type\nT\n, such as to facilitate the use as a handle in the\npImpl idiom\n. If the default deleter is used,\nT\nmust be complete at the point in code where the deleter is invoked, which happens in the destructor, move assignment operator, and\nreset\nmember function of\nunique_ptr\n. (In contrast,\nstd::shared_ptr\ncannot be constructed from a raw pointer to incomplete type, but can be destroyed where\nT\nis incomplete). Note that if\nT\nis a class template specialization, use of\nunique_ptr\nas an operand, e.g.\n!\np\nrequires\nT\n's parameters to be complete due to\nADL\n.\nIf\nT\nis a\nderived class\nof some base\nB\n, then\nunique_ptr\n<\nT\n>\nis\nimplicitly convertible\nto\nunique_ptr\n<\nB\n>\n. The default deleter of the resulting\nunique_ptr\n<\nB\n>\nwill use\noperator delete\nfor\nB\n, leading to\nundefined behavior\nunless the destructor of\nB\nis\nvirtual\n. Note that\nstd::shared_ptr\nbehaves differently:\nstd\n::\nshared_ptr\n<\nB\n>\nwill use the\noperator delete\nfor the type\nT\nand the owned object will be deleted correctly even if the destructor of\nB\nis not\nvirtual\n.\nUnlike\nstd::shared_ptr\n,\nunique_ptr\nmay manage an object through any custom handle type that satisfies\nNullablePointer\n. This allows, for example, managing objects located in shared memory, by supplying a\nDeleter\nthat defines\ntypedef\nboost::offset_ptr\npointer;\nor another\nfancy pointer\n.\nFeature-test\nmacro\nValue\nStd\nFeature\n__cpp_lib_constexpr_memory\n202202L\n(C++23)\nconstexpr\nstd::unique_ptr\nNested types\nType\nDefinition\npointer\nstd\n::\nremove_reference\n<\nDeleter\n>::\ntype\n::\npointer\nif that type exists, otherwise\nT*\n. Must satisfy\nNullablePointer\nelement_type\nT\n, the type of the object managed by this\nunique_ptr\ndeleter_type\nDeleter\n, the function object or lvalue reference to function or to function object, to be called from the destructor\nMember functions\n(constructor)\nconstructs a new\nunique_ptr\n(public member function)\n[edit]\n(destructor)\ndestructs the managed object if such is present\n(public member function)\n[edit]\noperator=\nassigns the\nunique_ptr\n(public member function)\n[edit]\nModifiers\nrelease\nreturns a pointer to the managed object and releases the ownership\n(public member function)\n[edit]\nreset\nreplaces the managed object\n(public member function)\n[edit]\nswap\nswaps the managed objects\n(public member function)\n[edit]\nObservers\nget\nreturns a pointer to the managed object\n(public member function)\n[edit]\nget_deleter\nreturns the deleter that is used for destruction of the managed object\n(public member function)\n[edit]\noperator bool\nchecks if there is an associated managed object\n(public member function)\n[edit]\nSingle-object version,\nunique_ptr<T>\noperator*\noperator->\ndereferences pointer to the managed object\n(public member function)\n[edit]\nArray version,\nunique_ptr<T[]>\noperator[]\nprovides indexed access to the managed array\n(public member function)\n[edit]\nNon-member functions\nmake_unique\nmake_unique_for_overwrite\n(C++14)\n(C++20)\ncreates a unique pointer that manages a new object\n(function template)\n[edit]\noperator==\noperator!=\noperator<\noperator<=\noperator>\noperator>=\noperator<=>\n(removed in C++20)\n(C++20)\ncompares to another\nunique_ptr\nor with\nnullptr\n(function template)\n[edit]\noperator<<\n(std::unique_ptr)\n(C++20)\noutputs the value of the managed pointer to an output stream\n(function template)\n[edit]\nstd::swap\n(std::unique_ptr)\n(C++11)\noverloads the\nstd::swap\nalgorithm\n(function template)\n[edit]\nHelper classes\nstd::hash\n<std::unique_ptr>\n(C++11)\nhash support for\nstd::unique_ptr\n(class template specialization)\n[edit]\nExample\nRun this code\n#include\n<cassert>\n#include\n<cstdio>\n#include\n<fstream>\n#include\n<iostream>\n#include\n<locale>\n#include\n<memory>\n#include\n<stdexcept>\n// helper class for runtime polymorphism demo below\nstruct\nB\n{\nvirtual\n~\nB\n()\n=\ndefault\n;\nvirtual\nvoid\nbar\n()\n{\nstd\n::\ncout\n<<\n\"B::bar\n\\n\n\"\n;\n}\n};\nstruct\nD\n:\nB\n{\nD\n()\n{\nstd\n::\ncout\n<<\n\"D::D\n\\n\n\"\n;\n}\n~\nD\n()\n{\nstd\n::\ncout\n<<\n\"D::~D\n\\n\n\"\n;\n}\nvoid\nbar\n()\noverride\n{\nstd\n::\ncout\n<<\n\"D::bar\n\\n\n\"\n;\n}\n};\n// a function consuming a unique_ptr can take it by value or by rvalue reference\nstd\n::\nunique_ptr\n<\nD\n>\npass_through\n(\nstd\n::\nunique_ptr\n<\nD\n>\np\n)\n{\np\n->\nbar\n();\nreturn\np\n;\n}\n// helper function for the custom deleter demo below\nvoid\nclose_file\n(\nstd\n::\nFILE\n*\nfp\n)\n{\nstd\n::\nfclose\n(\nfp\n);\n}\n// unique_ptr-based linked list demo\nstruct\nList\n{\nstruct\nNode\n{\nint\ndata\n;\nstd\n::\nunique_ptr\n<\nNode\n>\nnext\n;\n};\nstd\n::\nunique_ptr\n<\nNode\n>\nhead\n;\n~\nList\n()\n{\n// destroy list nodes sequentially in a loop, the default destructor\n// would have invoked its “next”'s destructor recursively, which would\n// cause stack overflow for sufficiently large lists.\nwhile\n(\nhead\n)\n{\nauto\nnext\n=\nstd\n::\nmove\n(\nhead\n->\nnext\n);\nhead\n=\nstd\n::\nmove\n(\nnext\n);\n}\n}\nvoid\npush\n(\nint\ndata\n)\n{\nhead\n=\nstd\n::\nunique_ptr\n<\nNode\n>\n(\nnew\nNode\n{\ndata\n,\nstd\n::\nmove\n(\nhead\n)});\n}\n};\nint\nmain\n()\n{\nstd\n::\ncout\n<<\n\"1) Unique ownership semantics demo\n\\n\n\"\n;\n{\n// Create a (uniquely owned) resource\nstd\n::\nunique_ptr\n<\nD\n>\np\n=\nstd\n::\nmake_unique\n<\nD\n>\n();\n// Transfer ownership to “pass_through”,\n// which in turn transfers ownership back through the return value\nstd\n::\nunique_ptr\n<\nD\n>\nq\n=\npass_through\n(\nstd\n::\nmove\n(\np\n));\n// “p” is now in a moved-from 'empty' state, equal to nullptr\nassert\n(\n!\np\n);\n}\nstd\n::\ncout\n<<\n\"\n\\n\n\"\n\"2) Runtime polymorphism demo\n\\n\n\"\n;\n{\n// Create a derived resource and point to it via base type\nstd\n::\nunique_ptr\n<\nB\n>\np\n=\nstd\n::\nmake_unique\n<\nD\n>\n();\n// Dynamic dispatch works as expected\np\n->\nbar\n();\n}\nstd\n::\ncout\n<<\n\"\n\\n\n\"\n\"3) Custom deleter demo\n\\n\n\"\n;\nstd\n::\nofstream\n(\n\"demo.txt\"\n)\n<<\n'x'\n;\n// prepare the file to read\n{\nusing\nunique_file_t\n=\nstd\n::\nunique_ptr\n<\nstd\n::\nFILE\n,\ndecltype\n(\n&\nclose_file\n)\n>\n;\nunique_file_t\nfp\n(\nstd\n::\nfopen\n(\n\"demo.txt\"\n,\n\"r\"\n),\n&\nclose_file\n);\nif\n(\nfp\n)\nstd\n::\ncout\n<<\nchar\n(\nstd\n::\nfgetc\n(\nfp\n.\nget\n()))\n<<\n'\\n'\n;\n}\n// “close_file()” called here (if “fp” is not null)\nstd\n::\ncout\n<<\n\"\n\\n\n\"\n\"4) Custom lambda expression deleter and exception safety demo\n\\n\n\"\n;\ntry\n{\nstd\n::\nunique_ptr\n<\nD\n,\nvoid\n(\n*\n)(\nD\n*\n)\n>\np\n(\nnew\nD\n,\n[](\nD\n*\nptr\n)\n{\nstd\n::\ncout\n<<\n\"destroying from a custom deleter...\n\\n\n\"\n;\ndelete\nptr\n;\n});\nthrow\nstd\n::\nruntime_error\n(\n\"\"\n);\n// “p” would leak here if it were a plain pointer\n}\ncatch\n(\nconst\nstd\n::\nexception\n&\n)\n{\nstd\n::\ncout\n<<\n\"Caught exception\n\\n\n\"\n;\n}\nstd\n::\ncout\n<<\n\"\n\\n\n\"\n\"5) Array form of unique_ptr demo\n\\n\n\"\n;\n{\nstd\n::\nunique_ptr\n<\nD\n[]\n>\np\n(\nnew\nD\n[\n3\n]);\n}\n// “D::~D()” is called 3 times\nstd\n::\ncout\n<<\n\"\n\\n\n\"\n\"6) Linked list demo\n\\n\n\"\n;\n{\nList\nwall\n;\nconst\nint\nenough\n{\n1'000'000\n};\nfor\n(\nint\nbeer\n=\n0\n;\nbeer\n!=\nenough\n;\n++\nbeer\n)\nwall\n.\npush\n(\nbeer\n);\nstd\n::\ncout\n.\nimbue\n(\nstd\n::\nlocale\n(\n\"en_US.UTF-8\"\n));\nstd\n::\ncout\n<<\nenough\n<<\n\" bottles of beer on the wall...\n\\n\n\"\n;\n}\n// destroys all the beers\n}\nPossible output:\n1) Unique ownership semantics demo\nD::D\nD::bar\nD::~D\n\n2) Runtime polymorphism demo\nD::D\nD::bar\nD::~D\n\n3) Custom deleter demo\nx\n\n4) Custom lambda-expression deleter and exception safety demo\nD::D\ndestroying from a custom deleter...\nD::~D\nCaught exception\n\n5) Array form of unique_ptr demo\nD::D\nD::D\nD::D\nD::~D\nD::~D\nD::~D\n\n6) Linked list demo\n1,000,000 bottles of beer on the wall...\nDefect reports\nThe following behavior-changing defect reports were applied retroactively to previously published C++ standards.\nDR\nApplied to\nBehavior as published\nCorrect behavior\nLWG 4144\nC++11\nT*\nwas not required to form a valid type\nrequired\nSee also\nshared_ptr\n(C++11)\nsmart pointer with shared object ownership semantics\n(class template)\n[edit]\nweak_ptr\n(C++11)\nweak reference to an object managed by\nstd::shared_ptr\n(class template)\n[edit]\nindirect\n(C++26)\na wrapper containing dynamically-allocated object with value-like semantics\n(class template)\n[edit]\nany\n(C++17)\nobjects that hold instances of any\nCopyConstructible\ntype\n(class)\n[edit]",
+          "sha256": "6ab0ec26d9fe2264a8e7b5226503488fb6409423e69e5c227a64fb9b06f43cda",
+          "truncated": false,
+          "retrieved_at": "2026-11-15T05:31:36.780300+00:00",
+          "content_type": "text/html",
+          "raw_bytes": 190388,
+          "status": "fetched",
+          "raw_truncated": false,
+          "content_extraction": "main_content",
+          "tool_name": "search.fetch",
+          "source_id": "src-039c0e56f304f385188c",
+          "body_fetched": true,
+          "source_origin": "public_web_fetch",
+          "upstream_truncated": false,
+          "text_truncated": false,
+          "readable_scope": "full",
+          "full_text_chars": 10461,
+          "available_text_chars": 10461,
+          "offset": 0,
+          "max_chars": 24000,
+          "returned_chars": 10461,
+          "next_offset": null,
+          "extraction_note": "Visible main content when identifiable; explicit navigation omitted. Character windows do not imply a complete source.",
+          "backend": "documentation_index",
+          "query": "std::unique_ptr ownership move copy cppreference",
+          "fallback_used": true
+        },
+        "error": null,
+        "elapsed_ms": 161.36186300013833
+      }
+    ],
+    "report_bytes": 3443,
+    "cache_layout": true,
+    "cache_usage": [
+      {
+        "request_id": "045e40ef2bbf44a284d4e8d410e6db8c",
+        "status": "ok",
+        "provider_usage": {
+          "prompt_tokens": 6314,
+          "completion_tokens": 158,
+          "total_tokens": 6472,
+          "prompt_cache_hit_tokens": 4224,
+          "prompt_cache_miss_tokens": 2090,
+          "prompt_tokens_details": {
+            "cached_tokens": 4224
+          }
+        },
+        "cache_usage": {
+          "status": "known",
+          "hit_tokens": 4224,
+          "miss_tokens": 2090,
+          "cached_tokens": 4224,
+          "prompt_tokens": 6314
+        }
+      },
+      {
+        "request_id": "0969e4fae5f24fbda91545e54ae902e3",
+        "status": "ok",
+        "provider_usage": {
+          "prompt_tokens": 8023,
+          "completion_tokens": 169,
+          "total_tokens": 8192,
+          "prompt_cache_hit_tokens": 4352,
+          "prompt_cache_miss_tokens": 3671,
+          "prompt_tokens_details": {
+            "cached_tokens": 4352
+          }
+        },
+        "cache_usage": {
+          "status": "known",
+          "hit_tokens": 4352,
+          "miss_tokens": 3671,
+          "cached_tokens": 4352,
+          "prompt_tokens": 8023
+        }
+      },
+      {
+        "request_id": "3e64a42429874f179c19e5997ed2763b",
+        "status": "ok",
+        "provider_usage": {
+          "prompt_tokens": 12042,
+          "completion_tokens": 1539,
+          "total_tokens": 13581,
+          "prompt_cache_hit_tokens": 6016,
+          "prompt_cache_miss_tokens": 6026,
+          "prompt_tokens_details": {
+            "cached_tokens": 6016
+          }
+        },
+        "cache_usage": {
+          "status": "known",
+          "hit_tokens": 6016,
+          "miss_tokens": 6026,
+          "cached_tokens": 6016,
+          "prompt_tokens": 12042
+        }
+      },
+      {
+        "request_id": "460532adaffe48899ab188044cfe0ab4",
+        "status": "ok",
+        "provider_usage": {
+          "prompt_tokens": 13685,
+          "completion_tokens": 1341,
+          "total_tokens": 15026,
+          "prompt_cache_hit_tokens": 12032,
+          "prompt_cache_miss_tokens": 1653,
+          "prompt_tokens_details": {
+            "cached_tokens": 12032
+          }
+        },
+        "cache_usage": {
+          "status": "known",
+          "hit_tokens": 12032,
+          "miss_tokens": 1653,
+          "cached_tokens": 12032,
+          "prompt_tokens": 13685
+        }
+      },
+      {
+        "request_id": "3a674f7d04584c38b22bdd1b2dbfe26c",
+        "status": "ok",
+        "provider_usage": {
+          "prompt_tokens": 13926,
+          "completion_tokens": 1043,
+          "total_tokens": 14969,
+          "prompt_cache_hit_tokens": 4352,
+          "prompt_cache_miss_tokens": 9574,
+          "prompt_tokens_details": {
+            "cached_tokens": 4352
+          }
+        },
+        "cache_usage": {
+          "status": "known",
+          "hit_tokens": 4352,
+          "miss_tokens": 9574,
+          "cached_tokens": 4352,
+          "prompt_tokens": 13926
+        }
+      },
+      {
+        "request_id": "2cd09520923d479d9ef37f1d311fa9b4",
+        "status": "ok",
+        "provider_usage": {
+          "prompt_tokens": 14289,
+          "completion_tokens": 1297,
+          "total_tokens": 15586,
+          "prompt_cache_hit_tokens": 5760,
+          "prompt_cache_miss_tokens": 8529,
+          "prompt_tokens_details": {
+            "cached_tokens": 5760
+          }
+        },
+        "cache_usage": {
+          "status": "known",
+          "hit_tokens": 5760,
+          "miss_tokens": 8529,
+          "cached_tokens": 5760,
+          "prompt_tokens": 14289
+        }
+      }
+    ],
+    "cache_totals": {
+      "http_records": 6,
+      "known_records": 6,
+      "unknown_or_invalid_records": 0,
+      "hit_tokens": 36736,
+      "miss_tokens": 31543,
+      "hit_rate": 0.5380277977123273
+    },
+    "repeat": 1,
+    "independent": {
+      "success": true,
+      "checks": {
+        "completed_export": true,
+        "autonomous_query": true,
+        "actual_body_fetched": true,
+        "relevant_documentation_domain": true,
+        "topic_patterns": true,
+        "cites_fetched_source": true
+      },
+      "queries": [
+        "std::unique_ptr ownership move copy cppreference"
+      ],
+      "assessment_scope": "predeclared_v4_development_deterministic_not_full_semantics"
+    }
+  }
+]

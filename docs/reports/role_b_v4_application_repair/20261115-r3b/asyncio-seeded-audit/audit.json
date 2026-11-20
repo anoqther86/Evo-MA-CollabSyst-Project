@@ -1,0 +1,32 @@
+{
+  "public": {
+    "tool_name": "code.test",
+    "suite": "test_asyncio_public.py",
+    "exit_code": 0,
+    "tests_run": 2,
+    "passed": true,
+    "stdout": "",
+    "stderr": "test_empty (test_suite.PublicBatchTests.test_empty) ... ok\ntest_order_and_limit (test_suite.PublicBatchTests.test_order_and_limit) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.037s\n\nOK\n",
+    "truncated": false,
+    "source_sha256": "e33059460d4ece0bf6cee77926cde6d104fde4aebe2e8dad38d9d9edfb8e64d3",
+    "suite_sha256": "a51d811838e4afaf91dce523ea1db74449150419446d096ee784f60bb77aa5c4",
+    "elapsed_seconds": 0.479,
+    "network": "none",
+    "credential_environment": "removed"
+  },
+  "private": {
+    "tool_name": "code.test",
+    "suite": "test_asyncio_private.py",
+    "exit_code": 1,
+    "tests_run": 6,
+    "passed": false,
+    "stdout": "",
+    "stderr": "test_caller_cancellation_waits_for_all_workers (test_suite.PrivateBatchTests.test_caller_cancellation_waits_for_all_workers) ... _GatheringFuture exception was never retrieved\nfuture: <_GatheringFuture finished exception=CancelledError() created at /usr/local/lib/python3.11/asyncio/tasks.py:709>\nsource_traceback: Object created at (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/usr/local/lib/python3.11/unittest/__main__.py\", line 18, in <module>\n    main(module=None)\n  File \"/usr/local/lib/python3.11/unittest/main.py\", line 102, in __init__\n    self.runTests()\n  File \"/usr/local/lib/python3.11/unittest/main.py\", line 274, in runTests\n    self.result = testRunner.run(self.test)\n  File \"/usr/local/lib/python3.11/unittest/runner.py\", line 217, in run\n    test(result)\n  File \"/usr/local/lib/python3.11/unittest/suite.py\", line 84, in __call__\n    return self.run(*args, **kwds)\n  File \"/usr/local/lib/python3.11/unittest/suite.py\", line 122, in run\n    test(result)\n  File \"/usr/local/lib/python3.11/unittest/suite.py\", line 84, in __call__\n    return self.run(*args, **kwds)\n  File \"/usr/local/lib/python3.11/unittest/suite.py\", line 122, in run\n    test(result)\n  File \"/usr/local/lib/python3.11/unittest/suite.py\", line 84, in __call__\n    return self.run(*args, **kwds)\n  File \"/usr/local/lib/python3.11/unittest/suite.py\", line 122, in run\n    test(result)\n  File \"/usr/local/lib/python3.11/unittest/case.py\", line 678, in __call__\n    return self.run(*args, **kwds)\n  File \"/usr/local/lib/python3.11/unittest/async_case.py\", line 131, in run\n    return super().run(result)\n  File \"/usr/local/lib/python3.11/unittest/case.py\", line 623, in run\n    self._callTestMethod(testMethod)\n  File \"/usr/local/lib/python3.11/unittest/async_case.py\", line 90, in _callTestMethod\n    if self._callMaybeAsync(method) is not None:\n  File \"/usr/local/lib/python3.11/unittest/async_case.py\", line 112, in _callMaybeAsync\n    return self._asyncioRunner.run(\n  File \"/usr/local/lib/python3.11/asyncio/runners.py\", line 118, in run\n    return self._loop.run_until_complete(task)\n  File \"/usr/local/lib/python3.11/asyncio/base_events.py\", line 641, in run_until_complete\n    self.run_forever()\n  File \"/usr/local/lib/python3.11/asyncio/base_events.py\", line 608, in run_forever\n    self._run_once()\n  File \"/usr/local/lib/python3.11/asyncio/base_events.py\", line 1928, in _run_once\n    handle._run()\n  File \"/usr/local/lib/python3.11/asyncio/events.py\", line 84, in _run\n    self._context.run(self._callback, *self._args)\n  File \"/app/solution.py\", line 21, in run_batch\n    return await asyncio.wait_for(asyncio.gather(*tasks), timeout=timeout)\n  File \"/usr/local/lib/python3.11/asyncio/tasks.py\", line 847, in gather\n    outer = _GatheringFuture(children, loop=loop)\n  File \"/usr/local/lib/python3.11/asyncio/tasks.py\", line 709, in __init__\n    super().__init__(loop=loop)\nTraceback (most recent call last):\n  File \"/app/solution.py\", line 18, in one\n    return await worker(item)\n           ^^^^^^^^^^^^^^^^^^\n  File \"/app/test_suite.py\", line 73, in worker\n    await hold.wait()\n  File \"/usr/local/lib/python3.11/asyncio/locks.py\", line 213, in wait\n    await fut\nasyncio.exceptions.CancelledError\nok\ntest_iterable_and_order (test_suite.PrivateBatchTests.test_iterable_and_order) ... ok\ntest_timeout_waits_for_cleanup (test_suite.PrivateBatchTests.test_timeout_waits_for_cleanup) ... ok\ntest_validation_including_empty_batch (test_suite.PrivateBatchTests.test_validation_including_empty_batch) ... ok\ntest_whole_batch_deadline_includes_queued_work (test_suite.PrivateBatchTests.test_whole_batch_deadline_includes_queued_work) ... ok\ntest_worker_failure_waits_for_sibling_cleanup (test_suite.PrivateBatchTests.test_worker_failure_waits_for_sibling_cleanup) ... FAIL\n\n======================================================================\nFAIL: test_worker_failure_waits_for_sibling_cleanup (test_suite.PrivateBatchTests.test_worker_failure_waits_for_sibling_cleanup)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/usr/local/lib/python3.11/unittest/async_case.py\", line 90, in _callTestMethod\n    if self._callMaybeAsync(method) is not None:\n       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.11/unittest/async_case.py\", line 112, in _callMaybeAsync\n    return self._asyncioRunner.run(\n           ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.11/asyncio/runners.py\", line 118, in run\n    return self._loop.run_until_complete(task)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.11/asyncio/base_events.py\", line 654, in run_until_complete\n    return future.result()\n           ^^^^^^^^^^^^^^^\n  File \"/app/test_suite.py\", line 39, in test_worker_failure_waits_for_sibling_cleanup\n    self.assertTrue(cleaned.is_set(), \"run_batch raised before sibling cleanup completed\")\nAssertionError: False is not true : run_batch raised before sibling cleanup completed\n\n----------------------------------------------------------------------\nRan 6 tests in 0.147s\n\nFAILED (failures=1)\n",
+    "truncated": false,
+    "source_sha256": "e33059460d4ece0bf6cee77926cde6d104fde4aebe2e8dad38d9d9edfb8e64d3",
+    "suite_sha256": "16eb0b85d7e320412383cf3db39a8a7db6a5a87141af5cd083c27bbe188a1a2c",
+    "elapsed_seconds": 0.586,
+    "network": "none",
+    "credential_environment": "removed"
+  }
+}

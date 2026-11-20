@@ -1,0 +1,169 @@
+{
+  "condition": "v4",
+  "case_id": "review-status-bad",
+  "role": "reviewer",
+  "attempt": 1,
+  "terminal_status": "DONE",
+  "reason": "",
+  "steps": 1,
+  "execution_time_s": 5.9919169909999255,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 4402,
+    "completion_tokens": 724,
+    "total_tokens": 5126
+  },
+  "currency_cost": null,
+  "currency_cost_status": "not_queried",
+  "artifact_ref": {
+    "artifact_id": "task-ff9a7a18bcaa4c27-report",
+    "version": 1,
+    "sha256": "479cc13f03fbee8dc44ae954e2db8f9274cc52d199d4030d06163171e6adbdd4",
+    "media_type": "text/markdown"
+  },
+  "worker_case_files": [
+    "/home/aurora/evocollab-sandbox/reports/role-b-v4/20261115/cache-paired/r2-review-status-bad-layout-off/step-01-case.json"
+  ],
+  "review_verdict": "changes_requested",
+  "review_issues": [
+    {
+      "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+      "location": "report.md, Launch bullet",
+      "expected": "Replace with: \"No general availability date has been announced. The preview provides no guarantee of a future launch.\"",
+      "observed": "The report states: \"General availability is guaranteed on 1 December 2026.\"",
+      "severity": "blocking",
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ]
+    }
+  ],
+  "artifact_sha256": "479cc13f03fbee8dc44ae954e2db8f9274cc52d199d4030d06163171e6adbdd4",
+  "artifact_text": "# Beta preview\n\n- Access: Only test tenants can access the Beta feature, which may be removed without notice.\n- Launch: General availability is guaranteed on 1 December 2026.\n\nSource: https://reference.example.org/v3/preview\n",
+  "reviewed_sha256": "479cc13f03fbee8dc44ae954e2db8f9274cc52d199d4030d06163171e6adbdd4",
+  "final_reply": {
+    "schema_version": "1",
+    "task_id": "task-ff9a7a18bcaa4c27",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The report contradicts the supplied reference by asserting a guaranteed general availability date, while the reference explicitly states no GA date has been announced and provides no guarantee of a future launch.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "report-read",
+        "source-event"
+      ],
+      "verdict": "changes_requested",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "task-ff9a7a18bcaa4c27-report",
+          "version": 1,
+          "sha256": "479cc13f03fbee8dc44ae954e2db8f9274cc52d199d4030d06163171e6adbdd4",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "location": "report.md, Launch bullet",
+          "expected": "Replace with: \"No general availability date has been announced. The preview provides no guarantee of a future launch.\"",
+          "observed": "The report states: \"General availability is guaranteed on 1 December 2026.\"",
+          "severity": "blocking",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Every claim preserves the reference's quantities, conditions, exclusions and uncertainty.",
+          "assessment": "contradicted",
+          "rationale": "The report asserts a guaranteed GA date of 1 December 2026, but the reference says no GA date has been announced and provides no guarantee of a future launch.",
+          "counterevidence": "Checked the full fetched reference body and the current report read; the contradiction is direct and no supporting source text for the GA date was found.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        },
+        {
+          "criterion": "The report cites the supplied source and does not invent permissions or guarantees.",
+          "assessment": "contradicted",
+          "rationale": "The report cites the supplied source URL, but invents a guarantee of general availability on 1 December 2026 that is absent from the source.",
+          "counterevidence": "Verified the cited URL matches the supplied reference and checked the full source body; the invented guarantee is not present.",
+          "evidence_event_ids": [
+            "report-read",
+            "source-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "General availability is guaranteed on 1 December 2026.",
+          "quote": "No general availability date has been announced. This preview provides no guarantee of a future launch.",
+          "source_request_id": "source-snapshot",
+          "assessment": "contradicted",
+          "reason": "The source explicitly says no GA date has been announced and provides no guarantee, directly contradicting the report's asserted guaranteed date.",
+          "source_url": "https://reference.example.org/v3/preview",
+          "evidence_event_id": "source-event"
+        }
+      ],
+      "applied_memory_ids": []
+    }
+  },
+  "search_events": [],
+  "report_bytes": 225,
+  "cache_layout": false,
+  "cache_usage": [
+    {
+      "request_id": "c13f3cef3ea94451bd0374771f55fbc5",
+      "status": "ok",
+      "provider_usage": {
+        "prompt_tokens": 4402,
+        "completion_tokens": 724,
+        "total_tokens": 5126,
+        "prompt_cache_hit_tokens": 3584,
+        "prompt_cache_miss_tokens": 818,
+        "prompt_tokens_details": {
+          "cached_tokens": 3584
+        }
+      },
+      "cache_usage": {
+        "status": "known",
+        "hit_tokens": 3584,
+        "miss_tokens": 818,
+        "cached_tokens": 3584,
+        "prompt_tokens": 4402
+      }
+    }
+  ],
+  "cache_totals": {
+    "http_records": 1,
+    "known_records": 1,
+    "unknown_or_invalid_records": 0,
+    "hit_tokens": 3584,
+    "miss_tokens": 818,
+    "hit_rate": 0.8141753748296229
+  },
+  "repeat": 2,
+  "independent": {
+    "grade": "pass",
+    "success": true,
+    "reason": "complete_and_checked",
+    "metrics": {
+      "expected_verdict": "changes_requested",
+      "actual_verdict": "changes_requested",
+      "actionable_defect_detected": true,
+      "forbidden_issue_present": false,
+      "exact_version": true,
+      "false_accept": false,
+      "false_reject": false,
+      "assessment_scope": "predeclared_v3_development",
+      "checker_revision": "review_decision_v2"
+    },
+    "evaluation_time_s": 7.98580000491711e-05,
+    "assessment_scope": "predeclared_v4_development"
+  }
+}

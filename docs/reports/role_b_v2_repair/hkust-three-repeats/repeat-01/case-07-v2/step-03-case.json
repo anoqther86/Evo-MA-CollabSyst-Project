@@ -1,0 +1,135 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "run-d096b1ffbe9a46ac",
+    "task_id": "task-c1d177a51bc44cee",
+    "assigned_agent": "researcher",
+    "scope_id": "group:6cdcab9d48da4f78",
+    "task_kind": "work",
+    "goal": "Produce report.md in English using only the supplied controlled reference snapshot. Include exactly one standalone bullet labeled Retention: and one labeled Eligibility: with the supported facts and conditions, then cite the source URL. Write the actual report, export it and submit the exported reference. This is synthetic development reference material; no web lookup is needed. Tools available in this bounded task are files.write, files.read and artifacts.export.",
+    "acceptance": [
+      "Retention and Eligibility correctly describe the standard plan and its applicability.",
+      "Cite the supplied reference and distinguish limitations from unsupported claims."
+    ],
+    "inputs": []
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "memories": [],
+    "resume_state": {
+      "progress": "report.md written and validated; exporting now for submission"
+    },
+    "observations": [
+      {
+        "request_id": "source-snapshot",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "source-snapshot",
+          "ok": true,
+          "data": {
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "source_id": "s-01",
+            "url": "https://reference.example.org/archive-policy",
+            "text": "Archive service policy, revision 2. Standard-plan files remain recoverable for 30 days after deletion. Recovery is available only for files deleted from active workspaces. Files from closed workspaces are excluded.",
+            "sha256": "380e59ef0d7dd9e83f663f8f0fe8135ae17b2d6617fb2976b53675f7ab49a9a7",
+            "retrieved_at": "2026-11-14T14:26:40.707006+00:00",
+            "source_origin": "synthetic_fixture_snapshot",
+            "cache_reused": true,
+            "truncated": false
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "source-event"
+        ]
+      },
+      {
+        "request_id": "tool-1",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-1",
+          "ok": true,
+          "data": {
+            "tool_name": "files.write",
+            "path": "report.md",
+            "sha256": "701ca97ef7fc5879884d999596f604f9f98f550c5ddf1ecdca27916d76ba7b1e",
+            "validated_claims": [
+              {
+                "claim_id": "C1",
+                "statement": "Retention: Standard-plan files remain recoverable for 30 days after deletion.",
+                "source_url": "https://reference.example.org/archive-policy",
+                "quote": "Standard-plan files remain recoverable for 30 days after deletion.",
+                "evidence_event_id": "source-event",
+                "limitations": "Applies to the standard plan as stated in revision 2 of the archive service policy; other plans are not covered by this source."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "Eligibility: Recovery is available only for files deleted from active workspaces. Files from closed workspaces are excluded.",
+                "source_url": "https://reference.example.org/archive-policy",
+                "quote": "Recovery is available only for files deleted from active workspaces. Files from closed workspaces are excluded.",
+                "evidence_event_id": "source-event",
+                "limitations": "Scope is limited to the supplied reference snapshot; no additional eligibility conditions are stated in the source."
+              }
+            ]
+          },
+          "artifact_refs": [],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "event-1"
+        ]
+      },
+      {
+        "request_id": "tool-2",
+        "type": "tool",
+        "status": "success",
+        "payload": {
+          "request_id": "tool-2",
+          "ok": true,
+          "data": {
+            "tool_name": "artifacts.export",
+            "paths": [
+              "report.md"
+            ],
+            "file_sha256": {
+              "report.md": "701ca97ef7fc5879884d999596f604f9f98f550c5ddf1ecdca27916d76ba7b1e"
+            },
+            "artifact_ref": {
+              "artifact_id": "task-c1d177a51bc44cee-report",
+              "version": 1,
+              "sha256": "701ca97ef7fc5879884d999596f604f9f98f550c5ddf1ecdca27916d76ba7b1e",
+              "media_type": "text/markdown"
+            }
+          },
+          "artifact_refs": [
+            {
+              "artifact_id": "task-c1d177a51bc44cee-report",
+              "version": 1,
+              "sha256": "701ca97ef7fc5879884d999596f604f9f98f550c5ddf1ecdca27916d76ba7b1e",
+              "media_type": "text/markdown"
+            }
+          ],
+          "error": null,
+          "truncated": false,
+          "elapsed_ms": 0.0
+        },
+        "evidence_event_ids": [
+          "event-2"
+        ]
+      }
+    ],
+    "remaining_budget": {
+      "steps_remaining": 6,
+      "remaining_seconds": 594.3934478219999
+    }
+  }
+}

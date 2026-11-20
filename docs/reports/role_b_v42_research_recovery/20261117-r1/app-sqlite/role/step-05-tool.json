@@ -1,0 +1,102 @@
+{
+  "request_id": "tool-5",
+  "ok": true,
+  "data": {
+    "tool_name": "files.write",
+    "path": "report.md",
+    "sha256": "236810b696776a827a4546e69f9cc75d1a00c475b3cf6817681e9384c4692c98",
+    "validated_claims": [
+      {
+        "claim_id": "C1",
+        "statement": "A Connection object can be used as a context manager that automatically commits or rolls back open transactions when leaving the body of the context manager.",
+        "source_url": "https://docs.python.org/3.11/library/sqlite3.html",
+        "quote": "A\nConnection\nobject can be used as a context manager that\nautomatically commits or rolls back open transactions when leaving the body of\nthe context manager.",
+        "evidence_event_id": "event-4",
+        "limitations": "Python 3.11 official sqlite3 documentation; retrieved body is partial."
+      },
+      {
+        "claim_id": "C2",
+        "statement": "If the body of the with statement finishes without exceptions, the transaction is committed; if this commit fails, or if the body of the with statement raises an uncaught exception, the transaction is rolled back.",
+        "source_url": "https://docs.python.org/3.11/library/sqlite3.html",
+        "quote": "If the body of the\nwith\nstatement finishes without exceptions,\nthe transaction is committed.\nIf this commit fails,\nor if the body of the\nwith\nstatement raises an uncaught exception,\nthe transaction is rolled back.",
+        "evidence_event_id": "event-4",
+        "limitations": "Python 3.11 official sqlite3 documentation; retrieved body is partial."
+      },
+      {
+        "claim_id": "C3",
+        "statement": "The context manager neither implicitly opens a new transaction nor closes the connection.",
+        "source_url": "https://docs.python.org/3.11/library/sqlite3.html",
+        "quote": "The context manager neither implicitly opens a new transaction\nnor closes the connection.",
+        "evidence_event_id": "event-4",
+        "limitations": "Python 3.11 official sqlite3 documentation; retrieved body is partial."
+      },
+      {
+        "claim_id": "C4",
+        "statement": "If there is no open transaction upon leaving the body of the with statement, the context manager is a no-op.",
+        "source_url": "https://docs.python.org/3.11/library/sqlite3.html",
+        "quote": "If there is no open transaction upon leaving the body of the\nwith\nstatement,\nthe context manager is a no-op.",
+        "evidence_event_id": "event-4",
+        "limitations": "Python 3.11 official sqlite3 documentation; retrieved body is partial."
+      },
+      {
+        "claim_id": "C5",
+        "statement": "An SQL statement may use one of two kinds of placeholders: question marks (qmark style) or named placeholders (named style); for the qmark style, parameters must be a sequence whose length must match the number of placeholders, or a ProgrammingError is raised.",
+        "source_url": "https://docs.python.org/3.11/library/sqlite3.html",
+        "quote": "An SQL statement may use one of two kinds of placeholders:\nquestion marks (qmark style) or named placeholders (named style).\nFor the qmark style,\nparameters\nmust be a\nsequence\nwhose length must match the number of placeholders,\nor a\nProgrammingError\nis raised.",
+        "evidence_event_id": "event-4",
+        "limitations": "Python 3.11 official sqlite3 documentation; retrieved body is partial."
+      },
+      {
+        "claim_id": "C6",
+        "statement": "ProgrammingError is raised for sqlite3 API programming errors, for example supplying the wrong number of bindings to a query, or trying to operate on a closed Connection.",
+        "source_url": "https://docs.python.org/3.11/library/sqlite3.html",
+        "quote": "Exception raised for\nsqlite3\nAPI programming errors,\nfor example supplying the wrong number of bindings to a query,\nor trying to operate on a closed\nConnection\n.",
+        "evidence_event_id": "event-3",
+        "limitations": "Python 3.11 official sqlite3 documentation; retrieved body is partial."
+      }
+    ],
+    "requirements_fingerprint": "eb2913128c751d2bf1bea489ffa27ae541862e2f6bfce5bcc701c0346af95fac",
+    "validated_handoff": {
+      "status": "partial",
+      "addressed_criteria": [
+        "Use actually fetched documentation applicable to Python 3.11 and distinguish later sqlite3 transaction APIs from those available in the target version.",
+        "Explain atomic commit/rollback, exception handling, parameter binding and the lifetime of a connection used as a context manager."
+      ],
+      "gaps": [
+        {
+          "criterion": "Give actionable guidance and failure-path tests for the transfer task with source citations and limitations; do not claim unexecuted code was tested.",
+          "reason": "The report provides actionable guidance and failure-path test ideas, but the complete transaction-control explanation was not inspected because the fetched body is partial and the final window ends before the full transaction-control section.",
+          "next_action": "Fetch the remaining transaction-control section if a further window is available, or explicitly retain this limitation in the final report."
+        }
+      ],
+      "implementation_steps": [
+        "Validate cents as a strictly positive int and reject bool before SQL.",
+        "Validate source != destination.",
+        "Use one cursor and qmark parameter binding for account identifiers.",
+        "Wrap the two updates in with conn: for atomic commit/rollback.",
+        "Check rowcount to detect nonexistent accounts and insufficient funds.",
+        "Do not close the caller's connection."
+      ],
+      "test_ideas": [
+        "Nonpositive, noninteger, and bool amounts raise ValueError.",
+        "Identical accounts raise ValueError.",
+        "Nonexistent accounts raise ValueError.",
+        "Insufficient funds raise ValueError and leave balances unchanged.",
+        "Database exception during recipient credit propagates and rolls back source debit.",
+        "After success, both updates are committed and connection remains open outside a transaction.",
+        "After failure, connection remains open outside a transaction."
+      ]
+    },
+    "validated_proposal_audit": {
+      "report_sha256": "236810b696776a827a4546e69f9cc75d1a00c475b3cf6817681e9384c4692c98",
+      "source_fingerprint": "cfab55f3dd66d3ecefde535ce6e70c53744d749ad02dcacb000d8dd48bbdfdf5",
+      "requirements_fingerprint": "eb2913128c751d2bf1bea489ffa27ae541862e2f6bfce5bcc701c0346af95fac",
+      "verdict": "pass",
+      "critic_version": "research-proposal-audit-v42-1"
+    }
+  },
+  "artifact_refs": [],
+  "error": null,
+  "truncated": false,
+  "elapsed_ms": 0.0
+}

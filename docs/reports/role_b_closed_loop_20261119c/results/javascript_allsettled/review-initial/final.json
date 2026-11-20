@@ -1,0 +1,345 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "report-task",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "Full-report judgment failed its bounded schema.",
+      "artifact_refs": [],
+      "evidence_event_ids": [],
+      "verdict": "blocked",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "research-brief",
+          "version": 1,
+          "sha256": "5ac1f3c08c3d588aa0404b7673a548abfeb8d3326ca42878227d3dce615308e4",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "review evidence",
+          "location": "task.inputs",
+          "expected": "Complete checks for the current authorized artifact versions.",
+          "observed": "Full-report judgment failed its bounded schema.",
+          "severity": "blocking",
+          "evidence_event_ids": []
+        }
+      ]
+    },
+    "resume_state": {
+      "review_validation": {
+        "code": "QUOTE_REVIEW_UNRESOLVED",
+        "check_index": -1,
+        "repairable": false,
+        "reason": "Full-report judgment failed its bounded schema."
+      },
+      "quote_audit": {
+        "version": "quote-entailment-1",
+        "status": "complete",
+        "binding_sha256": "979887215d970cc13f96f69e5d551d033646738ebfeaeea9ba71656d62bc43a1",
+        "input_sha256": "ce809a7ab54ce4351bc7587c812151cdcf63286c650eb0025c52b8daa837e57b",
+        "pairs_sha256": "194a9d67901349b5f38f0e1b431a9387625a2d8453b1c9ff83b2bcb035e98378",
+        "unsupported_claim_ids": [
+          "C1",
+          "C5"
+        ],
+        "is_semantic_proof": false
+      },
+      "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+      "requirements_state": {
+        "fingerprint": "7d7b0648fcc8061a0b7ad6858391939ed0ce23ae914ba4205e1d22464d297d2e",
+        "human_message_ids": [
+          "simulated-change-settlement-timing"
+        ]
+      }
+    }
+  },
+  "artifact": null,
+  "diagnostic_draft": null,
+  "events": [
+    {
+      "event": "quote_entailment_audit",
+      "data": {
+        "version": "quote-entailment-1",
+        "status": "complete",
+        "is_semantic_proof": false,
+        "checks": [
+          {
+            "fragment_id": "C1:F1",
+            "claim_id": "C1",
+            "statement_part": "Promise.allSettled() 适合收集彼此独立、某项失败时仍希望获得其他项结果的异步任务：MDN 说明它通常用于多个异步任务不依赖彼此成功完成，或",
+            "assessment": "insufficient",
+            "quote_excerpt": null,
+            "reason": "引用未提及适合收集独立任务或某项失败仍获得其他结果"
+          },
+          {
+            "fragment_id": "C1:F2",
+            "claim_id": "C1",
+            "statement_part": "总是希望知道每个 promise 的结果。",
+            "assessment": "insufficient",
+            "quote_excerpt": null,
+            "reason": "引用未提及总是希望知道每个 promise 的结果"
+          },
+          {
+            "fragment_id": "C2:F1",
+            "claim_id": "C2",
+            "statement_part": "Promise.allSettled() 返回的 promise 在所有输入 promise 都 settle（fulfilled 或 rejected）后异步 fulfilled，",
+            "assessment": "supported",
+            "quote_excerpt": "Asynchronously fulfilled , when all promises in the given iterable have settled (either fulfilled or rejected).",
+            "reason": "引用明确说明所有 promise settle 后异步 fulfilled"
+          },
+          {
+            "fragment_id": "C2:F2",
+            "claim_id": "C2",
+            "statement_part": "不会因单个 promise 被拒绝而提前拒绝整个聚合操作。",
+            "assessment": "supported",
+            "quote_excerpt": "Asynchronously fulfilled , when all promises in the given iterable have settled (either fulfilled or rejected).",
+            "reason": "引用说明等待所有 promise settle，而非因单个拒绝提前拒绝"
+          },
+          {
+            "fragment_id": "C3:F1",
+            "claim_id": "C3",
+            "statement_part": "结果数组中的对象按传入 promise 的顺序排列，",
+            "assessment": "supported",
+            "quote_excerpt": "in the order of the promises passed, regardless of completion order.",
+            "reason": "引用明确说明按传入顺序排列"
+          },
+          {
+            "fragment_id": "C3:F2",
+            "claim_id": "C3",
+            "statement_part": "而不是按完成顺序排列。",
+            "assessment": "supported",
+            "quote_excerpt": "regardless of completion order.",
+            "reason": "引用明确说明不考虑完成顺序"
+          },
+          {
+            "fragment_id": "C4:F1",
+            "claim_id": "C4",
+            "statement_part": "每个结果对象包含 status 字段，",
+            "assessment": "supported",
+            "quote_excerpt": "Each outcome object has the following properties: status",
+            "reason": "引用明确说明每个结果对象包含 status 字段"
+          },
+          {
+            "fragment_id": "C4:F2",
+            "claim_id": "C4",
+            "statement_part": "其值为 \"fulfilled\" 或",
+            "assessment": "supported",
+            "quote_excerpt": "A string, either \"fulfilled\" or \"rejected\"",
+            "reason": "引用明确说明 status 值为 \"fulfilled\" 或 \"rejected\""
+          },
+          {
+            "fragment_id": "C4:F3",
+            "claim_id": "C4",
+            "statement_part": " \"rejected\"，",
+            "assessment": "supported",
+            "quote_excerpt": "A string, either \"fulfilled\" or \"rejected\"",
+            "reason": "引用明确说明 status 值为 \"fulfilled\" 或 \"rejected\""
+          },
+          {
+            "fragment_id": "C4:F4",
+            "claim_id": "C4",
+            "statement_part": "表示该 promise 的最终状态。",
+            "assessment": "supported",
+            "quote_excerpt": "indicating the eventual state of the promise.",
+            "reason": "引用明确说明 status 表示 promise 的最终状态"
+          },
+          {
+            "fragment_id": "C5:F1",
+            "claim_id": "C5",
+            "statement_part": "value 字段仅在 status 为 \"fulfilled\" 时存在，",
+            "assessment": "insufficient",
+            "quote_excerpt": "The value that the promise was fulfilled with.",
+            "reason": "引用未明确说明 value 字段仅在 status 为 \"fulfilled\" 时存在"
+          },
+          {
+            "fragment_id": "C5:F2",
+            "claim_id": "C5",
+            "statement_part": "表示 promise 完成时的值；",
+            "assessment": "supported",
+            "quote_excerpt": "The value that the promise was fulfilled with.",
+            "reason": "引用明确说明 value 表示 promise 完成时的值"
+          },
+          {
+            "fragment_id": "C5:F3",
+            "claim_id": "C5",
+            "statement_part": "reason 字段仅在 status 为 \"rejected\" 时存在，",
+            "assessment": "supported",
+            "quote_excerpt": "reason Only present if status is \"rejected\" .",
+            "reason": "引用明确说明 reason 字段仅在 status 为 \"rejected\" 时存在"
+          },
+          {
+            "fragment_id": "C5:F4",
+            "claim_id": "C5",
+            "statement_part": "表示 promise 被拒绝的原因。",
+            "assessment": "supported",
+            "quote_excerpt": "The reason that the promise was rejected with.",
+            "reason": "引用明确说明 reason 表示 promise 被拒绝的原因"
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "assessment": "insufficient",
+            "findings": [
+              {
+                "fragment_id": "C1:F1",
+                "claim_id": "C1",
+                "statement_part": "Promise.allSettled() 适合收集彼此独立、某项失败时仍希望获得其他项结果的异步任务：MDN 说明它通常用于多个异步任务不依赖彼此成功完成，或",
+                "assessment": "insufficient",
+                "quote_excerpt": null,
+                "reason": "引用未提及适合收集独立任务或某项失败仍获得其他结果"
+              },
+              {
+                "fragment_id": "C1:F2",
+                "claim_id": "C1",
+                "statement_part": "总是希望知道每个 promise 的结果。",
+                "assessment": "insufficient",
+                "quote_excerpt": null,
+                "reason": "引用未提及总是希望知道每个 promise 的结果"
+              }
+            ]
+          },
+          {
+            "claim_id": "C2",
+            "assessment": "supported",
+            "findings": []
+          },
+          {
+            "claim_id": "C3",
+            "assessment": "supported",
+            "findings": []
+          },
+          {
+            "claim_id": "C4",
+            "assessment": "supported",
+            "findings": []
+          },
+          {
+            "claim_id": "C5",
+            "assessment": "insufficient",
+            "findings": [
+              {
+                "fragment_id": "C5:F1",
+                "claim_id": "C5",
+                "statement_part": "value 字段仅在 status 为 \"fulfilled\" 时存在，",
+                "assessment": "insufficient",
+                "quote_excerpt": "The value that the promise was fulfilled with.",
+                "reason": "引用未明确说明 value 字段仅在 status 为 \"fulfilled\" 时存在"
+              }
+            ]
+          }
+        ],
+        "unsupported_claim_ids": [
+          "C1",
+          "C5"
+        ],
+        "model_called": true,
+        "binding_sha256": "979887215d970cc13f96f69e5d551d033646738ebfeaeea9ba71656d62bc43a1",
+        "pairs_sha256": "194a9d67901349b5f38f0e1b431a9387625a2d8453b1c9ff83b2bcb035e98378",
+        "input_sha256": "ce809a7ab54ce4351bc7587c812151cdcf63286c650eb0025c52b8daa837e57b",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 1830,
+          "completion_tokens": 837,
+          "total_tokens": 2667
+        },
+        "usage_is_estimate": false
+      }
+    },
+    {
+      "event": "reviewer_compact_judgment",
+      "data": {
+        "version": "reviewer-quote-review-1",
+        "binding_sha256": "979887215d970cc13f96f69e5d551d033646738ebfeaeea9ba71656d62bc43a1",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 10160,
+          "completion_tokens": 1084,
+          "total_tokens": 11244
+        },
+        "content": {
+          "clarification_question": null,
+          "criteria": [
+            {
+              "assessment": "insufficient",
+              "counterevidence": "引文仅描述参数和返回值，未包含“适合独立任务”或“总是希望知道结果”。",
+              "criterion_index": 0,
+              "rationale": "C1 的引文未提及适用性描述，无法支持该声明。"
+            },
+            {
+              "assessment": "supported",
+              "counterevidence": "",
+              "criterion_index": 1,
+              "rationale": "C3 的引文明确说明结果按传入顺序排列。"
+            },
+            {
+              "assessment": "insufficient",
+              "counterevidence": "引文仅给出 value 的定义，未包含条件“Only present if status is fulfilled”。",
+              "criterion_index": 2,
+              "rationale": "C5 的引文未明确说明 value 字段仅在 fulfilled 时存在。"
+            },
+            {
+              "assessment": "insufficient",
+              "counterevidence": "C1 和 C5 的引文未覆盖其完整声明。",
+              "criterion_index": 3,
+              "rationale": "C1 和 C5 的引文不足，未满足每条事实由连续引文支持。"
+            },
+            {
+              "assessment": "insufficient",
+              "counterevidence": "报告仅提及所有 promise settle 后异步 fulfilled，未包含空 iterable 的 already fulfilled 或非空已 settled 的 asynchronously fulfilled。",
+              "criterion_index": 4,
+              "rationale": "报告未区分空 iterable 与非空已 settled 的 fulfilled 时点。"
+            }
+          ],
+          "human_decisions": [
+            {
+              "disposition": "applied",
+              "effect": "新增 criterion_index 4 并标记为 insufficient，要求补充区分。",
+              "message_id": "simulated-change-settlement-timing",
+              "rationale": "补充需求已纳入审核标准，报告未满足该要求。"
+            }
+          ],
+          "issues": [
+            {
+              "claim_id": "C1",
+              "criterion_index": 0,
+              "evidence_quote": "Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.",
+              "expected": "替换为包含“typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise”的连续引文。",
+              "kind": "quote_support",
+              "reason": "引文未提及适用性描述，无法支持该声明。",
+              "report_excerpt": "Promise.allSettled() 适合收集彼此独立、某项失败时仍希望获得其他项结果的异步任务：MDN 说明它通常用于多个异步任务不依赖彼此成功完成，或总是希望知道每个 promise 的结果。",
+              "scope_witness": null
+            },
+            {
+              "claim_id": "C5",
+              "criterion_index": 2,
+              "evidence_quote": "value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with.",
+              "expected": "替换为包含“value Only present if status is \"fulfilled\"”的连续引文。",
+              "kind": "quote_support",
+              "reason": "引文未明确说明 value 字段仅在 fulfilled 时存在。",
+              "report_excerpt": "value 字段仅在 status 为 \"fulfilled\" 时存在，表示 promise 完成时的值；reason 字段仅在 status 为 \"rejected\" 时存在，表示 promise 被拒绝的原因。",
+              "scope_witness": null
+            },
+            {
+              "claim_id": null,
+              "criterion_index": 4,
+              "evidence_quote": "Already fulfilled , if the iterable passed is empty. Asynchronously fulfilled , when all promises in the given iterable have settled (either fulfilled or rejected). If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.",
+              "expected": "添加说明：空 iterable 时返回的 Promise 已 fulfilled；非空且无 pending promise 时仍异步 fulfilled，并分别提供引文。",
+              "kind": "task_coverage",
+              "reason": "报告未区分空 iterable 与非空已 settled 的 fulfilled 时点。",
+              "report_excerpt": "Promise.allSettled() 返回的 promise 在所有输入 promise 都 settle（fulfilled 或 rejected）后异步 fulfilled，不会因单个 promise 被拒绝而提前拒绝整个聚合操作。",
+              "scope_witness": null
+            }
+          ],
+          "summary": "报告基本满足要求，但 C1 和 C5 的引文不足，且缺少空 iterable 与非空已 settled 的区分。"
+        }
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-quote-review1",
+  "scope": "real installed agent step; source-conditioned research-report loop; no autonomous search/code implementation/export claim"
+}
