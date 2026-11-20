@@ -43,7 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Explicit trusted startup KEY=value file")
     parser = argparse.ArgumentParser(
         prog="evo_ma", parents=[common],
-        description="A0-A6 mock scaffold: no live model, tool, or isolation claim.",
+        description="Multi-agent CLI: persistent scenario teams and mock development commands.",
         epilog="Exit codes: 0 command accepted; 1 run/step failed; 2 invalid input/configuration. "
                "A waiting run is not a completed task. Independent evaluation is not implemented.",
     )
@@ -90,6 +90,8 @@ def build_parser() -> argparse.ArgumentParser:
     chat.add_argument("--message", help="One message; omitted means prompt the human once")
     chat.add_argument("--run-id")
     chat.add_argument("--mock", action="store_true")
+    from evo_ma.integration.session_cli import add_team_commands
+    add_team_commands(subs, common)
     return parser
 
 
@@ -177,6 +179,9 @@ def run_exit_code(status: dict[str, Any]) -> int:
 
 
 def dispatch(args: argparse.Namespace, settings: Settings) -> tuple[Any, int]:
+    if args.command == "team":
+        from evo_ma.integration.session_cli import dispatch_team
+        return dispatch_team(args, settings)
     if args.command == "doctor":
         return doctor(settings), 0
     if args.command == "agent-test":
@@ -254,8 +259,8 @@ def main(argv: list[str] | None = None) -> int:
         emit(output)
         return code
     except (ValueError, OSError, KeyError, TypeError, RuntimeError, ImportError, AttributeError) as exc:
-        emit({"mode": "mock", "ok": False, "error": {"code": "CLI_ERROR", "message": str(exc)}})
+        emit({"mode": "team" if args.command == "team" else "mock", "ok": False, "error": {"code": "CLI_ERROR", "message": str(exc)}})
         return 2
     except (EOFError, KeyboardInterrupt):
-        emit({"mode": "mock", "ok": False, "error": {"code": "CANCELLED", "message": "Human input cancelled"}})
+        emit({"mode": "team" if args.command == "team" else "mock", "ok": False, "error": {"code": "CANCELLED", "message": "Human input cancelled"}})
         return 2

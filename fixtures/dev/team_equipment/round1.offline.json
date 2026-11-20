@@ -1,0 +1,144 @@
+{
+  "scripts": {
+    "coordinator": [
+      {
+        "kind": "ask_human",
+        "payload": {
+          "question_type": "clarification",
+          "question": "Which batch label should we use?",
+          "options": []
+        }
+      },
+      {
+        "kind": "plan",
+        "payload": {
+          "items": [
+            {
+              "local_key": "intake",
+              "proposed_agent": "researcher",
+              "goal": "Check intake record count and whether cancelled T2 belongs in the ledger.",
+              "acceptance": [
+                "Check intake record count and whether cancelled T2 belongs in the ledger."
+              ],
+              "input_refs": [],
+              "depends_on": []
+            },
+            {
+              "local_key": "create",
+              "proposed_agent": "coder",
+              "goal": "Write and export the agreed JSON ledger with the four supplied tickets.",
+              "acceptance": [
+                "Write and export the agreed JSON ledger with the four supplied tickets."
+              ],
+              "input_refs": [],
+              "depends_on": [
+                {
+                  "local_key": "intake"
+                }
+              ]
+            },
+            {
+              "local_key": "audit",
+              "proposed_agent": "reviewer",
+              "goal": "Independently read the exported ledger and report the count and cancelled ticket.",
+              "acceptance": [
+                "Independently read the exported ledger and report the count and cancelled ticket."
+              ],
+              "input_refs": [],
+              "depends_on": [
+                {
+                  "local_key": "create"
+                }
+              ]
+            }
+          ],
+          "updates": [],
+          "wait_for": [
+            {
+              "local_key": "intake"
+            },
+            {
+              "local_key": "create"
+            },
+            {
+              "local_key": "audit"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "submit",
+        "payload": {
+          "result_type": "answer",
+          "summary": "The requested checked JSON file is ready.",
+          "artifact_refs": "$OBSERVATION_ARTIFACTS",
+          "evidence_event_ids": []
+        }
+      }
+    ],
+    "researcher": [
+      {
+        "kind": "submit",
+        "payload": {
+          "result_type": "research",
+          "summary": "Four records, including cancelled ticket T2, belong in the ledger.",
+          "artifact_refs": [],
+          "evidence_event_ids": []
+        }
+      }
+    ],
+    "coder": [
+      {
+        "kind": "tool",
+        "payload": {
+          "tool_name": "files.write",
+          "arguments": {
+            "path": "desk-events.json",
+            "content": "{\n  \"batch\": \"workshop-17\",\n  \"records\": [\n    {\n      \"ticket\": \"T1\",\n      \"item\": \"lamp\",\n      \"state\": \"issued\"\n    },\n    {\n      \"ticket\": \"T2\",\n      \"item\": \"lamp\",\n      \"state\": \"cancelled\"\n    },\n    {\n      \"ticket\": \"T3\",\n      \"item\": \"meter\",\n      \"state\": \"issued\"\n    },\n    {\n      \"ticket\": \"T4\",\n      \"item\": \"meter\",\n      \"state\": \"issued\"\n    }\n  ]\n}\n",
+            "mode": "create"
+          }
+        }
+      },
+      {
+        "kind": "tool",
+        "payload": {
+          "tool_name": "artifacts.export",
+          "arguments": {
+            "paths": [
+              "desk-events.json"
+            ]
+          }
+        }
+      },
+      {
+        "kind": "submit",
+        "payload": {
+          "result_type": "code",
+          "summary": "Original desk records exported.",
+          "artifact_refs": "$OBSERVATION_ARTIFACTS",
+          "evidence_event_ids": []
+        }
+      }
+    ],
+    "reviewer": [
+      {
+        "kind": "tool",
+        "payload": {
+          "tool_name": "files.read",
+          "arguments": {
+            "artifact_ref": "$FIRST_INPUT"
+          }
+        }
+      },
+      {
+        "kind": "submit",
+        "payload": {
+          "result_type": "answer",
+          "summary": "I checked four records in the assigned version. Ticket T2 is the cancelled lamp.",
+          "artifact_refs": [],
+          "evidence_event_ids": []
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,247 @@
+"""Run two original equipment-desk assignments through new CLI processes.
+
+The requester is a labeled rehearsal proxy. Fixed actor responses are passed
+only in offline mode. The evaluator below sees exported bytes and receipts,
+never supplies expected outputs to live agents, and retains failed attempts.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+from evo_ma.runtime.store import atomic_json
+
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures/dev/team_equipment"
+TICKETS = {"T1": ("lamp", "issued"), "T2": ("lamp", "cancelled"),
+           "T3": ("meter", "issued"), "T4": ("meter", "issued")}
+BATCH = "workshop-17"
+TERMINAL = {"DONE", "FAILED", "BLOCKED", "TIMED_OUT", "CANCELLED"}
+
+
+def requester(question):
+    """Answer actual clarification requests from a bounded, synthetic user brief."""
+    text = question.casefold()
+    if any(w in text for w in ("batch", "label", "identifier", "name", "tag", "批次", "标签")):
+        return "Use workshop-17 for the batch label. Keep the cancelled ticket in the ledger."
+    if any(w in text for w in ("cancel", "count", "policy", "取消", "计数")):
+        return "Keep every ticket. Only issued tickets count towards each item's issued total."
+    if any(w in text for w in ("format", "deliver", "file", "schema", "格式")):
+        return "Please deliver the requested static UTF-8 JSON file using the field names in my assignment."
+    return "I have no further preference. Use the stated ticket inputs and acceptance criteria."
+
+
+def valid_ledger(value):
+    if not isinstance(value, dict) or value.get("batch") != BATCH:
+        return False
+    rows = value.get("records")
+    if not isinstance(rows, list) or len(rows) != len(TICKETS) or not all(isinstance(r, dict) for r in rows):
+        return False
+    return all(any(r.get("ticket") == t and r.get("item") == item and r.get("state") == state
+                   for r in rows) for t, (item, state) in TICKETS.items())
+
+
+def valid_counts(value):
+    if not isinstance(value, dict) or value.get("batch") != BATCH:
+        return False
+    issued = value.get("issued")
+    return (type(value.get("cancelled")) is int and value["cancelled"] == 1
+            and isinstance(issued, dict) and all(type(n) is int for n in issued.values())
+            and issued == {"lamp": 1, "meter": 2})
+
+
+class Rehearsal:
+    def __init__(self, args):
+        self.args = args
+        self.assignments = json.loads((FIXTURES / "assignments.json").read_text())["rounds"]
+        self.output = Path(args.output)
+        self.report = {"schema_version": 1, "session_id": args.session, "mode": args.mode,
+                       "requester": "proxy-rehearsal", "official_course_test": False,
+                       "assignments": self.assignments, "commands": [], "rounds": [], "artifacts": {}}
+        self.first_ref = None
+
+    def command(self, name, *arguments):
+        cmd = [sys.executable, "-m", "evo_ma", "--data-dir", str(self.args.data_dir)]
+        if self.args.env_file:
+            cmd.extend(["--env-file", str(self.args.env_file)])
+        cmd.extend(["team", name, "--session", self.args.session, *arguments])
+        log = {"operation": name, "started_epoch": time.time()}
+        self.report["commands"].append(log)
+        atomic_json(self.output, self.report)
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        log.update(exit_code=proc.returncode, elapsed_s=time.time() - log["started_epoch"])
+        try:
+            result = json.loads(proc.stdout)
+        except ValueError:
+            # Avoid echoing raw process or provider output. CLI errors normally use JSON.
+            log["error"] = "CLI did not return JSON"
+            atomic_json(self.output, self.report)
+            raise RuntimeError(f"team {name}: exit {proc.returncode}, expected JSON") from None
+        log["status"] = result.get("status")
+        if proc.returncode and not result.get("run_id"):
+            log["error"] = result.get("error", {"code": "CLI_FAILURE"})
+            atomic_json(self.output, self.report)
+            raise RuntimeError(f"team {name}: {log['error']}") from None
+        atomic_json(self.output, self.report)
+        return result
+
+    def run_round(self, index):
+        spec = self.assignments[index - 1]
+        run_id = f"{self.args.session}-r{index}"
+        argv = ["--run-id", run_id, "--goal", spec["goal"], "--provenance", "proxy-rehearsal"]
+        for criterion in spec["acceptance"]:
+            argv.extend(["--accept", criterion])
+        if self.args.mode == "offline":
+            argv.extend(["--case", str(FIXTURES / f"round{index}.offline.json")])
+        status = self.command("post", *argv)
+        round_record = {"run_id": run_id, "status": status.get("status"), "interactions": []}
+        self.report["rounds"].append(round_record)
+        for _ in range(4):
+            if status.get("status") in TERMINAL:
+                break
+            status = self.command("status")
+            pending = status.get("pending_requests", [])
+            if not pending:
+                break
+            for req in pending:
+                detail = req["payload"]
+                if detail.get("question_type") != "clarification":
+                    # This data-only assignment requires no sharing or external publication.
+                    raise ValueError("Unexpected authorization request during data-only rehearsal")
+                answer = requester(detail["question"])
+                round_record["interactions"].append({"actor_id": req["actor_id"], "question": detail["question"],
+                                                     "answer": answer, "provenance": "proxy-rehearsal"})
+                self.command("reply", "--request-id", req["request_id"], "--answer", answer,
+                             "--provenance", "proxy-rehearsal")
+            status = self.command("resume")
+        round_record.update(status=status["status"], execution_time_s=status.get("execution_time_s"))
+        # These are public evidence and controlled tool receipts for this synthetic group alone.
+        snapshot = json.loads((self.args.data_dir / "runs" / run_id / "state.json").read_text())
+        self.evaluate(index, status, snapshot, round_record)
+        atomic_json(self.output, self.report)
+        return round_record["independent_outcome"] == "passed"
+
+    def evaluate(self, index, result, snapshot, row):
+        tasks = result["tasks"]
+        root = next(t for t in tasks if t["task_id"] == snapshot["root_task_id"])
+        scope = snapshot["scenario"]["scope_id"]
+        expected_path = "desk-events.json" if index == 1 else "desk-counts.json"
+        ref = None
+        output_valid = False
+        for candidate in root.get("artifact_refs", []):
+            item = self.command("artifact", "--artifact-id", candidate["artifact_id"], "--version", str(candidate["version"]))
+            contents = item["files"]
+            self.report["artifacts"][f"{candidate['artifact_id']}:v{candidate['version']}"] = item
+            if expected_path not in contents:
+                continue
+            raw = contents[expected_path]
+            if item["ref"] != candidate or hashlib.sha256(raw.encode()).hexdigest() != candidate["sha256"]:
+                continue
+            try:
+                content = json.loads(raw)
+            except ValueError:
+                continue
+            if (valid_ledger if index == 1 else valid_counts)(content):
+                output_valid = True
+                ref = candidate
+                break
+
+        receipts = []
+        for request in snapshot["requests"].values():
+            if request.get("type") != "tool" or request.get("scope_id") != scope:
+                continue
+            reply = request.get("result") or {}
+            if not reply.get("ok"):
+                continue
+            data = reply["data"]
+            receipts.append({"task_id": request["task_id"], "tool":request["payload"]["tool_name"],
+                             "path":data.get("path"), "ref":data.get("artifact_ref"), "sha256":data.get("sha256"),
+                             "exported":reply.get("artifact_refs", []), "request_id":request["request_id"]})
+        row["tool_receipts"] = receipts
+        gates = {"finished": result["status"] == "DONE", "exported_json_bytes": output_valid,
+                 "requester_reply_recorded": any(m["provenance"]=="proxy-rehearsal" and BATCH in m["content"]
+                                                  for m in result.get("messages", []))} if index == 1 else {
+                  "finished": result["status"] == "DONE", "exported_json_bytes": output_valid,
+                  "received_exact_prior_ref": bool(self.first_ref and self.first_ref in root["inputs"]),
+                  "read_prior_bytes": bool(self.first_ref and any(e["tool"] == "files.read" and
+                       e["sha256"] == self.first_ref["sha256"] for e in receipts))}
+        if index == 1:
+            self.first_ref = ref
+            gates["clarification_received"] = bool(row["interactions"])
+        row["task_gates"], row["delivered_ref"] = gates, ref
+        row["independent_outcome"] = "passed" if all(gates.values()) else (
+            result["status"].lower() if result["status"] in {"TIMED_OUT","FAILED","CANCELLED","BLOCKED"} else "failed")
+        row["subtasks"] = []
+        for task in tasks:
+            if task["task_id"] == root["task_id"]:
+                continue
+            events = [e for e in receipts if e["task_id"] == task["task_id"]]
+            intended = task["goal"].casefold()
+            measured = None
+            if task["status"] != "DONE":
+                outcome = task["status"].lower()
+            elif (task["slot"] == "coder" and ref and ref in task["artifact_refs"]
+                  and any(ref in e["exported"] for e in events)):
+                measured = "Check the delivered JSON against the independent content rubric and this task's export receipt."
+                outcome = "passed" if output_valid else "failed"
+            elif (index == 1 and intended.startswith("check intake record count")):
+                measured = "The analyst's submitted finding states four records and includes cancelled T2."
+                summary = (task.get("summary") or "").casefold()
+                outcome = "passed" if ("four" in summary or "4" in summary) and "t2" in summary and "cancel" in summary else "failed"
+            elif (index == 1 and intended.startswith("independently read the exported ledger")):
+                measured = "Check exact read receipt and the auditor's separate count/cancellation finding."
+                summary = (task.get("summary") or "").casefold()
+                outcome = "passed" if (bool(ref) and any(e["sha256"] == ref["sha256"] for e in events)
+                                       and ("four" in summary or "4" in summary) and "t2" in summary and "cancel" in summary) else "failed"
+            else:
+                outcome = "undetermined"
+            row["subtasks"].append({"task_id": task["task_id"], "actor_id": task["actor_id"],
+                                    "goal":task["goal"], "workflow_status":task["status"],
+                                    "independent_check":measured, "outcome":outcome})
+
+    def run(self):
+        if self.output.exists():
+            raise FileExistsError("Choose a fresh output path to preserve earlier evidence")
+        try:
+            self.command("create", "--profile", "equipment", "--mode", self.args.mode)
+            first = self.run_round(1)
+            if first:
+                self.run_round(2)
+            else:
+                self.report["rounds"].append({"status":"NOT_STARTED", "independent_outcome":"undetermined",
+                                              "reason":"Round 2 requires a usable delivered ledger."})
+            self.report["transcript"] = self.command("export")
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError, StopIteration) as exc:
+            self.report["error"] = str(exc)
+            try:
+                self.report["transcript"] = self.command("export")
+            except (OSError, ValueError, RuntimeError):
+                pass
+        passed = sum(r.get("independent_outcome") == "passed" for r in self.report["rounds"])
+        subtasks = [t for r in self.report["rounds"] for t in r.get("subtasks", [])]
+        self.report["metrics"] = {"assigned_scenario_goals": 2, "goals_passed": passed, "goal_pass_rate": passed / 2,
+            "observed_subtasks": len(subtasks), "subtasks_passed": sum(t["outcome"]=="passed" for t in subtasks),
+            "subtasks_undetermined":sum(t["outcome"]=="undetermined" for t in subtasks)}
+        self.report["metrics"]["subtask_pass_rate"] = (
+            self.report["metrics"]["subtasks_passed"]/len(subtasks) if subtasks else None)
+        atomic_json(self.output, self.report)
+        print(json.dumps({"evidence":str(self.output), "mode":self.args.mode, **self.report["metrics"]}))
+        return 0 if passed == 2 and "error" not in self.report else 1
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mode", choices=("offline","live"), required=True)
+    parser.add_argument("--session", required=True)
+    parser.add_argument("--data-dir", type=Path, required=True)
+    parser.add_argument("--env-file", type=Path)
+    parser.add_argument("--output", type=Path, required=True)
+    return Rehearsal(parser.parse_args()).run()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

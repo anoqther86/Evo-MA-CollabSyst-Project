@@ -1,0 +1,276 @@
+"""Bind teammate file, artifact, search and memory services to trusted task inputs."""
+
+from contextlib import contextmanager
+import fcntl
+import hashlib
+import json
+import mimetypes
+from pathlib import Path
+import time
+
+from evo_ma.agents.researcher.handoff import validate_handoff
+from evo_ma.agents.researcher.v2 import validate_claims
+from evo_ma.artifacts.store import FileArtifactStore
+from evo_ma.contracts import ArtifactRef, BoundToolRequest, ErrorInfo, TaskInput, ToolResult
+from evo_ma.memory.store import JsonlBoundMemoryStore
+from evo_ma.runtime.store import atomic_json
+from evo_ma.tools.files import WorkspaceFiles
+from evo_ma.tools.research_search import ResearchSearchTools
+
+
+def _id(*parts):
+    return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()
+
+
+def _safe_relative(name):
+    rel = FileArtifactStore._relative(name)
+    if not rel.parts or any(part.startswith(".") for part in rel.parts) or name == "manifest.json":
+        raise ValueError("Expected a visible, non-reserved workspace file.")
+    return rel
+
+
+def _media(name):
+    special = {".py": "text/x-python", ".md": "text/markdown", ".html": "text/html", ".txt": "text/plain"}
+    return special.get(Path(name).suffix.lower()) or mimetypes.guess_type(name)[0] or "text/plain"
+
+
+class PhaseToolGateway:
+    """Only the trusted dispatcher binds tasks, approves scoped grants and inspects outputs."""
+
+    real_artifacts = True
+    isolation_verified = False
+
+    def __init__(self, data_dir, *, network=False, search=None):
+        self.data_dir = Path(data_dir).resolve()
+        self.root = self.data_dir / "integration-tools"
+        self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.bound = {}
+        self.contexts = {}
+        self.search = (search or ResearchSearchTools()) if network else None
+
+    def catalog(self, role):
+        tools = ["files.read", "artifacts.import"]
+        if role != "reviewer":
+            tools += ["files.write", "files.delete", "artifacts.export"]
+        if self.search is not None and role in {"researcher", "reviewer"}:
+            tools += ["search.query", "search.fetch"]
+        return tools
+
+    def bind_task(self, task, *, context=None):
+        task = TaskInput.model_validate(task)
+        key = task.run_id, task.task_id, task.scope_id, task.assigned_agent
+        self.bound[key] = {ref.model_dump_json() for ref in task.inputs}
+        self.contexts[key] = (task, context)
+
+    def memory_for(self, role, scope_id, *, task_id="retrieval", evidence_event_ids=(),
+                   source_artifacts=(), read_only=True):
+        return JsonlBoundMemoryStore(self.root, role, scope_id, source_task_id=task_id,
+            evidence_event_ids=evidence_event_ids, source_artifacts=source_artifacts, read_only=read_only)
+
+    def _workspace(self, request):
+        # The same actor may have concurrent tasks in separate runs or groups.
+        directory = self.root / "workspaces" / _id(request.scope_id, request.run_id, request.task_id, request.caller)
+        directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        return directory
+
+    @contextmanager
+    def _locked(self):
+        with (self.root / "artifacts.lock").open("a+") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            yield
+
+    def _index(self, artifact_id):
+        # String IDs never become directory components.
+        return self.root / "versions" / (_id(artifact_id) + ".json")
+
+    def _version(self, ref, scope_id):
+        ref = ArtifactRef.model_validate(ref)
+        idx = self._index(ref.artifact_id)
+        if not idx.is_file():
+            raise FileNotFoundError("Unknown immutable artifact.")
+        manifest = json.loads(idx.read_text(encoding="utf-8"))
+        rows = manifest["versions"]
+        if ref.version > len(rows) or rows[ref.version-1]["ref"] != ref.model_dump(mode="json"):
+            raise ValueError("VERSION_CONFLICT")
+        row = rows[ref.version-1]
+        if scope_id not in row["scopes"]:
+            raise PermissionError("Artifact version is outside the bound group.")
+        return manifest, row
+
+    def authorize_scope(self, ref, source_scope, target_scope):
+        with self._locked():
+            ref = ArtifactRef.model_validate(ref)
+            manifest, row = self._version(ref, source_scope)
+            if target_scope not in row["scopes"]:
+                row["scopes"].append(target_scope)
+                atomic_json(self._index(ref.artifact_id), manifest)
+
+    def inspect(self, ref, scope_id):
+        """Control-plane view of exact UTF-8 file bytes, independently hash checked."""
+        ref = ArtifactRef.model_validate(ref)
+        with self._locked():
+            manifest, row = self._version(ref, scope_id)
+            bundle = ArtifactRef.model_validate(row["bundle"])
+            store = FileArtifactStore(self.root, self.root, manifest["owner"], manifest["origin_scope"])
+            # FileArtifactStore validates the bundle digest (names + bytes).
+            target, _ = store._verified(bundle)
+            name = manifest["path"]
+            raw = (target / _safe_relative(name)).read_bytes()
+            if hashlib.sha256(raw).hexdigest() != ref.sha256:
+                raise ValueError("VERSION_CONFLICT")
+            return {name: raw.decode("utf-8")}
+
+    def _export(self, request, workspace, names):
+        if not isinstance(names, list) or not 1 <= len(names) <= 16 or len(set(names)) != len(names):
+            raise ValueError("Export requires 1 to 16 distinct paths.")
+        for name in names:
+            self._file(workspace, name, require=True)
+        refs = []
+        with self._locked():
+            store = FileArtifactStore(self.root, workspace, request.caller, request.scope_id)
+            for name in names:
+                raw = (workspace / name).read_bytes()
+                raw.decode("utf-8")
+                digest = hashlib.sha256(raw).hexdigest()
+                artifact_id = "file-" + _id(request.scope_id, request.caller, request.run_id, request.task_id, name)[:32]
+                idx = self._index(artifact_id)
+                manifest = (json.loads(idx.read_text()) if idx.exists() else
+                            {"owner": request.caller, "origin_scope": request.scope_id, "path": name, "versions": []})
+                versions = manifest["versions"]
+                if versions and versions[-1]["ref"]["sha256"] == digest:
+                    refs.append(ArtifactRef.model_validate(versions[-1]["ref"]))
+                    continue
+                bundle = store.export([name])
+                ref = ArtifactRef(artifact_id=artifact_id, version=len(versions)+1, sha256=digest, media_type=_media(name))
+                versions.append({"ref": ref.model_dump(mode="json"), "bundle": bundle.model_dump(mode="json"),
+                                 "scopes": [request.scope_id]})
+                atomic_json(idx, manifest)
+                refs.append(ref)
+        return refs
+
+    @staticmethod
+    def _file(workspace, name, *, require=False):
+        rel = _safe_relative(name)
+        cur = workspace
+        for part in rel.parts:
+            cur = cur / part
+            if cur.is_symlink():
+                raise PermissionError("Symbolic links are outside workspace policy.")
+        if require and not cur.is_file():
+            raise FileNotFoundError("Workspace file does not exist.")
+        if cur.exists() and (not cur.is_file() or cur.stat().st_size > 1024*1024):
+            raise ValueError("Expected a regular file of at most one MiB.")
+        return cur
+
+    def _search(self, request):
+        # B's discovery registry maps returned source IDs to URLs. After restart
+        # restore only those rows actually issued by this gateway to this task.
+        token = (request.run_id, request.caller, request.scope_id)
+        index = self.root / "discovery" / (_id(*token, request.task_id) + ".json")
+        if not isinstance(self.search, ResearchSearchTools):
+            return self.search.execute(request)
+        rows = json.loads(index.read_text()) if index.is_file() else {}
+        self.search.sources = {(token, name): row for name, row in rows.items()}
+        receipt = self.search.execute(request)
+        if receipt.ok:
+            rows = {sid: row for (binding, sid), row in self.search.sources.items() if binding == token}
+            atomic_json(index, rows)
+        return receipt
+
+    def _research_write_evidence(self, key, text):
+        task, context = self.contexts[key]
+        if context is None or task.assigned_agent != "researcher":
+            return {}
+        actor = next((r for r in context.scenario.get("actors", []) if r["slot"] == "researcher"), {})
+        if actor.get("implementation", "researcher") != "researcher":
+            return {}
+        claims = validate_claims(context.resume_state.get("claims"), text, context)
+        evidence = {"validated_claims": claims}
+        handoff = validate_handoff(context.resume_state.get("handoff"), task)
+        if handoff is not None:
+            evidence["validated_handoff"] = handoff
+        return evidence
+
+    def _input(self, args, key):
+        ref = ArtifactRef.model_validate(args.get("artifact_ref", args.get("ref")))
+        if ref.model_dump_json() not in self.bound[key]:
+            raise PermissionError("Exact artifact version was not assigned to this task.")
+        return ref, self.inspect(ref, key[2])
+
+    def execute(self, request):
+        request = BoundToolRequest.model_validate(request)
+        started = time.monotonic()
+        key = request.run_id, request.task_id, request.scope_id, request.caller
+        tool, args = request.tool_name, request.arguments
+        def result(data=None, *, refs=(), err=None, truncated=False):
+            return ToolResult(request_id=request.request_id, ok=err is None,
+                data={"tool_name": tool, **(data or {})}, artifact_refs=list(refs), error=err,
+                truncated=truncated, elapsed_ms=(time.monotonic()-started)*1000)
+        try:
+            if key not in self.bound:
+                raise PermissionError("Tool request does not match a trusted task binding.")
+            if tool in {"code.test", "code.run"}:
+                return result(err=ErrorInfo(code="SANDBOX_UNAVAILABLE", message="A verified execution sandbox is required."))
+            if tool not in self.catalog(request.caller):
+                raise PermissionError("Tool is not enabled for this role.")
+            if tool.startswith("search."):
+                return self._search(request)
+            workspace = self._workspace(request)
+            files = WorkspaceFiles(workspace)
+            if tool == "artifacts.export":
+                refs = self._export(request, workspace, args["paths"])
+                rows = [r.model_dump(mode="json") for r in refs]
+                return result({"paths": args["paths"], "file_sha256": dict(zip(args["paths"], [r.sha256 for r in refs])),
+                               "artifact_refs": rows,
+                               **({"artifact_ref": rows[0]} if len(rows)==1 else {})}, refs=refs)
+            if tool == "artifacts.import":
+                ref, content = self._input(args, key)
+                base = _safe_relative(args.get("destination", "inputs/" + ref.artifact_id + "/v" + str(ref.version)))
+                paths = []
+                for name, text in content.items():
+                    dest = (base / name).as_posix()
+                    target = self._file(workspace, dest)
+                    if target.exists():
+                        if target.read_bytes() != text.encode():
+                            raise ValueError("VERSION_CONFLICT")
+                    else:
+                        files.write(dest, text, "create")
+                    paths.append(dest)
+                return result({"paths": paths, "artifact_ref": ref.model_dump(mode="json")})
+            if tool == "files.read":
+                limit = args.get("limit", args.get("max_bytes", 65536))
+                if type(limit) is not int or not 1 <= limit <= 262144:
+                    raise ValueError("Read limit must be between 1 and 262144 bytes.")
+                if args.get("artifact_ref") is not None or args.get("ref") is not None:
+                    ref, content = self._input(args, key)
+                    name, text = next(iter(content.items()))
+                    if "path" in args and args["path"] != name:
+                        raise PermissionError("Requested path is not the bound artifact file.")
+                    raw = text.encode()
+                    truncated = len(raw)>limit
+                    return result({"path": name, "text": raw[:limit].decode("utf-8", errors="replace"),
+                        "sha256": ref.sha256, "size": len(raw), "artifact_ref":ref.model_dump(mode="json"),
+                        "truncated": truncated}, truncated=truncated)
+                self._file(workspace, args["path"], require=True)
+                data = files.read(args["path"], limit=limit)
+                return result({"path": args["path"], **data}, truncated=data["truncated"])
+            name = args["path"]
+            self._file(workspace, name)
+            expected = args.get("expected_hash", args.get("expected_sha256"))
+            if tool == "files.write":
+                text = args["content"]
+                if not isinstance(text, str) or len(text.encode()) > 1024*1024:
+                    raise ValueError("File writes require at most one MiB of UTF-8 text.")
+                evidence = self._research_write_evidence(key, text)
+                data = files.write(name, text, args.get("mode", "create"), expected)
+                return result({"path": name, **data, **evidence})
+            if tool == "files.delete":
+                return result({"path": name, **files.delete(name, expected)})
+        except PermissionError:
+            return result(err=ErrorInfo(code="PERMISSION_DENIED", message="Tool or artifact permission denied."))
+        except (KeyError, ValueError, TypeError, OSError) as error:
+            code = ("VERSION_CONFLICT" if str(error) == "VERSION_CONFLICT" else
+                    "NOT_FOUND" if isinstance(error, FileNotFoundError) else "TOOL_ERROR")
+            # Never reflect untrusted argument contents into a receipt.
+            return result(err=ErrorInfo(code=code, message=f"{tool} failed ({type(error).__name__})."))
+        return result(err=ErrorInfo(code="NOT_FOUND", message="Unknown tool."))

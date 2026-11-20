@@ -33,6 +33,8 @@ class ScriptedAgent:
         if isinstance(value, str):
             if value in {"$TASK_ID", "TASK_ID"}:
                 return task.task_id
+            if value == "$FIRST_INPUT" and task.inputs:
+                return task.inputs[0].model_dump(mode="json")
             if value == "$INPUTS":
                 return [item.model_dump(mode="json") for item in task.inputs]
             if value == "$OBSERVATION_ARTIFACTS":

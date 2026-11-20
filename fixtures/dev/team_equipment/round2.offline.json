@@ -1,0 +1,80 @@
+{
+  "scripts": {
+    "coordinator": [
+      {
+        "kind": "plan",
+        "payload": {
+          "items": [
+            {
+              "local_key": "count",
+              "proposed_agent": "coder",
+              "goal": "Read the prior immutable ledger and publish counts grouped by equipment.",
+              "acceptance": [
+                "Read the prior immutable ledger and publish counts grouped by equipment."
+              ],
+              "input_refs": "$INPUTS",
+              "depends_on": []
+            }
+          ],
+          "updates": [],
+          "wait_for": [
+            {
+              "local_key": "count"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "submit",
+        "payload": {
+          "result_type": "answer",
+          "summary": "The requested checked JSON file is ready.",
+          "artifact_refs": "$OBSERVATION_ARTIFACTS",
+          "evidence_event_ids": []
+        }
+      }
+    ],
+    "coder": [
+      {
+        "kind": "tool",
+        "payload": {
+          "tool_name": "files.read",
+          "arguments": {
+            "artifact_ref": "$FIRST_INPUT"
+          }
+        }
+      },
+      {
+        "kind": "tool",
+        "payload": {
+          "tool_name": "files.write",
+          "arguments": {
+            "path": "desk-counts.json",
+            "content": "{\n  \"batch\": \"workshop-17\",\n  \"issued\": {\n    \"lamp\": 1,\n    \"meter\": 2\n  },\n  \"cancelled\": 1\n}\n",
+            "mode": "create"
+          }
+        }
+      },
+      {
+        "kind": "tool",
+        "payload": {
+          "tool_name": "artifacts.export",
+          "arguments": {
+            "paths": [
+              "desk-counts.json"
+            ]
+          }
+        }
+      },
+      {
+        "kind": "submit",
+        "payload": {
+          "result_type": "code",
+          "summary": "Summary of actually issued equipment.",
+          "artifact_refs": "$OBSERVATION_ARTIFACTS",
+          "evidence_event_ids": []
+        }
+      }
+    ]
+  }
+}

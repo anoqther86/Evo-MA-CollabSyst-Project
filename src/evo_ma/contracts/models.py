@@ -113,6 +113,8 @@ def validate_resume(value: JsonObject) -> JsonObject:
 
 
 class AgentContext(Contract):
+    # Roster and actor instructions come only from trusted session initialization.
+    scenario: JsonObject = Field(default_factory=dict)
     phase: Literal["offer", "work"] = "work"
     messages: list[Message] = Field(default_factory=list)
     observations: list[Observation] = Field(default_factory=list)
@@ -455,6 +457,7 @@ def action_digest(action: PreparedAction | dict[str, Any]) -> str:
 
 
 class HumanReply(Contract):
+    provenance: Literal["human", "proxy-rehearsal"] = "human"
     reply_id: Identifier
     run_id: Identifier
     request_id: Identifier

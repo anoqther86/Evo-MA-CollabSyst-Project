@@ -1,6 +1,6 @@
 """Single-writer, bounded LangGraph steps over an authoritative JSON ledger.
 
-Only mock backends are enabled in this milestone. DONE is a workflow status,
+The default entry uses mock backends. DONE is a workflow status,
 never an independent evaluation score.
 """
 from __future__ import annotations
@@ -37,7 +37,12 @@ class StepState(TypedDict):
 
 
 class Dispatcher:
-    def __init__(self, data_dir, registry=None, sandbox=None, tools=None, memory=None):
+    team_session = False
+
+    def __init__(self, data_dir, registry=None, sandbox=None, tools=None, memory=None, *, mode="mock"):
+        if mode not in {"mock", "real"} or (mode == "real" and (not self.team_session or sandbox is None or tools is None)):
+            raise ValueError("Real dispatch requires configured team backends")
+        self.mode = mode
         self.store = StateStore(data_dir)
         self.registry = registry
         self.sandbox = sandbox
@@ -58,7 +63,7 @@ class Dispatcher:
         event_id = self._id("evt")
         self.state["events"].append({"event_id": event_id, "seq": len(self.state["events"]) + 1,
                                       "timestamp": now(), "type": event_type, "task_id": task_id,
-                                      "scope_id": scope_id, "mode": "mock", "data": data})
+                                      "scope_id": scope_id, "mode": self.mode, "data": data})
         return event_id
 
     def _save(self):
@@ -67,8 +72,8 @@ class Dispatcher:
 
     def create_run(self, case: dict, run_id: str, scope_id=None, participants=None) -> dict:
         safe_id(run_id)
-        if case.get("mode", "mock") != "mock":
-            raise ValueError("A0-A6 supports explicit mock mode only")
+        if case.get("mode", "mock") != self.mode:
+            raise ValueError("Task mode does not match the configured dispatcher")
         with self.store.lock(run_id):
             if (self.store.run_dir(run_id) / "state.json").exists():
                 raise ValueError("Run already exists; use resume, not overwrite")
@@ -92,7 +97,7 @@ class Dispatcher:
             if any(not isinstance(defaults[k], int) for k in ("max_steps", "max_tasks", "max_depth", "max_revisions")):
                 raise ValueError("Count budgets must be integers")
             started = time.time()
-            self.state = {"schema_version": "1", "run_id": run_id, "mode": "mock", "status": "READY",
+            self.state = {"schema_version": "1", "run_id": run_id, "mode": self.mode, "status": "READY",
                           "sequence": 0, "revision": 0, "started_at": now(), "started_epoch": started,
                           "deadline_epoch": started + defaults["timeout_s"], "finished_at": None,
                           "execution_time_s": None, "budget": defaults, "tasks": {}, "requests": {},
@@ -100,13 +105,17 @@ class Dispatcher:
                           "events": [], "consumed_replies": [], "scripts": case.get("scripts", {}),
                           "review": bool(case.get("review", False)), "audit_gaps": 0,
                           "grading": "ungraded", "real_isolation_verified": False}
-            task = self._new_task(assigned, case["goal"], scope, None, [], case.get("acceptance", []), "goal")
+            inputs = self._initial_inputs(scope)
+            task = self._new_task(assigned, case["goal"], scope, None, inputs, case.get("acceptance", []), "goal")
             self.state["root_task_id"] = task["input"]["task_id"]
             self.state["messages"].append({"message_id": self._id("msg"), "scope_id": scope,
                                             "sender": "human", "content": case["goal"]})
             self._event("run_created", task["input"]["task_id"], scope)
             self._save()
             return deepcopy(self.state)
+
+    def _initial_inputs(self, scope):
+        return []
 
     def _new_task(self, role, goal, scope, parent, inputs, acceptance, kind="work", dependencies=None):
         if len(self.state["tasks"]) >= self.state["budget"]["max_tasks"] + 1:
@@ -179,11 +188,11 @@ class Dispatcher:
         try:
             result = self._active_sandbox.run_role(RoleExecutionRequest(
                 schema_version="1", execution_id=execution_id, task=task_input, context=context,
-                step_seq=task["step_seq"], revision=task["revision"], mode="mock"))
+                step_seq=task["step_seq"], revision=task["revision"], mode=self.mode))
             if result.execution_id != execution_id:
                 raise ValueError("Role response execution_id mismatch")
-            if result.mode != "mock":
-                raise ValueError("A mock run cannot accept a real execution receipt")
+            if result.mode != self.mode:
+                raise ValueError("Role receipt mode does not match the run")
             if not result.ok:
                 if result.error and result.error.code != "INVALID_REPLY":
                     self._finish(task, "TIMED_OUT" if result.error.code == "TIMEOUT" else "FAILED",
@@ -193,7 +202,8 @@ class Dispatcher:
                 raise ValueError(result.error.message if result.error else "Role worker failed")
             reply = validate_reply(result.reply, task_input, context)
             self._event("role_step", task_input.task_id, task_input.scope_id,
-                        execution_id=execution_id, usage=result.usage.model_dump(), elapsed_ms=result.elapsed_ms)
+                        execution_id=execution_id, usage=result.usage.model_dump(), elapsed_ms=result.elapsed_ms,
+                        retrieved_memory_ids=[m.memory_id for m in context.memories])
             before = deepcopy(self.state)
             try:
                 self._apply(task, reply.model_dump(mode="json"))
@@ -431,7 +441,7 @@ class Dispatcher:
             else:
                 self._finish(task, "BLOCKED", "Reviewer blocked")
                 self._finish(reviewed, "BLOCKED", "Reviewer blocked")
-        elif self.state["review"] and task["input"]["task_kind"] != "review" and scope.startswith("group:"):
+        elif self._needs_review(task, payload):
             if task["review_task_id"]:
                 review = self.state["tasks"][task["review_task_id"]]
                 review["input"]["inputs"] = payload["artifact_refs"]
@@ -444,6 +454,10 @@ class Dispatcher:
             task["status"] = "WAITING_REVIEW"
         else:
             self._finish(task, "DONE")
+
+    def _needs_review(self, task, payload):
+        return (self.state["review"] and task["input"]["task_kind"] != "review"
+                and task["input"]["scope_id"].startswith("group:"))
 
     def _process_tool(self, request):
         from evo_ma.contracts import ToolResult
@@ -459,6 +473,8 @@ class Dispatcher:
         try:
             gateway_export = (payload["tool_name"] == "artifacts.export"
                               and getattr(self._active_tools, "real_artifacts", False) is True)
+            if self.team_session and payload["tool_name"].startswith("mock."):
+                raise ValueError("Team sessions require a registered gateway tool")
             if payload["tool_name"] == "mock.artifact" or (payload["tool_name"] == "artifacts.export" and not gateway_export):
                 args = payload["arguments"]
                 content = args.get("text", "MOCK artifact: " + ",".join(args.get("paths", [])))
@@ -498,7 +514,7 @@ class Dispatcher:
                             raise ValueError("PERMISSION_DENIED: exported artifact ownership")
                     additions[key] = {"ref": ref, "scopes": [scope], "owner_agent": owner,
                                       "source_task_id": task["input"]["task_id"],
-                                      "mode": "mock", "artifact_io": "gateway"}
+                                      "mode": self.mode, "artifact_io": "gateway"}
                 self.state["artifacts"].update(additions)
             self._check_refs([r.model_dump(mode="json") for r in result.artifact_refs], task["input"]["scope_id"])
             request["result"] = result.model_dump(mode="json")
@@ -537,16 +553,17 @@ class Dispatcher:
             raise ValueError("Clarification requires an answer")
         return request
 
-    def enqueue_reply(self, run_id, request_id, answer=None, decision=None, action_hash=None, scope_id=None):
+    def enqueue_reply(self, run_id, request_id, answer=None, decision=None, action_hash=None, scope_id=None,
+                      provenance="human"):
         state = self.store.load(run_id)  # human process never writes state.json
         request = state["requests"].get(request_id)
         if not request:
             raise ValueError("Unknown request_id")
         reply = HumanReply(reply_id="human-" + uuid4().hex, run_id=run_id, request_id=request_id,
-                           scope_id=scope_id or request["scope_id"], answer=answer, decision=decision, action_hash=action_hash)
+                           provenance=provenance, scope_id=scope_id or request["scope_id"], answer=answer, decision=decision, action_hash=action_hash)
         self._validate_human(reply, state)
         self.store.put_reply(reply.model_dump(mode="json"))
-        return {"mode": "mock", "reply_id": reply.reply_id, "request_id": request_id, "status": "QUEUED"}
+        return {"mode": state["mode"], "reply_id": reply.reply_id, "request_id": request_id, "status": "QUEUED"}
 
     def _consume_inbox(self):
         for path in sorted(self.store.inbox_dir(self.state["run_id"]).glob("*.json")):
@@ -573,7 +590,8 @@ class Dispatcher:
                             self.state["artifacts"][f"{ref['artifact_id']}:{ref['version']}"]["scopes"].append(scope)
                         self._delegate(task, action["action"]["details"]["delegate"], approved_scope=scope)
                 event_id = self._event("human_reply", request["task_id"], request["scope_id"], request_id=reply.request_id,
-                                       decision=reply.decision)
+                                       decision=reply.decision, provenance=reply.provenance)
+                self._record_human_message(task, request, reply, event_id)
                 self._observation(task, reply.request_id, "human", "success" if reply.decision != "deny" else "denied",
                                   {"answer": reply.answer, "decision": reply.decision}, [event_id])
             except Exception as exc:
@@ -581,6 +599,9 @@ class Dispatcher:
                 self._event("inbox_rejected", message=str(exc), reply_file=path.name)
             self.state["consumed_replies"].append(path.stem)
             self._save()
+
+    def _record_human_message(self, task, request, reply, event_id):
+        """Team sessions also publish the reply into its authorized conversation."""
 
     def _reconcile(self):
         changed = False
@@ -642,6 +663,8 @@ class Dispatcher:
         from evo_ma.runtime.fakes import FakeSandboxBackend, FakeToolGateway
         with self.store.lock(run_id):
             self.state = self.store.load(run_id)
+            if self.mode != self.state["mode"] or self.team_session != ("scenario" in self.state):
+                raise ValueError("Resume this run through its original team or standalone entry")
             try:
                 projected = [json.loads(x) for x in (self.store.run_dir(run_id) / "events.jsonl").read_text().splitlines() if x]
             except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
@@ -721,7 +744,7 @@ class Dispatcher:
                 if action_ref:
                     item["prepared_action"] = self.state["actions"][action_ref]["action"]
                 waiting.append(item)
-        return {"run_id": self.state["run_id"], "mode": "mock", "status": self.state["status"],
+        return {"run_id": self.state["run_id"], "mode": self.state["mode"], "status": self.state["status"],
                 "scope_id": scope_id, "started_at": self.state["started_at"], "finished_at": self.state["finished_at"],
                 "execution_time_s": self.state["execution_time_s"], "grading": "ungraded",
                 "real_isolation_verified": False, "tasks": tasks, "pending_requests": waiting,

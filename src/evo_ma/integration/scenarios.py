@@ -1,0 +1,123 @@
+"""Trusted session profiles. Only the instructor's role initialization is imported."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+import re
+from zipfile import ZipFile
+
+from evo_ma.contracts import ROLES
+from evo_ma.runtime.store import safe_id
+
+# Keys are classroom actor IDs; values are the slot used in the stable worker
+# protocol and the implementation which supplies that actor's capabilities.
+TEACHER = {
+    "software": ("scenario_1_software_engineering", {
+        "lead": ("coordinator", "coordinator"), "dev": ("coder", "coder"),
+        "qa": ("reviewer", "reviewer"), "release": ("researcher", "persona"),
+    }),
+    "newsroom": ("scenario_2_newsroom", {
+        "chief_editor": ("coordinator", "coordinator"), "reporter": ("researcher", "researcher"),
+        "fact_checker": ("reviewer", "reviewer"), "editor": ("coder", "persona"),
+    }),
+    "fund": ("scenario_3_securities_fund", {
+        "fund_manager": ("coordinator", "coordinator"), "research": ("researcher", "researcher"),
+        "risk": ("reviewer", "reviewer"), "marketing": ("coder", "persona"),
+    }),
+}
+
+EQUIPMENT = {
+    "profile": "equipment",
+    "actors": [
+        {"slot": "coordinator", "actor_id": "desk_lead", "name": "Service desk lead",
+         "instructions": "Coordinate the equipment desk's work. Clarify consequential policy choices with the requester; use the available specialists and deliver their checked work."},
+        {"slot": "researcher", "actor_id": "records_analyst", "name": "Records analyst",
+         "instructions": "Investigate the records and claims available to the equipment team. Distinguish recorded facts, agreed policy, and assumptions; report evidence."},
+        {"slot": "coder", "actor_id": "builder", "name": "Implementation specialist",
+         "instructions": "Create and update working deliverables for the service desk. Read authorized prior files, verify the changes, and hand off the exact artifact versions."},
+        {"slot": "reviewer", "actor_id": "auditor", "name": "Quality auditor",
+         "instructions": "Check the supplied version against the desk's agreed acceptance criteria and recorded evidence. Explain any discrepancy or requested change."},
+    ],
+}
+
+
+def _text_file(path: Path) -> bytes:
+    if path.stat().st_size > 128 * 1024:
+        raise ValueError("Roster source exceeds 128 KiB")
+    return path.read_bytes()
+
+
+def _teacher_definition(profile: str, source: Path) -> dict:
+    folder, mapping = TEACHER[profile]
+    if source.suffix.lower() == ".zip":
+        with ZipFile(source) as archive:
+            pattern = re.compile(re.escape(folder) + r"(?: [0-9]+)?/01_role_initialization\.md")
+            entries = [e for e in archive.infolist() if pattern.fullmatch(e.filename)]
+            if len(entries) != 1 or entries[0].file_size > 128 * 1024:
+                raise ValueError("Expected one matching role initialization in the archive")
+            raw = archive.read(entries[0])
+    else:
+        raw = _text_file(source)
+    contents = raw.decode("utf-8-sig").replace("\r\n", "\n")
+    prompts = re.findall(r"^##\s+([^\n]+?)\s+\(([a-z][a-z0-9_]*)\)\s*\n\s*```text\n(.+?)\n```[ \t]*$", contents, re.M | re.S)
+    if {entry[1] for entry in prompts} != set(mapping) or len(prompts) != 4:
+        raise ValueError("Roster roles must match the selected instructor scenario")
+    return {
+        "profile": profile, "source_sha256": hashlib.sha256(raw).hexdigest(),
+        "actors": [{"slot": mapping[actor][0], "implementation": mapping[actor][1],
+                    "actor_id": actor, "name": name.strip(), "instructions": prompt}
+                   for name, actor, prompt in prompts],
+    }
+
+
+def build_scenario(session_id: str, profile: str = "equipment", *,
+                   roster: Path | None = None, profile_file: Path | None = None) -> dict:
+    """Resolve actor identities once at creation, outside the model/task channel."""
+    safe_id(session_id)
+    if len(session_id) > 64:
+        raise ValueError("Session ID is limited to 64 characters")
+    if profile_file is not None:
+        if roster is not None or profile != "equipment":
+            raise ValueError("A custom profile cannot be combined with a named profile or roster")
+        raw = _text_file(Path(profile_file))
+        definition = json.loads(raw)
+        if not isinstance(definition, dict) or set(definition) != {"profile", "actors"}:
+            raise ValueError("Custom profile fields must be profile and actors")
+        definition["source_sha256"] = hashlib.sha256(raw).hexdigest()
+    elif profile in TEACHER:
+        if roster is None:
+            raise ValueError("Use --roster with the teacher ZIP or its role initialization Markdown")
+        definition = _teacher_definition(profile, Path(roster))
+    elif profile == "equipment" and roster is None:
+        definition = EQUIPMENT
+    else:
+        raise ValueError("Unknown profile or unexpected teacher roster")
+
+    name = safe_id(definition["profile"])
+    actors = definition["actors"]
+    if not isinstance(actors, list) or len(actors) != 4:
+        raise ValueError("A team must have exactly four actors")
+    resolved = []
+    for actor in actors:
+        if not isinstance(actor, dict) or not {"slot", "actor_id", "name", "instructions"} <= actor.keys():
+            raise ValueError("Actor requires a slot, actor_id, name and instructions")
+        if set(actor) - {"slot", "actor_id", "name", "instructions", "implementation"}:
+            raise ValueError("Unknown actor profile field")
+        slot = actor["slot"]
+        actor_id = safe_id(actor["actor_id"])
+        if actor_id in {"human", "system"} or (actor_id in ROLES and actor_id != slot):
+            raise ValueError("Ambiguous or reserved actor ID")
+        impl = actor.get("implementation", slot)
+        if slot not in ROLES or (impl != slot and not (slot in {"coder","researcher"} and impl == "persona")):
+            raise ValueError("Unsupported implementation for actor slot")
+        if not all(isinstance(actor[key], str) and actor[key].strip() for key in ("name", "instructions")):
+            raise ValueError("Actor name and instructions cannot be empty")
+        resolved.append({**actor, "implementation": impl})
+    if {a["slot"] for a in resolved} != set(ROLES) or len({a["actor_id"] for a in resolved}) != 4:
+        raise ValueError("Each actor must have a distinct slot and identity")
+    result = {"session_id":session_id, "scope_id":"group:" + session_id,
+              "profile":name, "actors":resolved}
+    if "source_sha256" in definition:
+        result["source_sha256"] = definition["source_sha256"]
+    return result

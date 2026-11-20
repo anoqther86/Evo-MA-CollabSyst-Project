@@ -1,0 +1,132 @@
+"""Run registered teammate implementations against one authenticated, bounded task."""
+
+from copy import deepcopy
+import time
+
+from evo_ma.agents.coder.agent import CoderAgent
+from evo_ma.agents.researcher import ResearcherAgentV4
+from evo_ma.agents.reviewer import ReviewerAgentV4
+from evo_ma.contracts import (
+    AgentServices, ErrorInfo, ModelUsage, RoleExecutionRequest, RoleExecutionResult,
+    ToolResult, canonical_json, validate_reply,
+)
+from evo_ma.runtime.fakes import _RoleDeadline, _RoleStepTimeout, _TimerUnavailable
+from evo_ma.runtime.registry import AgentRegistry
+
+
+def build_team_registry(coordinator, persona, *, actors=None):
+    """Only profile declarations selected during trusted startup choose implementations."""
+    specialists = {"coordinator": coordinator, "researcher": ResearcherAgentV4(),
+                   "coder": CoderAgent(), "reviewer": ReviewerAgentV4()}
+    selected = {row["slot"]: row["implementation"] for row in actors} if actors else {}
+    if actors and (set(selected) != set(specialists) or len(actors) != len(specialists)):
+        raise ValueError("A team requires exactly one assignment to each of the four slots.")
+    registry = AgentRegistry()
+    for slot, specialist in specialists.items():
+        implementation = selected.get(slot, slot)
+        if implementation == slot:
+            registry.register(slot, specialist)
+        elif implementation == "persona" and slot != "coordinator":
+            registry.register(slot, persona)
+        else:
+            raise ValueError("A role implementation is not compatible with this protocol slot.")
+    return registry
+
+
+class _BoundModel:
+    """Decorate specialist prompts with the selected scenario and meter this step only."""
+    def __init__(self, model, request, tools):
+        self.model = model
+        self.request = request
+        self.tools = tools
+        self.usage = ModelUsage()
+
+    def generate_json(self, messages, schema, budget):
+        task, context = self.request.task, self.request.context
+        scenario = getattr(context, "scenario", {})
+        actor_id = scenario.get("actor_id", task.assigned_agent)
+        actors = scenario.get("actors", [])
+        actor = next((row for row in actors if row["slot"] == task.assigned_agent), {})
+        if actor and actor.get("actor_id") != actor_id:
+            raise ValueError("Inconsistent scenario identity.")
+        roster = [{"actor_id": row["actor_id"], "slot": row["slot"], "name": row.get("name", "")} for row in actors]
+        header = ("You are the assigned member of this group. Teacher role and team mapping: "
+                  + canonical_json({"actor_id": actor_id, "slot": task.assigned_agent,
+                      "instructions": scenario.get("instructions", actor.get("instructions", "")),
+                      "actors": roster})
+                  + ". Role IDs in v1 protocol target fields use the listed internal slot. "
+                    "Act only on your task and authorized evidence. Available tools: "
+                  + ", ".join(self.tools) + ". Read assigned artifacts with files.read({artifact_ref: <exact ref>}). "
+                    "A successful export yields one immutable reference per file. Operating-system code execution "
+                    "is unavailable here; do not claim code tests ran. Plain data deliverables can be inspected "
+                    "directly and submitted with their receipts.")
+        scoped = list(messages)
+        if scoped and scoped[0].get("role") == "system" and isinstance(scoped[0].get("content"), str):
+            scoped[0] = {**scoped[0], "content": header + "\n\n" + scoped[0]["content"]}
+        else:
+            scoped.insert(0, {"role": "system", "content": header})
+        # C's prompt otherwise lacks the group messages and its private step observations
+        # only cover this task. Leave the teammate's public v1 payload untouched.
+        for index, msg in enumerate(scoped):
+            if msg.get("role") == "user" and isinstance(msg.get("content"), dict) and "task" in msg["content"]:
+                scoped[index] = {**msg, "content": {**msg["content"],
+                    "group_messages": [m.model_dump(mode="json") for m in context.messages]}}
+        response = self.model.generate_json(scoped, schema, budget)
+        self.usage = ModelUsage(**{name: getattr(self.usage, name) + value
+                                   for name, value in response.usage.model_dump().items()})
+        return response
+
+
+class TeamBackend:
+    """Execute fixed team Python in the controller process; this grants no OS isolation."""
+    isolation_verified = False
+
+    def __init__(self, registry, model, gateway, *, mode):
+        if mode not in {"mock", "real"}:
+            raise ValueError("Unknown model transport mode.")
+        self.registry, self.model, self.gateway, self.mode = registry, model, gateway, mode
+        self.cancelled = set()
+
+    def run_role(self, request):
+        started = time.monotonic()
+        request = RoleExecutionRequest.model_validate(request)
+        task, context = request.task, request.context
+        catalog = self.gateway.catalog(task.assigned_agent)
+        model = _BoundModel(self.model, request, catalog)
+        def outcome(reply=None, code=None, message=None):
+            return RoleExecutionResult(execution_id=request.execution_id, mode=self.mode,
+                ok=code is None, reply=reply, error=ErrorInfo(code=code, message=message) if code else None,
+                usage=model.usage, elapsed_ms=(time.monotonic()-started)*1000)
+        if request.mode != self.mode:
+            return outcome(code="PERMISSION_DENIED", message="Controller/worker transport modes differ.")
+        if request.execution_id in self.cancelled:
+            return outcome(code="TIMEOUT", message="Role step cancelled.")
+        if any(msg.scope_id != task.scope_id for msg in context.messages) or any(
+                entry.owner_agent != task.assigned_agent or entry.scope_id != task.scope_id for entry in context.memories):
+            return outcome(code="PERMISSION_DENIED", message="Task context crossed an identity or scope.")
+        remaining = min(120.0, context.remaining_budget.remaining_seconds)
+        if remaining <= 0 or context.remaining_budget.steps_remaining <= 0:
+            return outcome(code="BUDGET_EXCEEDED", message="Role step has exhausted its budget.")
+        try:
+            self.gateway.bind_task(task, context=context)
+            with _RoleDeadline(remaining):
+                agent = self.registry.resolve(task.assigned_agent)
+                services = AgentServices(model=model, memories=deepcopy(context.memories), tool_catalog=catalog)
+                reply = validate_reply(agent.step(task, context, services), task, context)
+            if time.monotonic()-started > remaining:
+                return outcome(code="TIMEOUT", message="Role step exceeded its deadline.")
+            return outcome(reply=reply)
+        except (_RoleStepTimeout, TimeoutError):
+            return outcome(code="TIMEOUT", message="Role step exceeded its deadline.")
+        except _TimerUnavailable:
+            return outcome(code="SANDBOX_UNAVAILABLE", message="Role deadline timer is unavailable.")
+        except Exception as error:
+            return outcome(code="INVALID_REPLY", message=f"Invalid specialist step ({type(error).__name__}).")
+
+    def run_code(self, request):
+        return ToolResult(request_id=request.request_id, ok=False,
+            error=ErrorInfo(code="SANDBOX_UNAVAILABLE", message="No verified code runner is configured."))
+
+    def cancel(self, execution_id):
+        self.cancelled.add(execution_id)
+        return True

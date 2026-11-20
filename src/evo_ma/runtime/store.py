@@ -89,7 +89,7 @@ class StateStore:
     def load(self, run_id: str) -> dict:
         with (self.run_dir(run_id) / "state.json").open(encoding="utf-8") as handle:
             state = json.load(handle)
-        if state.get("schema_version") != "1" or state.get("run_id") != run_id or state.get("mode") != "mock":
+        if state.get("schema_version") != "1" or state.get("run_id") != run_id or state.get("mode") not in {"mock", "real"}:
             raise ValueError("Unsupported or inconsistent run snapshot")
         return state
 
