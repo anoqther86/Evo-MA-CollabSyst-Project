@@ -15,8 +15,8 @@ from evo_ma.contracts import (
 
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "contracts"
-LEGAL = json.loads((FIXTURES / "actions.json").read_text())
-ILLEGAL = json.loads((FIXTURES / "invalid_replies.json").read_text())
+LEGAL = json.loads((FIXTURES / "actions.json").read_text(encoding="utf-8"))
+ILLEGAL = json.loads((FIXTURES / "invalid_replies.json").read_text(encoding="utf-8"))
 
 
 def task(role="coder", kind="work"):
