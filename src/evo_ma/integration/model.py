@@ -24,6 +24,15 @@ class _SessionLedger(BudgetLedger):
             fcntl.flock(handle, fcntl.LOCK_EX)
             yield
 
+    def _check_limits(self, data: dict) -> None:
+        # The original FENG campaign used a 30-call limit and a derived token ceiling.
+        # BudgetLedger has checked the binding and holds the lock; reserve/finish
+        # persists this upgrade together with its normal atomic ledger write.
+        if (self.limits.max_calls is None and data.get("max_calls") == 30
+                and type(data.get("max_reserved_tokens")) is int and data["max_reserved_tokens"] > 0):
+            data.update(max_calls=None, max_reserved_tokens=None)
+        super()._check_limits(data)
+
     def _write(self, data: dict) -> None:
         atomic_json(self.path, data)
 
@@ -33,13 +42,13 @@ class TrustedModelClient:
 
     All role instances and jobs for one authorized campaign must receive the same
     ledger path from the controller. HTTP redirects and transport retries are disabled.
-    A change in provider, model or limit on an existing ledger fails closed.
+    The default is uncapped. Explicit finite caps and route bindings are validated.
     """
 
-    def __init__(self, settings: Settings, ledger_path: Path, *, max_calls: int = 30,
+    def __init__(self, settings: Settings, ledger_path: Path, *, max_calls: int | None = None,
                  transport: httpx.BaseTransport | None = None):
-        if type(max_calls) is not int or not 1 <= max_calls <= 30:
-            raise ValueError("Integration model allowance must be between 1 and 30.")
+        if max_calls is not None and (type(max_calls) is not int or max_calls < 1):
+            raise ValueError("An explicit integration model allowance must be a positive integer.")
         if settings.mode != "real" or not settings.api_key.strip() or not settings.model.strip():
             raise ValueError("Real mode, a configured model and its project credential are required.")
         self.settings = settings
@@ -47,7 +56,8 @@ class TrustedModelClient:
         self.usage = ModelUsage()
         base = settings.base_url.rstrip("/")
         limits = CallLimits(max_calls=max_calls, max_input_bytes=256 * 1024,
-                            max_reserved_tokens=max_calls * (256 * 1024 + settings.max_output_tokens + 512))
+                            max_reserved_tokens=(max_calls * (256 * 1024 + settings.max_output_tokens + 512)
+                                                if max_calls is not None else None))
         self.ledger = _SessionLedger(Path(ledger_path), limits, {
             "profile": "feng-integration", "provider": settings.provider,
             "model": settings.model, "base_url": base,

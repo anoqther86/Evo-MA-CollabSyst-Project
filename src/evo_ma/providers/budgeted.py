@@ -82,12 +82,14 @@ def validated_cache_usage(raw_usage) -> tuple[dict, dict]:
 
 @dataclass(frozen=True)
 class CallLimits:
-    max_calls: int = 6
-    max_reserved_tokens: int = 40000
+    max_calls: int | None = 6
+    max_reserved_tokens: int | None = 40000
     max_input_bytes: int = 24000
 
     def __post_init__(self):
-        for value in (self.max_calls, self.max_reserved_tokens, self.max_input_bytes):
+        values = [self.max_input_bytes]
+        values.extend(limit for limit in (self.max_calls, self.max_reserved_tokens) if limit is not None)
+        for value in values:
             if type(value) is not int or value < 1:
                 raise ValueError("Call limits must be positive integers.")
 
@@ -126,22 +128,26 @@ class BudgetLedger:
             if self.binding is not None:
                 data["binding"] = self.binding
             return data
-        if self.path.stat().st_size > 1024 * 1024:
+        if self.limits.max_calls is not None and self.path.stat().st_size > 1024 * 1024:
             raise ValueError("Invalid budget ledger file.")
         data = json.loads(self.path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("calls"), list):
             raise ValueError("Invalid budget ledger structure.")
-        if (data.get("max_calls") != self.limits.max_calls
-                or data.get("max_reserved_tokens") != self.limits.max_reserved_tokens):
-            raise ValueError("Existing ledger limits differ from startup limits.")
         if data.get("binding") != self.binding:
             raise ValueError("Existing ledger route/profile binding differs from startup.")
+        self._check_limits(data)
         for call in data["calls"]:
             if not isinstance(call, dict) or type(call.get("reserved_tokens")) is not int or call["reserved_tokens"] < 1:
                 raise ValueError("Invalid reservation in budget ledger.")
             if self.binding and self.binding.get("profile") in CAMPAIGN_PROFILES:
                 self._campaign_identity(call.get("provider"), call.get("model"), call.get("metadata"))
         return data
+
+    def _check_limits(self, data: dict) -> None:
+        if ("max_calls" not in data or "max_reserved_tokens" not in data
+                or data["max_calls"] != self.limits.max_calls
+                or data["max_reserved_tokens"] != self.limits.max_reserved_tokens):
+            raise ValueError("Existing ledger limits differ from startup limits.")
 
     def _campaign_identity(self, provider: str, model: str, metadata: dict | None) -> tuple[str, str]:
         """Validate the identities used by campaign quotas before counting them."""
@@ -194,9 +200,12 @@ class BudgetLedger:
                 if (version_calls >= self.binding["max_calls_by_agent"][version]
                         or route_calls >= self.binding["max_calls_by_route"][route]):
                     raise ValueError("Persistent campaign version or route quota exhausted.")
-            reserved = sum(self._charged_tokens(call) for call in data["calls"])
-            if len(data["calls"]) >= self.limits.max_calls or reserved + reserved_tokens > self.limits.max_reserved_tokens:
+            if self.limits.max_calls is not None and len(data["calls"]) >= self.limits.max_calls:
                 raise ValueError("Persistent model-call budget exhausted.")
+            if self.limits.max_reserved_tokens is not None:
+                reserved = sum(self._charged_tokens(call) for call in data["calls"])
+                if reserved + reserved_tokens > self.limits.max_reserved_tokens:
+                    raise ValueError("Persistent model-call budget exhausted.")
             request_id = uuid.uuid4().hex
             data["calls"].append({"request_id": request_id, "provider": provider,
                                   "model": model, "reserved_tokens": reserved_tokens,

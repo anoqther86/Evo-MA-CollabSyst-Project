@@ -80,6 +80,8 @@ python -m evo_ma team create --session software-example --profile software \
 
 实现自己的场景时，将可信 JSON 传给 `team create --profile-file profile.json`。外层对象包含 `profile` 和长度为四的 `actors`，每个成员声明唯一 `actor_id`、`slot`、`name`、`instructions`。四个 `slot` 分别为 `coordinator`、`researcher`、`coder`、`reviewer`。默认采用对应角色实现；研究或编码槽位可以显式指定 `"implementation": "persona"` 以对应其他职业职责。启动配置决定可用实现和能力，任务文本只提供工作要求。
 
+团队 CLI 的 `live` 模式默认不限制累计模型调用次数。各角色和群共用调用账本，失败和重试也会记入。首次继续使用原 30 次账本时，程序会在同一次写入中更新限额并保留原记录，无需修改 `.env`。模型账户的实际可用额度由供应商管理。
+
 ## 保存与审阅
 
 在 `EVO_DATA_DIR/sessions/<session_id>/session.json` 中保存成员、模式和任务登记。每个 run 的权威记录保存在 `runs/<run_id>/state.json`。展示与导出时从这些状态重建公开记录，跨轮输入遵循 session 的 group scope 和原交付授权。单次分配会先登记再启动；进程在两步之间中断时，可以用同一 session 的 `resume` 继续。用 `--data-dir` 指定仓库外的独立运行目录。

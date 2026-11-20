@@ -166,8 +166,7 @@ class TeamEngine:
     def __init__(self, settings):
         self.settings = settings
         self.store = StateStore(settings.data_dir)
-        # One campaign allowance for this Linux account even if --data-dir or
-        # session changes. The model client locks and reserves before network I/O.
+        # Keep one usage history across data directories and team sessions.
         self.ledger = Path.home() / ".local/state/evo_ma/feng-phase2-model-calls.json"
 
     def _dispatcher(self, scenario, mode, options):
@@ -175,7 +174,7 @@ class TeamEngine:
             raise ValueError("Unknown team mode")
         real = mode == "live"
         gateway = PhaseToolGateway(self.settings.data_dir, network=real)
-        model = (TrustedModelClient(replace(self.settings, mode="real"), self.ledger, max_calls=30)
+        model = (TrustedModelClient(replace(self.settings, mode="real"), self.ledger)
                  if real else MockModelClient([]))
         registry = build_team_registry(ModelCoordinator(), ModelPersona(), actors=scenario["actors"])
         if options.get("scripts"):

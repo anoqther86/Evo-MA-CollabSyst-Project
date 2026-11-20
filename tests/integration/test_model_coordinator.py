@@ -83,11 +83,39 @@ def test_allowed_provider_records_real_response_model_and_usage(tmp_path, provid
     assert row["usage"]["total_tokens"] == 5
 
 
-def test_wrong_route_and_neutralized_budget_do_not_expose_key(tmp_path):
+@pytest.mark.parametrize("provider, url, model_id", [
+    ("hkgai", "https://api1.hkgai.net", "course-deployment"),
+    ("deepseek", "https://api.deepseek.com/v1", "deepseek-v4-pro"),
+])
+def test_uncapped_team_preserves_old_ledger_and_allows_next_call(tmp_path, provider, url, model_id):
+    path = tmp_path / "calls.json"
+    settings = _settings(tmp_path, provider=provider, base_url=url, model=model_id)
+    old = TrustedModelClient(settings, path, max_calls=30)
+    for _ in range(30):
+        old.ledger.reserve(100, provider, model_id)
+    original = path.read_text()
+    calls = json.loads(original)["calls"]
+    # A long usage history can also exceed the finite campaign file-size bound.
+    path.write_text(" " * (1024 * 1024) + original)
+    def answer(request):
+        return httpx.Response(200, json={"model": model_id, "usage": {},
+            "choices": [{"finish_reason": "stop", "message": {"content": "{}"}}]})
+
+    client = TrustedModelClient(settings, path, transport=httpx.MockTransport(answer))
+    assert client.generate_json([], {}, Budget()).ok
+    saved = json.loads(path.read_text())
+    assert saved["calls"][:-1] == calls and saved["calls"][-1]["status"] == "ok"
+    assert saved["max_calls"] is None and saved["max_reserved_tokens"] is None
+    restarted = TrustedModelClient(settings, path, transport=httpx.MockTransport(answer))
+    assert restarted.generate_json([], {}, Budget()).ok
+    assert len(json.loads(path.read_text())["calls"]) == 32
+
+
+def test_wrong_route_and_invalid_explicit_budget_do_not_expose_key(tmp_path):
     with pytest.raises(ValueError):
         TrustedModelClient(_settings(tmp_path, base_url="https://other.invalid/v1"), tmp_path / "calls")
     with pytest.raises(ValueError):
-        TrustedModelClient(_settings(tmp_path), tmp_path / "calls", max_calls=31)
+        TrustedModelClient(_settings(tmp_path), tmp_path / "calls", max_calls=0)
     client = TrustedModelClient(_settings(tmp_path), tmp_path / "calls")
     assert client.generate_json([], {}, Budget(steps_remaining=0)).error.code == "BUDGET_EXCEEDED"
     assert not (tmp_path / "calls").exists()
@@ -159,7 +187,7 @@ def test_team_can_retry_one_recoverable_decision_across_its_shared_ledger(tmp_pa
         return httpx.Response(200, json={"model": "test-model", "choices": [
             {"finish_reason": "stop", "message": {"content": content}}]})
 
-    def client(settings, ledger, *, max_calls):
+    def client(settings, ledger):
         return TrustedModelClient(settings, tmp_path / "ledger.json", max_calls=2,
                                   transport=httpx.MockTransport(transport))
 
