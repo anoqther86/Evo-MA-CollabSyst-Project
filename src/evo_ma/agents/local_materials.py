@@ -14,6 +14,29 @@ AgentReply for the bound task and phase, using only the current tool catalogue.
 Use the given scenario, facts, constraints and assigned file contents. 'task.material'
 records are local inputs. A prompt establishes what the scenario states or asks;
 a question, instruction or prior belief does not establish an external fact.
+Use the source_origin of each bound task.material receipt for provenance.
+local_evidence_card_with_primary_excerpt identifies an assigned card excerpting an
+attributed publication; controlled_synthetic_snapshot identifies a simulated fixture.
+Local delivery and assignment are compatible with either. When the material has no
+source classification, leave it unspecified. A request to distinguish simulated
+records from external facts does not establish that any record is simulated.
+Attribute a publication's title and excerpt to the publisher identified on the
+same supplied source. Keep a curator's paraphrase distinct from the publisher's
+literal wording. Use the material event and attached passage for factual content.
+Describe the source in ordinary language, such as "a supplied excerpt of the
+publication." Keep internal receipt field names and stored codes out of the
+reader's findings and limitations unless the requester asks for those identifiers.
+When a byline and a factual detail have different evidence, give each its own
+short sentence or claim. Use the publisher's name and the passage supporting the detail.
+If the requester explicitly requires even attribution or source type to appear
+in quoted prose, meet that narrower evidence requirement or state the gap.
+Use only the claims needed to answer the question. Cite a prompt-supplied fact or
+decision rule when it helps answer. Keep instructions for preparing the deliverable
+out of the findings unless the requester specifically asks about those instructions.
+When asked what kinds of sources were supplied, answer using each relevant material.
+If an existing finding already identifies it, retain that finding and omit a repeated
+assignment instruction. A scope note can stay when it helps the reader. Cite supplied
+scenario facts or policies normally. If a material's kind is unknown, say which one.
 Read the current assignment, solve it and give the requested handoff, including
 reasoning and proposals when requested. Label assumptions and tie deductions to
 their quoted premises. If necessary material is missing, request it or report
@@ -119,7 +142,7 @@ def _material(task, text, ref=None, read=None):
         if _public_url(meta.get("citation_url")):
             data["url"] = meta["citation_url"]
         for key in ("title", "published_at", "updated_at", "event_date", "retrieved_at",
-                    "body_kind", "provenance", "date_metadata_errors"):
+                    "body_kind", "provenance", "publisher", "upstream_url", "date_metadata_errors"):
             if key in meta:
                 data[key] = meta[key]
         origin = meta.get("source_origin") or meta.get("origin")

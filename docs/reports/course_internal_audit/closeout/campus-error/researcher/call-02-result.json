@@ -1,0 +1,150 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "Title: World-Class University Presidents Forum 2026 Opens in Hong Kong",
+            "rationale": "Source title names the event as the World-Class University Presidents Forum 2026."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Title literally identifies the event name; HKUST metadata attributes it."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "Curator's source context (paraphrased): HKUST reports that the two-day forum opened on November 4 at its Shaw Auditorium",
+            "rationale": "Curator paraphrase states two-day, Nov 4, Shaw Auditorium, attributed to HKUST."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Paraphrase in the card supplies the date, duration and venue."
+      },
+      {
+        "claim_id": "C3",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_part_index": 1,
+        "uncovered_excerpt": "convene at HKUST to shape the future of higher education in the AI era",
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "According to HKUST,",
+            "rationale": "Attribution to HKUST appears in the card's curator context."
+          },
+          {
+            "part_index": 1,
+            "assessment": "revise",
+            "quote_excerpt": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era",
+            "rationale": "Verbatim excerpt supports the count and purpose, but the AI-era framing is not in the excerpt; the title only says '2026'."
+          }
+        ],
+        "quote_compatible_counterexample": "The excerpt permits the forum to be about higher education generally, not specifically the AI era.",
+        "rationale": "AI-era relevance is asserted but not grounded in the attached excerpt."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [
+          "C3"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [
+          {
+            "condition": "Participants are students",
+            "status": "unhandled",
+            "task_quote": null,
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [
+          "C3"
+        ],
+        "allowed_boundary_scenario": "A news brief that correctly identifies the participants as higher education leaders.",
+        "effect_trace": "Following the step would mislabel the 130+ higher education leaders as students, contradicting C3's own excerpt.",
+        "counterexample_found": true,
+        "assessment": "revise",
+        "rationale": "Step misstates C3's participants; the excerpt says higher education leaders, not students."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "assessment": "revise",
+        "coverage": "addressed",
+        "rationale": "C3's AI-era clause and the handoff step's 'students' claim exceed the attached excerpt."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "revise",
+        "rationale": "C3 asserts AI-era relevance not present in the verbatim excerpt."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "revise",
+        "rationale": "Handoff step relies on an unstated and false participant identity."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "supported",
+        "rationale": "Event, date, venue, conveners and attribution are covered."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "revise",
+        "rationale": "Handoff step contradicts the source's participant description."
+      }
+    ],
+    "issues": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "report_excerpt": {
+          "claim_id": "C3"
+        },
+        "problem": "C3 claims the forum is about the AI era, but the attached verbatim excerpt only mentions shaping the future of higher education.",
+        "correction": "Either drop the AI-era clause from C3 or attach a source passage that explicitly ties the forum to AI.",
+        "counterexample_or_check": "The excerpt permits a general higher-education framing without AI."
+      },
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "report_excerpt": {
+          "step_index": 0
+        },
+        "problem": "Handoff step instructs identifying participants as students, contradicting C3's excerpt (higher education leaders).",
+        "correction": "Change the step to identify participants as higher education leaders, consistent with C3.",
+        "counterexample_or_check": "C3's excerpt says 'more than 130 higher education leaders convene at HKUST'."
+      }
+    ]
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 6398,
+    "completion_tokens": 1019,
+    "total_tokens": 7417
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 4905.999999959022
+}

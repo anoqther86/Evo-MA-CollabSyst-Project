@@ -3,6 +3,12 @@ param(
     [Parameter(Mandatory)][string]$OutputDir,
     [Parameter(Mandatory, ParameterSetName='Trial')][ValidateSet('s1t1','s1t2','s2t1','s2t2','s3t1','s3t2','local-files','prompt-only','missing-file','design-brief')][string[]]$CaseId,
     [Parameter(Mandatory, ParameterSetName='Step')][string]$Packet,
+    [Parameter(Mandatory, ParameterSetName='Audit')][ValidateSet('campus-good','campus-error','routing-good','routing-error','campus-fresh','routing-fresh','routing-length','routing-resume','routing-scope')][string]$AuditCase,
+    [Parameter(Mandatory, ParameterSetName='Metadata')][ValidateSet('good','publisher','fact','whole','quotation','fresh','replay')][string]$MetadataCase,
+    [Parameter(ParameterSetName='Metadata')][string]$DraftRun,
+    [Parameter(Mandatory, ParameterSetName='Coverage')][ValidateSet('campus-good','campus-missing','loan-good','loan-reordered','loan-missing')][string]$CoverageCase,
+    [Parameter(Mandatory, ParameterSetName='Transfer')][ValidateSet('oral-history','fruit-crates','night-ferry','attendance-pilot')][string]$TransferCase,
+    [Parameter(Mandatory, ParameterSetName='Transfer')][ValidateSet('original','omission')][string]$TransferPhase,
     [Parameter(Mandatory, ParameterSetName='Check')][switch]$Preflight,
     [Parameter(ParameterSetName='Trial')][switch]$ContinueTrial,
     [Parameter(ParameterSetName='Trial')][switch]$LastRevision,
@@ -15,7 +21,20 @@ $runner = Join-Path $PSScriptRoot 'course_trial.py'
 $arguments = @('-B', '-X', 'utf8', $runner, '--output', $OutputDir, '--max-calls', $MaxCalls)
 if ($ContinueTrial) { $arguments += '--continue-trial' }
 if ($LastRevision) { $arguments += '--last-revision' }
-if ($Preflight) {
+if ($PSCmdlet.ParameterSetName -eq 'Transfer') {
+    $runner = Join-Path $PSScriptRoot 'course_final_transfer.py'
+    $arguments = @('-B', '-X', 'utf8', $runner, '--case', $TransferCase, '--phase', $TransferPhase, '--output', $OutputDir, '--max-calls', $MaxCalls)
+} elseif ($PSCmdlet.ParameterSetName -eq 'Coverage') {
+    $runner = Join-Path $PSScriptRoot 'course_coverage_cases.py'
+    $arguments = @('-B', '-X', 'utf8', $runner, '--case', $CoverageCase, '--output', $OutputDir, '--max-calls', $MaxCalls)
+} elseif ($PSCmdlet.ParameterSetName -eq 'Metadata') {
+    $runner = Join-Path $PSScriptRoot 'course_metadata_cases.py'
+    $arguments = @('-B', '-X', 'utf8', $runner, '--case', $MetadataCase, '--output', $OutputDir, '--max-calls', $MaxCalls)
+    if ($DraftRun) { $arguments += @('--draft-run', $DraftRun) }
+} elseif ($PSCmdlet.ParameterSetName -eq 'Audit') {
+    $runner = Join-Path $PSScriptRoot 'course_audit_trials.py'
+    $arguments = @('-B', '-X', 'utf8', $runner, '--case', $AuditCase, '--output', $OutputDir, '--max-calls', $MaxCalls)
+} elseif ($Preflight) {
     $arguments += '--preflight'
 } elseif ($PSCmdlet.ParameterSetName -eq 'Step') {
     $arguments += @('--packet', $Packet)

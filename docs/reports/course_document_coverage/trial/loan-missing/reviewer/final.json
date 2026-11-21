@@ -1,0 +1,293 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "instrument-review",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "A missing unit needs an authored location and a concrete correction.",
+      "artifact_refs": [],
+      "evidence_event_ids": [],
+      "verdict": "blocked",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "instrument-handover",
+          "version": 1,
+          "sha256": "9fa55e4ab9e3653e2b557a54753f71a6fe4ec47497dc455988979661799e2f14",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "review evidence",
+          "location": "task.inputs",
+          "expected": "Complete checks for the current authorized artifact versions.",
+          "observed": "A missing unit needs an authored location and a concrete correction.",
+          "severity": "blocking",
+          "evidence_event_ids": []
+        }
+      ]
+    },
+    "resume_state": {
+      "review_validation": {
+        "code": "QUOTE_REVIEW_UNRESOLVED",
+        "check_index": -1,
+        "repairable": false,
+        "reason": "A missing unit needs an authored location and a concrete correction."
+      },
+      "quote_audit": {
+        "version": "quote-entailment-7-scoped-identity",
+        "status": "complete",
+        "binding_sha256": "886e1f91a5d20334574cbd2f6704702f8c4c563c1d6d3d85e4da56e73a878b41",
+        "input_sha256": "394cb63c65432cb1d7e34c30378e580547206146681964036b41fea2e409907e",
+        "pairs_sha256": "48cfea6a759888b944568b88407344c56d73de6daf8fd536f21a6a000f3bd797",
+        "unsupported_claim_ids": [],
+        "is_semantic_proof": false
+      },
+      "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+      "requirements_state": {
+        "fingerprint": "19d5028ad93ec06353aa5e023602a51e9cd756f1bc5276bf417511eb71760e82"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "quote_entailment_audit",
+      "data": {
+        "version": "quote-entailment-7-scoped-identity",
+        "status": "complete",
+        "is_semantic_proof": false,
+        "checks": [
+          {
+            "fragment_id": "C1:F1",
+            "claim_id": "C1",
+            "statement_part": "Make ordinary instrument returns at the Copper Desk.",
+            "assessment": "supported",
+            "quote_excerpt": "Make ordinary instrument returns at the Copper Desk.",
+            "reason": "Quote exactly states the return location and action."
+          },
+          {
+            "fragment_id": "C2:F1",
+            "claim_id": "C2",
+            "statement_part": "Attach a label bearing the asset number to each returning instrument.",
+            "assessment": "supported",
+            "quote_excerpt": "Attach a label bearing the asset number to each returning instrument.",
+            "reason": "Quote exactly states the labeling requirement for each instrument."
+          },
+          {
+            "fragment_id": "C3:F1",
+            "claim_id": "C3",
+            "statement_part": "Returns are due by 4 p.m. on Friday.",
+            "assessment": "supported",
+            "quote_excerpt": "Returns are due by 4 p.m. on Friday.",
+            "reason": "Quote exactly states the deadline."
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          },
+          {
+            "claim_id": "C2",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          },
+          {
+            "claim_id": "C3",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          }
+        ],
+        "unsupported_claim_ids": [],
+        "model_called": true,
+        "binding_sha256": "886e1f91a5d20334574cbd2f6704702f8c4c563c1d6d3d85e4da56e73a878b41",
+        "pairs_sha256": "48cfea6a759888b944568b88407344c56d73de6daf8fd536f21a6a000f3bd797",
+        "input_sha256": "394cb63c65432cb1d7e34c30378e580547206146681964036b41fea2e409907e",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 1296,
+          "completion_tokens": 128,
+          "total_tokens": 1424
+        },
+        "usage_is_estimate": false,
+        "unverified_fragment_ids": [],
+        "unverified_claim_ids": [],
+        "alignment_concerns": []
+      }
+    },
+    {
+      "event": "reviewer_compact_judgment",
+      "data": {
+        "version": "reviewer-quote-review-9-whole-document-coverage",
+        "binding_sha256": "886e1f91a5d20334574cbd2f6704702f8c4c563c1d6d3d85e4da56e73a878b41",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 8949,
+          "completion_tokens": 960,
+          "total_tokens": 9909
+        },
+        "content": {
+          "summary": "The report answers the regular return route, deadline, and label content, but omits the late-return route (Parcel Room) required by the task and public criterion 0. All three cited claims are supported by their attached quotes.",
+          "criteria": [
+            {
+              "criterion_index": 0,
+              "assessment": "contradicted",
+              "rationale": "Task and criterion require both regular and late return routes; report gives only the Copper Desk regular route.",
+              "counterevidence": "No statement mentions the Parcel Room or any late-return destination."
+            },
+            {
+              "criterion_index": 1,
+              "assessment": "supported",
+              "rationale": "C3 gives the 4 p.m. Friday cutoff and C2 gives the asset number required on the label.",
+              "counterevidence": ""
+            }
+          ],
+          "issues": [
+            {
+              "criterion_index": 0,
+              "kind": "task_coverage",
+              "claim_id": null,
+              "report_excerpt": "Make ordinary instrument returns at the Copper Desk.",
+              "reason": "Only the regular return route is stated; the late-return route is absent.",
+              "expected": "Add a statement that after the deadline instruments go to the Parcel Room, citing the late-return source.",
+              "evidence_quote": null,
+              "scope_witness": null,
+              "coverage_gap": {
+                "required_words": "where a late return goes",
+                "nearest_claim_id": "C1",
+                "remaining_gap": "The report never states the late-return destination (Parcel Room) required by the task.",
+                "basis": "source_detail",
+                "source_claim_id": "material/1",
+                "source_excerpt": "After the deadline, take instruments to the Parcel Room."
+              }
+            }
+          ],
+          "human_decisions": [],
+          "clarification_question": null,
+          "unit_checks": [
+            {
+              "unit_id": "U1",
+              "assessment": "answered",
+              "witnesses": [
+                {
+                  "line": 3,
+                  "excerpt": "Make ordinary instrument returns at the Copper Desk."
+                },
+                {
+                  "line": 6,
+                  "excerpt": "Attach a label bearing the asset number to each returning instrument."
+                },
+                {
+                  "line": 9,
+                  "excerpt": "Returns are due by 4 p.m. on Friday."
+                }
+              ],
+              "reason": "The three statements constitute a short handover for instrument borrowers.",
+              "criterion_index": null,
+              "source_claim_id": null,
+              "source_excerpt": null,
+              "correction": null
+            },
+            {
+              "unit_id": "U2",
+              "assessment": "answered",
+              "witnesses": [
+                {
+                  "line": 3,
+                  "excerpt": "Make ordinary instrument returns at the Copper Desk."
+                }
+              ],
+              "reason": "States the pre-cutoff return location (Copper Desk).",
+              "criterion_index": null,
+              "source_claim_id": null,
+              "source_excerpt": null,
+              "correction": null
+            },
+            {
+              "unit_id": "U3",
+              "assessment": "answered",
+              "witnesses": [
+                {
+                  "line": 9,
+                  "excerpt": "Returns are due by 4 p.m. on Friday."
+                }
+              ],
+              "reason": "States the due time and day.",
+              "criterion_index": null,
+              "source_claim_id": null,
+              "source_excerpt": null,
+              "correction": null
+            },
+            {
+              "unit_id": "U4",
+              "assessment": "answered",
+              "witnesses": [
+                {
+                  "line": 6,
+                  "excerpt": "Attach a label bearing the asset number to each returning instrument."
+                }
+              ],
+              "reason": "States the borrower puts the asset number on the label.",
+              "criterion_index": null,
+              "source_claim_id": null,
+              "source_excerpt": null,
+              "correction": null
+            },
+            {
+              "unit_id": "U5",
+              "assessment": "missing",
+              "witnesses": [],
+              "reason": "No statement gives the late-return destination; the Parcel Room is absent.",
+              "criterion_index": 0,
+              "source_claim_id": "material/1",
+              "source_excerpt": "After the deadline, take instruments to the Parcel Room.",
+              "correction": "Add a statement that after the deadline instruments go to the Parcel Room."
+            },
+            {
+              "unit_id": "U6",
+              "assessment": "missing",
+              "witnesses": [],
+              "reason": "Only the regular route (Copper Desk) is given; the late route is omitted.",
+              "criterion_index": 0,
+              "source_claim_id": "material/1",
+              "source_excerpt": "After the deadline, take instruments to the Parcel Room.",
+              "correction": "Add the late-return route: after the deadline, take instruments to the Parcel Room."
+            },
+            {
+              "unit_id": "U7",
+              "assessment": "answered",
+              "witnesses": [
+                {
+                  "line": 9,
+                  "excerpt": "Returns are due by 4 p.m. on Friday."
+                },
+                {
+                  "line": 6,
+                  "excerpt": "Attach a label bearing the asset number to each returning instrument."
+                }
+              ],
+              "reason": "Gives the 4 p.m. Friday cutoff and the asset number required on the label.",
+              "criterion_index": null,
+              "source_claim_id": null,
+              "source_excerpt": null,
+              "correction": null
+            }
+          ],
+          "witness_rechecks": []
+        }
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-quote-review6-source-scope-calculations-local",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

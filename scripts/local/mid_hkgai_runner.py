@@ -303,7 +303,8 @@ def run_stage(packet, client, cap, directory, case, artifact=None):
                 and reply["kind"] == "fail" and reply["payload"].get("recoverable")
                 and not resumed_rejection and not client.fatal and client.calls - initial < cap
                 and packet["context"]["remaining_budget"]["steps_remaining"] > 1
-                and (state.get("pending_research_revision") or state.get("action_validation_recovery"))):
+                and (state.get("pending_research_revision") or state.get("action_validation_recovery")
+                     or state.get("pending_research_audit"))):
             context = AgentContext.model_validate(packet["context"])
             context.resume_state = state
             context.remaining_budget.steps_remaining -= 1

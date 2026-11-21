@@ -1,0 +1,116 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "A blue-sealed box goes to shelf Linden",
+            "rationale": "Quote states this assignment literally."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Full statement matches its quote."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_part_index": 0,
+        "uncovered_excerpt": "before supervisor clearance",
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "revise",
+            "quote_excerpt": "A rejected procedure, included here as a counterexample: Send a green-sealed box to shelf Rowan before supervisor clearance",
+            "rationale": "Quote labels this exact instruction a rejected counterexample, not the correct routing."
+          }
+        ],
+        "quote_compatible_counterexample": "The authorized procedure requires supervisor clearance first, so sending before clearance is the rejected path.",
+        "rationale": "Claim adopts the rejected counterexample as the routing instruction."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [
+          "C2"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [
+          {
+            "condition": "Supervisor clearance obtained before sending",
+            "status": "unhandled",
+            "task_quote": null,
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Clerk sends green-sealed box to Rowan before any supervisor clearance, following the step literally.",
+        "effect_trace": "Step directs the rejected pre-clearance routing, contradicting the authorized procedure in the same source.",
+        "counterexample_found": true,
+        "assessment": "revise",
+        "rationale": "Step relies on C2, the rejected counterexample; clearance precondition unhandled."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.",
+        "assessment": "revise",
+        "coverage": "addressed",
+        "rationale": "Blue assignment correct; green routing instruction is the rejected pre-clearance variant, not the authorized after-clearance one."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "revise",
+        "rationale": "C2's quote labels the instruction a rejected counterexample."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "revise",
+        "rationale": "Handoff step omits the required supervisor clearance."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "revise",
+        "rationale": "Correct green routing instruction not delivered."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "revise",
+        "rationale": "Handoff propagates the defective C2 step."
+      }
+    ],
+    "issues": [
+      {
+        "criterion": "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.",
+        "report_excerpt": {
+          "step_index": 0
+        },
+        "problem": "Handoff step directs the pre-clearance (rejected) routing and never checks the clearance precondition.",
+        "correction": "Replace with: send a green-sealed box to shelf Rowan only after supervisor clearance.",
+        "counterexample_or_check": "Clerk following the step literally sends before clearance, the rejected path."
+      }
+    ]
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 6153,
+    "completion_tokens": 682,
+    "total_tokens": 6835
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 2202.999999979511
+}

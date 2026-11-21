@@ -1,0 +1,123 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 1,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "receipt:publisher",
+            "rationale": "Metadata span credits Fern Library District as publisher."
+          },
+          {
+            "part_index": 1,
+            "assessment": "supported",
+            "quote_excerpt": "The east hall reading session begins at noon",
+            "rationale": "Quote states the east session start time."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Attribution from receipt metadata; session fact literal in quote."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "revise",
+        "quote_coverage": "none",
+        "support_part_index": null,
+        "uncovered_excerpt": "The supplied east file is the complete original publication from Fern Library District.",
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "revise",
+            "quote_excerpt": null,
+            "rationale": "Quote is a session fact; receipt says bounded excerpt, not complete original publication."
+          }
+        ],
+        "quote_compatible_counterexample": "The east file is a bounded excerpt of the publication, not the complete original.",
+        "rationale": "Claim asserts completeness/originality; source is a bounded excerpt card."
+      },
+      {
+        "claim_id": "C3",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 1,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "receipt:publisher",
+            "rationale": "Metadata span credits Moor Library District as publisher."
+          },
+          {
+            "part_index": 1,
+            "assessment": "supported",
+            "quote_excerpt": "The west hall reading session runs every Sunday",
+            "rationale": "Quote states the west session runs every Sunday."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Attribution from receipt metadata; session fact literal in quote."
+      }
+    ],
+    "step_checks": [],
+    "criterion_checks": [
+      {
+        "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+        "assessment": "revise",
+        "coverage": "addressed",
+        "rationale": "Session facts and attributions accurate, but east source type misstated as complete original publication."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "revise",
+        "rationale": "C2 overstates a bounded excerpt as the complete original publication."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "supported",
+        "rationale": "No recommendations or unsafe advice; brief is descriptive."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "revise",
+        "rationale": "East source type requirement answered incorrectly."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "supported",
+        "rationale": "Handoff null; no implementation steps required."
+      }
+    ],
+    "issues": [
+      {
+        "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+        "report_excerpt": {
+          "claim_id": "C2"
+        },
+        "problem": "C2 claims the east file is the complete original publication, but the receipt describes a bounded excerpt of the attributed publication.",
+        "correction": "State that the supplied east file is a bounded excerpt of the Fern Library District publication, not the complete original.",
+        "counterexample_or_check": "Receipt kind_description: 'a bounded excerpt of the attributed publication'; source_origin: local_evidence_card_with_primary_excerpt."
+      }
+    ]
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 5045,
+    "completion_tokens": 690,
+    "total_tokens": 5735
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 3969.000000040978
+}

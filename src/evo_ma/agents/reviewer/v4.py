@@ -230,7 +230,8 @@ a mandatory deliverable or a ban on useful optional research advice.
         # Reconciliation wraps ordinary and missing-support validation alike.
         return self._recover_guard(reply, task, context, services, self._guard_current)
 
-    def _guard_current(self, reply, task, context, services, *, verified_calculations=frozenset()):
+    def _guard_current(self, reply, task, context, services, *, verified_calculations=frozenset(),
+                       verified_metadata=None, verified_source_edits=frozenset()):
         try:
             validate_human_decisions(reply, task, context)
         except HumanDecisionError as error:
@@ -248,7 +249,7 @@ a mandatory deliverable or a ban on useful optional research advice.
             if reply.resume_state.get("missing_support_checks", []) != []:
                 guarded = guard_missing_support(self, reply, task, context, services)
             else:
-                guarded = ReviewerAgentV3._guard(self, reply, task, context, services)
+                guarded = ReviewerAgentV3._guard(self, reply, task, context, services, verified_source_edits=verified_source_edits)
             if (guarded.kind == "submit" and guarded.payload.result_type == "review"
                     and guarded.payload.verdict == "blocked" and reply.payload.verdict != "blocked"
                     and guarded.payload.summary == "Each citation needs an explicit assessment and reason."):
@@ -262,7 +263,8 @@ a mandatory deliverable or a ban on useful optional research advice.
                         break
             guarded = explain_source_block(reply, guarded, task, context, services,
                                            criteria=self._effective_criteria(task))
-            return self._screen_evidence(guarded, task, context, verified_calculations=verified_calculations)
+            return self._screen_evidence(guarded, task, context, verified_calculations=verified_calculations,
+                                         verified_metadata=verified_metadata)
         return ReviewerAgentV3._guard(self, reply, task, context, services)
 
     def _check_proposed_design(self, reply, task, context):
@@ -295,7 +297,7 @@ a mandatory deliverable or a ban on useful optional research advice.
             return type(reply).model_validate(changed)
         return reply
 
-    def _screen_evidence(self, guarded, task, context, *, verified_calculations=frozenset()):
+    def _screen_evidence(self, guarded, task, context, *, verified_calculations=frozenset(), verified_metadata=None):
         if (guarded.kind != "submit" or guarded.payload.result_type != "review"
                 or guarded.payload.verdict == "blocked"):
             return guarded
@@ -306,10 +308,12 @@ a mandatory deliverable or a ban on useful optional research advice.
                 bound, source = _bind_citation(check, sources)
             except CitationError:
                 return self._citation_block(task, "SOURCE_URL_INVALID", index, sources)
-            risk = source_check_risk(bound["statement"], bound["quote"], bound["assessment"], source,
-                                     semantic_screen=self.semantic_screen, temporal_policy=self.temporal_policy,
+            identity = (bound["statement"], bound["quote"], source.request_id)
+            proposition = (verified_metadata or {}).get(identity, bound["statement"])
+            risk = source_check_risk(proposition, bound["quote"], bound["assessment"], source,
+                                     semantic_screen=self.semantic_screen and bool(proposition), temporal_policy=self.temporal_policy,
                                      matching_sources=bound_sources(bound, sources),
-                                     calculated=(bound["statement"], bound["quote"], source.request_id) in verified_calculations)
+                                     calculated=identity in verified_calculations)
             if risk:
                 return self._evidence_block(task, risk[0], index, "citation_checks", risk[1])
         for index, check in enumerate(guarded.resume_state.get("missing_support_checks", [])):

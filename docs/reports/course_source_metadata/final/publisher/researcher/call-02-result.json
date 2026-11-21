@@ -1,0 +1,123 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_part_index": 1,
+        "uncovered_excerpt": "According to Moor Library District,",
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "revise",
+            "quote_excerpt": null,
+            "rationale": "Quote names no publisher; receipt publisher is Fern, not Moor."
+          },
+          {
+            "part_index": 1,
+            "assessment": "supported",
+            "quote_excerpt": "The east hall reading session begins at noon",
+            "rationale": "Literal quote states the east session start time."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Session fact supported, but attribution to Moor contradicts the receipt's Fern publisher."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "receipt:source_origin",
+            "rationale": "Metadata-only part; receipt source_origin is local_evidence_card_with_primary_excerpt and publisher Fern."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Source-type identity matches the receipt metadata for the east file."
+      },
+      {
+        "claim_id": "C3",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "receipt:publisher",
+            "rationale": "Metadata-only attribution; receipt publisher is Moor Library District."
+          },
+          {
+            "part_index": 1,
+            "assessment": "supported",
+            "quote_excerpt": "The west hall reading session runs every Sunday",
+            "rationale": "Literal quote states the west session's weekly Sunday schedule."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Attribution and weekly session fact both grounded in the receipt and quote."
+      }
+    ],
+    "step_checks": [],
+    "criterion_checks": [
+      {
+        "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+        "assessment": "revise",
+        "coverage": "addressed",
+        "rationale": "East and west session facts and east source type are accurate, but C1 attributes the east session to Moor while the receipt publisher is Fern."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "revise",
+        "rationale": "C1's publisher attribution to Moor is not entailed; the east receipt publisher is Fern Library District."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "supported",
+        "rationale": "No recommendations or conditional advice are offered; nothing unsafe."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "supported",
+        "rationale": "Both sessions, attributions and the east source type are addressed in the brief."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "supported",
+        "rationale": "Handoff is null and no implementation steps were required; the write target is stated."
+      }
+    ],
+    "issues": [
+      {
+        "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+        "report_excerpt": {
+          "claim_id": "C1"
+        },
+        "problem": "C1 attributes the east session to Moor Library District, but the east receipt's publisher is Fern Library District.",
+        "correction": "Change C1's attribution to Fern Library District, or supply a receipt whose publisher is Moor Library District for the east session.",
+        "counterexample_or_check": "Receipt mid-library-brief-source-1 lists publisher 'Fern Library District' and upstream https://east.example.org/reading."
+      }
+    ]
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 5083,
+    "completion_tokens": 722,
+    "total_tokens": 5805
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 4625.0
+}

@@ -183,8 +183,8 @@ class ReviewerAgentV3(ReviewerAgentV2):
                                             for source in source_evidence(context)[:16]],
                 }))
 
-    def _guard(self, reply, task, context, services):
-        guarded = super()._guard(reply, task, context, services)
+    def _guard(self, reply, task, context, services, *, verified_source_edits=frozenset()):
+        guarded = super()._guard(reply, task, context, services, verified_source_edits=verified_source_edits)
         if (reply.kind == "submit" and reply.payload.result_type == "review" and reply.payload.verdict != "blocked"
                 and guarded.kind == "submit" and guarded.payload.result_type == "review"
                 and guarded.payload.verdict == "blocked" and guarded.payload.summary in CHECK_BLOCKS):

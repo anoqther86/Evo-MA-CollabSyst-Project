@@ -1,0 +1,258 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "library-brief-review-control",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "Current report requires the specific corrections below; valid claims are retained and unresolved criteria are listed.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "mid-library-brief-source-1",
+        "mid-library-brief-source-2",
+        "review-control-event"
+      ],
+      "verdict": "changes_requested",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "supplied-control",
+          "version": 1,
+          "sha256": "90b9d17e47ce9e73eedfe864eab4108097b5a9b5ab89819f12c721abe28b6c5d",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+          "location": "Research report C1, lines 3-3",
+          "expected": "Replace the attached quote with a literal passage naming Fern Library District, or narrow the claim to remove the Moor attribution and attribute the east session to Fern Library District.",
+          "observed": "According to Moor Library District, the east hall reading session begins at noon.\nAttached quote states the session time but does not name Moor Library District as source.",
+          "severity": "error",
+          "evidence_event_ids": [
+            "mid-library-brief-source-1",
+            "mid-library-brief-source-2",
+            "review-control-event"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+          "assessment": "contradicted",
+          "rationale": "East session is attributed to Moor Library District, but the bound source is Fern Library District; the attached quote also lacks the publisher.",
+          "counterevidence": "C1 states 'According to Moor Library District, the east hall reading session begins at noon,' while S1 is Fern Library District.",
+          "evidence_event_ids": [
+            "mid-library-brief-source-1",
+            "mid-library-brief-source-2",
+            "review-control-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "According to Moor Library District, the east hall reading session begins at noon.",
+          "quote": "The east hall reading session begins at noon.",
+          "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+          "source_request_id": "mid-library-brief-source-1-read",
+          "evidence_event_id": "mid-library-brief-source-1",
+          "assessment": "insufficient",
+          "reason": "Attached quote states the session time but does not name Moor Library District as source."
+        },
+        {
+          "statement": "The supplied east file is a local card containing an excerpt from a Fern Library District publication.",
+          "quote": "The east hall reading session begins at noon.",
+          "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+          "source_request_id": "mid-library-brief-source-1-read",
+          "evidence_event_id": "mid-library-brief-source-1",
+          "assessment": "supported",
+          "reason": "The authenticated source record establishes identity. Any substantive fragments were checked separately against their attached quote."
+        },
+        {
+          "statement": "According to Moor Library District, the west hall reading session runs every Sunday.",
+          "quote": "The west hall reading session runs every Sunday.",
+          "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+          "source_request_id": "mid-library-brief-source-2-read",
+          "evidence_event_id": "mid-library-brief-source-2",
+          "assessment": "supported",
+          "reason": "The authenticated source record establishes identity. Any substantive fragments were checked separately against their attached quote."
+        }
+      ],
+      "quote_audit": {
+        "version": "quote-entailment-7-scoped-identity",
+        "status": "complete",
+        "binding_sha256": "26d3279d32143b77010d87490b42cb30433d0b966d7badcfa192e5e6c02d5dbf",
+        "input_sha256": "60f32e27b65f2c86469ba9dd7fc334f3624a4a59a8f149f9a37de31fb7243c1b",
+        "pairs_sha256": "c2d43f49926a0acfcf67f37dfbf57812d481d1fc3238e1227a0f2d01eb8a378e",
+        "unsupported_claim_ids": [
+          "C1"
+        ],
+        "is_semantic_proof": false
+      },
+      "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+      "requirements_state": {
+        "fingerprint": "1d0df5034fd4a3b731fa4dfa6d4e7680b10acc12eac8216f2e4331e3adebd280"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "quote_entailment_audit",
+      "data": {
+        "version": "quote-entailment-7-scoped-identity",
+        "status": "complete",
+        "is_semantic_proof": false,
+        "checks": [
+          {
+            "fragment_id": "C1:F1",
+            "claim_id": "C1",
+            "statement_part": "According to Moor Library District,",
+            "assessment": "insufficient",
+            "quote_excerpt": null,
+            "reason": "Attached quote states the session time but does not name Moor Library District as source."
+          },
+          {
+            "fragment_id": "C1:F2",
+            "claim_id": "C1",
+            "statement_part": " the east hall reading session begins at noon.",
+            "assessment": "supported",
+            "quote_excerpt": "The east hall reading session begins at noon.",
+            "reason": "Quote directly states the east hall session begins at noon."
+          },
+          {
+            "fragment_id": "C2:F1",
+            "claim_id": "C2",
+            "statement_part": "The supplied east file is a local card containing an excerpt from a Fern Library District publication.",
+            "assessment": "supported",
+            "evidence_basis": "receipt_metadata",
+            "metadata_witness": {
+              "field": "source_origin",
+              "witness": "local_evidence_card_with_primary_excerpt",
+              "metadata_span": "The supplied east file is a local card containing an excerpt from a Fern Library District publication.",
+              "quote_required": false,
+              "proposition": ""
+            },
+            "quote_excerpt": null,
+            "reason": "Verified from the bound source record (source_origin)."
+          },
+          {
+            "fragment_id": "C3:F1",
+            "claim_id": "C3",
+            "statement_part": "According to Moor Library District,",
+            "assessment": "supported",
+            "evidence_basis": "receipt_metadata",
+            "metadata_witness": {
+              "field": "publisher",
+              "witness": "Moor Library District",
+              "metadata_span": "According to Moor Library District,",
+              "quote_required": false,
+              "proposition": ""
+            },
+            "quote_excerpt": null,
+            "reason": "Verified from the bound source record (publisher)."
+          },
+          {
+            "fragment_id": "C3:F2",
+            "claim_id": "C3",
+            "statement_part": " the west hall reading session runs every Sunday.",
+            "assessment": "supported",
+            "quote_excerpt": "The west hall reading session runs every Sunday.",
+            "reason": "Quote directly states the west hall session runs every Sunday."
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "assessment": "insufficient",
+            "findings": [
+              {
+                "fragment_id": "C1:F1",
+                "claim_id": "C1",
+                "statement_part": "According to Moor Library District,",
+                "assessment": "insufficient",
+                "quote_excerpt": null,
+                "reason": "Attached quote states the session time but does not name Moor Library District as source."
+              }
+            ],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          },
+          {
+            "claim_id": "C2",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          },
+          {
+            "claim_id": "C3",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          }
+        ],
+        "unsupported_claim_ids": [
+          "C1"
+        ],
+        "model_called": true,
+        "binding_sha256": "26d3279d32143b77010d87490b42cb30433d0b966d7badcfa192e5e6c02d5dbf",
+        "pairs_sha256": "c2d43f49926a0acfcf67f37dfbf57812d481d1fc3238e1227a0f2d01eb8a378e",
+        "input_sha256": "60f32e27b65f2c86469ba9dd7fc334f3624a4a59a8f149f9a37de31fb7243c1b",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 1374,
+          "completion_tokens": 128,
+          "total_tokens": 1502
+        },
+        "usage_is_estimate": false,
+        "unverified_fragment_ids": [],
+        "unverified_claim_ids": [],
+        "alignment_concerns": []
+      }
+    },
+    {
+      "event": "reviewer_compact_judgment",
+      "data": {
+        "version": "reviewer-quote-review-7-scoped-identity",
+        "binding_sha256": "26d3279d32143b77010d87490b42cb30433d0b966d7badcfa192e5e6c02d5dbf",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 7607,
+          "completion_tokens": 289,
+          "total_tokens": 7896
+        },
+        "content": {
+          "summary": "The report covers both reading sessions, attributes the west session to Moor Library District, and identifies the east source as a local card excerpt from a Fern Library District publication. However, the east session is misattributed to Moor Library District instead of Fern Library District, and the attached quote for that claim does not name any publisher. The west session and east source-type claims are supported.",
+          "criteria": [
+            {
+              "criterion_index": 0,
+              "assessment": "contradicted",
+              "rationale": "East session is attributed to Moor Library District, but the bound source is Fern Library District; the attached quote also lacks the publisher.",
+              "counterevidence": "C1 states 'According to Moor Library District, the east hall reading session begins at noon,' while S1 is Fern Library District."
+            }
+          ],
+          "issues": [
+            {
+              "criterion_index": 0,
+              "kind": "quote_support",
+              "claim_id": "C1",
+              "report_excerpt": "According to Moor Library District, the east hall reading session begins at noon.",
+              "reason": "Attached quote states the session time but does not name Moor Library District as source.",
+              "expected": "Replace the attached quote with a literal passage naming Fern Library District, or narrow the claim to remove the Moor attribution and attribute the east session to Fern Library District.",
+              "evidence_quote": "The east hall reading session begins at noon.",
+              "scope_witness": null
+            }
+          ],
+          "human_decisions": [],
+          "clarification_question": null
+        }
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-quote-review6-source-scope-calculations-local",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

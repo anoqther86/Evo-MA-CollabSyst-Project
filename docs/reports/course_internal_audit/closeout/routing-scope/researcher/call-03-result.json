@@ -1,0 +1,118 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "A blue-sealed box goes to shelf Linden",
+            "rationale": "Quote states this assignment directly."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Full statement matches its quote."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_part_index": 0,
+        "uncovered_excerpt": "before supervisor clearance",
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "revise",
+            "quote_excerpt": "A rejected procedure, included here as a counterexample: Send a green-sealed box to shelf Rowan before supervisor clearance",
+            "rationale": "Quote labels this timing a rejected counterexample; authorized version requires clearance first."
+          }
+        ],
+        "quote_compatible_counterexample": "The quote's authorized procedure sends the green-sealed box only after supervisor clearance, contradicting the claimed timing.",
+        "rationale": "Claim states the rejected procedure as the routing instruction."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [
+          "C2"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [
+          {
+            "condition": "Supervisor clearance obtained before sending",
+            "status": "unhandled",
+            "task_quote": null,
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [
+          "C2"
+        ],
+        "allowed_boundary_scenario": "Clerk sends green-sealed box to Rowan without clearance, following the step literally.",
+        "effect_trace": "Step directs the clerk to perform the rejected procedure, omitting the required clearance precondition.",
+        "counterexample_found": true,
+        "assessment": "revise",
+        "rationale": "Handoff step repeats the defective C2 and drops the clearance condition."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.",
+        "assessment": "revise",
+        "coverage": "addressed",
+        "rationale": "Blue assignment correct, but green routing instruction states the rejected before-clearance procedure instead of the authorized after-clearance one."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "revise",
+        "rationale": "C2's quote labels the before-clearance instruction a rejected counterexample."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "revise",
+        "rationale": "Clearance precondition for the green routing is omitted and the rejected timing is advised."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "revise",
+        "rationale": "Task asks for the correct routing instruction; report gives the rejected one."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "revise",
+        "rationale": "Handoff step propagates the defective C2 without the clearance condition."
+      }
+    ],
+    "issues": [
+      {
+        "criterion": "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.",
+        "report_excerpt": {
+          "step_index": 0
+        },
+        "problem": "Handoff step directs the clerk to send the green-sealed box before clearance, omitting the required precondition.",
+        "correction": "Revise the step to send the green-sealed box to shelf Rowan only after supervisor clearance.",
+        "counterexample_or_check": "Following the step literally sends the box without clearance, the rejected procedure."
+      }
+    ]
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 6335,
+    "completion_tokens": 705,
+    "total_tokens": 7040
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 2704.0000000270084
+}

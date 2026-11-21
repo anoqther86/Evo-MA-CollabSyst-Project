@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from evo_ma.contracts import canonical_json
 
 
-VERSION = 'quote-entailment-6-clause-boundaries'
+VERSION = 'quote-entailment-8-source-modality'
 MAX_FRAGMENTS = 64
 MAX_INPUT_BYTES = 40000
 PROMPT = '''You inspect citation support, NOT whether a statement is true in general.
@@ -75,6 +75,12 @@ A negative outcome without an event limit requires equally broad evidence.
 An excerpt limited to a particular event cannot establish absence across the
 whole lifecycle. Preserve a claim's own explicit event restriction and shared
 conditional context; do not silently broaden a narrow claim or narrow a broad one.
+Preserve how the source presents an action: a direction establishes what
+someone is instructed to do, permission establishes what they may do, and a
+recommendation establishes what is advised. These can support a summary of the
+rule without a record of implementation. To say that people did it, routinely
+do it, or that the proposed outcome occurred, locate evidence of that behavior
+in the attached quote. A directive alone leaves such a claim insufficient.
 '''
 
 
@@ -413,6 +419,61 @@ def quote_pair_catalog(pairs):
     return {'pairs':selected,'fragment_catalog':catalog}
 
 
+def _scope_fragments(envelope, scopes):
+    """Separate literal receipt identity checks from claims requiring a quote."""
+    from evo_ma.agents.source_metadata import metadata_part
+
+    content, identity = [], {}
+    for fragment in envelope['fragment_catalog']:
+        scope = scopes.get(fragment['claim_id'])
+        part = metadata_part(scope, fragment['statement_part']) if scope else None
+        if not part:
+            content.append(fragment)
+        elif part['quote_required']:
+            content.append({**fragment, 'verified_attribution': part})
+        else:
+            identity[fragment['fragment_id']] = {**fragment, 'assessment': 'supported',
+                'evidence_basis': 'receipt_metadata', 'metadata_witness': part,
+                'quote_excerpt': None, 'reason': f"Verified from the bound source record ({part['field']})."}
+    active = {fragment['claim_id'] for fragment in content}
+    with_identity = {row['claim_id'] for row in identity.values()}
+    model_pairs = []
+    for pair in envelope['pairs']:
+        claim_id = pair['claim_id']
+        if claim_id not in active:
+            continue
+        if claim_id in with_identity:
+            part = metadata_part(scopes[claim_id], pair['statement'])
+            if part and part['quote_required']:
+                # A separately verified introductory byline still supplies context
+                # for its factual fragments. Do not duplicate their full text.
+                pair = {**pair, 'verified_attribution': {key: part[key] for key in ('field', 'witness', 'metadata_span')}}
+        model_pairs.append(pair)
+    return {'pairs': model_pairs, 'fragment_catalog': content}, identity
+
+
+SCOPED_PROMPT = """
+Only fragments listed in fragment_catalog need an answer. For a pair or fragment with
+verified_attribution, the controller has verified only the named source identity
+in metadata_span. Evaluate its remaining proposition with the pair's attached
+quote. The source name does not need to occur in the quote. Dates, numbers,
+events, authors' statements, recommendations and conclusions still need their
+own literal supporting passage. Metadata from one claim never applies to another.
+"""
+
+PROPOSAL_LABEL_PROMPT = """
+A pair may also carry proposal_source_label, the controller-bound title of
+its own assigned file. For the marked role and proposal wording, the file
+label identifies whose proposal the document presents. A directive for a
+future comparison, change or action in that role's note can support a report
+that the role proposes that exact action. The role name can come from the
+document label. Judge the proposed content, conditions and time using a
+literal passage from the attached quote. The label alone cannot establish
+authorship by a person, implementation, approval, occurrence or results.
+Keep every fragment and its required literal witness.
+"""
+
+
 def _validated_fragment(row, fragment, pairs):
     own_quote=pairs[fragment['claim_id']]['attached_quote']
     if not row.reason.strip():
@@ -428,7 +489,7 @@ def _alignment_concerns(checks, envelope):
     pairs = {pair['claim_id']: pair for pair in envelope['pairs']}
     flagged = []
     for check in checks:
-        if check['assessment'] == 'insufficient':
+        if check['assessment'] == 'insufficient' or check.get('evidence_basis') == 'receipt_metadata':
             continue
         pair = pairs[check['claim_id']]
         concerns = witness_alignment_concerns(pair['statement'], check['statement_part'],
@@ -500,8 +561,8 @@ def retained_negative_judgment(raw, envelope):
         'unverified_claim_ids':[row['claim_id'] for row in claims if row['unverified']]}
 
 
-def audit_quote_pairs(pairs, *, model, budget, binding, log=None):
-    """Exactly one model request; invalid/unavailable judgments cannot approve."""
+def audit_quote_pairs(pairs, *, model, budget, binding, log=None, metadata_scopes=None, proposal_labels=None):
+    """One request for content; mechanically verified source identity is recorded separately."""
     result={'version':VERSION,'status':'unavailable','is_semantic_proof':False,
             'checks':[],'claims':[],'unsupported_claim_ids':[],'model_called':False,
             'binding_sha256':None,'pairs_sha256':None,'input_sha256':None,'usage':{},
@@ -513,37 +574,54 @@ def audit_quote_pairs(pairs, *, model, budget, binding, log=None):
             raise ValueError('A trusted current binding is required.')
         result['binding_sha256']=_hash(dict(binding)); result['pairs_sha256']=_hash(pairs)
         envelope=quote_pair_catalog(pairs)
+        review, identity = _scope_fragments(envelope, metadata_scopes) if metadata_scopes else (envelope, {})
+        prompt = PROMPT + SCOPED_PROMPT if metadata_scopes else PROMPT
+        if proposal_labels:
+            review = {**review, 'pairs':[
+                {**pair, 'proposal_source_label':proposal_labels[pair['claim_id']]}
+                if pair['claim_id'] in proposal_labels else pair for pair in review['pairs']]}
+            prompt += PROPOSAL_LABEL_PROMPT
         result['unverified_fragment_ids']=[row['fragment_id'] for row in envelope['fragment_catalog']]
         result['unverified_claim_ids']=[pair['claim_id'] for pair in envelope['pairs']]
         schema=QuoteJudgment.model_json_schema()
-        result['input_sha256']=_hash(envelope)
-        if len(canonical_json({'prompt':PROMPT,'schema':schema,'data':envelope}).encode())>MAX_INPUT_BYTES:
+        result['input_sha256']=_hash(review)
+        if len(canonical_json({'prompt':prompt,'schema':schema,'data':review}).encode())>MAX_INPUT_BYTES:
             reason='INPUT_LIMIT'; raise ValueError('Quote audit input is too large.')
         if budget.steps_remaining<=0 or budget.remaining_seconds<=0:
             reason='BUDGET_EXCEEDED'; raise ValueError('Quote audit budget is exhausted.')
-        result['model_called']=True
-        # An exception after dispatch must not erase the attempted request from
-        # the local budget. Actual token/billing usage remains unknown without a
-        # provider response; callers retain their transport-level usage ledger.
-        result['usage']={'calls':1}
-        result['usage_is_estimate']=True
-        reason='MODEL_ERROR'
-        response=model.generate_json([{'role':'system','content':PROMPT},
-            {'role':'user','content':canonical_json(envelope)}],schema,budget)
-        result['usage']=response.usage.model_dump(mode='json')
-        result['usage_is_estimate']=False
-        if not response.ok:
-            reason='MODEL_UNAVAILABLE'; raise ValueError('Quote audit unavailable.')
+        if review['fragment_catalog']:
+            result['model_called']=True
+            # Count an attempted dispatch even if there is no provider response.
+            result['usage']={'calls':1}
+            result['usage_is_estimate']=True
+            reason='MODEL_ERROR'
+            response=model.generate_json([{'role':'system','content':prompt},
+                {'role':'user','content':canonical_json(review)}],schema,budget)
+            result['usage']=response.usage.model_dump(mode='json')
+            result['usage_is_estimate']=False
+            if not response.ok:
+                reason='MODEL_UNAVAILABLE'; raise ValueError('Quote audit unavailable.')
         reason='JUDGMENT_INVALID'
         try:
-            checks=validate_quote_judgment(response.content,envelope)
+            checks=validate_quote_judgment(response.content,review) if review['fragment_catalog'] else []
         except (ValueError,TypeError,KeyError):
-            retained=retained_negative_judgment(response.content,envelope)
+            # An incomplete model batch yields adverse findings only. Identity
+            # can never upgrade that partial response into a release.
+            retained=retained_negative_judgment(response.content,review)
+            if retained and identity:
+                adverse_ids = {row['fragment_id'] for row in retained['checks']}
+                adverse = [row for row in response.content['checks']
+                           if isinstance(row,dict) and isinstance(row.get('fragment_id'),str) and row['fragment_id'] in adverse_ids]
+                retained=retained_negative_judgment({'checks':adverse}, envelope)
             if retained is None:
                 raise
             result.update(retained,status='partial',reason='JUDGMENT_INVALID',
                 limitation='Only individually validated adverse fragments are retained; all other fragments remain unverified. No claim approval is available from this partial judgment.')
         else:
+            if identity:
+                checked = {row['fragment_id']: row for row in checks}
+                checked.update(identity)
+                checks = [checked[row['fragment_id']] for row in envelope['fragment_catalog']]
             alignment = _alignment_concerns(checks, envelope)
             alignment_ids = {row['fragment_id'] for row in alignment}
             claims=[]

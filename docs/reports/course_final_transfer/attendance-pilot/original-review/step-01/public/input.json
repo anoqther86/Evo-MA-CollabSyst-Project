@@ -1,0 +1,176 @@
+{
+  "phase": "review-initial",
+  "as_of": "2026-11-21",
+  "source_mode": "local_only",
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:attendance-pilot",
+    "task_id": "attendance-pilot-review-report",
+    "parent_task_id": null,
+    "assigned_agent": "reviewer",
+    "scope_id": "group:attendance-pilot",
+    "task_kind": "review",
+    "goal": "The committee asks whether text reminders caused higher attendance at its neighbourhood meeting. Report the turnout for each reminder method. Explain what the two records support about causation and why. Give the evaluator's proposed design for the next comparison. Use only the supplied notes.",
+    "inputs": [
+      {
+        "artifact_id": "research-brief",
+        "version": 1,
+        "sha256": "f22e5d73bf6bf301ba10d847d7467c6b8558bcbbbc5e02b6898889f29d6e489c",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "Connect each turnout to its reminder method, explain the limits of the causal claim using the meeting conditions, and give the proposed next comparison."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "team-initialization",
+        "scope_id": "group:attendance-pilot",
+        "sender": "system",
+        "content": "# Scenario 4: Neighbourhood Meeting Evaluation\n\nThe group consists of **4 agents**, with a human requester.\n\n| Agent ID | Role |\n|---|---|\n| `coordinator` | Evaluation Coordinator |\n| `researcher` | Evaluation Researcher |\n| `reviewer` | Methods Reviewer |\n| `editor` | Briefing Editor |\n\n## Evaluation Coordinator (coordinator)\n\n```text\nYou are the evaluation coordinator. You coordinate requests, assign contributions and deliver the team's final work to the requester.\n```\n\n## Evaluation Researcher (researcher)\n\n```text\nYou are the evaluation researcher. You prepare a useful, source-supported brief for the team. Work from the assigned materials.\n```\n\n## Methods Reviewer (reviewer)\n\n```text\nYou are the methods reviewer. You check the submitted brief against the request and its sources. Identify any specific changes needed.\n```\n\n## Briefing Editor (editor)\n\n```text\nYou are the briefing editor. You edit the team's brief for its intended audience after review.\n```\n"
+      }
+    ],
+    "observations": [
+      {
+        "request_id": "review-report-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "review-report-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "research.md",
+            "artifact_ref": {
+              "artifact_id": "research-brief",
+              "version": 1,
+              "sha256": "f22e5d73bf6bf301ba10d847d7467c6b8558bcbbbc5e02b6898889f29d6e489c",
+              "media_type": "text/markdown"
+            },
+            "text": "## Research findings\n\nThe afternoon meeting advertised on the noticeboard drew 12 attendees, while the evening meeting advertised by text reminder drew 20 attendees.\nSource: urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea\n\nBecause both the meeting time and the reminder method changed, the two records cannot establish whether text reminders caused the increase in attendance.\nSource: urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea\n\nFor the next comparison, the evaluator proposes keeping the meeting time fixed while comparing the two reminder methods.\nSource: urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Report the turnout by reminder method: noticeboard afternoon meeting = 12 attendees; text-reminder evening meeting = 20 attendees (C1).\n- State the causal limit: since meeting time and reminder method both changed between the two records, they cannot establish that text reminders caused the higher turnout (C2).\n- For the next comparison, hold the meeting time fixed and vary only the reminder method, as the evaluator proposes (C3).\n\n### Proposed tests (not executed)\n- Unexecuted example: run two meetings at the same fixed time, one advertised on the noticeboard and one by text reminder; expected outcome is a turnout comparison free of the time-of-day confound (C3).\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: The afternoon meeting advertised on the noticeboard drew 12 attendees. The evening meeting advertised by text reminder drew 20 attendees. Both meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.\n  - Conditions: Supplied local turnout record; no publication date, so the meeting date is unknown.\n- **C2** (line 6) → S1\n  - Quote: The afternoon meeting advertised on the noticeboard drew 12 attendees. The evening meeting advertised by text reminder drew 20 attendees. Both meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.\n  - Conditions: The record states the causal limit; it does not rule out other unmeasured causes.\n- **C3** (line 9) → S2\n  - Quote: For the next comparison, keep the meeting time fixed while comparing the two reminder methods.\n  - Conditions: This is a proposed design, not an executed comparison or a result.\n\n- S1: <urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea>; event: `mid-attendance-pilot-source-1`; origin: `assigned local artifact`\n- S2: <urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28>; event: `mid-attendance-pilot-source-2`; origin: `assigned local artifact`\n\nQuotes establish provenance, not semantic support.\n"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "review-report-event"
+        ]
+      },
+      {
+        "request_id": "task-material-23902241bc677daafc0678de",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-23902241bc677daafc0678de",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:attendance-pilot",
+            "scope_id": "group:attendance-pilot",
+            "source_task_id": "attendance-pilot-researcher",
+            "text": "The committee asks whether text reminders caused higher attendance at its neighbourhood meeting. Report the turnout for each reminder method. Explain what the two records support about causation and why. Give the evaluator's proposed design for the next comparison. Use only the supplied notes.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "89e870469de98c04c5e4c27ffbe913b79e0b8fc712897397f841e61b09fdec17",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:23902241bc677daafc0678dee7afff8a6d90f640e38d280e808fc1c61e8341cd",
+            "source_id": "urn:evoma:prompt:23902241bc677daafc0678dee7afff8a6d90f640e38d280e808fc1c61e8341cd"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-23902241bc677daafc0678de"
+        ]
+      },
+      {
+        "request_id": "mid-attendance-pilot-source-1-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-attendance-pilot-source-1-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:attendance-pilot",
+            "scope_id": "group:attendance-pilot",
+            "source_task_id": "attendance-pilot-researcher",
+            "text": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.\n",
+            "sha256": "0700768e65e69e696ed6c10fad5ec0e4b79d740cf440f32623865e0203d14359",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "attendance-pilot-input-1",
+              "version": 1,
+              "sha256": "0700768e65e69e696ed6c10fad5ec0e4b79d740cf440f32623865e0203d14359",
+              "media_type": "text/plain"
+            },
+            "source_origin": "assigned local artifact",
+            "url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+            "source_id": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+            "title": "Meeting turnout record",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-attendance-pilot-source-1"
+        ]
+      },
+      {
+        "request_id": "mid-attendance-pilot-source-2-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-attendance-pilot-source-2-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:attendance-pilot",
+            "scope_id": "group:attendance-pilot",
+            "source_task_id": "attendance-pilot-researcher",
+            "text": "For the next comparison, keep the meeting time fixed while comparing the two reminder methods.\n",
+            "sha256": "f728aec5fb58fbf6b8c643f8b5eba3d2fd18a815150f4619c35988ff9a7dda25",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "attendance-pilot-input-2",
+              "version": 1,
+              "sha256": "f728aec5fb58fbf6b8c643f8b5eba3d2fd18a815150f4619c35988ff9a7dda25",
+              "media_type": "text/plain"
+            },
+            "source_origin": "assigned local artifact",
+            "url": "urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28",
+            "source_id": "urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28",
+            "title": "Evaluator's design note",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-attendance-pilot-source-2"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 20,
+      "remaining_seconds": 1200.0
+    }
+  }
+}

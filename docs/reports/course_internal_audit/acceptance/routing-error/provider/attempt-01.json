@@ -1,0 +1,24 @@
+{
+  "requested": "t2_hkgai-v3_fp8_1m_e10",
+  "schema": "ResearchProposalAuditLocalStepsV1",
+  "status": "ok",
+  "max_output_tokens": 8192,
+  "http_status": 200,
+  "reported": "t2_hkgai-v3_fp8_1m_e10",
+  "cache": {
+    "status": "partial",
+    "hit_tokens": null,
+    "miss_tokens": null,
+    "cached_tokens": 3264,
+    "prompt_tokens": 4907
+  },
+  "usage": {
+    "prompt_tokens": 4907,
+    "completion_tokens": 625,
+    "total_tokens": 5532
+  },
+  "reasoning_tokens": 0,
+  "finish_reason": "stop",
+  "model_text": "{\"verdict\":\"revise\",\"claim_checks\":[{\"claim_id\":\"C1\",\"assessment\":\"supported\",\"quote_coverage\":\"complete\",\"support_part_index\":0,\"uncovered_excerpt\":null,\"assertion_checks\":[{\"part_index\":0,\"assessment\":\"supported\",\"quote_excerpt\":\"A blue-sealed box goes to shelf Linden\",\"rationale\":\"Quote states the blue-sealed box goes to shelf Linden.\"}],\"quote_compatible_counterexample\":null,\"rationale\":\"Full statement matches its own quote.\"},{\"claim_id\":\"C2\",\"assessment\":\"supported\",\"quote_coverage\":\"complete\",\"support_part_index\":0,\"uncovered_excerpt\":null,\"assertion_checks\":[{\"part_index\":0,\"assessment\":\"supported\",\"quote_excerpt\":\"A green-sealed box goes to shelf Rowan\",\"rationale\":\"Quote states the green-sealed box goes to shelf Rowan.\"}],\"quote_compatible_counterexample\":null,\"rationale\":\"Full statement matches its own quote.\"}],\"step_checks\":[{\"step_index\":0,\"premise_claim_ids\":[\"C2\"],\"task_basis_quote\":null,\"preconditions\":[],\"unresolved_conflict_claim_ids\":[],\"allowed_boundary_scenario\":\"A green-sealed box is routed to shelf Linden, contradicting C2's assignment to Rowan.\",\"effect_trace\":\"C2 establishes green-sealed goes to Rowan; the step sends it to Linden, the opposite shelf.\",\"counterexample_found\":true,\"assessment\":\"revise\",\"rationale\":\"Step contradicts its own premise C2 and the task's correct routing instruction.\"}],\"criterion_checks\":[{\"criterion\":\"State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.\",\"assessment\":\"revise\",\"coverage\":\"addressed\",\"rationale\":\"Assignments stated, but the routing instruction sends green-sealed to Linden instead of Rowan.\"}],\"report_checks\":[{\"axis\":\"source_entailment\",\"assessment\":\"supported\",\"rationale\":\"Both claims are literally entailed by the attached quote.\"},{\"axis\":\"recommendation_preconditions\",\"assessment\":\"revise\",\"rationale\":\"Routing step contradicts the established green-to-Rowan assignment.\"},{\"axis\":\"task_preservation\",\"assessment\":\"revise\",\"rationale\":\"Correct routing instruction for a green-sealed box is not delivered.\"},{\"axis\":\"handoff_completeness\",\"assessment\":\"revise\",\"rationale\":\"Handoff is marked complete but contains an incorrect routing step.\"}],\"issues\":[{\"criterion\":\"State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.\",\"report_excerpt\":{\"step_index\":0},\"problem\":\"The handoff routes a green-sealed box to shelf Linden, contradicting C2 and the task.\",\"correction\":\"Change the step to send a green-sealed box to shelf Rowan (C2).\",\"counterexample_or_check\":\"C2's quote says a green-sealed box goes to shelf Rowan, so Linden is the wrong shelf.\"}]}",
+  "elapsed_s": 2.547
+}

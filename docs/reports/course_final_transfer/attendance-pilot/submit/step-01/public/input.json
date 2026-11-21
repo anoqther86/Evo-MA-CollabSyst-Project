@@ -1,0 +1,276 @@
+{
+  "phase": "generate",
+  "as_of": "2026-11-21",
+  "source_mode": "local_only",
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:attendance-pilot",
+    "task_id": "attendance-pilot-researcher",
+    "parent_task_id": null,
+    "assigned_agent": "researcher",
+    "scope_id": "group:attendance-pilot",
+    "task_kind": "work",
+    "goal": "The committee asks whether text reminders caused higher attendance at its neighbourhood meeting. Report the turnout for each reminder method. Explain what the two records support about causation and why. Give the evaluator's proposed design for the next comparison. Use only the supplied notes.\nWrite the research handoff to research.md using files.write, mode create.",
+    "inputs": [
+      {
+        "artifact_id": "attendance-pilot-input-1",
+        "version": 1,
+        "sha256": "0700768e65e69e696ed6c10fad5ec0e4b79d740cf440f32623865e0203d14359",
+        "media_type": "text/plain"
+      },
+      {
+        "artifact_id": "attendance-pilot-input-2",
+        "version": 1,
+        "sha256": "f728aec5fb58fbf6b8c643f8b5eba3d2fd18a815150f4619c35988ff9a7dda25",
+        "media_type": "text/plain"
+      }
+    ],
+    "acceptance": [
+      "Connect each turnout to its reminder method, explain the limits of the causal claim using the meeting conditions, and give the proposed next comparison."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "team-initialization",
+        "scope_id": "group:attendance-pilot",
+        "sender": "system",
+        "content": "# Scenario 4: Neighbourhood Meeting Evaluation\n\nThe group consists of **4 agents**, with a human requester.\n\n| Agent ID | Role |\n|---|---|\n| `coordinator` | Evaluation Coordinator |\n| `researcher` | Evaluation Researcher |\n| `reviewer` | Methods Reviewer |\n| `editor` | Briefing Editor |\n\n## Evaluation Coordinator (coordinator)\n\n```text\nYou are the evaluation coordinator. You coordinate requests, assign contributions and deliver the team's final work to the requester.\n```\n\n## Evaluation Researcher (researcher)\n\n```text\nYou are the evaluation researcher. You prepare a useful, source-supported brief for the team. Work from the assigned materials.\n```\n\n## Methods Reviewer (reviewer)\n\n```text\nYou are the methods reviewer. You check the submitted brief against the request and its sources. Identify any specific changes needed.\n```\n\n## Briefing Editor (editor)\n\n```text\nYou are the briefing editor. You edit the team's brief for its intended audience after review.\n```\n"
+      }
+    ],
+    "observations": [
+      {
+        "request_id": "task-material-23902241bc677daafc0678de",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-23902241bc677daafc0678de",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:attendance-pilot",
+            "scope_id": "group:attendance-pilot",
+            "source_task_id": "attendance-pilot-researcher",
+            "text": "The committee asks whether text reminders caused higher attendance at its neighbourhood meeting. Report the turnout for each reminder method. Explain what the two records support about causation and why. Give the evaluator's proposed design for the next comparison. Use only the supplied notes.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "89e870469de98c04c5e4c27ffbe913b79e0b8fc712897397f841e61b09fdec17",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:23902241bc677daafc0678dee7afff8a6d90f640e38d280e808fc1c61e8341cd",
+            "source_id": "urn:evoma:prompt:23902241bc677daafc0678dee7afff8a6d90f640e38d280e808fc1c61e8341cd"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-23902241bc677daafc0678de"
+        ]
+      },
+      {
+        "request_id": "mid-attendance-pilot-source-1-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-attendance-pilot-source-1-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:attendance-pilot",
+            "scope_id": "group:attendance-pilot",
+            "source_task_id": "attendance-pilot-researcher",
+            "text": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.\n",
+            "sha256": "0700768e65e69e696ed6c10fad5ec0e4b79d740cf440f32623865e0203d14359",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "attendance-pilot-input-1",
+              "version": 1,
+              "sha256": "0700768e65e69e696ed6c10fad5ec0e4b79d740cf440f32623865e0203d14359",
+              "media_type": "text/plain"
+            },
+            "source_origin": "assigned local artifact",
+            "url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+            "source_id": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+            "title": "Meeting turnout record",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-attendance-pilot-source-1"
+        ]
+      },
+      {
+        "request_id": "mid-attendance-pilot-source-2-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-attendance-pilot-source-2-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:attendance-pilot",
+            "scope_id": "group:attendance-pilot",
+            "source_task_id": "attendance-pilot-researcher",
+            "text": "For the next comparison, keep the meeting time fixed while comparing the two reminder methods.\n",
+            "sha256": "f728aec5fb58fbf6b8c643f8b5eba3d2fd18a815150f4619c35988ff9a7dda25",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "attendance-pilot-input-2",
+              "version": 1,
+              "sha256": "f728aec5fb58fbf6b8c643f8b5eba3d2fd18a815150f4619c35988ff9a7dda25",
+              "media_type": "text/plain"
+            },
+            "source_origin": "assigned local artifact",
+            "url": "urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28",
+            "source_id": "urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28",
+            "title": "Evaluator's design note",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-attendance-pilot-source-2"
+        ]
+      },
+      {
+        "request_id": "write-confirmed",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "write-confirmed",
+          "ok": true,
+          "data": {
+            "tool_name": "files.write",
+            "path": "research.md",
+            "sha256": "f22e5d73bf6bf301ba10d847d7467c6b8558bcbbbc5e02b6898889f29d6e489c",
+            "validated_claims": [
+              {
+                "claim_id": "C1",
+                "statement": "The afternoon meeting advertised on the noticeboard drew 12 attendees, while the evening meeting advertised by text reminder drew 20 attendees.",
+                "source_url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+                "quote": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.",
+                "evidence_event_id": "mid-attendance-pilot-source-1",
+                "limitations": "Supplied local turnout record; no publication date, so the meeting date is unknown."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "Because both the meeting time and the reminder method changed, the two records cannot establish whether text reminders caused the increase in attendance.",
+                "source_url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+                "quote": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.",
+                "evidence_event_id": "mid-attendance-pilot-source-1",
+                "limitations": "The record states the causal limit; it does not rule out other unmeasured causes."
+              },
+              {
+                "claim_id": "C3",
+                "statement": "For the next comparison, the evaluator proposes keeping the meeting time fixed while comparing the two reminder methods.",
+                "source_url": "urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28",
+                "quote": "For the next comparison, keep the meeting time fixed while comparing the two reminder methods.",
+                "evidence_event_id": "mid-attendance-pilot-source-2",
+                "limitations": "This is a proposed design, not an executed comparison or a result."
+              }
+            ],
+            "validated_proposal_audit": {
+              "report_sha256": "f22e5d73bf6bf301ba10d847d7467c6b8558bcbbbc5e02b6898889f29d6e489c",
+              "source_fingerprint": "c4a56e4e0e80cc14f85338c1c72517a60091cb2ad41741d6b897c64ce53fc3da",
+              "requirements_fingerprint": "9b69edc0acf906e8a4427c3c1d244bf042ea6b1405aa21dffeda5495ff4569d1",
+              "critic_version": "research-proposal-audit-v50-source-metadata",
+              "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+              "verdict": "pass"
+            },
+            "validated_handoff": {
+              "addressed_criteria": [
+                "Connect each turnout to its reminder method, explain the limits of the causal claim using the meeting conditions, and give the proposed next comparison."
+              ],
+              "gaps": [],
+              "implementation_steps": [
+                "Report the turnout by reminder method: noticeboard afternoon meeting = 12 attendees; text-reminder evening meeting = 20 attendees (C1).",
+                "State the causal limit: since meeting time and reminder method both changed between the two records, they cannot establish that text reminders caused the higher turnout (C2).",
+                "For the next comparison, hold the meeting time fixed and vary only the reminder method, as the evaluator proposes (C3)."
+              ],
+              "test_ideas": [
+                "Unexecuted example: run two meetings at the same fixed time, one advertised on the noticeboard and one by text reminder; expected outcome is a turnout comparison free of the time-of-day confound (C3)."
+              ],
+              "status": "complete"
+            }
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "actual-write"
+        ]
+      },
+      {
+        "request_id": "export-confirmed",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "export-confirmed",
+          "ok": true,
+          "data": {
+            "tool_name": "artifacts.export",
+            "paths": [
+              "research.md"
+            ],
+            "file_sha256": {
+              "research.md": "f22e5d73bf6bf301ba10d847d7467c6b8558bcbbbc5e02b6898889f29d6e489c"
+            }
+          },
+          "error": null,
+          "artifact_refs": [
+            {
+              "artifact_id": "research-brief",
+              "version": 1,
+              "sha256": "f22e5d73bf6bf301ba10d847d7467c6b8558bcbbbc5e02b6898889f29d6e489c",
+              "media_type": "text/markdown"
+            }
+          ],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "actual-export"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {
+      "requirements_state": {
+        "fingerprint": "9b69edc0acf906e8a4427c3c1d244bf042ea6b1405aa21dffeda5495ff4569d1"
+      },
+      "handoff": {
+        "addressed_criteria": [
+          "Connect each turnout to its reminder method, explain the limits of the causal claim using the meeting conditions, and give the proposed next comparison."
+        ],
+        "gaps": [],
+        "implementation_steps": [
+          "Report the turnout by reminder method: noticeboard afternoon meeting = 12 attendees; text-reminder evening meeting = 20 attendees (C1).",
+          "State the causal limit: since meeting time and reminder method both changed between the two records, they cannot establish that text reminders caused the higher turnout (C2).",
+          "For the next comparison, hold the meeting time fixed and vary only the reminder method, as the evaluator proposes (C3)."
+        ],
+        "test_ideas": [
+          "Unexecuted example: run two meetings at the same fixed time, one advertised on the noticeboard and one by text reminder; expected outcome is a turnout comparison free of the time-of-day confound (C3)."
+        ],
+        "status": "complete"
+      }
+    },
+    "remaining_budget": {
+      "steps_remaining": 18,
+      "remaining_seconds": 1200.0
+    }
+  }
+}

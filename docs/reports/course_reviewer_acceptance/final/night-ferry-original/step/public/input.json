@@ -1,0 +1,176 @@
+{
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:night-ferry",
+    "task_id": "night-ferry-review-report",
+    "parent_task_id": null,
+    "assigned_agent": "reviewer",
+    "scope_id": "group:night-ferry",
+    "task_kind": "review",
+    "goal": "Prepare an information brief for passengers taking the replacement night ferry. Identify the departure pier. Explain which ticket passengers can use. Describe the signal that tells passengers when to board. Use the supplied service notices.",
+    "inputs": [
+      {
+        "artifact_id": "research-brief",
+        "version": 1,
+        "sha256": "ecf2ef6ed3d715e3c3e5438f4d9d61fc03862a338c184e09a7022f0be93e7f67",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "Identify the departure pier, the valid ticket and the specific boarding signal from the supplied service notices."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "team-initialization",
+        "scope_id": "group:night-ferry",
+        "sender": "system",
+        "content": "# Scenario 3: Harbour Passenger Information\n\nThe group consists of **4 agents**, with a human requester.\n\n| Agent ID | Role |\n|---|---|\n| `coordinator` | Service Coordinator |\n| `researcher` | Passenger Information Researcher |\n| `reviewer` | Notice Reviewer |\n| `editor` | Bulletin Editor |\n\n## Service Coordinator (coordinator)\n\n```text\nYou are the service coordinator. You coordinate requests, assign contributions and deliver the team's final work to the requester.\n```\n\n## Passenger Information Researcher (researcher)\n\n```text\nYou are the passenger information researcher. You prepare a useful, source-supported brief for the team. Work from the assigned materials.\n```\n\n## Notice Reviewer (reviewer)\n\n```text\nYou are the notice reviewer. You check the submitted brief against the request and its sources. Identify any specific changes needed.\n```\n\n## Bulletin Editor (editor)\n\n```text\nYou are the bulletin editor. You edit the team's brief for its intended audience after review.\n```\n"
+      }
+    ],
+    "observations": [
+      {
+        "request_id": "review-report-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "review-report-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "research.md",
+            "artifact_ref": {
+              "artifact_id": "research-brief",
+              "version": 1,
+              "sha256": "ecf2ef6ed3d715e3c3e5438f4d9d61fc03862a338c184e09a7022f0be93e7f67",
+              "media_type": "text/markdown"
+            },
+            "text": "## Research findings\n\nThe replacement night ferry departs from Lantern Pier.\nSource: urn:evoma:artifact:325b5e3aab5dd5750a3437f50667ee748c472df7208ac27e9be89e1e28108f5d\n\nA standard harbour ticket is valid on the replacement night ferry.\nSource: urn:evoma:artifact:325b5e3aab5dd5750a3437f50667ee748c472df7208ac27e9be89e1e28108f5d\n\nPassengers are instructed to board the replacement ferry when two blue lamps are lit.\nSource: urn:evoma:artifact:bbc2acda0ccd735c728658704840fd9c62dbb982824b6a9eafb9c229e6d20898\n\n## Research handoff\n\nStatus: COMPLETE\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: The replacement night ferry departs from Lantern Pier.\n  - Conditions: From a supplied replacement service notice; no publication date is given, so the notice's currency is unknown.\n- **C2** (line 6) → S1\n  - Quote: A standard harbour ticket is valid on the replacement night ferry.\n  - Conditions: Same supplied notice; no date or issuing authority is stated.\n- **C3** (line 9) → S2\n  - Quote: Board the replacement ferry when two blue lamps are lit.\n  - Conditions: From a supplied boarding notice; no date is given, and the notice does not say where the lamps are located.\n\n- S1: <urn:evoma:artifact:325b5e3aab5dd5750a3437f50667ee748c472df7208ac27e9be89e1e28108f5d>; event: `mid-night-ferry-source-1`; origin: `assigned local artifact`\n- S2: <urn:evoma:artifact:bbc2acda0ccd735c728658704840fd9c62dbb982824b6a9eafb9c229e6d20898>; event: `mid-night-ferry-source-2`; origin: `assigned local artifact`\n\nQuotes establish provenance, not semantic support.\n"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "review-report-event"
+        ]
+      },
+      {
+        "request_id": "task-material-5856df9cfae94fc3b3b56b09",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-5856df9cfae94fc3b3b56b09",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:night-ferry",
+            "scope_id": "group:night-ferry",
+            "source_task_id": "night-ferry-researcher",
+            "text": "Prepare an information brief for passengers taking the replacement night ferry. Identify the departure pier. Explain which ticket passengers can use. Describe the signal that tells passengers when to board. Use the supplied service notices.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "33723089caa4cf711f0d82e47854b9eefcfda9f1d76ebfb829aa3bf8b234709c",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:5856df9cfae94fc3b3b56b09992fed706b5f9e11999cacf4d0273d0422d7fd63",
+            "source_id": "urn:evoma:prompt:5856df9cfae94fc3b3b56b09992fed706b5f9e11999cacf4d0273d0422d7fd63"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-5856df9cfae94fc3b3b56b09"
+        ]
+      },
+      {
+        "request_id": "mid-night-ferry-source-1-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-night-ferry-source-1-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:night-ferry",
+            "scope_id": "group:night-ferry",
+            "source_task_id": "night-ferry-researcher",
+            "text": "The replacement night ferry departs from Lantern Pier.\nA standard harbour ticket is valid on the replacement night ferry.\n",
+            "sha256": "e3345b81ca0690d7746f1f0fc2d282a57c74cc680d3da71c88c8d95a0674d675",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "night-ferry-input-1",
+              "version": 1,
+              "sha256": "e3345b81ca0690d7746f1f0fc2d282a57c74cc680d3da71c88c8d95a0674d675",
+              "media_type": "text/plain"
+            },
+            "source_origin": "assigned local artifact",
+            "url": "urn:evoma:artifact:325b5e3aab5dd5750a3437f50667ee748c472df7208ac27e9be89e1e28108f5d",
+            "source_id": "urn:evoma:artifact:325b5e3aab5dd5750a3437f50667ee748c472df7208ac27e9be89e1e28108f5d",
+            "title": "Replacement service notice",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-night-ferry-source-1"
+        ]
+      },
+      {
+        "request_id": "mid-night-ferry-source-2-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-night-ferry-source-2-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:night-ferry",
+            "scope_id": "group:night-ferry",
+            "source_task_id": "night-ferry-researcher",
+            "text": "Board the replacement ferry when two blue lamps are lit.\n",
+            "sha256": "52ea516ed7e76fe77a0a47dd2386fed9d73454d24d931b52f47f3458c6b72569",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "night-ferry-input-2",
+              "version": 1,
+              "sha256": "52ea516ed7e76fe77a0a47dd2386fed9d73454d24d931b52f47f3458c6b72569",
+              "media_type": "text/plain"
+            },
+            "source_origin": "assigned local artifact",
+            "url": "urn:evoma:artifact:bbc2acda0ccd735c728658704840fd9c62dbb982824b6a9eafb9c229e6d20898",
+            "source_id": "urn:evoma:artifact:bbc2acda0ccd735c728658704840fd9c62dbb982824b6a9eafb9c229e6d20898",
+            "title": "Boarding notice",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-night-ferry-source-2"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 20,
+      "remaining_seconds": 1200.0
+    }
+  },
+  "source_mode": "local_only",
+  "as_of": "2026-11-21",
+  "phase": "review-initial"
+}

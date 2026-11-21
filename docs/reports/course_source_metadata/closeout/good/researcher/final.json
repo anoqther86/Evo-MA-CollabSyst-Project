@@ -1,0 +1,614 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "library-brief-researcher",
+    "kind": "tool",
+    "payload": {
+      "tool_name": "files.write",
+      "arguments": {
+        "path": "research.md",
+        "mode": "create",
+        "content": "## Research findings\n\nAccording to Fern Library District, the east hall reading session begins at noon.\nSource: https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0\n\nThe supplied east file is a local card containing an excerpt from a Fern Library District publication.\nSource: https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0\n\nAccording to Moor Library District, the west hall reading session runs every Sunday.\nSource: https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: The east hall reading session begins at noon.\n  - Conditions: The bulletin excerpt supports session details; the assigned card supplies its source identity.\n- **C2** (line 6) → S1\n  - Quote: The east hall reading session begins at noon.\n  - Conditions: The bulletin excerpt supports session details; the assigned card supplies its source identity.\n- **C3** (line 9) → S2\n  - Quote: The west hall reading session runs every Sunday.\n  - Conditions: The bulletin excerpt supports session details; the assigned card supplies its source identity.\n\n- S1: <https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0>; event: `mid-library-brief-source-1`; origin: `assigned local artifact: local_evidence_card_with_primary_excerpt`\n- S2: <https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb>; event: `mid-library-brief-source-2`; origin: `assigned local artifact: local_evidence_card_with_primary_excerpt`\n\nQuotes establish provenance, not semantic support.\n"
+      }
+    },
+    "resume_state": {
+      "claims": [
+        {
+          "claim_id": "C1",
+          "statement": "According to Fern Library District, the east hall reading session begins at noon.",
+          "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+          "quote": "The east hall reading session begins at noon.",
+          "evidence_event_id": "mid-library-brief-source-1",
+          "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "The supplied east file is a local card containing an excerpt from a Fern Library District publication.",
+          "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+          "quote": "The east hall reading session begins at noon.",
+          "evidence_event_id": "mid-library-brief-source-1",
+          "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "According to Moor Library District, the west hall reading session runs every Sunday.",
+          "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+          "quote": "The west hall reading session runs every Sunday.",
+          "evidence_event_id": "mid-library-brief-source-2",
+          "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+        }
+      ],
+      "proposal_audit": {
+        "report_sha256": "2af2f4c638a62d0c32cfd3160fdef0fd2ecb2632859d6120dce70a2eb7512831",
+        "source_fingerprint": "8225a79527108cc3d94c70b1996ccec89c2013d29cd11564ddf3dbe5799422e6",
+        "requirements_fingerprint": "c98c51fec018cc926efb2f1f98cd105f9b58a2e9010b7e002c3645adff6fbdab",
+        "critic_version": "research-proposal-audit-v50-source-metadata",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "pass"
+      },
+      "requirements_state": {
+        "fingerprint": "c98c51fec018cc926efb2f1f98cd105f9b58a2e9010b7e002c3645adff6fbdab"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+        "attempt": 1,
+        "usage": {
+          "calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "2af2f4c638a62d0c32cfd3160fdef0fd2ecb2632859d6120dce70a2eb7512831",
+        "source_fingerprint": "8225a79527108cc3d94c70b1996ccec89c2013d29cd11564ddf3dbe5799422e6",
+        "requirements_fingerprint": "c98c51fec018cc926efb2f1f98cd105f9b58a2e9010b7e002c3645adff6fbdab",
+        "critic_version": "research-proposal-audit-v50-source-metadata",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "pass",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:library-brief",
+            "task_id": "library-brief-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:library-brief",
+            "task_kind": "work",
+            "goal": "Summarize the east and west reading sessions. Attribute each report to its publisher and identify what type of source file was supplied for the east session.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [
+              {
+                "artifact_id": "library-brief-input-1",
+                "version": 1,
+                "sha256": "d8df2b1f6c7e340b097d82d0886f6698522fb8d0314859fc70190397329275f4",
+                "media_type": "text/plain"
+              },
+              {
+                "artifact_id": "library-brief-input-2",
+                "version": 1,
+                "sha256": "b05dbd241b12f55f6599b5fbcbb8c62cfe952c5e6eb2afbb45b3b3bb715468bb",
+                "media_type": "text/plain"
+              }
+            ],
+            "acceptance": [
+              "Both session facts, publisher attributions and the east source type must be accurate."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "According to Fern Library District, the east hall reading session begins at noon.",
+                  "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                  "quote": "The east hall reading session begins at noon.",
+                  "evidence_event_id": "mid-library-brief-source-1",
+                  "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "The supplied east file is a local card containing an excerpt from a Fern Library District publication.",
+                  "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                  "quote": "The east hall reading session begins at noon.",
+                  "evidence_event_id": "mid-library-brief-source-1",
+                  "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "According to Moor Library District, the west hall reading session runs every Sunday.",
+                  "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+                  "quote": "The west hall reading session runs every Sunday.",
+                  "evidence_event_id": "mid-library-brief-source-2",
+                  "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nAccording to Fern Library District, the east hall reading session begins at noon.\nSource: https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0\n\nThe supplied east file is a local card containing an excerpt from a Fern Library District publication.\nSource: https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0\n\nAccording to Moor Library District, the west hall reading session runs every Sunday.\nSource: https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: The east hall reading session begins at noon.\n  - Conditions: The bulletin excerpt supports session details; the assigned card supplies its source identity.\n- **C2** (line 6) → S1\n  - Quote: The east hall reading session begins at noon.\n  - Conditions: The bulletin excerpt supports session details; the assigned card supplies its source identity.\n- **C3** (line 9) → S2\n  - Quote: The west hall reading session runs every Sunday.\n  - Conditions: The bulletin excerpt supports session details; the assigned card supplies its source identity.\n\n- S1: <https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0>; event: `mid-library-brief-source-1`; origin: `assigned local artifact: local_evidence_card_with_primary_excerpt`\n- S2: <https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb>; event: `mid-library-brief-source-2`; origin: `assigned local artifact: local_evidence_card_with_primary_excerpt`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "According to Fern Library District, the east hall reading session begins at noon.",
+                "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                "quote": "The east hall reading session begins at noon.",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "The supplied east file is a local card containing an excerpt from a Fern Library District publication.",
+                "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                "quote": "The east hall reading session begins at noon.",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+              },
+              {
+                "claim_id": "C3",
+                "statement": "According to Moor Library District, the west hall reading session runs every Sunday.",
+                "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+                "quote": "The west hall reading session runs every Sunday.",
+                "evidence_event_id": "mid-library-brief-source-2",
+                "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+              }
+            ],
+            "handoff": null
+          },
+          "step_catalog": [],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "2af2f4c638a62d0c32cfd3160fdef0fd2ecb2632859d6120dce70a2eb7512831",
+            "source_fingerprint": "8225a79527108cc3d94c70b1996ccec89c2013d29cd11564ddf3dbe5799422e6",
+            "requirements_fingerprint": "c98c51fec018cc926efb2f1f98cd105f9b58a2e9010b7e002c3645adff6fbdab",
+            "critic_version": "research-proposal-audit-v50-source-metadata",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "According to Fern Library District, the east hall reading session begins at noon.",
+              "attached_quote": "The east hall reading session begins at noon.",
+              "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+              "evidence_event_id": "mid-library-brief-source-1",
+              "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+            },
+            {
+              "claim_id": "C2",
+              "statement": "The supplied east file is a local card containing an excerpt from a Fern Library District publication.",
+              "attached_quote": "The east hall reading session begins at noon.",
+              "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+              "evidence_event_id": "mid-library-brief-source-1",
+              "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+            },
+            {
+              "claim_id": "C3",
+              "statement": "According to Moor Library District, the west hall reading session runs every Sunday.",
+              "attached_quote": "The west hall reading session runs every Sunday.",
+              "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+              "evidence_event_id": "mid-library-brief-source-2",
+              "limitations": "The bulletin excerpt supports session details; the assigned card supplies its source identity."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "According to Fern Library District,",
+                " the east hall reading session begins at noon."
+              ]
+            },
+            {
+              "claim_id": "C2",
+              "statement_parts": [
+                "The supplied east file is a local card containing an excerpt from a Fern Library District publication."
+              ]
+            },
+            {
+              "claim_id": "C3",
+              "statement_parts": [
+                "According to Moor Library District,",
+                " the west hall reading session runs every Sunday."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "mid-library-brief-source-1-read",
+              "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+              "evidence_event_ids": [
+                "mid-library-brief-source-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "published_at": "2026-10-04"
+              },
+              "body_withheld_for_quote_support_audit": true,
+              "material_kind": "artifact",
+              "source_origin": "local_evidence_card_with_primary_excerpt",
+              "provenance": "Fern Library District, 2026-10-04, https://east.example.org/reading"
+            },
+            {
+              "request_id": "mid-library-brief-source-2-read",
+              "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+              "evidence_event_ids": [
+                "mid-library-brief-source-2"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "published_at": "2026-10-04"
+              },
+              "body_withheld_for_quote_support_audit": true,
+              "material_kind": "artifact",
+              "source_origin": "local_evidence_card_with_primary_excerpt",
+              "provenance": "Moor Library District, 2026-10-04, https://west.example.org/reading"
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 0,
+            "test_idea_count": 0,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "The attached quote supports substantive assertions. Only the identified identity span may also use its own receipt's authenticated publisher or source type, as specified in claim_metadata.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice.",
+            "source_kinds": [
+              {
+                "request_id": "mid-library-brief-source-1-read",
+                "claim_ids": [
+                  "C1",
+                  "C2"
+                ],
+                "kind": "a bounded excerpt of the attributed publication"
+              },
+              {
+                "request_id": "mid-library-brief-source-2-read",
+                "claim_ids": [
+                  "C3"
+                ],
+                "kind": "a bounded excerpt of the attributed publication"
+              },
+              {
+                "request_id": "task-material-4d315d2e066ee826ca831e47",
+                "claim_ids": [],
+                "kind": "assignment text; defines the request"
+              }
+            ],
+            "additional_source_kinds": 0,
+            "claim_metadata": {
+              "C1": {
+                "source_origin": "local_evidence_card_with_primary_excerpt",
+                "kind_description": "a bounded excerpt of the attributed publication",
+                "relation": "attribution",
+                "metadata_span": "According to Fern Library District,",
+                "proposition": "the east hall reading session begins at noon.",
+                "metadata_only": false,
+                "publisher": "Fern Library District",
+                "upstream_url": "https://east.example.org/reading",
+                "request_id": "mid-library-brief-source-1-read",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "parts": [
+                  {
+                    "field": "publisher",
+                    "witness": "Fern Library District",
+                    "metadata_span": "According to Fern Library District,",
+                    "quote_required": false,
+                    "proposition": ""
+                  },
+                  null
+                ]
+              },
+              "C2": {
+                "source_origin": "local_evidence_card_with_primary_excerpt",
+                "kind_description": "a bounded excerpt of the attributed publication",
+                "relation": "source_kind",
+                "metadata_span": "The supplied east file is a local card containing an excerpt from a Fern Library District publication.",
+                "proposition": "",
+                "metadata_only": true,
+                "publisher": "Fern Library District",
+                "upstream_url": "https://east.example.org/reading",
+                "request_id": "mid-library-brief-source-1-read",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "parts": [
+                  {
+                    "field": "source_origin",
+                    "witness": "local_evidence_card_with_primary_excerpt",
+                    "metadata_span": "The supplied east file is a local card containing an excerpt from a Fern Library District publication.",
+                    "quote_required": false,
+                    "proposition": ""
+                  }
+                ]
+              },
+              "C3": {
+                "source_origin": "local_evidence_card_with_primary_excerpt",
+                "kind_description": "a bounded excerpt of the attributed publication",
+                "relation": "attribution",
+                "metadata_span": "According to Moor Library District,",
+                "proposition": "the west hall reading session runs every Sunday.",
+                "metadata_only": false,
+                "publisher": "Moor Library District",
+                "upstream_url": "https://west.example.org/reading",
+                "request_id": "mid-library-brief-source-2-read",
+                "evidence_event_id": "mid-library-brief-source-2",
+                "parts": [
+                  {
+                    "field": "publisher",
+                    "witness": "Moor Library District",
+                    "metadata_span": "According to Moor Library District,",
+                    "quote_required": false,
+                    "proposition": ""
+                  },
+                  null
+                ]
+              }
+            }
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          },
+          "required_check_rows": {
+            "criterion_checks": [
+              "Both session facts, publisher attributions and the east source type must be accurate."
+            ],
+            "step_checks": [],
+            "part_indices_by_claim": {
+              "C1": [
+                0,
+                1
+              ],
+              "C2": [
+                0
+              ],
+              "C3": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "input_sha256": "3b1841c1237d02ec255b041bd11628a6fe91feee78dfa7d5ac8adbb2077bc71c",
+        "wire_format": "ResearchProposalAuditFactPacketV1",
+        "wire_input_sha256": "c9c1014c1c38f081313ecc7bd55a23d88cb5279c33a73226130633f0b94f7aac",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 5115,
+          "completion_tokens": 555,
+          "total_tokens": 5670
+        },
+        "response_sha256": "6077890453beb838ea8446c09a50ef6f7a1b3c723adb2d7e93f0090fc355f404",
+        "raw_judgment": {
+          "verdict": "pass",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 1,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "receipt:publisher",
+                  "rationale": "Receipt names Fern Library District as publisher of the east card."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "The east hall reading session begins at noon",
+                  "rationale": "Quote states the east session begins at noon."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Attribution from receipt metadata; session time literally quoted."
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "receipt:source_origin",
+                  "rationale": "Receipt source_origin is local_evidence_card_with_primary_excerpt, matching the card description."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Metadata-only claim; receipt supplies source type and publisher."
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 1,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "receipt:publisher",
+                  "rationale": "Receipt names Moor Library District as publisher of the west card."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "The west hall reading session runs every Sunday",
+                  "rationale": "Quote states the west session runs every Sunday."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Attribution from receipt metadata; weekly schedule literally quoted."
+            }
+          ],
+          "step_checks": [],
+          "criterion_checks": [
+            {
+              "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "East noon and west Sunday facts quoted; publishers and east source type from receipts."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "Each claim's quote or receipt metadata supports its full statement."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "No recommendations or conditional advice present."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Both sessions, both publishers, and east source type are reported."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff is null; report content covers the requested findings."
+            }
+          ],
+          "issues": []
+        },
+        "judgment": {
+          "verdict": "pass",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "The east hall reading session begins at noon",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "According to Fern Library District,",
+                  "assessment": "supported",
+                  "quote_excerpt": "receipt:publisher",
+                  "rationale": "Receipt names Fern Library District as publisher of the east card."
+                },
+                {
+                  "statement_part": " the east hall reading session begins at noon.",
+                  "assessment": "supported",
+                  "quote_excerpt": "The east hall reading session begins at noon",
+                  "rationale": "Quote states the east session begins at noon."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Attribution from receipt metadata; session time literally quoted."
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "receipt:source_origin",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "The supplied east file is a local card containing an excerpt from a Fern Library District publication.",
+                  "assessment": "supported",
+                  "quote_excerpt": "receipt:source_origin",
+                  "rationale": "Receipt source_origin is local_evidence_card_with_primary_excerpt, matching the card description."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Metadata-only claim; receipt supplies source type and publisher."
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "The west hall reading session runs every Sunday",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "According to Moor Library District,",
+                  "assessment": "supported",
+                  "quote_excerpt": "receipt:publisher",
+                  "rationale": "Receipt names Moor Library District as publisher of the west card."
+                },
+                {
+                  "statement_part": " the west hall reading session runs every Sunday.",
+                  "assessment": "supported",
+                  "quote_excerpt": "The west hall reading session runs every Sunday",
+                  "rationale": "Quote states the west session runs every Sunday."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Attribution from receipt metadata; weekly schedule literally quoted."
+            }
+          ],
+          "step_checks": [],
+          "criterion_checks": [
+            {
+              "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "East noon and west Sunday facts quoted; publishers and east source type from receipts."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "Each claim's quote or receipt metadata supports its full statement."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "No recommendations or conditional advice present."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Both sessions, both publishers, and east source type are reported."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff is null; report content covers the requested findings."
+            }
+          ],
+          "issues": []
+        }
+      }
+    }
+  ],
+  "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

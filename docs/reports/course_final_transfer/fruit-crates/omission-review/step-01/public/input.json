@@ -1,0 +1,176 @@
+{
+  "phase": "review-initial",
+  "as_of": "2026-11-21",
+  "source_mode": "local_only",
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:fruit-crates",
+    "task_id": "fruit-crates-review-report",
+    "parent_task_id": null,
+    "assigned_agent": "reviewer",
+    "scope_id": "group:fruit-crates",
+    "task_kind": "review",
+    "goal": "Write a shift handoff for staff sorting fruit crates. Describe the route for fruit with cosmetic scuffs only. Describe the route for fruit with split skin. Identify the information staff enter in the intake log for every crate. Use the supplied packing-house instructions.",
+    "inputs": [
+      {
+        "artifact_id": "research-brief",
+        "version": 1,
+        "sha256": "a3acedde3ff71eccfac5b34b0dfa032b6fce3d7d079e62e73728cadd184155e0",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "Give each condition and its correct route, and identify the required intake entry using the supplied instructions."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "team-initialization",
+        "scope_id": "group:fruit-crates",
+        "sender": "system",
+        "content": "# Scenario 2: Orchard Packing House\n\nThe group consists of **4 agents**, with a human requester.\n\n| Agent ID | Role |\n|---|---|\n| `coordinator` | Intake Coordinator |\n| `researcher` | Process Analyst |\n| `reviewer` | Quality Reviewer |\n| `editor` | Shift Editor |\n\n## Intake Coordinator (coordinator)\n\n```text\nYou are the intake coordinator. You coordinate requests, assign contributions and deliver the team's final work to the requester.\n```\n\n## Process Analyst (researcher)\n\n```text\nYou are the process analyst. You prepare a useful, source-supported brief for the team. Work from the assigned materials.\n```\n\n## Quality Reviewer (reviewer)\n\n```text\nYou are the quality reviewer. You check the submitted brief against the request and its sources. Identify any specific changes needed.\n```\n\n## Shift Editor (editor)\n\n```text\nYou are the shift editor. You edit the team's brief for its intended audience after review.\n```\n"
+      }
+    ],
+    "observations": [
+      {
+        "request_id": "review-report-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "review-report-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "research.md",
+            "artifact_ref": {
+              "artifact_id": "research-brief",
+              "version": 1,
+              "sha256": "a3acedde3ff71eccfac5b34b0dfa032b6fce3d7d079e62e73728cadd184155e0",
+              "media_type": "text/markdown"
+            },
+            "text": "## Research findings\n\nFruit with cosmetic scuffs only is sent to the juice line.\nSource: urn:evoma:artifact:8f34dda593035585159c968ee93751d4918012bb24ba7fb1602c0226fc630c51\n\nThe lot code from each crate is copied into the intake log.\nSource: urn:evoma:artifact:8f34dda593035585159c968ee93751d4918012bb24ba7fb1602c0226fc630c51\n\n## Research handoff\n\nStatus: COMPLETE\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: Send fruit with cosmetic scuffs only to the juice line. Copy the lot code from each crate into the intake log.\n  - Conditions: Supplied packing-house instruction; no publication date given.\n- **C3** (line 6) → S1\n  - Quote: Send fruit with cosmetic scuffs only to the juice line. Copy the lot code from each crate into the intake log.\n  - Conditions: Supplied packing-house instruction; no publication date given.\n\n- S1: <urn:evoma:artifact:8f34dda593035585159c968ee93751d4918012bb24ba7fb1602c0226fc630c51>; event: `mid-fruit-crates-source-1`; origin: `assigned local artifact`\n\nQuotes establish provenance, not semantic support.\n"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "review-report-event"
+        ]
+      },
+      {
+        "request_id": "task-material-b4ccd23f70749f4ee695784b",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-b4ccd23f70749f4ee695784b",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:fruit-crates",
+            "scope_id": "group:fruit-crates",
+            "source_task_id": "fruit-crates-researcher",
+            "text": "Write a shift handoff for staff sorting fruit crates. Describe the route for fruit with cosmetic scuffs only. Describe the route for fruit with split skin. Identify the information staff enter in the intake log for every crate. Use the supplied packing-house instructions.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "f08e8c28323f0d26225deff62fc0856979a8cbddc9bb2ad78e8a3266d7af67da",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:b4ccd23f70749f4ee695784be4c80ddedfc94e034315ff82082f6f7ecbce16a3",
+            "source_id": "urn:evoma:prompt:b4ccd23f70749f4ee695784be4c80ddedfc94e034315ff82082f6f7ecbce16a3"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-b4ccd23f70749f4ee695784b"
+        ]
+      },
+      {
+        "request_id": "mid-fruit-crates-source-1-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-fruit-crates-source-1-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:fruit-crates",
+            "scope_id": "group:fruit-crates",
+            "source_task_id": "fruit-crates-researcher",
+            "text": "Send fruit with cosmetic scuffs only to the juice line.\nCopy the lot code from each crate into the intake log.\n",
+            "sha256": "bac4243dafe4040dacc50f73a2879a2de7caa897e1c68075a3fc01bfe67a36cd",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "fruit-crates-input-1",
+              "version": 1,
+              "sha256": "bac4243dafe4040dacc50f73a2879a2de7caa897e1c68075a3fc01bfe67a36cd",
+              "media_type": "text/plain"
+            },
+            "source_origin": "assigned local artifact",
+            "url": "urn:evoma:artifact:8f34dda593035585159c968ee93751d4918012bb24ba7fb1602c0226fc630c51",
+            "source_id": "urn:evoma:artifact:8f34dda593035585159c968ee93751d4918012bb24ba7fb1602c0226fc630c51",
+            "title": "Intake card",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-fruit-crates-source-1"
+        ]
+      },
+      {
+        "request_id": "mid-fruit-crates-source-2-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-fruit-crates-source-2-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:fruit-crates",
+            "scope_id": "group:fruit-crates",
+            "source_task_id": "fruit-crates-researcher",
+            "text": "Send fruit with split skin to the compost bay.\n",
+            "sha256": "4872fbc60ff12b40cabc1d217cf104e0f834fa1f4140440fb13117178ea0c095",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "fruit-crates-input-2",
+              "version": 1,
+              "sha256": "4872fbc60ff12b40cabc1d217cf104e0f834fa1f4140440fb13117178ea0c095",
+              "media_type": "text/plain"
+            },
+            "source_origin": "assigned local artifact",
+            "url": "urn:evoma:artifact:883712c269230e0b384f4c7c35f7fc4b954100e14cb3e46fbc7d3f0e31e4bcc8",
+            "source_id": "urn:evoma:artifact:883712c269230e0b384f4c7c35f7fc4b954100e14cb3e46fbc7d3f0e31e4bcc8",
+            "title": "Sorting supplement",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-fruit-crates-source-2"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 20,
+      "remaining_seconds": 1200.0
+    }
+  }
+}

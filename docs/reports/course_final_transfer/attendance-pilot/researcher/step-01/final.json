@@ -1,0 +1,703 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "attendance-pilot-researcher",
+    "kind": "tool",
+    "payload": {
+      "tool_name": "files.write",
+      "arguments": {
+        "path": "research.md",
+        "mode": "create",
+        "content": "## Research findings\n\nThe afternoon meeting advertised on the noticeboard drew 12 attendees, while the evening meeting advertised by text reminder drew 20 attendees.\nSource: urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea\n\nBecause both the meeting time and the reminder method changed, the two records cannot establish whether text reminders caused the increase in attendance.\nSource: urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea\n\nFor the next comparison, the evaluator proposes keeping the meeting time fixed while comparing the two reminder methods.\nSource: urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Report the turnout by reminder method: noticeboard afternoon meeting = 12 attendees; text-reminder evening meeting = 20 attendees (C1).\n- State the causal limit: since meeting time and reminder method both changed between the two records, they cannot establish that text reminders caused the higher turnout (C2).\n- For the next comparison, hold the meeting time fixed and vary only the reminder method, as the evaluator proposes (C3).\n\n### Proposed tests (not executed)\n- Unexecuted example: run two meetings at the same fixed time, one advertised on the noticeboard and one by text reminder; expected outcome is a turnout comparison free of the time-of-day confound (C3).\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: The afternoon meeting advertised on the noticeboard drew 12 attendees. The evening meeting advertised by text reminder drew 20 attendees. Both meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.\n  - Conditions: Supplied local turnout record; no publication date, so the meeting date is unknown.\n- **C2** (line 6) → S1\n  - Quote: The afternoon meeting advertised on the noticeboard drew 12 attendees. The evening meeting advertised by text reminder drew 20 attendees. Both meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.\n  - Conditions: The record states the causal limit; it does not rule out other unmeasured causes.\n- **C3** (line 9) → S2\n  - Quote: For the next comparison, keep the meeting time fixed while comparing the two reminder methods.\n  - Conditions: This is a proposed design, not an executed comparison or a result.\n\n- S1: <urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea>; event: `mid-attendance-pilot-source-1`; origin: `assigned local artifact`\n- S2: <urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28>; event: `mid-attendance-pilot-source-2`; origin: `assigned local artifact`\n\nQuotes establish provenance, not semantic support.\n"
+      }
+    },
+    "resume_state": {
+      "claims": [
+        {
+          "claim_id": "C1",
+          "statement": "The afternoon meeting advertised on the noticeboard drew 12 attendees, while the evening meeting advertised by text reminder drew 20 attendees.",
+          "source_url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+          "quote": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.",
+          "evidence_event_id": "mid-attendance-pilot-source-1",
+          "limitations": "Supplied local turnout record; no publication date, so the meeting date is unknown."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "Because both the meeting time and the reminder method changed, the two records cannot establish whether text reminders caused the increase in attendance.",
+          "source_url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+          "quote": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.",
+          "evidence_event_id": "mid-attendance-pilot-source-1",
+          "limitations": "The record states the causal limit; it does not rule out other unmeasured causes."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "For the next comparison, the evaluator proposes keeping the meeting time fixed while comparing the two reminder methods.",
+          "source_url": "urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28",
+          "quote": "For the next comparison, keep the meeting time fixed while comparing the two reminder methods.",
+          "evidence_event_id": "mid-attendance-pilot-source-2",
+          "limitations": "This is a proposed design, not an executed comparison or a result."
+        }
+      ],
+      "handoff": {
+        "addressed_criteria": [
+          "Connect each turnout to its reminder method, explain the limits of the causal claim using the meeting conditions, and give the proposed next comparison."
+        ],
+        "gaps": [],
+        "implementation_steps": [
+          "Report the turnout by reminder method: noticeboard afternoon meeting = 12 attendees; text-reminder evening meeting = 20 attendees (C1).",
+          "State the causal limit: since meeting time and reminder method both changed between the two records, they cannot establish that text reminders caused the higher turnout (C2).",
+          "For the next comparison, hold the meeting time fixed and vary only the reminder method, as the evaluator proposes (C3)."
+        ],
+        "test_ideas": [
+          "Unexecuted example: run two meetings at the same fixed time, one advertised on the noticeboard and one by text reminder; expected outcome is a turnout comparison free of the time-of-day confound (C3)."
+        ],
+        "status": "complete"
+      },
+      "proposal_audit": {
+        "report_sha256": "f22e5d73bf6bf301ba10d847d7467c6b8558bcbbbc5e02b6898889f29d6e489c",
+        "source_fingerprint": "c4a56e4e0e80cc14f85338c1c72517a60091cb2ad41741d6b897c64ce53fc3da",
+        "requirements_fingerprint": "9b69edc0acf906e8a4427c3c1d244bf042ea6b1405aa21dffeda5495ff4569d1",
+        "critic_version": "research-proposal-audit-v50-source-metadata",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "pass"
+      },
+      "requirements_state": {
+        "fingerprint": "9b69edc0acf906e8a4427c3c1d244bf042ea6b1405aa21dffeda5495ff4569d1"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 8674,
+          "completion_tokens": 464,
+          "total_tokens": 9138
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "f22e5d73bf6bf301ba10d847d7467c6b8558bcbbbc5e02b6898889f29d6e489c",
+        "source_fingerprint": "c4a56e4e0e80cc14f85338c1c72517a60091cb2ad41741d6b897c64ce53fc3da",
+        "requirements_fingerprint": "9b69edc0acf906e8a4427c3c1d244bf042ea6b1405aa21dffeda5495ff4569d1",
+        "critic_version": "research-proposal-audit-v50-source-metadata",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "pass",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:attendance-pilot",
+            "task_id": "attendance-pilot-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:attendance-pilot",
+            "task_kind": "work",
+            "goal": "The committee asks whether text reminders caused higher attendance at its neighbourhood meeting. Report the turnout for each reminder method. Explain what the two records support about causation and why. Give the evaluator's proposed design for the next comparison. Use only the supplied notes.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [
+              {
+                "artifact_id": "attendance-pilot-input-1",
+                "version": 1,
+                "sha256": "0700768e65e69e696ed6c10fad5ec0e4b79d740cf440f32623865e0203d14359",
+                "media_type": "text/plain"
+              },
+              {
+                "artifact_id": "attendance-pilot-input-2",
+                "version": 1,
+                "sha256": "f728aec5fb58fbf6b8c643f8b5eba3d2fd18a815150f4619c35988ff9a7dda25",
+                "media_type": "text/plain"
+              }
+            ],
+            "acceptance": [
+              "Connect each turnout to its reminder method, explain the limits of the causal claim using the meeting conditions, and give the proposed next comparison."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "The afternoon meeting advertised on the noticeboard drew 12 attendees, while the evening meeting advertised by text reminder drew 20 attendees.",
+                  "source_url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+                  "quote": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.",
+                  "evidence_event_id": "mid-attendance-pilot-source-1",
+                  "limitations": "Supplied local turnout record; no publication date, so the meeting date is unknown."
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "Because both the meeting time and the reminder method changed, the two records cannot establish whether text reminders caused the increase in attendance.",
+                  "source_url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+                  "quote": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.",
+                  "evidence_event_id": "mid-attendance-pilot-source-1",
+                  "limitations": "The record states the causal limit; it does not rule out other unmeasured causes."
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "For the next comparison, the evaluator proposes keeping the meeting time fixed while comparing the two reminder methods.",
+                  "source_url": "urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28",
+                  "quote": "For the next comparison, keep the meeting time fixed while comparing the two reminder methods.",
+                  "evidence_event_id": "mid-attendance-pilot-source-2",
+                  "limitations": "This is a proposed design, not an executed comparison or a result."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nThe afternoon meeting advertised on the noticeboard drew 12 attendees, while the evening meeting advertised by text reminder drew 20 attendees.\nSource: urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea\n\nBecause both the meeting time and the reminder method changed, the two records cannot establish whether text reminders caused the increase in attendance.\nSource: urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea\n\nFor the next comparison, the evaluator proposes keeping the meeting time fixed while comparing the two reminder methods.\nSource: urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Report the turnout by reminder method: noticeboard afternoon meeting = 12 attendees; text-reminder evening meeting = 20 attendees (C1).\n- State the causal limit: since meeting time and reminder method both changed between the two records, they cannot establish that text reminders caused the higher turnout (C2).\n- For the next comparison, hold the meeting time fixed and vary only the reminder method, as the evaluator proposes (C3).\n\n### Proposed tests (not executed)\n- Unexecuted example: run two meetings at the same fixed time, one advertised on the noticeboard and one by text reminder; expected outcome is a turnout comparison free of the time-of-day confound (C3).\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: The afternoon meeting advertised on the noticeboard drew 12 attendees. The evening meeting advertised by text reminder drew 20 attendees. Both meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.\n  - Conditions: Supplied local turnout record; no publication date, so the meeting date is unknown.\n- **C2** (line 6) → S1\n  - Quote: The afternoon meeting advertised on the noticeboard drew 12 attendees. The evening meeting advertised by text reminder drew 20 attendees. Both meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.\n  - Conditions: The record states the causal limit; it does not rule out other unmeasured causes.\n- **C3** (line 9) → S2\n  - Quote: For the next comparison, keep the meeting time fixed while comparing the two reminder methods.\n  - Conditions: This is a proposed design, not an executed comparison or a result.\n\n- S1: <urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea>; event: `mid-attendance-pilot-source-1`; origin: `assigned local artifact`\n- S2: <urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28>; event: `mid-attendance-pilot-source-2`; origin: `assigned local artifact`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "The afternoon meeting advertised on the noticeboard drew 12 attendees, while the evening meeting advertised by text reminder drew 20 attendees.",
+                "source_url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+                "quote": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.",
+                "evidence_event_id": "mid-attendance-pilot-source-1",
+                "limitations": "Supplied local turnout record; no publication date, so the meeting date is unknown."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "Because both the meeting time and the reminder method changed, the two records cannot establish whether text reminders caused the increase in attendance.",
+                "source_url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+                "quote": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.",
+                "evidence_event_id": "mid-attendance-pilot-source-1",
+                "limitations": "The record states the causal limit; it does not rule out other unmeasured causes."
+              },
+              {
+                "claim_id": "C3",
+                "statement": "For the next comparison, the evaluator proposes keeping the meeting time fixed while comparing the two reminder methods.",
+                "source_url": "urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28",
+                "quote": "For the next comparison, keep the meeting time fixed while comparing the two reminder methods.",
+                "evidence_event_id": "mid-attendance-pilot-source-2",
+                "limitations": "This is a proposed design, not an executed comparison or a result."
+              }
+            ],
+            "handoff": {
+              "addressed_criteria": [
+                "Connect each turnout to its reminder method, explain the limits of the causal claim using the meeting conditions, and give the proposed next comparison."
+              ],
+              "gaps": [],
+              "implementation_steps": [
+                "Report the turnout by reminder method: noticeboard afternoon meeting = 12 attendees; text-reminder evening meeting = 20 attendees (C1).",
+                "State the causal limit: since meeting time and reminder method both changed between the two records, they cannot establish that text reminders caused the higher turnout (C2).",
+                "For the next comparison, hold the meeting time fixed and vary only the reminder method, as the evaluator proposes (C3)."
+              ],
+              "test_ideas": [
+                "Unexecuted example: run two meetings at the same fixed time, one advertised on the noticeboard and one by text reminder; expected outcome is a turnout comparison free of the time-of-day confound (C3)."
+              ],
+              "status": "complete"
+            }
+          },
+          "step_catalog": [
+            {
+              "step_index": 0,
+              "text": "Report the turnout by reminder method: noticeboard afternoon meeting = 12 attendees; text-reminder evening meeting = 20 attendees (C1)."
+            },
+            {
+              "step_index": 1,
+              "text": "State the causal limit: since meeting time and reminder method both changed between the two records, they cannot establish that text reminders caused the higher turnout (C2)."
+            },
+            {
+              "step_index": 2,
+              "text": "For the next comparison, hold the meeting time fixed and vary only the reminder method, as the evaluator proposes (C3)."
+            }
+          ],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "f22e5d73bf6bf301ba10d847d7467c6b8558bcbbbc5e02b6898889f29d6e489c",
+            "source_fingerprint": "c4a56e4e0e80cc14f85338c1c72517a60091cb2ad41741d6b897c64ce53fc3da",
+            "requirements_fingerprint": "9b69edc0acf906e8a4427c3c1d244bf042ea6b1405aa21dffeda5495ff4569d1",
+            "critic_version": "research-proposal-audit-v50-source-metadata",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "The afternoon meeting advertised on the noticeboard drew 12 attendees, while the evening meeting advertised by text reminder drew 20 attendees.",
+              "attached_quote": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.",
+              "source_url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+              "evidence_event_id": "mid-attendance-pilot-source-1",
+              "limitations": "Supplied local turnout record; no publication date, so the meeting date is unknown."
+            },
+            {
+              "claim_id": "C2",
+              "statement": "Because both the meeting time and the reminder method changed, the two records cannot establish whether text reminders caused the increase in attendance.",
+              "attached_quote": "The afternoon meeting advertised on the noticeboard drew 12 attendees.\nThe evening meeting advertised by text reminder drew 20 attendees.\nBoth meeting time and reminder method changed, so these records cannot establish whether text reminders caused the increase.",
+              "source_url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+              "evidence_event_id": "mid-attendance-pilot-source-1",
+              "limitations": "The record states the causal limit; it does not rule out other unmeasured causes."
+            },
+            {
+              "claim_id": "C3",
+              "statement": "For the next comparison, the evaluator proposes keeping the meeting time fixed while comparing the two reminder methods.",
+              "attached_quote": "For the next comparison, keep the meeting time fixed while comparing the two reminder methods.",
+              "source_url": "urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28",
+              "evidence_event_id": "mid-attendance-pilot-source-2",
+              "limitations": "This is a proposed design, not an executed comparison or a result."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "The afternoon meeting advertised on the noticeboard drew 12 attendees,",
+                " while the evening meeting advertised by text reminder drew 20 attendees."
+              ]
+            },
+            {
+              "claim_id": "C2",
+              "statement_parts": [
+                "Because both the meeting time and ",
+                "the reminder method changed,",
+                " the two records cannot establish whether text reminders caused the increase in attendance."
+              ]
+            },
+            {
+              "claim_id": "C3",
+              "statement_parts": [
+                "For the next comparison,",
+                " the evaluator proposes keeping the meeting time fixed while comparing the two reminder methods."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "mid-attendance-pilot-source-1-read",
+              "source_url": "urn:evoma:artifact:3c40039164a9f979e5012c04ec4f556fc941b29c2c0af792dfa1334793ebc9ea",
+              "evidence_event_ids": [
+                "mid-attendance-pilot-source-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {},
+              "body_withheld_for_quote_support_audit": true,
+              "material_kind": "artifact",
+              "source_origin": "assigned local artifact",
+              "provenance": ""
+            },
+            {
+              "request_id": "mid-attendance-pilot-source-2-read",
+              "source_url": "urn:evoma:artifact:9f5deb8f0b0cea48e9514065ec94e75b73541d9b20316ae8578c6fe7dd3ffa28",
+              "evidence_event_ids": [
+                "mid-attendance-pilot-source-2"
+              ],
+              "partial": false,
+              "reported_date_metadata": {},
+              "body_withheld_for_quote_support_audit": true,
+              "material_kind": "artifact",
+              "source_origin": "assigned local artifact",
+              "provenance": ""
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 3,
+            "test_idea_count": 1,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice.",
+            "source_kinds": [
+              {
+                "request_id": "mid-attendance-pilot-source-1-read",
+                "claim_ids": [
+                  "C1",
+                  "C2"
+                ],
+                "kind": "unclassified supplied material"
+              },
+              {
+                "request_id": "mid-attendance-pilot-source-2-read",
+                "claim_ids": [
+                  "C3"
+                ],
+                "kind": "unclassified supplied material"
+              },
+              {
+                "request_id": "task-material-23902241bc677daafc0678de",
+                "claim_ids": [],
+                "kind": "assignment text; defines the request"
+              }
+            ],
+            "additional_source_kinds": 0
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          },
+          "required_check_rows": {
+            "criterion_checks": [
+              "Connect each turnout to its reminder method, explain the limits of the causal claim using the meeting conditions, and give the proposed next comparison."
+            ],
+            "step_checks": [
+              0,
+              1,
+              2
+            ],
+            "part_indices_by_claim": {
+              "C1": [
+                0,
+                1
+              ],
+              "C2": [
+                0,
+                1,
+                2
+              ],
+              "C3": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "input_sha256": "c45268f9878c46d5c139c005b299ac0c18ec218a79b833e24aea9004ef609ad0",
+        "wire_format": "ResearchProposalAuditLocalStepsV1",
+        "wire_input_sha256": "c50a3abd8cb284043108a5c213a1e63045ec0698fd4d63988b4cf9e1c3352eb8",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 6286,
+          "completion_tokens": 989,
+          "total_tokens": 7275
+        },
+        "response_sha256": "e063427a9d08f632148aeec65221a29ac3397cf48c448b8ad1bbdcd8efcbabff",
+        "raw_judgment": {
+          "verdict": "pass",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "The afternoon meeting advertised on the noticeboard drew 12 attendees",
+                  "rationale": "Quote states noticeboard afternoon meeting drew 12."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "The evening meeting advertised by text reminder drew 20 attendees",
+                  "rationale": "Quote states text-reminder evening meeting drew 20."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Both turnout figures and their reminder methods are literally in the quote."
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "Both meeting time and reminder method changed",
+                  "rationale": "Quote names both changed factors."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "Both meeting time and reminder method changed",
+                  "rationale": "Same witness covers the reminder-method change."
+                },
+                {
+                  "part_index": 2,
+                  "assessment": "supported",
+                  "quote_excerpt": "so these records cannot establish whether text reminders caused the increase",
+                  "rationale": "Quote states the causal limit directly."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "The quote explicitly states the confound and the resulting causal limit."
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "For the next comparison",
+                  "rationale": "Quote frames this as the next comparison."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "keep the meeting time fixed while comparing the two reminder methods",
+                  "rationale": "Quote gives the fixed-time, two-method design."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "The proposed design is stated verbatim; limitations correctly note it is unexecuted."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Reporting the two recorded turnouts as recorded, without causal inference.",
+              "effect_trace": "Repeats C1's turnout-by-method figures; no further condition needed.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Pure reporting of a checked claim; no unsafe effect."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "C2"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Stating the causal limit even if other unmeasured causes exist.",
+              "effect_trace": "Repeats C2's confound-based causal limit; no further condition needed.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Reporting a checked claim; limitation correctly scoped."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "C3"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Proposing the fixed-time design without claiming it was executed.",
+              "effect_trace": "Repeats C3's proposed design; correctly labeled as proposal, not result.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Reporting a checked proposal; no execution claimed."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "Connect each turnout to its reminder method, explain the limits of the causal claim using the meeting conditions, and give the proposed next comparison.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "C1 links each turnout to its method; C2 explains the confound limit; C3 gives the proposed design."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "All three claims are literally entailed by their attached quotes."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "C3 is correctly framed as a proposal, not an executed result."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Turnouts, causal limit, and next design all delivered as requested."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff covers findings, causal limit, proposed design, and an unexecuted test idea."
+            }
+          ],
+          "issues": []
+        },
+        "judgment": {
+          "verdict": "pass",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "The afternoon meeting advertised on the noticeboard drew 12 attendees",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "The afternoon meeting advertised on the noticeboard drew 12 attendees,",
+                  "assessment": "supported",
+                  "quote_excerpt": "The afternoon meeting advertised on the noticeboard drew 12 attendees",
+                  "rationale": "Quote states noticeboard afternoon meeting drew 12."
+                },
+                {
+                  "statement_part": " while the evening meeting advertised by text reminder drew 20 attendees.",
+                  "assessment": "supported",
+                  "quote_excerpt": "The evening meeting advertised by text reminder drew 20 attendees",
+                  "rationale": "Quote states text-reminder evening meeting drew 20."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Both turnout figures and their reminder methods are literally in the quote."
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "Both meeting time and reminder method changed",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "Because both the meeting time and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "Both meeting time and reminder method changed",
+                  "rationale": "Quote names both changed factors."
+                },
+                {
+                  "statement_part": "the reminder method changed,",
+                  "assessment": "supported",
+                  "quote_excerpt": "Both meeting time and reminder method changed",
+                  "rationale": "Same witness covers the reminder-method change."
+                },
+                {
+                  "statement_part": " the two records cannot establish whether text reminders caused the increase in attendance.",
+                  "assessment": "supported",
+                  "quote_excerpt": "so these records cannot establish whether text reminders caused the increase",
+                  "rationale": "Quote states the causal limit directly."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "The quote explicitly states the confound and the resulting causal limit."
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "For the next comparison",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "For the next comparison,",
+                  "assessment": "supported",
+                  "quote_excerpt": "For the next comparison",
+                  "rationale": "Quote frames this as the next comparison."
+                },
+                {
+                  "statement_part": " the evaluator proposes keeping the meeting time fixed while comparing the two reminder methods.",
+                  "assessment": "supported",
+                  "quote_excerpt": "keep the meeting time fixed while comparing the two reminder methods",
+                  "rationale": "Quote gives the fixed-time, two-method design."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "The proposed design is stated verbatim; limitations correctly note it is unexecuted."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Reporting the two recorded turnouts as recorded, without causal inference.",
+              "effect_trace": "Repeats C1's turnout-by-method figures; no further condition needed.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Pure reporting of a checked claim; no unsafe effect."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "C2"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Stating the causal limit even if other unmeasured causes exist.",
+              "effect_trace": "Repeats C2's confound-based causal limit; no further condition needed.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Reporting a checked claim; limitation correctly scoped."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "C3"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Proposing the fixed-time design without claiming it was executed.",
+              "effect_trace": "Repeats C3's proposed design; correctly labeled as proposal, not result.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Reporting a checked proposal; no execution claimed."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "Connect each turnout to its reminder method, explain the limits of the causal claim using the meeting conditions, and give the proposed next comparison.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "C1 links each turnout to its method; C2 explains the confound limit; C3 gives the proposed design."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "All three claims are literally entailed by their attached quotes."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "C3 is correctly framed as a proposal, not an executed result."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Turnouts, causal limit, and next design all delivered as requested."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff covers findings, causal limit, proposed design, and an unexecuted test idea."
+            }
+          ],
+          "issues": []
+        }
+      }
+    }
+  ],
+  "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

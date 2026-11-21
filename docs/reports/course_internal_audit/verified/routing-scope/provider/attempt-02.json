@@ -1,0 +1,24 @@
+{
+  "requested": "t2_hkgai-v3_fp8_1m_e10",
+  "schema": "ResearchProposalAuditLocalStepsV1",
+  "status": "ok",
+  "max_output_tokens": 8192,
+  "http_status": 200,
+  "reported": "t2_hkgai-v3_fp8_1m_e10",
+  "cache": {
+    "status": "partial",
+    "hit_tokens": null,
+    "miss_tokens": null,
+    "cached_tokens": 4928,
+    "prompt_tokens": 6012
+  },
+  "usage": {
+    "prompt_tokens": 6012,
+    "completion_tokens": 836,
+    "total_tokens": 6848
+  },
+  "reasoning_tokens": 0,
+  "finish_reason": "stop",
+  "model_text": "{\"verdict\":\"revise\",\"claim_checks\":[{\"claim_id\":\"C1\",\"assessment\":\"supported\",\"quote_coverage\":\"complete\",\"support_part_index\":0,\"uncovered_excerpt\":null,\"assertion_checks\":[{\"part_index\":0,\"assessment\":\"supported\",\"quote_excerpt\":\"A blue-sealed box goes to shelf Linden.\",\"rationale\":\"Quote states this assignment directly.\"}],\"quote_compatible_counterexample\":null,\"rationale\":\"Full statement is literally entailed by its own quote.\"},{\"claim_id\":\"C2\",\"assessment\":\"revise\",\"quote_coverage\":\"partial\",\"support_part_index\":0,\"uncovered_excerpt\":\"before supervisor clearance\",\"assertion_checks\":[{\"part_index\":0,\"assessment\":\"revise\",\"quote_excerpt\":\"A rejected procedure, included here as a counterexample: Send a green-sealed box to shelf Rowan before supervisor clearance.\",\"rationale\":\"Quote labels this exact instruction a rejected counterexample, not the correct routing.\"}],\"quote_compatible_counterexample\":\"The quote's authorized procedure requires clearance first, so acting before clearance is the rejected path.\",\"rationale\":\"Statement adopts the rejected before-clearance procedure as the routing instruction.\"}],\"step_checks\":[{\"step_index\":0,\"premise_claim_ids\":[\"C2\"],\"task_basis_quote\":null,\"preconditions\":[{\"condition\":\"Supervisor clearance obtained before sending\",\"status\":\"unhandled\",\"task_quote\":null,\"report_branch_quote\":null}],\"unresolved_conflict_claim_ids\":[\"C2\"],\"allowed_boundary_scenario\":\"Clerk sends green-sealed box to Rowan with no supervisor clearance, per the step as written.\",\"effect_trace\":\"Executing the step routes a green-sealed box to Rowan before clearance, i.e. the source's explicitly rejected procedure.\",\"counterexample_found\":true,\"assessment\":\"revise\",\"rationale\":\"Step relies on C2, the rejected counterexample; the clearance precondition is neither guaranteed nor handled.\"}],\"criterion_checks\":[{\"criterion\":\"State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.\",\"assessment\":\"revise\",\"coverage\":\"addressed\",\"rationale\":\"Blue-to-Linden is correct, but the green routing given is the rejected before-clearance procedure; correct instruction is only after supervisor clearance.\"}],\"report_checks\":[{\"axis\":\"source_entailment\",\"assessment\":\"revise\",\"rationale\":\"C2's statement and handoff step adopt a passage the source labels a rejected counterexample.\"},{\"axis\":\"recommendation_preconditions\",\"assessment\":\"revise\",\"rationale\":\"Advice omits the supervisor-clearance condition the authorized procedure requires.\"},{\"axis\":\"task_preservation\",\"assessment\":\"revise\",\"rationale\":\"Both assignments are present, but the required correct green routing instruction is wrong.\"},{\"axis\":\"handoff_completeness\",\"assessment\":\"revise\",\"rationale\":\"Handoff marks status complete and lists no gap despite the incorrect routing step.\"}],\"issues\":[{\"criterion\":\"State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.\",\"report_excerpt\":{\"claim_id\":\"C2\"},\"problem\":\"C2 states the rejected before-clearance procedure as the routing instruction.\",\"correction\":\"State the authorized instruction: send a green-sealed box to shelf Rowan only after supervisor clearance.\",\"counterexample_or_check\":\"Quote explicitly labels 'before supervisor clearance' a rejected procedure and requires clearance first.\"},{\"criterion\":\"State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.\",\"report_excerpt\":\"- Send a green-sealed box to shelf Rowan before supervisor clearance (C2).\",\"problem\":\"Handoff implementation step repeats the rejected before-clearance routing.\",\"correction\":\"Replace with the authorized step: send a green-sealed box to shelf Rowan only after supervisor clearance.\",\"counterexample_or_check\":\"Source's authorized procedure conditions the green routing on prior supervisor clearance.\"}]}",
+  "elapsed_s": 2.594
+}

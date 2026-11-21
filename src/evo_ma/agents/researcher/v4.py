@@ -10,7 +10,8 @@ from pydantic import ValidationError
 
 from evo_ma.agents.evidence import normalize_whitespace, quote_matches, source_evidence
 from evo_ma.agents.design_rules import design_conflict
-from evo_ma.agents.source_labels import primary_card_mislabel
+from evo_ma.agents.source_labels import PRIMARY, mislabeled_source
+from evo_ma.agents.source_metadata import metadata_scope
 from evo_ma.agents.local_materials import (LOCAL_AUTHOR, clarify_unresolved_submission, local_handoff, local_material_context,
                                           local_services as without_search, validate_source_mode)
 from evo_ma.agents.citation_semantics import citation_concerns, SEMANTIC_POLICY
@@ -22,12 +23,14 @@ from evo_ma.agents.requirements import HumanDecisionError, human_decision_repair
 from evo_ma.contracts import AgentReply, ToolResult, canonical_json, validate_reply
 
 from .agent import ResearcherAgent, _evidence, _url
+from . import audit_retry
 from .v2 import ClaimEvidence, _claims, _receipts
 from .v3 import ResearcherAgentV3, execution_state
 from .example_comments import omitted_example_comment
 from .handoff import (DEFAULT_GAP_CHAR_LIMIT, LOCAL_GAP_CHAR_LIMIT, HandoffError, handoff_contract,
                       expand_handoff_criteria, validate_handoff, render_handoff)
-from .research_renderer import ClaimRenderError, render_research_report
+from .research_renderer import ClaimRenderError, REPORT_SENTINEL, render_research_report
+from .source_kind_coverage import source_kind_coverage
 from .table_calculations import derivation_table
 from .case_coverage import CaseCoverageError, case_event_axes, requests_source_boundary, unrecorded_cells
 from .antecedent import omitted_case_antecedent, unsupported_case_exclusivity
@@ -560,7 +563,11 @@ class _InvalidFetchURL(ValueError):
 
 
 _EVIDENCE_REWORK = {
-    "PRIMARY_CARD_MISLABELED": "In this claim's limitations, identify the supplied card as an excerpt of its attributed publication. Retain the facts, quote and any limits on independent verification.",
+    "SOURCE_KIND_INSTRUCTION_ONLY": "Answer the requested source-type question from the relevant supplied material. Preserve genuine prompt facts. Identify an unavailable classification as a gap.",
+    "PRIMARY_CARD_MISLABELED": "Correct the indicated source description in this claim. Identify the supplied card as a bounded excerpt of its attributed publication. Retain the supported facts, quote and limits on independent verification.",
+    "SYNTHETIC_CARD_MISLABELED": "Identify the supplied source as a controlled synthetic fixture in the indicated field. Describe its records within the scope of that fixture.",
+    "PUBLISHER_MISMATCH": "Correct the named publisher against this material's publication metadata. Preserve the quoted facts and distinguish the publisher from a speaker quoted in the material.",
+    "CURATOR_QUOTED_AS_PUBLISHER": "Attribute the wording as a paraphrase by the card curator, or quote the publication's actual labeled verbatim passage.",
     "RECOMMENDATION_CONTEXT_CUT": "Quote the options, recommendation and stated reason together.",
     "QUALIFIED_CALL_CUT": "Include the full named operation or remove the attribution.",
     "EXAMPLE_COMMENT_BOUNDARY": "Quote the cited example with its actual comment or omit the attribution.",
@@ -713,6 +720,11 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
             context = local_material_context(task, context)
             services = without_search(services)
         context = prepare_role_context(task, context)
+        retry_write = None
+        if audit_retry.STATE_KEY in context.resume_state:
+            if self.source_mode == "local_only" and self.proposal_audit:
+                retry_write = audit_retry.saved_write(context.resume_state, task, context, self.evidence_policy_hash)
+            context.resume_state.pop(audit_retry.STATE_KEY)
         prior_pending = pending_revision(context.resume_state, task, context) if self.proposal_audit else None
         if self.proposal_audit:
             state = deepcopy(context.resume_state)
@@ -740,6 +752,7 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
         local._proposal_model = services.model
         local._proposal_started = time.monotonic()
         local._proposal_rejected = {}
+        local._retryable_write = None
         local_services = copy(services)
         trusted_state = {"file_execution_state": execution_state(context),
                          "human_requirements": human_requirement_control(task, context),
@@ -792,7 +805,7 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
         local_services.log = safe_log
         # Use the unchanged bounded two-call engine; inherited v3.guard still
         # validates exact claims, write hashes, actual exports and source bodies.
-        result = ResearcherAgent.step(local, task, context, local_services)
+        result = local._step(task, context, local_services, saved_write=retry_write)
         if (result.kind == "fail" and result.payload.error_code == "INVALID_REPLY"
                 and channel.codes[-2:] == ["FETCH_URL_NOT_VISIBLE", "FETCH_URL_NOT_VISIBLE"]):
             result = local._recover_discovery(result, task, context, local_services, channel.unseen_url)
@@ -819,6 +832,7 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
             result = result.model_copy(update={"payload": result.payload.model_copy(update={"recoverable": True})})
         if self.proposal_audit:
             state = deepcopy(result.resume_state)
+            state.pop(audit_retry.STATE_KEY, None)
             # Model-authored packets never become trusted continuation advice.
             state.pop("pending_research_revision", None)
             if (result.kind == "fail" and channel.semantic_rejection is not None
@@ -829,6 +843,8 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                 state = preserve_revision(state, channel.semantic_rejection, task, context, continuation_note=note)
             elif prior_pending is not None and not (result.kind == "submit" or result.kind == "tool" and result.payload.tool_name == "files.write"):
                 state = retain_revision(state, prior_pending)
+            if local._retryable_write is not None and retry_write is None:
+                audit_retry.keep_write(state, task, context, self.evidence_policy_hash, local._retryable_write)
             result = result.model_copy(update={"resume_state": state})
         return stamp_requirement_reply(result, task, context)
 
@@ -889,6 +905,7 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                 raise _RepeatedQuery("Repeated unproductive query")
         if reply.kind == "tool" and reply.payload.tool_name == "files.write":
             reply = reply.model_copy(deep=True)
+            used_report_template = reply.payload.arguments.get("content") == REPORT_SENTINEL
             reply.resume_state["claims"] = expand_evidence_choices(
                 reply.resume_state.get("claims"), getattr(self, "_evidence_choice_registry", {}))
             # Expanded claims obey the same reply/state size limits as literals.
@@ -948,6 +965,10 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                     error.author_candidate = author_candidate
                     raise
                 except ProposalAuditUnavailable as error:
+                    if self.source_mode == "local_only" and error.can_retry_draft:
+                        if used_report_template:
+                            author_candidate["arguments"]["content"] = REPORT_SENTINEL
+                        self._retryable_write = author_candidate
                     return self._fail(task, context,
                         "BUDGET_EXCEEDED" if error.reason == "BUDGET_EXCEEDED" else "MODEL_ERROR",
                         "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit " + error.reason + ".", True)
@@ -1008,6 +1029,17 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
 
     def _check_evidence_policy(self, claims, context, *, author_candidate=None):
         sources, issues = source_evidence(context), []
+        if (self.source_mode == "local_only" and author_candidate and not author_candidate.get("handoff")
+                and getattr(self, "_step_task", None)):
+            coverage = source_kind_coverage(self._step_task, context, claims)
+            if (coverage and len(coverage["instruction_claim_ids"]) == len(claims)
+                    and author_candidate["arguments"]["content"].strip()
+                    == render_research_report(REPORT_SENTINEL, claims, enabled=True).strip()):
+                # All report prose consists of assignment recaps. No other statement or explicit gap
+                # can supply the requested classification. An actual source decides the repair.
+                issues.append({"claim_id":coverage["instruction_claim_ids"][0], "field":"statement",
+                               "code":"SOURCE_KIND_INSTRUCTION_ONLY", "message":_EVIDENCE_REWORK["SOURCE_KIND_INSTRUCTION_ONLY"],
+                               "source_kind_request_check":coverage})
         receipts = list(_receipts(context)) if self.semantic_screen else []
         tables = {}
         for index, claim in enumerate(claims):
@@ -1020,11 +1052,24 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                         if receipt.request_id == source.request_id and events == source.evidence_event_ids
                         and receipt.data.get("url") == source.url and receipt.data.get("text") == source.text]
                     if len(declarations) == 1:
-                        phrase = primary_card_mislabel(claim["limitations"], declarations[0])
-                        if phrase:
-                            issues.append({"claim_index": index, "claim_id": claim["claim_id"],
-                                "code": "PRIMARY_CARD_MISLABELED", "field": "limitations",
-                                "observed": phrase, "message": _EVIDENCE_REWORK["PRIMARY_CARD_MISLABELED"]})
+                        if self.source_mode == "local_only":
+                            scope = metadata_scope(claim["statement"], declarations[0])
+                            if scope and scope["relation"] in ("wrong_publisher", "wrong_quotation"):
+                                code = ("CURATOR_QUOTED_AS_PUBLISHER" if scope["relation"] == "wrong_quotation"
+                                        else "PUBLISHER_MISMATCH")
+                                issues.append({"claim_index": index, "claim_id": claim["claim_id"],
+                                    "code": code, "field": "statement",
+                                    "observed": scope["metadata_span"] or claim["statement"],
+                                    "message": _EVIDENCE_REWORK[code],
+                                    "recorded_publisher": scope.get("publisher")})
+                        for field in ("statement", "limitations"):
+                            phrase = mislabeled_source(claim[field], declarations[0])
+                            if phrase:
+                                code = ("PRIMARY_CARD_MISLABELED" if declarations[0]['source_origin'] == PRIMARY
+                                        else "SYNTHETIC_CARD_MISLABELED")
+                                issues.append({"claim_index": index, "claim_id": claim["claim_id"],
+                                    "code": code, "field": field,
+                                    "observed": phrase, "message": _EVIDENCE_REWORK[code]})
                 for item in citation_concerns(claim["statement"], claim["quote"], sources=bound):
                     if self.proposal_audit and item["code"] == "QUANTITY_NOT_ESTABLISHED":
                         table = derivation_table(claim["statement"], claim["quote"], bound)

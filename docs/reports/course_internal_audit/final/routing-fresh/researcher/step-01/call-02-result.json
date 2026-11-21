@@ -1,0 +1,143 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "pass",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "A blue-sealed box goes to shelf Linden.",
+            "rationale": "Quote states the blue-seal assignment verbatim."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Full statement matches its own quote exactly."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "A green-sealed box goes to shelf Rowan.",
+            "rationale": "Quote states the green-seal assignment verbatim."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Full statement matches its own quote exactly."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [
+          "C1",
+          "C2"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Box with a blue or green seal; reading the seal colour is a prerequisite for either assignment.",
+        "effect_trace": "Reading the seal colour enables selecting the correct assignment; no routing occurs yet.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Reading the seal is a necessary precondition for both checked assignments."
+      },
+      {
+        "step_index": 1,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Box with a blue seal routes to shelf Linden.",
+        "effect_trace": "Blue seal triggers routing to shelf Linden, matching C1.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Conditional on blue seal, matches C1 exactly."
+      },
+      {
+        "step_index": 2,
+        "premise_claim_ids": [
+          "C2"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Box with a green seal routes to shelf Rowan.",
+        "effect_trace": "Green seal triggers routing to shelf Rowan, matching C2 and the task's requested instruction.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Conditional on green seal, matches C2 and task acceptance."
+      },
+      {
+        "step_index": 3,
+        "premise_claim_ids": [
+          "C1",
+          "C2"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Box with a seal colour other than blue or green; card covers only blue and green.",
+        "effect_trace": "No assignment applied; safely excludes colours outside the card's scope.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Correctly limits advice to the card's stated scope."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.",
+        "assessment": "supported",
+        "coverage": "addressed",
+        "rationale": "Both assignments stated and green-seal routing instruction given, matching C1/C2."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "supported",
+        "rationale": "Both claims quote their own supporting text verbatim."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "supported",
+        "rationale": "Steps condition on seal colour and exclude out-of-scope colours."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "supported",
+        "rationale": "Both assignments and green-seal instruction delivered as requested."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "supported",
+        "rationale": "Handoff includes steps, tests, gaps and status; no required deliverable missing."
+      }
+    ],
+    "issues": []
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 5000,
+    "completion_tokens": 832,
+    "total_tokens": 5832
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 3500.0
+}

@@ -13,6 +13,7 @@ from .profiles import bound_key
 
 ENDPOINT = "https://api1.hkgai.net/v1/chat/completions"
 MODEL = "t2_hkgai-v3_fp8_1m_e10"
+MAX_OUTPUT_TOKENS = 8192
 
 
 class Client:
@@ -36,11 +37,14 @@ class Client:
     def from_env(cls, output_dir, max_calls):
         return cls(output_dir, max_calls, bound_key(os.environ, "hkgai"))
 
-    def generate_json(self, messages, schema, budget):
+    def generate_json(self, messages, schema, budget, *, max_output_tokens=MAX_OUTPUT_TOKENS):
+        """Allow a trusted caller to lower the output cap on this HTTP attempt only."""
+        if type(max_output_tokens) is not int or not 1 <= max_output_tokens <= MAX_OUTPUT_TOKENS:
+            raise ValueError(f"Expected an integer output cap between 1 and {MAX_OUTPUT_TOKENS}.")
         started = time.monotonic()
         usage = ModelUsage()
-        def failure(code, message):
-            return ModelResult(ok=False, error=ErrorInfo(code=code, message=message),
+        def failure(code, message, *, recoverable=False):
+            return ModelResult(ok=False, error=ErrorInfo(code=code, message=message, recoverable=recoverable),
                                provider="hkgai", model=MODEL, usage=usage,
                                elapsed_ms=1000 * (time.monotonic() - started))
         remaining = min(budget.remaining_seconds, self.deadline - started)
@@ -50,11 +54,13 @@ class Client:
                    "Include the required evidence. Omit explanations outside the JSON.\n" + canonical_json(schema)}, *messages]
         if len(canonical_json(framed).encode()) > 150000:
             return failure("BUDGET_EXCEEDED", "Input exceeded the local size limit.")
+        data = {"requested":MODEL, "schema":schema.get("title"), "status":"reserved",
+                "max_output_tokens":max_output_tokens}
         for idx in range(1, self.limit + 1):
             path = self.receipts / f"attempt-{idx:02d}.json"
             try:
                 with path.open("x", encoding="utf8") as f:
-                    json.dump({"status":"reserved", "requested":MODEL}, f)
+                    json.dump(data, f)
                 break
             except FileExistsError:
                 continue
@@ -62,13 +68,12 @@ class Client:
             return failure("BUDGET_EXCEEDED", "Per-question HTTP attempt limit reached.")
         self.calls = idx
         usage = ModelUsage(calls=1)
-        data = {"requested":MODEL, "schema":schema.get("title"), "status":"reserved"}
         try:
             with httpx.Client(trust_env=False, follow_redirects=False, transport=self._transport,
                               timeout=min(100, remaining)) as client:
                 res = client.post(ENDPOINT, headers={"Authorization":"Bearer " + self._key},
                                   json={"model":MODEL, "messages":framed, "temperature":0, "stream":False,
-                                        "response_format":{"type":"json_object"}, "max_tokens":8192,
+                                        "response_format":{"type":"json_object"}, "max_tokens":max_output_tokens,
                                         "chat_template_kwargs":{"enable_thinking":False}})
             data["http_status"] = res.status_code
             if res.status_code != 200:
@@ -92,10 +97,16 @@ class Client:
                 data["reasoning_tokens"] = details["reasoning_tokens"]
             usage = ModelUsage(calls=1, **data["usage"])
             choice = raw["choices"][0]
-            body = choice["message"].get("content")
+            if not isinstance(choice, dict):
+                raise ValueError("Expected a completion choice.")
             data["finish_reason"] = choice.get("finish_reason")
+            message = choice.get("message")
+            body = message.get("content") if isinstance(message, dict) else None
             if isinstance(body,str):
                 data["model_text"] = body.replace(self._key,"[redacted]")
+            if data["finish_reason"] == "length":
+                data["status"] = "output_limit"
+                return failure("BUDGET_EXCEEDED", ModelResult.OUTPUT_LIMIT_MESSAGE, recoverable=True)
             if choice.get("finish_reason") != "stop":
                 data["status"] = "unfinished"
                 return failure("MODEL_ERROR", "Completion did not finish with stop.")
@@ -105,6 +116,9 @@ class Client:
             data["status"] = "ok"
             return ModelResult(ok=True,content=value,provider="hkgai",model=MODEL,usage=usage,
                                elapsed_ms=1000 * (time.monotonic() - started))
+        except httpx.TimeoutException:
+            data["status"] = "timeout_unknown_charge"
+            return failure("TIMEOUT", "Course gateway timed out; the attempt remains counted.", recoverable=True)
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
             data["status"] = type(exc).__name__
             return failure("MODEL_ERROR", "Course response or transport error: " + type(exc).__name__)
