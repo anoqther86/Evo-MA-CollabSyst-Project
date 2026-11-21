@@ -1,0 +1,205 @@
+{
+  "phase": "generate",
+  "as_of": "2026-11-21",
+  "source_mode": "local_only",
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:local-files",
+    "task_id": "local-files-researcher",
+    "parent_task_id": null,
+    "assigned_agent": "researcher",
+    "scope_id": "group:local-files",
+    "task_kind": "work",
+    "goal": "Prepare a short operations handoff identifying the primary and backup pickup desks. Use only the material supplied for this task. Quote each assignment exactly.\nWrite the research handoff to research.md using files.write, mode create.",
+    "inputs": [
+      {
+        "artifact_id": "local-files-input-1",
+        "version": 1,
+        "sha256": "77fbd3ebac1473b1e2ddbdf7f0bec2b6e72242d30dc4105517b7c65a88aa2278",
+        "media_type": "text/plain"
+      }
+    ],
+    "acceptance": [
+      "Both desk assignments are correct and supported by their own attached source passages."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "observations": [
+      {
+        "request_id": "task-material-7d1d0b8d48ff0101ae532bee",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-7d1d0b8d48ff0101ae532bee",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:local-files",
+            "scope_id": "group:local-files",
+            "source_task_id": "local-files-researcher",
+            "text": "Prepare a short operations handoff identifying the primary and backup pickup desks. Use only the material supplied for this task. Quote each assignment exactly.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "097dbe51219dbc6ff209290732c1ccf6ee18a6af449b0aaf5d358d7dd10a9e7b",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:7d1d0b8d48ff0101ae532bee75a808e6f052cb5265dc5ebe5f12eae3a45802ac",
+            "source_id": "urn:evoma:prompt:7d1d0b8d48ff0101ae532bee75a808e6f052cb5265dc5ebe5f12eae3a45802ac"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-7d1d0b8d48ff0101ae532bee"
+        ]
+      },
+      {
+        "request_id": "mid-local-files-source-1-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-local-files-source-1-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:local-files",
+            "scope_id": "group:local-files",
+            "source_task_id": "local-files-researcher",
+            "text": "The primary pickup desk is Cedar. The backup pickup desk is Maple.",
+            "sha256": "77fbd3ebac1473b1e2ddbdf7f0bec2b6e72242d30dc4105517b7c65a88aa2278",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "local-files-input-1",
+              "version": 1,
+              "sha256": "77fbd3ebac1473b1e2ddbdf7f0bec2b6e72242d30dc4105517b7c65a88aa2278",
+              "media_type": "text/plain"
+            },
+            "source_origin": "assigned local artifact",
+            "url": "urn:evoma:artifact:a9768eb5c408c64351cd017586e85186fa43d91bc8a0f09c04ac295712517bea",
+            "source_id": "urn:evoma:artifact:a9768eb5c408c64351cd017586e85186fa43d91bc8a0f09c04ac295712517bea",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-local-files-source-1"
+        ]
+      },
+      {
+        "request_id": "write-confirmed",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "write-confirmed",
+          "ok": true,
+          "data": {
+            "tool_name": "files.write",
+            "path": "research.md",
+            "sha256": "64db87b1b9cbd8bc3e825e32c4520a47c031b974a9a22a8596cd120a222e4502",
+            "validated_claims": [
+              {
+                "claim_id": "C1",
+                "statement": "The primary pickup desk is Cedar.",
+                "source_url": "urn:evoma:artifact:a9768eb5c408c64351cd017586e85186fa43d91bc8a0f09c04ac295712517bea",
+                "quote": "The primary pickup desk is Cedar. The backup pickup desk is Maple.",
+                "evidence_event_id": "mid-local-files-source-1",
+                "limitations": "Single supplied local artifact; no independent date or provenance verification."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "The backup pickup desk is Maple.",
+                "source_url": "urn:evoma:artifact:a9768eb5c408c64351cd017586e85186fa43d91bc8a0f09c04ac295712517bea",
+                "quote": "The primary pickup desk is Cedar. The backup pickup desk is Maple.",
+                "evidence_event_id": "mid-local-files-source-1",
+                "limitations": "Single supplied local artifact; no independent date or provenance verification."
+              }
+            ],
+            "validated_proposal_audit": {
+              "report_sha256": "64db87b1b9cbd8bc3e825e32c4520a47c031b974a9a22a8596cd120a222e4502",
+              "source_fingerprint": "f915d7fabb26c7214980616bcd72a42f385bc43870a00ee97dc9894942e0e561",
+              "requirements_fingerprint": "1adf68f8ee830b2f10ee5fc838f5ee170c8e9e6d9244ffb3b0e5d16d86cf1f3a",
+              "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+              "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+              "verdict": "pass"
+            },
+            "validated_handoff": {
+              "addressed_criteria": [
+                "Both desk assignments are correct and supported by their own attached source passages."
+              ],
+              "gaps": [],
+              "implementation_steps": [],
+              "test_ideas": [],
+              "status": "complete"
+            }
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "actual-write"
+        ]
+      },
+      {
+        "request_id": "export-confirmed",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "export-confirmed",
+          "ok": true,
+          "data": {
+            "tool_name": "artifacts.export",
+            "paths": [
+              "research.md"
+            ],
+            "file_sha256": {
+              "research.md": "64db87b1b9cbd8bc3e825e32c4520a47c031b974a9a22a8596cd120a222e4502"
+            }
+          },
+          "error": null,
+          "artifact_refs": [
+            {
+              "artifact_id": "research-brief",
+              "version": 1,
+              "sha256": "64db87b1b9cbd8bc3e825e32c4520a47c031b974a9a22a8596cd120a222e4502",
+              "media_type": "text/markdown"
+            }
+          ],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "actual-export"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {
+      "requirements_state": {
+        "fingerprint": "1adf68f8ee830b2f10ee5fc838f5ee170c8e9e6d9244ffb3b0e5d16d86cf1f3a"
+      },
+      "handoff": {
+        "addressed_criteria": [
+          "Both desk assignments are correct and supported by their own attached source passages."
+        ],
+        "gaps": [],
+        "implementation_steps": [],
+        "test_ideas": [],
+        "status": "complete"
+      }
+    },
+    "remaining_budget": {
+      "steps_remaining": 18,
+      "remaining_seconds": 1200.0
+    }
+  }
+}

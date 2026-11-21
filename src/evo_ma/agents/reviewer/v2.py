@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from html import unescape
-import re
+from evo_ma.agents.local_materials import CITATIONS
 
 from evo_ma.agents.evidence import (
     match_source_evidence, normalize_whitespace, quote_matches, source_evidence,
@@ -13,7 +13,7 @@ from evo_ma.contracts import AgentContext, AgentReply, AgentServices, TaskInput,
 from .agent import ReviewerAgent, SYSTEM_PROMPT, _blocked, _receipts, _ref_key, _refs_in_data
 
 ASSESSMENTS = frozenset({"supported", "contradicted", "insufficient"})
-URL_PATTERN = re.compile(r"https?://[^\s<>\]\)\"']+")
+URL_PATTERN = CITATIONS
 V2_PROMPT = SYSTEM_PROMPT + """
 Additional v2 review procedure: independently compare the report's actual assertions
 to fetched source text, not Researcher's claims, provenance labels or confidence.

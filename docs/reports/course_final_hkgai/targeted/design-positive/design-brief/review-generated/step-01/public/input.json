@@ -1,0 +1,96 @@
+{
+  "phase": "review-initial",
+  "as_of": "2026-11-21",
+  "source_mode": "local_only",
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:design-brief",
+    "task_id": "design-brief-review-generated",
+    "parent_task_id": null,
+    "assigned_agent": "reviewer",
+    "scope_id": "group:design-brief",
+    "task_kind": "review",
+    "goal": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.",
+    "inputs": [
+      {
+        "artifact_id": "research-brief",
+        "version": 1,
+        "sha256": "5b26df6c060a4cc8cc5ee60027da073eb0e398d1f292adca0d5e25ea43e1b640",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "Explain a decision procedure consistent with all three supplied rules.",
+      "Give two concrete boundary examples and their expected outcomes."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "observations": [
+      {
+        "request_id": "review-generated-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "review-generated-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "research.md",
+            "artifact_ref": {
+              "artifact_id": "research-brief",
+              "version": 1,
+              "sha256": "5b26df6c060a4cc8cc5ee60027da073eb0e398d1f292adca0d5e25ea43e1b640",
+              "media_type": "text/markdown"
+            },
+            "text": "## Research findings\n\nThe course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.\nSource: urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1).\n- Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1).\n- Step 3: If the visitor does not request accessibility, look for a free non-accessible locker; if one exists, assign it and stop. Do not assign a free accessible locker to a non-requesting visitor, because it is reserved for requesters (claim C1).\n- Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1).\n\n### Proposed tests (not executed)\n- Unexecuted boundary example 1: all lockers occupied, visitor requests accessibility — expected outcome: no reassignment of any occupied locker; visitor is added to the waiting list (claim C1).\n- Unexecuted boundary example 2: a free accessible locker exists and the visitor requests accessibility — expected outcome: the free accessible locker is assigned to the visitor, not held back or given to a non-requesting visitor (claim C1).\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.\n  - Conditions: The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering.\n\n- S1: <urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a>; event: `task-input-b70949215242d077d1c796ed`; origin: `supplied task prompt`\n\nQuotes establish provenance, not semantic support.\n"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "review-generated-event"
+        ]
+      },
+      {
+        "request_id": "task-material-b70949215242d077d1c796ed",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-b70949215242d077d1c796ed",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:design-brief",
+            "scope_id": "group:design-brief",
+            "source_task_id": "design-brief-researcher",
+            "text": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "acc83af9679a2338039da44c0159442894fe3fd5a317762fef15a2ace0603f9c",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+            "source_id": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-b70949215242d077d1c796ed"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 20,
+      "remaining_seconds": 1200.0
+    }
+  }
+}

@@ -20,9 +20,10 @@ from evo_ma.agents.researcher.exclusive_scope import missing_exclusive_qualifier
 from evo_ma.agents.requirements import human_requirement_control, requirement_fingerprint
 from evo_ma.agents.source_context import _fits, source_model_view
 from evo_ma.contracts import Budget, ToolResult, canonical_json
+from .table_calculations import CalculationCheck, CalculationError, verify_calculations
 
 
-AUDIT_VERSION = "research-proposal-audit-v48-case-evidence"
+AUDIT_VERSION = "research-proposal-audit-v49-checked-arithmetic"
 JUDGMENT_SCHEMA_VERSION = "5"
 AXES = ("source_entailment", "recommendation_preconditions", "task_preservation", "handoff_completeness")
 AUDIT_PROMPT = """You independently critique a proposed research handoff before it is written.
@@ -299,7 +300,7 @@ class ProposalJudgment(_Strict):
 class FactAssertionCheck(_Strict):
     part_index: Annotated[int, Field(ge=0, le=15)]
     assessment: Assessment
-    quote_excerpt: Annotated[str, Field(min_length=1, max_length=600)] | None
+    quote_excerpt: Annotated[str, Field(min_length=1, max_length=600)] | Annotated[int, Field(ge=0, le=15)] | None
     rationale: Annotated[str, Field(min_length=1, max_length=200)]
 
 
@@ -330,6 +331,34 @@ class FactProposalJudgment(_Strict):
     criterion_checks: Annotated[list[CriterionCheck], Field(min_length=1, max_length=16)]
     report_checks: Annotated[list[ReportCheck], Field(min_length=4, max_length=4)]
     issues: Annotated[list[FactAuditIssue], Field(max_length=6)]
+
+
+class TableProposalJudgment(ProposalJudgment):
+    model_config = ConfigDict(title="ResearchProposalAuditTableV1")
+    calculation_checks: Annotated[list[CalculationCheck], Field(max_length=6)]
+
+
+class TableFactJudgment(FactProposalJudgment):
+    model_config = ConfigDict(title="ResearchProposalAuditTableFactV1")
+    calculation_checks: Annotated[list[CalculationCheck], Field(max_length=6)]
+
+
+CALCULATION_PROMPT = """
+For every claim in calculation_tables, read the attached policy and actual rows.
+Establish the requested population (including dates), qualifying subset, units,
+and denominator from the source and task. Independently recompute each result.
+For a pass include one calculation_checks entry per listed claim. Select filters
+by zero-based column and exact cell value. population filters define the whole
+denominator; subset filters select rows to count, sum, or use as the numerator.
+An empty filter list selects all rows. Exclude header rows from calculations.
+For a sum set value_column to the measured column, otherwise null. Set result
+to the numeric text from the statement, including its unit or percent sign as
+applicable. Use separate operations for counts, sums and fractions. The controller
+re-executes them; an arithmetically possible result with the wrong population,
+measure or policy is still unsupported. The attached records and policy can
+support a derived total without printing the total themselves. For an adverse
+verdict calculation_checks may be empty; explain the discrepancy in the issue.
+"""
 
 
 FACT_AUDIT_PROMPT = """Independently judge the entire proposed research report BEFORE its files.write.
@@ -379,6 +408,10 @@ the controller supplies that exact report statement. Use separate issues for
 separate statements. For other text use one exact contiguous report excerpt.
 Never join excerpts with ellipses. Prefer one or two actionable issues.
 Use short reasons; avoid repeating claim text or long witness passages in prose.
+When two parts of ONE claim share the same literal witness, give it once and
+use the earlier zero-based part index as quote_excerpt on the later part. Use
+this only when the selected words support that part as well. A short distinct
+witness or null is the correct choice when the earlier witness does not apply.
 """
 
 
@@ -417,6 +450,11 @@ def _expand_fact_pointers(raw, catalog, issue_anchors):
             if not isinstance(check, dict) or "statement_part" in check:
                 continue
             index = check.get("part_index")
+            witness = check.get("quote_excerpt")
+            if type(witness) is int and 0 <= witness < position:
+                prior = checks[witness]
+                if isinstance(prior, dict) and isinstance(prior.get("quote_excerpt"), str):
+                    check["quote_excerpt"] = prior["quote_excerpt"]
             if type(index) is int and 0 <= index < len(parts):
                 check["statement_part"] = parts[index]
                 if index == position:
@@ -561,8 +599,8 @@ def _source_receipts(context):
     return [ob.model_dump(mode="json") for ob in context.observations
             if ob.type == "tool" and ob.status in {"ok", "success"} and ob.evidence_event_ids
             and ob.payload.get("ok") is True and ob.payload.get("request_id") == ob.request_id
-            and ob.payload.get("data", {}).get("tool_name") == "search.fetch"
-            and ob.payload.get("data", {}).get("status") == "fetched"
+            and (ob.payload.get("data", {}).get("tool_name"), ob.payload.get("data", {}).get("status"))
+                in {("search.fetch", "fetched"), ("task.material", "provided")}
             and isinstance(ob.payload.get("data", {}).get("url"), str)
             and isinstance(ob.payload.get("data", {}).get("text"), str)
             and (ob.request_id, ob.payload.get("data", {}).get("url"),
@@ -700,11 +738,16 @@ def validate_judgment(raw, reply, task):
             if not condition.condition.strip():
                 raise ValueError("A precondition needs explicit text.")
             if condition.status == "guaranteed":
-                if not task_quote_valid(condition.task_quote) or condition.report_branch_quote is not None:
+                branch = condition.report_branch_quote
+                redundant_report_witness = (judgment.verdict != "pass" and isinstance(branch, str)
+                                            and bool(branch.strip()) and branch in content)
+                if not task_quote_valid(condition.task_quote) or (branch is not None and not redundant_report_witness):
                     raise ValueError("Guaranteed precondition needs only an actual task quote.")
             elif condition.status == "handled":
                 quote = condition.report_branch_quote
-                if condition.task_quote is not None or not isinstance(quote, str) or not quote.strip() or quote not in content:
+                redundant_task_witness = judgment.verdict != "pass" and task_quote_valid(condition.task_quote)
+                if ((condition.task_quote is not None and not redundant_task_witness)
+                        or not isinstance(quote, str) or not quote.strip() or quote not in content):
                     raise ValueError("Handled precondition needs only an actual report branch quote.")
             elif condition.task_quote is not None or condition.report_branch_quote is not None:
                 raise ValueError("Unhandled precondition cannot assert a discharge quote.")
@@ -761,7 +804,36 @@ def _exclusive_scope_issues(judgment, claim_map, criteria, content):
     return issues
 
 
-def audit_proposal(reply, task, context, *, model, log, started, rejected_cache, max_attempts=2, evidence_policy=None):
+def _actionable_partial_review(candidate, reply, task):
+    """Recover a report-bound request for revision, never an approval, from an incomplete audit."""
+    if not isinstance(candidate, dict) or candidate.get("verdict") not in {"revise", "insufficient"}:
+        return None
+    criteria = task.acceptance or [task.goal]
+    adverse = set()
+    for raw in candidate.get("criterion_checks", []) if isinstance(candidate.get("criterion_checks"), list) else ():
+        try:
+            row = CriterionCheck.model_validate(raw)
+        except ValueError:
+            continue
+        if row.criterion in criteria and row.assessment != "supported" and row.rationale.strip():
+            adverse.add(row.criterion)
+    issues = []
+    for raw in candidate.get("issues", [])[:6] if isinstance(candidate.get("issues"), list) else ():
+        try:
+            issue = AuditIssue.model_validate(raw)
+        except ValueError:
+            continue
+        if (issue.criterion in adverse and all(t.strip() for t in (issue.report_excerpt, issue.problem,
+                issue.correction, issue.counterexample_or_check)) and issue.report_excerpt in reply.payload.arguments["content"]):
+            issues.append(issue.model_dump(mode="json"))
+    if issues:
+        return {"verdict":"revise", "issues":issues, "judgment_is_model_based":True,
+                "basis":"anchored_rework_from_incomplete_audit"}
+    return None
+
+
+def audit_proposal(reply, task, context, *, model, log, started, rejected_cache, max_attempts=2,
+                   evidence_policy=None, calculation_tables=None, local_materials=False):
     """One critique plus at most one judgment repair, all on the shared budget."""
     if type(max_attempts) is not int or max_attempts not in (1, 2):
         raise ValueError("Critic max_attempts must be a trusted integer 1 or 2.")
@@ -835,6 +907,31 @@ def audit_proposal(reply, task, context, *, model, log, started, rejected_cache,
     if compact:
         schema = FactProposalJudgment.model_json_schema()
     prompt = FACT_AUDIT_PROMPT if compact else AUDIT_PROMPT
+    if calculation_tables:
+        audit_type = TableFactJudgment if compact else TableProposalJudgment
+        schema = audit_type.model_json_schema()
+        # Only attached rows enter the audit prompt. The controller also
+        # checks whether any unquoted source row meets the proposed population.
+        envelope["calculation_tables"] = {key: table.quoted for key, table in calculation_tables.items()}
+        prompt += CALCULATION_PROMPT
+    if local_materials:
+        envelope["required_check_rows"] = {"criterion_checks": task.acceptance or [task.goal],
+            "step_checks": [s["step_index"] for s in envelope["step_catalog"]]}
+        by_request = {o.request_id: o.payload.get("data", {}) for o in context.observations
+                      if isinstance(o.payload.get("data"), dict)}
+        for row in envelope["source_receipt_index"]:
+            data = by_request.get(row["request_id"], {})
+            if data.get("tool_name") == "task.material":
+                row["material_kind"] = data.get("material_kind")
+                row["source_origin"] = str(data.get("source_origin", ""))[:180]
+                row["provenance"] = str(data.get("provenance", ""))[:280]
+        prompt += ("\nUse exactly the criteria and step indices in required_check_rows. Additional details of the "
+            "task are assessed under those criteria and the report axes; never create extra criterion rows. "
+            "A supplied local file can be a recorded announcement, a study excerpt or a simulated fixture. "
+            "Use its actual source metadata for attribution and its quoted contents for factual claims. "
+            "The presence of a task prompt does not imply there are simulated factual records. "
+            "A statement of the assignment alone is not a research finding. A brief can fulfill a "
+            "requirement to explain uncertainty by accurately stating the limit of the supplied evidence.")
     # Keep the full historical event contract for exact write authorization.
     # Only the wire view omits the two duplicate representations of claims.
     projected = envelope
@@ -883,6 +980,14 @@ def audit_proposal(reply, task, context, *, model, log, started, rejected_cache,
         current["raw_judgment"] = deepcopy(response.content)
         candidate = _expand_fact_pointers(response.content, fragments, issue_anchors) if compact else response.content
         try:
+            if calculation_tables:
+                candidate = deepcopy(candidate)
+                raw_checks = candidate.pop("calculation_checks", None) if isinstance(candidate, dict) else None
+                if not isinstance(raw_checks, list) or len(raw_checks) > 6:
+                    raise CalculationError("Supply the scoped calculation checks for this table audit.")
+                checks = [CalculationCheck.model_validate(item) for item in raw_checks]
+                if candidate.get("verdict") in ("pass", "supported"):
+                    verify_calculations(checks, calculation_tables, reply.resume_state["claims"], task)
             judgment = validate_judgment(candidate, reply, task)
             if prior_adverse and judgment["verdict"] == "pass":
                 raise ValueError("Judgment repair cannot erase prior adverse signals and approve unchanged report bytes.")
@@ -890,6 +995,13 @@ def audit_proposal(reply, task, context, *, model, log, started, rejected_cache,
             diagnostic = _judgment_diagnostic(error)
             log("researcher_proposal_audit", {**current, "error": "INVALID_JUDGMENT", "validation_diagnostic": diagnostic})
             if attempt == max_attempts:
+                if local_materials:
+                    feedback = _actionable_partial_review(candidate, reply, task)
+                    if feedback:
+                        log("researcher_proposal_audit", {**current, "verdict":"revise", "judgment":feedback,
+                            "validation_diagnostic":diagnostic, "complete_audit":False})
+                        rejected_cache[key] = deepcopy(feedback)
+                        raise ProposalAuditRejected(feedback, binding["report_sha256"], candidate_key=key)
                 raise ProposalAuditUnavailable("INVALID_JUDGMENT") from None
             prior_adverse = _adverse_signals(candidate, reply, task)
             repair_data = {"diagnostic": diagnostic, "previous_judgment": deepcopy(response.content),
@@ -956,6 +1068,8 @@ Repair DATA: """
 
 def _judgment_diagnostic(error):
     """Expose fixed validator messages or masked schema paths, never raw input."""
+    if isinstance(error, CalculationError):
+        return {"code": "AUDIT_JUDGMENT_INVALID", "reason": "TABLE_CALCULATION", "message": str(error)}
     if isinstance(error, _AssertionCoverageError):
         return {"code": "AUDIT_JUDGMENT_INVALID", "reason": "ASSERTION_COVERAGE",
                 "errors": [{"path": ["claim_checks", error.claim_index, "assertion_checks"],

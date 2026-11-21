@@ -1,0 +1,180 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "pass",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_excerpt": "global semiconductor sales were $517.7 billion during the third quarter of 2026, an increase of 24.1% compared to the second quarter of 2026.",
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "statement_part": "The Semiconductor Industry Association reported that global semiconductor sales were $517.7 billion in the third quarter of 2026,",
+            "assessment": "supported",
+            "quote_excerpt": "Source metadata: Semiconductor Industry Association. Publication date 2026-11-03. Title: Global Semiconductor Sales Increase 24.1% from Q2 2026 to Q3 2026.",
+            "rationale": "Metadata names SIA and the excerpt states the $517.7B Q3 2026 figure."
+          },
+          {
+            "statement_part": " an increase of 24.1% compared with the second quarter of 2026.",
+            "assessment": "supported",
+            "quote_excerpt": "an increase of 24.1% compared to the second quarter of 2026.",
+            "rationale": "Excerpt states the 24.1% increase versus Q2 2026; 'compared with' matches 'compared to'."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Attached quote fully covers the SIA attribution, Q3 2026 figure, and Q2 comparator."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_excerpt": "For 2027, WSTS forecasts the global semiconductor market to grow a further 27 percent, reaching approximately USD 1.9 trillion.",
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "statement_part": "World Semiconductor Trade Statistics forecast that the global semiconductor market would grow a further 27 percent in 2027,",
+            "assessment": "supported",
+            "quote_excerpt": "For 2027, WSTS forecasts the global semiconductor market to grow a further 27 percent,",
+            "rationale": "Excerpt names WSTS, 2027, and the 27 percent growth forecast."
+          },
+          {
+            "statement_part": " reaching approximately USD 1.9 trillion.",
+            "assessment": "supported",
+            "quote_excerpt": "reaching approximately USD 1.9 trillion.",
+            "rationale": "Excerpt states the approximate USD 1.9 trillion level."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Attached quote covers the WSTS forecast, 2027 period, 27 percent rate, and approximate level."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": "the industry association's measured quarter with its comparator",
+        "preconditions": [
+          {
+            "condition": "C1 quote supports period, unit, and comparator",
+            "status": "guaranteed",
+            "task_quote": "the industry association's measured quarter with its comparator",
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Slide omits the Q2 2026 comparator",
+        "effect_trace": "Step 1 requires stating period, unit, and comparator; omission triggers the declared test failure.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Presentation step matches C1's fully supported content and task requirement."
+      },
+      {
+        "step_index": 1,
+        "premise_claim_ids": [
+          "C2"
+        ],
+        "task_basis_quote": "WSTS's dated forecast for the following year. Preserve periods, units and forecast uncertainty.",
+        "preconditions": [
+          {
+            "condition": "C2 quote supports forecast, 2027, 27 percent, and approximate level",
+            "status": "guaranteed",
+            "task_quote": "WSTS's dated forecast for the following year. Preserve periods, units and forecast uncertainty.",
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Slide presents the 2027 figure as an observed result",
+        "effect_trace": "Step 2 requires explicit forecast labeling; mislabeling triggers the declared test failure.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Step correctly labels C2 as a forecast and preserves its approximate scope."
+      },
+      {
+        "step_index": 2,
+        "premise_claim_ids": [
+          "C1",
+          "C2"
+        ],
+        "task_basis_quote": "Use the supplied source snapshots and distinguish a simulated record from an external fact.",
+        "preconditions": [
+          {
+            "condition": "Limitations distinguish simulated record from external fact",
+            "status": "guaranteed",
+            "task_quote": "Use the supplied source snapshots and distinguish a simulated record from an external fact.",
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Slide conflates the simulated card with an external fact",
+        "effect_trace": "Step 3 requires distinct provenance labels; conflation triggers the declared test failure.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Step 3 preserves the task's required distinction between measured quarter and dated forecast."
+      },
+      {
+        "step_index": 3,
+        "premise_claim_ids": [],
+        "task_basis_quote": "The team owns implementation, release, client-facing recommendations and publication.",
+        "preconditions": [
+          {
+            "condition": "Task assigns client-facing work to the team",
+            "status": "guaranteed",
+            "task_quote": "The team owns implementation, release, client-facing recommendations and publication.",
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Analyst issues a client-facing recommendation directly",
+        "effect_trace": "Step 4 routes client-facing work to the team; direct issuance would violate the task boundary.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Step 4 correctly routes client-facing work to the team per task scope."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "assessment": "supported",
+        "coverage": "addressed",
+        "rationale": "Both claims' attached quotes fully cover their material assertions; limitations are declared."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "supported",
+        "rationale": "Both findings are fully entailed by their attached quotes; no unsupported external facts added."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "supported",
+        "rationale": "Steps 1-4 are presentation and routing advice with no unsafe API or runtime preconditions."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "supported",
+        "rationale": "Periods, units, forecast uncertainty, and simulated-record distinction are preserved."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "supported",
+        "rationale": "Handoff includes status, addressed criteria, steps, tests, and evidence with no gaps."
+      }
+    ],
+    "issues": []
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 8971,
+    "completion_tokens": 1416,
+    "total_tokens": 10387
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 4905.999999959022
+}

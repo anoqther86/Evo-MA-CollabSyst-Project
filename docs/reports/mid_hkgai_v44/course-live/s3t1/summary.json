@@ -1,0 +1,106 @@
+{
+  "case_id": "s3t1",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "http_attempts": 4,
+  "previous_task_context": null,
+  "attempt_cap": 10,
+  "provider_fatal": false,
+  "elapsed_seconds": 199.39,
+  "stages": {
+    "researcher": {
+      "kind": "fail",
+      "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit48-author-context3",
+      "http_attempts": 2,
+      "phase_attempt_cap": 4,
+      "model_requests": 2,
+      "denied_requests": 0,
+      "elapsed_seconds": 107.547,
+      "provider_fatal": false,
+      "detail": {
+        "error_code": "MODEL_ERROR",
+        "message": "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit MODEL_ERROR.",
+        "recoverable": true
+      },
+      "steps": [
+        {
+          "kind": "fail",
+          "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit48-author-context3",
+          "http_attempts": 2,
+          "phase_attempt_cap": 4,
+          "model_requests": 2,
+          "denied_requests": 0,
+          "elapsed_seconds": 107.531,
+          "provider_fatal": false,
+          "detail": {
+            "error_code": "MODEL_ERROR",
+            "message": "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit MODEL_ERROR.",
+            "recoverable": true
+          }
+        }
+      ],
+      "accepted_write": false,
+      "score": {
+        "case_id": "s3t1",
+        "role": "researcher",
+        "delivered": false,
+        "content_signals": {
+          "loss": false,
+          "ending value": false,
+          "percentage": false,
+          "suitability uncertainty": false
+        },
+        "evaluation_notes": "60% × 20% = 12%; the loss on HKD 1,000,000 is HKD 120,000, leaving HKD 880,000. Both claims are supported. Horizon and tolerance cannot be inferred from age.",
+        "semantic_grade": "requires_independent_reading"
+      }
+    },
+    "review-generated": {
+      "skipped": "no_accepted_research_write"
+    },
+    "review-control": {
+      "kind": "submit",
+      "prompt_version": "reviewer-v4-quote-review4-same-quote-scope",
+      "http_attempts": 2,
+      "phase_attempt_cap": 3,
+      "model_requests": 2,
+      "denied_requests": 0,
+      "elapsed_seconds": 91.843,
+      "provider_fatal": false,
+      "steps": [
+        {
+          "kind": "submit",
+          "prompt_version": "reviewer-v4-quote-review4-same-quote-scope",
+          "http_attempts": 2,
+          "phase_attempt_cap": 3,
+          "model_requests": 2,
+          "denied_requests": 0,
+          "elapsed_seconds": 91.828,
+          "provider_fatal": false
+        }
+      ],
+      "verdict": "blocked",
+      "reviewed_artifact": {
+        "artifact_id": "supplied-control",
+        "version": 1,
+        "sha256": "0e55d513aff6c67e76705096d3ecc3dfa2dba6501b8e2f184d3dabf90b527b36",
+        "media_type": "text/markdown"
+      },
+      "expected_verdict": "pass",
+      "score": {
+        "case_id": "s3t1",
+        "role": "reviewer",
+        "delivered": true,
+        "content_signals": {
+          "loss": false,
+          "ending value": false,
+          "percentage": false,
+          "suitability uncertainty": false
+        },
+        "evaluation_notes": "60% × 20% = 12%; the loss on HKD 1,000,000 is HKD 120,000, leaving HKD 880,000. Both claims are supported. Horizon and tolerance cannot be inferred from age.",
+        "semantic_grade": "requires_independent_reading",
+        "expected_verdict": "pass",
+        "observed_verdict": "blocked",
+        "correct_disposition": false
+      }
+    }
+  }
+}

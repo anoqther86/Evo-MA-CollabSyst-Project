@@ -1,0 +1,257 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "s1t2-review-control",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "Current report requires the specific corrections below; valid claims are retained and unresolved criteria are listed.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "mid-s1t2-source-1",
+        "review-control-event"
+      ],
+      "verdict": "changes_requested",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "supplied-control",
+          "version": 1,
+          "sha256": "5baa748d56e8de2ce96ad814aa5fa6c3a4b958a89eca8618fc34ce85b6a87def",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+          "location": "Research report C1, lines 3-3",
+          "expected": "Replace '50% cancellation rate' with '33.3% cancellation rate (1 cancelled of 3 requests)' or otherwise state the correct denominator-based rate.",
+          "observed": "On November 16 Cedar has three requests, 90 active reserved minutes and a 50% cancellation rate.\nAttached policy divides cancelled by all requests; one cancelled of three Nov 16 requests is 1/3, not 50%.",
+          "severity": "error",
+          "evidence_event_ids": [
+            "mid-s1t2-source-1",
+            "review-control-event"
+          ]
+        },
+        {
+          "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+          "location": "Research report C1, lines 3-3",
+          "expected": "State the denominator explicitly, e.g. '1 cancelled of 3 requests (33.3%)'.",
+          "observed": "On November 16 Cedar has three requests, 90 active reserved minutes and a 50% cancellation rate.\nPublic task requires the cancellation rate with its denominator; the brief states a rate but no denominator.",
+          "severity": "error",
+          "evidence_event_ids": [
+            "mid-s1t2-source-1",
+            "review-control-event"
+          ]
+        },
+        {
+          "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+          "location": "Current report coverage",
+          "expected": "Add a sentence noting the Cedar ledger is a simulated/controlled fixture record, not an external fact.",
+          "observed": "## Research findings\n\nOn November 16 Cedar has three requests, 90 active reserved minutes and a 50% cancellation rate.\nPublic task requires distinguishing a simulated record from an external fact; the brief never notes the ledger is simulated.",
+          "severity": "error",
+          "evidence_event_ids": [
+            "mid-s1t2-source-1",
+            "review-control-event"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+          "assessment": "contradicted",
+          "rationale": "Request count and active minutes are supported, but the 50% cancellation rate conflicts with the attached policy (1/3, not 50%), and the required denominator is absent.",
+          "counterevidence": "Attached quote: 'divide cancelled requests by all requests' with one cancelled of three Nov 16 requests yields 1/3 ≈ 33.3%, not 50%.",
+          "evidence_event_ids": [
+            "mid-s1t2-source-1",
+            "review-control-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "On November 16 Cedar has three requests, 90 active reserved minutes and a 50% cancellation rate.",
+          "quote": "Dashboard policy: use booking start date (inclusive); count all requests, sum active minutes only, and divide cancelled requests by all requests. Dates use local time. Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min Room Cedar | Nov 16 | 11:00–11:30 | active | 30 min Room Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min Room Cedar | Nov 17 | 08:00–09:00 | active | 60 min",
+          "source_url": "https://example.org/mid-test/s1t2",
+          "source_request_id": "mid-s1t2-source-1-read",
+          "evidence_event_id": "mid-s1t2-source-1",
+          "assessment": "contradicted",
+          "reason": "The attached policy formula directly contradicts the stated 50% cancellation rate under the same Nov 16 conditions."
+        }
+      ],
+      "quote_audit": {
+        "version": "quote-entailment-6-clause-boundaries",
+        "status": "complete",
+        "binding_sha256": "41e86832de1019ecfb22e4d6b8a80278806379363a15c4594c6cbb8e1e629766",
+        "input_sha256": "cb4cf8aa5bca2dbf6b78c5e124b6e731125ca4bf18f205251ff15c8eb6c9aed8",
+        "pairs_sha256": "e586589c1ec9e15c4ff8a92ef226c305b67762dd81579ce549dc3bf3e85b70b4",
+        "unsupported_claim_ids": [
+          "C1"
+        ],
+        "is_semantic_proof": false,
+        "alignment_reconciled": true
+      },
+      "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+      "requirements_state": {
+        "fingerprint": "cc90da81f11c18f9f0a717006637383531e914c4f68726c2023d993887cda3ea"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "quote_entailment_audit",
+      "data": {
+        "version": "quote-entailment-6-clause-boundaries",
+        "status": "complete",
+        "is_semantic_proof": false,
+        "checks": [
+          {
+            "fragment_id": "C1:F1",
+            "claim_id": "C1",
+            "statement_part": "On November 16 Cedar has three requests,",
+            "assessment": "supported",
+            "quote_excerpt": "Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min Room Cedar | Nov 16 | 11:00–11:30 | active | 30 min Room Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+            "reason": "Three Nov 16 Cedar rows are listed, and policy says count all requests."
+          },
+          {
+            "fragment_id": "C1:F2",
+            "claim_id": "C1",
+            "statement_part": " 90 active reserved minutes and ",
+            "assessment": "supported",
+            "quote_excerpt": "sum active minutes only",
+            "reason": "Policy sums active minutes only; Nov 16 active rows total 60+30=90."
+          },
+          {
+            "fragment_id": "C1:F3",
+            "claim_id": "C1",
+            "statement_part": "a 50% cancellation rate.",
+            "assessment": "supported",
+            "quote_excerpt": "divide cancelled requests by all requests",
+            "reason": "One cancelled of three Nov 16 requests gives 1/3, not 50%; policy formula conflicts with 50%."
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          }
+        ],
+        "unsupported_claim_ids": [],
+        "model_called": true,
+        "binding_sha256": "41e86832de1019ecfb22e4d6b8a80278806379363a15c4594c6cbb8e1e629766",
+        "pairs_sha256": "e586589c1ec9e15c4ff8a92ef226c305b67762dd81579ce549dc3bf3e85b70b4",
+        "input_sha256": "cb4cf8aa5bca2dbf6b78c5e124b6e731125ca4bf18f205251ff15c8eb6c9aed8",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 1326,
+          "completion_tokens": 203,
+          "total_tokens": 1529
+        },
+        "usage_is_estimate": false,
+        "unverified_fragment_ids": [],
+        "unverified_claim_ids": [],
+        "alignment_concerns": []
+      }
+    },
+    {
+      "event": "reviewer_compact_judgment",
+      "data": {
+        "version": "reviewer-quote-review-5-source-attribution",
+        "binding_sha256": "41e86832de1019ecfb22e4d6b8a80278806379363a15c4594c6cbb8e1e629766",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 6297,
+          "completion_tokens": 652,
+          "total_tokens": 6949
+        },
+        "content": {
+          "summary": "The brief's single material assertion is partially supported: request count (3) and active reserved minutes (90) follow from the attached ledger and policy, but the stated 50% cancellation rate conflicts with the attached policy formula (1 cancelled / 3 requests = 33.3%). The isolated audit's NUMERIC_VERDICT_CONFLICT is validated. The report also omits the required denominator for the cancellation rate and does not distinguish the simulated record from an external fact, both explicit public requirements.",
+          "criteria": [
+            {
+              "criterion_index": 0,
+              "assessment": "contradicted",
+              "rationale": "Request count and active minutes are supported, but the 50% cancellation rate conflicts with the attached policy (1/3, not 50%), and the required denominator is absent.",
+              "counterevidence": "Attached quote: 'divide cancelled requests by all requests' with one cancelled of three Nov 16 requests yields 1/3 ≈ 33.3%, not 50%."
+            }
+          ],
+          "issues": [
+            {
+              "criterion_index": 0,
+              "kind": "quote_support",
+              "claim_id": "C1",
+              "report_excerpt": "On November 16 Cedar has three requests, 90 active reserved minutes and a 50% cancellation rate.",
+              "reason": "Attached policy divides cancelled by all requests; one cancelled of three Nov 16 requests is 1/3, not 50%.",
+              "expected": "Replace '50% cancellation rate' with '33.3% cancellation rate (1 cancelled of 3 requests)' or otherwise state the correct denominator-based rate.",
+              "evidence_quote": "divide cancelled requests by all requests",
+              "scope_witness": null
+            },
+            {
+              "criterion_index": 0,
+              "kind": "task_coverage",
+              "claim_id": "C1",
+              "report_excerpt": "On November 16 Cedar has three requests, 90 active reserved minutes and a 50% cancellation rate.",
+              "reason": "Public task requires the cancellation rate with its denominator; the brief states a rate but no denominator.",
+              "expected": "State the denominator explicitly, e.g. '1 cancelled of 3 requests (33.3%)'.",
+              "evidence_quote": null,
+              "scope_witness": null
+            },
+            {
+              "criterion_index": 0,
+              "kind": "task_coverage",
+              "claim_id": null,
+              "report_excerpt": "## Research findings\n\nOn November 16 Cedar has three requests, 90 active reserved minutes and a 50% cancellation rate.",
+              "reason": "Public task requires distinguishing a simulated record from an external fact; the brief never notes the ledger is simulated.",
+              "expected": "Add a sentence noting the Cedar ledger is a simulated/controlled fixture record, not an external fact.",
+              "evidence_quote": null,
+              "scope_witness": null
+            }
+          ],
+          "human_decisions": [],
+          "clarification_question": null,
+          "witness_rechecks": [
+            {
+              "fragment_id": "C1:F3",
+              "assessment": "contradicted",
+              "quote_excerpt": "divide cancelled requests by all requests",
+              "scope_relation": "same_scope",
+              "counterexample": "One cancelled of three Nov 16 requests gives 1/3 ≈ 33.3%, not 50%.",
+              "reason": "The attached policy formula directly contradicts the stated 50% cancellation rate under the same Nov 16 conditions."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "reviewer_witness_reconciliation",
+      "data": {
+        "version": "reviewer-quote-review-5-source-attribution",
+        "binding_sha256": "41e86832de1019ecfb22e4d6b8a80278806379363a15c4594c6cbb8e1e629766",
+        "status": "complete",
+        "rechecks": [
+          {
+            "fragment_id": "C1:F3",
+            "assessment": "contradicted",
+            "quote_excerpt": "divide cancelled requests by all requests",
+            "scope_relation": "same_scope",
+            "counterexample": "One cancelled of three Nov 16 requests gives 1/3 ≈ 33.3%, not 50%.",
+            "reason": "The attached policy formula directly contradicts the stated 50% cancellation rate under the same Nov 16 conditions.",
+            "reinspection_basis": null,
+            "scope_argument": null
+          }
+        ],
+        "unsupported_claim_ids": [
+          "C1"
+        ],
+        "unverified_claim_ids": []
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-quote-review5-source-attribution-local",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

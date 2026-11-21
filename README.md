@@ -2,6 +2,14 @@
 
 ARIN 5202 · Evolutionary Multi-Agent Collaboration System
 
+## Role B v5 · Researcher 与 Reviewer
+
+v5 基于期中六题优化了 Researcher 的本地资料引用、表格计算和 Reviewer 的证据核对。期末演示使用课程 HKGAI 模型 `t2_hkgai-v3_fp8_1m_e10`，可通过 `source_mode="local_only"` 让两个角色只使用题干和随题材料。[英文接入与运行说明](docs/reports/course_final_hkgai/OPERATIONS.md)
+
+六题主测中，Researcher 有 2 份报告通过内部审查，Reviewer 对 6 份正误对照稿中的 5 份判定正确。逐题结果、修复后复测和实际耗时见 [v5 实验报告](docs/reports/course_final_hkgai/README.md)。同题的上一轮记录见 [v4.4 课程模型基线](docs/reports/mid_hkgai_v44/README.md)。
+
+## 历史交付
+
 **Role B v4.3 交付**，日期 **2026-11-20**，分支 **`feat/research-review`**。本版汇集 v4.2 之后的审查格式、文档验收、引用语义、日期检查及报告返工恢复改动。运行时继续选择 `agent_version="v4"`，沿用公共接口。
 
 先看 [v4.3 交付说明](docs/modules/ROLE_B_V4_3_RELEASE.md)、[英文详细交接](docs/handoffs/role_b_quote_loop_en.md)、[中文简要交接](docs/handoffs/role_b_quote_loop_cn.md)及 [最新实验结果与实际报告](docs/reports/role_b_closed_loop_20261119d/README.md)。[发布副本完整离线检查](docs/reports/role_b_v43_release/README.md) **2,232 项通过**，涵盖前期 2,212 项回归及 20 项恢复测试。Java 原报告已正确通过；HTTP 报告完成真实返工、内部验收、正式写入及全新复审。Python 初审漏判和部分子句证据定位仍需优化，JavaScript 真实闭环尚未完成。

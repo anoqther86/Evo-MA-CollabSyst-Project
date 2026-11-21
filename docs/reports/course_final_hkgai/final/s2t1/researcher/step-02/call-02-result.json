@@ -1,0 +1,273 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_excerpt": "Curator's source context (paraphrased): HKUST reports that the two-day forum opened on November 4 at its Shaw Auditorium.",
+        "uncovered_excerpt": "World-Class University Presidents Forum 2026",
+        "assertion_checks": [
+          {
+            "statement_part": "HKUST reports that the two-day World-Class University Presidents Forum 2026 opened on November 4 at its Shaw Auditorium.",
+            "assessment": "revise",
+            "quote_excerpt": "Curator's source context (paraphrased): HKUST reports that the two-day forum opened on November 4 at its Shaw Auditorium.",
+            "rationale": "Paraphrased curator context supports date/venue/two-day, but the event name 'World-Class University Presidents Forum 2026' appears only in the card title, not in the supporting paraphrase."
+          }
+        ],
+        "quote_compatible_counterexample": "The card's title could name a different forum than the one the paraphrased context describes as opening Nov 4 at Shaw Auditorium.",
+        "rationale": "Date, venue and two-day duration are covered by the paraphrased context, but the specific event name is not established by that same supporting sentence."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_excerpt": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era",
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "statement_part": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era.",
+            "assessment": "supported",
+            "quote_excerpt": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era",
+            "rationale": "Verbatim excerpt matches the statement's count, place, actor and AI-era framing exactly."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "The verbatim source excerpt is a literal match for the whole statement."
+      },
+      {
+        "claim_id": "C3",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_excerpt": "Write an English reporting brief identifying the event, when and where it opened, who convened, and its AI relevance. Attribute the account to the university. Use the supplied source snapshots and distinguish a simulated record from an external fact.",
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "statement_part": "The assigned deliverable is a bounded English reporting brief identifying the event,",
+            "assessment": "supported",
+            "quote_excerpt": "Write an English reporting brief identifying the event,",
+            "rationale": "Task quote states the English reporting brief deliverable."
+          },
+          {
+            "statement_part": " when and where it opened,",
+            "assessment": "supported",
+            "quote_excerpt": "when and where it opened,",
+            "rationale": "Task quote lists when and where it opened."
+          },
+          {
+            "statement_part": " who convened, and ",
+            "assessment": "supported",
+            "quote_excerpt": "who convened, and its AI relevance.",
+            "rationale": "Task quote lists who convened."
+          },
+          {
+            "statement_part": "its AI relevance,",
+            "assessment": "supported",
+            "quote_excerpt": "who convened, and its AI relevance.",
+            "rationale": "Task quote lists AI relevance."
+          },
+          {
+            "statement_part": " attributed to the university,",
+            "assessment": "supported",
+            "quote_excerpt": "Attribute the account to the university.",
+            "rationale": "Task quote requires attribution to the university."
+          },
+          {
+            "statement_part": " using the supplied source snapshots and ",
+            "assessment": "supported",
+            "quote_excerpt": "Use the supplied source snapshots and distinguish a simulated record from an external fact.",
+            "rationale": "Task quote requires using supplied source snapshots."
+          },
+          {
+            "statement_part": "distinguishing a simulated record from an external fact.",
+            "assessment": "supported",
+            "quote_excerpt": "distinguish a simulated record from an external fact.",
+            "rationale": "Task quote requires distinguishing simulated record from external fact."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "All fragments are directly stated in the task quote."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [
+          "C1",
+          "C3"
+        ],
+        "task_basis_quote": "Attribute the account to the university.",
+        "preconditions": [
+          {
+            "condition": "Account is attributed to HKUST as the reporting university",
+            "status": "guaranteed",
+            "task_quote": "Attribute the account to the university.",
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief attributes the account to HKUST while noting the card is a simulated record.",
+        "effect_trace": "Attribute to HKUST; no API effect; safe.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Task requires university attribution; C1/C3 support HKUST as the university."
+      },
+      {
+        "step_index": 1,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": "identifying the event",
+        "preconditions": [
+          {
+            "condition": "Event name is World-Class University Presidents Forum 2026",
+            "status": "unhandled",
+            "task_quote": null,
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief names the forum using the card title while the paraphrased context describes a different forum.",
+        "effect_trace": "Name event from card title; the supporting paraphrase does not itself name the forum.",
+        "counterexample_found": true,
+        "assessment": "revise",
+        "rationale": "C1's supporting paraphrase omits the event name; only the card title supplies it."
+      },
+      {
+        "step_index": 2,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": "when and where it opened",
+        "preconditions": [
+          {
+            "condition": "Opening date November 4 and venue Shaw Auditorium are established",
+            "status": "handled",
+            "task_quote": null,
+            "report_branch_quote": "Curator's source context (paraphrased): HKUST reports that the two-day forum opened on November 4 at its Shaw Auditorium."
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief states November 4 and Shaw Auditorium from the paraphrased context.",
+        "effect_trace": "State date and venue; supported by paraphrased context.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Paraphrased context explicitly gives November 4 and Shaw Auditorium."
+      },
+      {
+        "step_index": 3,
+        "premise_claim_ids": [
+          "C2"
+        ],
+        "task_basis_quote": "who convened",
+        "preconditions": [
+          {
+            "condition": "More than 130 higher education leaders convene at HKUST",
+            "status": "handled",
+            "task_quote": null,
+            "report_branch_quote": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era"
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief keeps present tense 'convene' and 130+ count.",
+        "effect_trace": "State 130+ leaders convene; verbatim excerpt supports.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "C2 verbatim excerpt directly supports count and convening."
+      },
+      {
+        "step_index": 4,
+        "premise_claim_ids": [
+          "C2"
+        ],
+        "task_basis_quote": "its AI relevance",
+        "preconditions": [
+          {
+            "condition": "AI relevance framed as shaping future of higher education in AI era",
+            "status": "handled",
+            "task_quote": null,
+            "report_branch_quote": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era"
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief frames AI relevance using the source's AI-era wording.",
+        "effect_trace": "Frame AI relevance; verbatim excerpt supports.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "C2 verbatim excerpt supplies the AI-era framing."
+      },
+      {
+        "step_index": 5,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": "distinguish a simulated record from an external fact.",
+        "preconditions": [
+          {
+            "condition": "Account labeled simulated record from bounded local study card",
+            "status": "handled",
+            "task_quote": null,
+            "report_branch_quote": "The card is a bounded local excerpt, so this is a simulated record, not independently verified external fact."
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief labels the account simulated rather than verified external fact.",
+        "effect_trace": "Label simulated; C1 limitations support.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "C1 limitations explicitly require the simulated-record label."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "assessment": "revise",
+        "coverage": "addressed",
+        "rationale": "C1's event name is not in the supporting paraphrase; other assertions are covered."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "revise",
+        "rationale": "C1's attached paraphrase supports date/venue but not the specific event name used in the brief."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "supported",
+        "rationale": "Steps are reporting/attribution advice with no unsafe API recipe; conditions are handled or task-guaranteed."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "supported",
+        "rationale": "Brief identifies event, when/where, who, AI relevance, attribution, and simulated-record distinction."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "supported",
+        "rationale": "Handoff includes status, steps, tests, evidence and gaps; no required deliverable omitted."
+      }
+    ],
+    "issues": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "report_excerpt": "Name the event as the World-Class University Presidents Forum 2026, per C1.",
+        "problem": "C1's supporting paraphrase says only 'the two-day forum'; the specific name 'World-Class University Presidents Forum 2026' appears only in the card title, not in the sentence cited as support.",
+        "correction": "Retrieve a verbatim source sentence naming the forum, or split C1 so the event name is supported by the title/metadata and the date/venue by the paraphrased context.",
+        "counterexample_or_check": "Check whether the card title could name a different forum than the one the paraphrased context says opened Nov 4 at Shaw Auditorium."
+      }
+    ]
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 9887,
+    "completion_tokens": 2192,
+    "total_tokens": 12079
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 7109.000000054948
+}

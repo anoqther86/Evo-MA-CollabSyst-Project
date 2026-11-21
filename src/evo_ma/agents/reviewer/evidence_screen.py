@@ -38,12 +38,14 @@ def source_time_risk(sources, temporal_policy):
 
 
 def source_check_risk(statement, quote, assessment, source, *, semantic_screen, temporal_policy,
-                      matching_sources=None):
+                      matching_sources=None, calculated=False):
     risk = source_time_risk([source] if matching_sources is None else matching_sources, temporal_policy)
     if risk:
         return risk
     if semantic_screen and assessment == "supported":
         concerns = citation_concerns(statement, quote, sources=[source] if matching_sources is None else matching_sources)
+        if calculated:
+            concerns = [item for item in concerns if item['code'] != 'QUANTITY_NOT_ESTABLISHED']
         if concerns:
             return "SEMANTIC_SUPPORT_UNVERIFIED", {"concerns": concerns}
     return None

@@ -5,9 +5,9 @@ from __future__ import annotations
 from copy import deepcopy
 import ipaddress
 from pathlib import PurePosixPath
-import re
 import time
 from urllib.parse import urlsplit
+from evo_ma.agents.local_materials import CITATIONS, valid_material
 
 from evo_ma.contracts import (
     AgentContext, AgentReply, AgentServices, ArtifactRef, Budget, TaskInput,
@@ -17,7 +17,7 @@ from evo_ma.contracts import (
 PROMPT_VERSION = "researcher-v1"
 TOOLS = frozenset({"search.query", "search.fetch", "files.read", "files.write",
                    "files.delete", "artifacts.export", "artifacts.import"})
-URL_PATTERN = re.compile(r"https?://[^\s<>\]\)\"']+")
+URL_PATTERN = CITATIONS
 SYSTEM_PROMPT = """You are the Researcher in a four-role collaboration system.
 Return one JSON AgentReply using the supplied schema and the exact bound task_id.
 During offer, accept a feasible research task or decline with a concrete reason
@@ -99,6 +99,12 @@ def _evidence(task: TaskInput, context: AgentContext) -> dict:
         for ref in result.artifact_refs:
             artifacts[canonical_json(ref.model_dump(mode="json"))] = ref
         data = result.data
+        if data.get("tool_name") == "task.material":
+            if valid_material(data) and not result.truncated and data.get("truncated", False) is False:
+                sources[data["url"]] = data
+                fetched.add(data["url"])
+                source_events.update(observation.evidence_event_ids)
+            continue
         entries = data.get("sources", [])
         if not isinstance(entries, list):
             entries = []

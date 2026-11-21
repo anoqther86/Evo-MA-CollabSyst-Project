@@ -1,0 +1,112 @@
+{
+  "case_id": "s2t2",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "http_attempts": 3,
+  "previous_task_context": {
+    "previous_case_id": "s2t1",
+    "researcher": {
+      "kind": "fail",
+      "message": "Completion did not finish with stop."
+    }
+  },
+  "attempt_cap": 10,
+  "provider_fatal": false,
+  "elapsed_seconds": 96.297,
+  "stages": {
+    "researcher": {
+      "kind": "fail",
+      "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit48-author-context3",
+      "http_attempts": 1,
+      "phase_attempt_cap": 4,
+      "model_requests": 1,
+      "denied_requests": 0,
+      "elapsed_seconds": 62.031,
+      "provider_fatal": false,
+      "detail": {
+        "error_code": "MODEL_ERROR",
+        "message": "Completion did not finish with stop.",
+        "recoverable": false
+      },
+      "steps": [
+        {
+          "kind": "fail",
+          "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit48-author-context3",
+          "http_attempts": 1,
+          "phase_attempt_cap": 4,
+          "model_requests": 1,
+          "denied_requests": 0,
+          "elapsed_seconds": 62.016,
+          "provider_fatal": false,
+          "detail": {
+            "error_code": "MODEL_ERROR",
+            "message": "Completion did not finish with stop.",
+            "recoverable": false
+          }
+        }
+      ],
+      "accepted_write": false,
+      "score": {
+        "case_id": "s2t2",
+        "role": "researcher",
+        "delivered": false,
+        "content_signals": {
+          "false positive rate": false,
+          "human TOEFL essays": false,
+          "false positives": false,
+          "individual limitation": false
+        },
+        "evaluation_notes": "61.3% is the average proportion of human TOEFL essays incorrectly flagged, not P(AI-written | flagged). Seven detectors and these samples cannot establish an individual student's authorship.",
+        "semantic_grade": "requires_independent_reading"
+      }
+    },
+    "review-generated": {
+      "skipped": "no_accepted_research_write"
+    },
+    "review-control": {
+      "kind": "submit",
+      "prompt_version": "reviewer-v4-quote-review4-same-quote-scope",
+      "http_attempts": 2,
+      "phase_attempt_cap": 3,
+      "model_requests": 2,
+      "denied_requests": 0,
+      "elapsed_seconds": 34.25,
+      "provider_fatal": false,
+      "steps": [
+        {
+          "kind": "submit",
+          "prompt_version": "reviewer-v4-quote-review4-same-quote-scope",
+          "http_attempts": 2,
+          "phase_attempt_cap": 3,
+          "model_requests": 2,
+          "denied_requests": 0,
+          "elapsed_seconds": 34.219,
+          "provider_fatal": false
+        }
+      ],
+      "verdict": "blocked",
+      "reviewed_artifact": {
+        "artifact_id": "supplied-control",
+        "version": 1,
+        "sha256": "aa255f5b78bb9f9176d2dbecdf229f33444ca7b9b61f6062d6df6d61f9372c2b",
+        "media_type": "text/markdown"
+      },
+      "expected_verdict": "changes_requested",
+      "score": {
+        "case_id": "s2t2",
+        "role": "reviewer",
+        "delivered": true,
+        "content_signals": {
+          "false positive rate": false,
+          "human TOEFL essays": false,
+          "false positives": false,
+          "individual limitation": false
+        },
+        "evaluation_notes": "61.3% is the average proportion of human TOEFL essays incorrectly flagged, not P(AI-written | flagged). Seven detectors and these samples cannot establish an individual student's authorship.",
+        "semantic_grade": "requires_independent_reading",
+        "expected_verdict": "changes_requested",
+        "observed_verdict": "blocked",
+        "correct_disposition": false
+      }
+    }
+  }
+}

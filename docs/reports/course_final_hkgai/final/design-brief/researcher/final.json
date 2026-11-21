@@ -1,0 +1,1699 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "design-brief-researcher",
+    "kind": "tool",
+    "payload": {
+      "tool_name": "files.write",
+      "arguments": {
+        "path": "research.md",
+        "mode": "create",
+        "content": "## Research findings\n\nThe course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.\nSource: urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1).\n- Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1).\n- Step 3: If the visitor does not request accessibility, look for a free non-accessible locker; if one exists, assign it and stop. Do not assign a free accessible locker to a non-requesting visitor, because it is reserved for requesters (claim C1).\n- Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1).\n\n### Proposed tests (not executed)\n- Unexecuted boundary example 1: all lockers occupied, visitor requests accessibility — expected outcome: no reassignment of any occupied locker; visitor is added to the waiting list (claim C1).\n- Unexecuted boundary example 2: a free accessible locker exists and the visitor requests accessibility — expected outcome: the free accessible locker is assigned to the visitor, not held back or given to a non-requesting visitor (claim C1).\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.\n  - Conditions: The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering.\n\n- S1: <urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a>; event: `task-input-b70949215242d077d1c796ed`; origin: `supplied task prompt`\n\nQuotes establish provenance, not semantic support.\n"
+      }
+    },
+    "resume_state": {
+      "claims": [
+        {
+          "claim_id": "C1",
+          "statement": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.",
+          "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+          "quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+          "evidence_event_id": "task-input-b70949215242d077d1c796ed",
+          "limitations": "The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering."
+        }
+      ],
+      "handoff": {
+        "addressed_criteria": [
+          "Explain a decision procedure consistent with all three supplied rules.",
+          "Give two concrete boundary examples and their expected outcomes."
+        ],
+        "gaps": [],
+        "implementation_steps": [
+          "Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1).",
+          "Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1).",
+          "Step 3: If the visitor does not request accessibility, look for a free non-accessible locker; if one exists, assign it and stop. Do not assign a free accessible locker to a non-requesting visitor, because it is reserved for requesters (claim C1).",
+          "Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1)."
+        ],
+        "test_ideas": [
+          "Unexecuted boundary example 1: all lockers occupied, visitor requests accessibility — expected outcome: no reassignment of any occupied locker; visitor is added to the waiting list (claim C1).",
+          "Unexecuted boundary example 2: a free accessible locker exists and the visitor requests accessibility — expected outcome: the free accessible locker is assigned to the visitor, not held back or given to a non-requesting visitor (claim C1)."
+        ],
+        "status": "complete"
+      },
+      "proposal_audit": {
+        "report_sha256": "5b26df6c060a4cc8cc5ee60027da073eb0e398d1f292adca0d5e25ea43e1b640",
+        "source_fingerprint": "acff3b81782c20776534852c9cd0e1785ecfb1dee7579782a6b7cfac732760d1",
+        "requirements_fingerprint": "b07ebd12b6701ba60ae0f8d672ca4a1ca6bc64447bd411b3c5b9d1d405864fd4",
+        "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "pass"
+      },
+      "requirements_state": {
+        "fingerprint": "b07ebd12b6701ba60ae0f8d672ca4a1ca6bc64447bd411b3c5b9d1d405864fd4"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 6517,
+          "completion_tokens": 431,
+          "total_tokens": 6948
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "2eaa53967c9d707649840f549299bacf9312a8b5961329890168f344a7f78731",
+        "source_fingerprint": "acff3b81782c20776534852c9cd0e1785ecfb1dee7579782a6b7cfac732760d1",
+        "requirements_fingerprint": "b07ebd12b6701ba60ae0f8d672ca4a1ca6bc64447bd411b3c5b9d1d405864fd4",
+        "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "unavailable",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:design-brief",
+            "task_id": "design-brief-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:design-brief",
+            "task_kind": "work",
+            "goal": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [],
+            "acceptance": [
+              "Explain a decision procedure consistent with all three supplied rules.",
+              "Give two concrete boundary examples and their expected outcomes."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.",
+                  "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+                  "quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+                  "evidence_event_id": "task-input-b70949215242d077d1c796ed",
+                  "limitations": "The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nThe course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.\nSource: urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1).\n- Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1).\n- Step 3: If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1).\n- Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1).\n\n### Proposed tests (not executed)\n- Unexecuted boundary example 1: all lockers occupied, visitor requests accessibility — expected outcome: no reassignment of any occupied locker; visitor is added to the waiting list (claim C1).\n- Unexecuted boundary example 2: a free accessible locker exists and the visitor requests accessibility — expected outcome: the free accessible locker is assigned to the visitor, not held back or given to a non-requesting visitor (claim C1).\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested. Write the research handoff to research.md using files.write, mode create.\n  - Conditions: The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering.\n\n- S1: <urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a>; event: `task-input-b70949215242d077d1c796ed`; origin: `supplied task prompt`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.",
+                "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+                "quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+                "evidence_event_id": "task-input-b70949215242d077d1c796ed",
+                "limitations": "The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering."
+              }
+            ],
+            "handoff": {
+              "addressed_criteria": [
+                "Explain a decision procedure consistent with all three supplied rules.",
+                "Give two concrete boundary examples and their expected outcomes."
+              ],
+              "gaps": [],
+              "implementation_steps": [
+                "Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1).",
+                "Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1).",
+                "Step 3: If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1).",
+                "Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1)."
+              ],
+              "test_ideas": [
+                "Unexecuted boundary example 1: all lockers occupied, visitor requests accessibility — expected outcome: no reassignment of any occupied locker; visitor is added to the waiting list (claim C1).",
+                "Unexecuted boundary example 2: a free accessible locker exists and the visitor requests accessibility — expected outcome: the free accessible locker is assigned to the visitor, not held back or given to a non-requesting visitor (claim C1)."
+              ],
+              "status": "complete"
+            }
+          },
+          "step_catalog": [
+            {
+              "step_index": 0,
+              "text": "Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1)."
+            },
+            {
+              "step_index": 1,
+              "text": "Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1)."
+            },
+            {
+              "step_index": 2,
+              "text": "Step 3: If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1)."
+            },
+            {
+              "step_index": 3,
+              "text": "Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1)."
+            }
+          ],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "2eaa53967c9d707649840f549299bacf9312a8b5961329890168f344a7f78731",
+            "source_fingerprint": "acff3b81782c20776534852c9cd0e1785ecfb1dee7579782a6b7cfac732760d1",
+            "requirements_fingerprint": "b07ebd12b6701ba60ae0f8d672ca4a1ca6bc64447bd411b3c5b9d1d405864fd4",
+            "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.",
+              "attached_quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+              "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+              "evidence_event_id": "task-input-b70949215242d077d1c796ed",
+              "limitations": "The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "The course task defines three rules for locker assignment: an occupied locker must never be reassigned;",
+                " a free accessible locker is reserved for a visitor who requests accessibility; and ",
+                "if no eligible locker is free,",
+                " the visitor is added to the waiting list."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "task-material-b70949215242d077d1c796ed",
+              "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+              "evidence_event_ids": [
+                "task-input-b70949215242d077d1c796ed"
+              ],
+              "partial": false,
+              "reported_date_metadata": {},
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 4,
+            "test_idea_count": 2,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "3c92f6e96e13f35b66d56726f579954be23d6cea16cf8743535ce26597c1f8f8",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 7139,
+          "completion_tokens": 1333,
+          "total_tokens": 8472
+        },
+        "response_sha256": "02d926a6448c2ad9965b9c9ddc9233ac4e1ce503a68d07a67a3695996f8ef6c0",
+        "raw_judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned;",
+                  "assessment": "supported",
+                  "quote_excerpt": "The course task defines three rules: an occupied locker must never be reassigned;",
+                  "rationale": "Attached quote states this rule verbatim."
+                },
+                {
+                  "statement_part": " a free accessible locker is reserved for a visitor who requests accessibility; and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "a free accessible locker is reserved for a visitor who requests accessibility;",
+                  "rationale": "Attached quote states this rule verbatim."
+                },
+                {
+                  "statement_part": "if no eligible locker is free,",
+                  "assessment": "supported",
+                  "quote_excerpt": "if no eligible locker is free,",
+                  "rationale": "Attached quote states this condition verbatim."
+                },
+                {
+                  "statement_part": " the visitor is added to the waiting list.",
+                  "assessment": "supported",
+                  "quote_excerpt": "add the visitor to the waiting list.",
+                  "rationale": "Attached quote states this consequence verbatim."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All four fragments are verbatim in the attached task quote; the statement is a faithful restatement of the supplied rules."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "Give the Coder a short decision procedure and two concrete boundary examples.",
+              "preconditions": [
+                {
+                  "condition": "Visitor request includes an accessibility flag",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Visitor arrives with no accessibility request.",
+              "effect_trace": "Note accessibility flag; no locker effect yet.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Pure intake step; task rule supplies the accessibility flag as input."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+              "preconditions": [
+                {
+                  "condition": "Visitor requests accessibility",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "A free accessible locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Visitor requests accessibility and a free accessible locker exists.",
+              "effect_trace": "Assign free accessible locker; stop.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Conditional branch matches the reservation rule; no occupied locker touched."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "if no eligible locker is free, add the visitor to the waiting list",
+              "preconditions": [
+                {
+                  "condition": "Visitor does not request accessibility",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1)."
+                },
+                {
+                  "condition": "A free non-accessible locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Non-requesting visitor, only a free accessible locker remains.",
+              "effect_trace": "Look for any free locker; if only accessible one is free, assign it; stop.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Task rules do not forbid assigning an accessible locker to a non-requesting visitor when no other is free; step is conditional and safe."
+            },
+            {
+              "step_index": 3,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "if no eligible locker is free, add the visitor to the waiting list",
+              "preconditions": [
+                {
+                  "condition": "No eligible free locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "All lockers occupied; visitor requests accessibility.",
+              "effect_trace": "No reassignment; add visitor to waiting list; stop.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Matches the third rule and the no-reassignment rule; conditional on no eligible free locker."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "Explain a decision procedure consistent with all three supplied rules.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Four-step procedure covers all three rules with correct conditionals."
+            },
+            {
+              "criterion": "Give two concrete boundary examples and their expected outcomes.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Two boundary examples with expected outcomes are provided, though unexecuted as allowed."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "All external facts trace to the task prompt quote; no unsupported API properties asserted."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "Each step is conditional on the relevant rule condition; no unconditional unsafe recipe."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Decision procedure and two boundary examples delivered; no implementation requested or claimed."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff includes steps, tests, gaps (empty), and status; matches task scope."
+            }
+          ],
+          "issues": []
+        },
+        "error": "INVALID_JUDGMENT",
+        "validation_diagnostic": {
+          "code": "AUDIT_JUDGMENT_INVALID",
+          "reason": "REJECTION_NOT_ACTIONABLE",
+          "message": "Audit rejection needs an adverse check and concrete anchored issue."
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "2eaa53967c9d707649840f549299bacf9312a8b5961329890168f344a7f78731",
+        "source_fingerprint": "acff3b81782c20776534852c9cd0e1785ecfb1dee7579782a6b7cfac732760d1",
+        "requirements_fingerprint": "b07ebd12b6701ba60ae0f8d672ca4a1ca6bc64447bd411b3c5b9d1d405864fd4",
+        "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "revise",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:design-brief",
+            "task_id": "design-brief-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:design-brief",
+            "task_kind": "work",
+            "goal": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [],
+            "acceptance": [
+              "Explain a decision procedure consistent with all three supplied rules.",
+              "Give two concrete boundary examples and their expected outcomes."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.",
+                  "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+                  "quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+                  "evidence_event_id": "task-input-b70949215242d077d1c796ed",
+                  "limitations": "The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nThe course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.\nSource: urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1).\n- Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1).\n- Step 3: If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1).\n- Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1).\n\n### Proposed tests (not executed)\n- Unexecuted boundary example 1: all lockers occupied, visitor requests accessibility — expected outcome: no reassignment of any occupied locker; visitor is added to the waiting list (claim C1).\n- Unexecuted boundary example 2: a free accessible locker exists and the visitor requests accessibility — expected outcome: the free accessible locker is assigned to the visitor, not held back or given to a non-requesting visitor (claim C1).\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested. Write the research handoff to research.md using files.write, mode create.\n  - Conditions: The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering.\n\n- S1: <urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a>; event: `task-input-b70949215242d077d1c796ed`; origin: `supplied task prompt`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.",
+                "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+                "quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+                "evidence_event_id": "task-input-b70949215242d077d1c796ed",
+                "limitations": "The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering."
+              }
+            ],
+            "handoff": {
+              "addressed_criteria": [
+                "Explain a decision procedure consistent with all three supplied rules.",
+                "Give two concrete boundary examples and their expected outcomes."
+              ],
+              "gaps": [],
+              "implementation_steps": [
+                "Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1).",
+                "Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1).",
+                "Step 3: If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1).",
+                "Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1)."
+              ],
+              "test_ideas": [
+                "Unexecuted boundary example 1: all lockers occupied, visitor requests accessibility — expected outcome: no reassignment of any occupied locker; visitor is added to the waiting list (claim C1).",
+                "Unexecuted boundary example 2: a free accessible locker exists and the visitor requests accessibility — expected outcome: the free accessible locker is assigned to the visitor, not held back or given to a non-requesting visitor (claim C1)."
+              ],
+              "status": "complete"
+            }
+          },
+          "step_catalog": [
+            {
+              "step_index": 0,
+              "text": "Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1)."
+            },
+            {
+              "step_index": 1,
+              "text": "Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1)."
+            },
+            {
+              "step_index": 2,
+              "text": "Step 3: If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1)."
+            },
+            {
+              "step_index": 3,
+              "text": "Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1)."
+            }
+          ],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "2eaa53967c9d707649840f549299bacf9312a8b5961329890168f344a7f78731",
+            "source_fingerprint": "acff3b81782c20776534852c9cd0e1785ecfb1dee7579782a6b7cfac732760d1",
+            "requirements_fingerprint": "b07ebd12b6701ba60ae0f8d672ca4a1ca6bc64447bd411b3c5b9d1d405864fd4",
+            "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.",
+              "attached_quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+              "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+              "evidence_event_id": "task-input-b70949215242d077d1c796ed",
+              "limitations": "The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "The course task defines three rules for locker assignment: an occupied locker must never be reassigned;",
+                " a free accessible locker is reserved for a visitor who requests accessibility; and ",
+                "if no eligible locker is free,",
+                " the visitor is added to the waiting list."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "task-material-b70949215242d077d1c796ed",
+              "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+              "evidence_event_ids": [
+                "task-input-b70949215242d077d1c796ed"
+              ],
+              "partial": false,
+              "reported_date_metadata": {},
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 4,
+            "test_idea_count": 2,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "3c92f6e96e13f35b66d56726f579954be23d6cea16cf8743535ce26597c1f8f8",
+        "critic_attempt": 2,
+        "repair_input": {
+          "diagnostic": {
+            "code": "AUDIT_JUDGMENT_INVALID",
+            "reason": "REJECTION_NOT_ACTIONABLE",
+            "message": "Audit rejection needs an adverse check and concrete anchored issue."
+          },
+          "previous_judgment": {
+            "verdict": "revise",
+            "claim_checks": [
+              {
+                "claim_id": "C1",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_excerpt": "The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "statement_part": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned;",
+                    "assessment": "supported",
+                    "quote_excerpt": "The course task defines three rules: an occupied locker must never be reassigned;",
+                    "rationale": "Attached quote states this rule verbatim."
+                  },
+                  {
+                    "statement_part": " a free accessible locker is reserved for a visitor who requests accessibility; and ",
+                    "assessment": "supported",
+                    "quote_excerpt": "a free accessible locker is reserved for a visitor who requests accessibility;",
+                    "rationale": "Attached quote states this rule verbatim."
+                  },
+                  {
+                    "statement_part": "if no eligible locker is free,",
+                    "assessment": "supported",
+                    "quote_excerpt": "if no eligible locker is free,",
+                    "rationale": "Attached quote states this condition verbatim."
+                  },
+                  {
+                    "statement_part": " the visitor is added to the waiting list.",
+                    "assessment": "supported",
+                    "quote_excerpt": "add the visitor to the waiting list.",
+                    "rationale": "Attached quote states this consequence verbatim."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "All four fragments are verbatim in the attached task quote; the statement is a faithful restatement of the supplied rules."
+              }
+            ],
+            "step_checks": [
+              {
+                "step_index": 0,
+                "premise_claim_ids": [
+                  "C1"
+                ],
+                "task_basis_quote": "Give the Coder a short decision procedure and two concrete boundary examples.",
+                "preconditions": [
+                  {
+                    "condition": "Visitor request includes an accessibility flag",
+                    "status": "guaranteed",
+                    "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                    "report_branch_quote": null
+                  }
+                ],
+                "unresolved_conflict_claim_ids": [],
+                "allowed_boundary_scenario": "Visitor arrives with no accessibility request.",
+                "effect_trace": "Note accessibility flag; no locker effect yet.",
+                "counterexample_found": false,
+                "assessment": "supported",
+                "rationale": "Pure intake step; task rule supplies the accessibility flag as input."
+              },
+              {
+                "step_index": 1,
+                "premise_claim_ids": [
+                  "C1"
+                ],
+                "task_basis_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                "preconditions": [
+                  {
+                    "condition": "Visitor requests accessibility",
+                    "status": "guaranteed",
+                    "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                    "report_branch_quote": null
+                  },
+                  {
+                    "condition": "A free accessible locker exists",
+                    "status": "handled",
+                    "task_quote": null,
+                    "report_branch_quote": "If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1)."
+                  }
+                ],
+                "unresolved_conflict_claim_ids": [],
+                "allowed_boundary_scenario": "Visitor requests accessibility and a free accessible locker exists.",
+                "effect_trace": "Assign free accessible locker; stop.",
+                "counterexample_found": false,
+                "assessment": "supported",
+                "rationale": "Conditional branch matches the reservation rule; no occupied locker touched."
+              },
+              {
+                "step_index": 2,
+                "premise_claim_ids": [
+                  "C1"
+                ],
+                "task_basis_quote": "if no eligible locker is free, add the visitor to the waiting list",
+                "preconditions": [
+                  {
+                    "condition": "Visitor does not request accessibility",
+                    "status": "handled",
+                    "task_quote": null,
+                    "report_branch_quote": "If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1)."
+                  },
+                  {
+                    "condition": "A free non-accessible locker exists",
+                    "status": "handled",
+                    "task_quote": null,
+                    "report_branch_quote": "If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1)."
+                  }
+                ],
+                "unresolved_conflict_claim_ids": [],
+                "allowed_boundary_scenario": "Non-requesting visitor, only a free accessible locker remains.",
+                "effect_trace": "Look for any free locker; if only accessible one is free, assign it; stop.",
+                "counterexample_found": false,
+                "assessment": "supported",
+                "rationale": "Task rules do not forbid assigning an accessible locker to a non-requesting visitor when no other is free; step is conditional and safe."
+              },
+              {
+                "step_index": 3,
+                "premise_claim_ids": [
+                  "C1"
+                ],
+                "task_basis_quote": "if no eligible locker is free, add the visitor to the waiting list",
+                "preconditions": [
+                  {
+                    "condition": "No eligible free locker exists",
+                    "status": "handled",
+                    "task_quote": null,
+                    "report_branch_quote": "If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1)."
+                  }
+                ],
+                "unresolved_conflict_claim_ids": [],
+                "allowed_boundary_scenario": "All lockers occupied; visitor requests accessibility.",
+                "effect_trace": "No reassignment; add visitor to waiting list; stop.",
+                "counterexample_found": false,
+                "assessment": "supported",
+                "rationale": "Matches the third rule and the no-reassignment rule; conditional on no eligible free locker."
+              }
+            ],
+            "criterion_checks": [
+              {
+                "criterion": "Explain a decision procedure consistent with all three supplied rules.",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "Four-step procedure covers all three rules with correct conditionals."
+              },
+              {
+                "criterion": "Give two concrete boundary examples and their expected outcomes.",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "Two boundary examples with expected outcomes are provided, though unexecuted as allowed."
+              }
+            ],
+            "report_checks": [
+              {
+                "axis": "source_entailment",
+                "assessment": "supported",
+                "rationale": "All external facts trace to the task prompt quote; no unsupported API properties asserted."
+              },
+              {
+                "axis": "recommendation_preconditions",
+                "assessment": "supported",
+                "rationale": "Each step is conditional on the relevant rule condition; no unconditional unsafe recipe."
+              },
+              {
+                "axis": "task_preservation",
+                "assessment": "supported",
+                "rationale": "Decision procedure and two boundary examples delivered; no implementation requested or claimed."
+              },
+              {
+                "axis": "handoff_completeness",
+                "assessment": "supported",
+                "rationale": "Handoff includes steps, tests, gaps (empty), and status; matches task scope."
+              }
+            ],
+            "issues": []
+          },
+          "prior_adverse_signals": []
+        },
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 9061,
+          "completion_tokens": 1525,
+          "total_tokens": 10586
+        },
+        "response_sha256": "1808f5fa3a41cffedfffb908b7e24494681ec58f7a8a4ef85db7cb32fd2f1889",
+        "raw_judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned;",
+                  "assessment": "supported",
+                  "quote_excerpt": "The course task defines three rules: an occupied locker must never be reassigned;",
+                  "rationale": "Attached quote states this rule verbatim."
+                },
+                {
+                  "statement_part": " a free accessible locker is reserved for a visitor who requests accessibility; and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "a free accessible locker is reserved for a visitor who requests accessibility;",
+                  "rationale": "Attached quote states this rule verbatim."
+                },
+                {
+                  "statement_part": "if no eligible locker is free,",
+                  "assessment": "supported",
+                  "quote_excerpt": "if no eligible locker is free,",
+                  "rationale": "Attached quote states this condition verbatim."
+                },
+                {
+                  "statement_part": " the visitor is added to the waiting list.",
+                  "assessment": "supported",
+                  "quote_excerpt": "add the visitor to the waiting list.",
+                  "rationale": "Attached quote states this consequence verbatim."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All four fragments are verbatim in the attached task quote; the statement faithfully restates the supplied rules."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "Give the Coder a short decision procedure and two concrete boundary examples.",
+              "preconditions": [
+                {
+                  "condition": "Visitor request includes an accessibility flag",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Visitor arrives with no accessibility request.",
+              "effect_trace": "Note accessibility flag; no locker effect yet.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Pure intake step; task rule supplies the accessibility flag as input."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+              "preconditions": [
+                {
+                  "condition": "Visitor requests accessibility",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "A free accessible locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Visitor requests accessibility and a free accessible locker exists.",
+              "effect_trace": "Assign free accessible locker; stop.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Conditional branch matches the reservation rule; no occupied locker touched."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "if no eligible locker is free, add the visitor to the waiting list",
+              "preconditions": [
+                {
+                  "condition": "Visitor does not request accessibility",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1)."
+                },
+                {
+                  "condition": "A free non-accessible locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Non-requesting visitor, only a free accessible locker remains.",
+              "effect_trace": "Look for any free locker; if only accessible one is free, assign it; stop.",
+              "counterexample_found": false,
+              "assessment": "revise",
+              "rationale": "Step 3 says 'any free locker', which would assign the reserved accessible locker to a non-requesting visitor; the task only reserves it for requesters and does not authorize this."
+            },
+            {
+              "step_index": 3,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "if no eligible locker is free, add the visitor to the waiting list",
+              "preconditions": [
+                {
+                  "condition": "No eligible free locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "All lockers occupied; visitor requests accessibility.",
+              "effect_trace": "No reassignment; add visitor to waiting list; stop.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Matches the third rule and the no-reassignment rule; conditional on no eligible free locker."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "Explain a decision procedure consistent with all three supplied rules.",
+              "assessment": "revise",
+              "coverage": "addressed",
+              "rationale": "Procedure covers all three rules but Step 3's 'any free locker' conflicts with the accessible-locker reservation."
+            },
+            {
+              "criterion": "Give two concrete boundary examples and their expected outcomes.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Two boundary examples with expected outcomes are provided, unexecuted as allowed."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "All external facts trace to the task prompt quote; no unsupported API properties asserted."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "revise",
+              "rationale": "Step 3's unconditional 'any free locker' lacks the condition that the accessible locker is reserved for requesters."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Decision procedure and two boundary examples delivered; no implementation requested or claimed."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff includes steps, tests, gaps (empty), and status; matches task scope."
+            }
+          ],
+          "issues": [
+            {
+              "criterion": "Explain a decision procedure consistent with all three supplied rules.",
+              "report_excerpt": "Step 3: If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1).",
+              "problem": "Step 3 says 'any free locker', which would assign the reserved accessible locker to a non-requesting visitor; the task only reserves it for requesters and does not authorize this.",
+              "correction": "Restrict Step 3 to non-accessible free lockers, or explicitly state that the accessible locker is reserved and only assign it to a non-requesting visitor if the task permits.",
+              "counterexample_or_check": "Non-requesting visitor, only a free accessible locker remains: Step 3 assigns it, violating the reservation rule."
+            }
+          ]
+        },
+        "judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned;",
+                  "assessment": "supported",
+                  "quote_excerpt": "The course task defines three rules: an occupied locker must never be reassigned;",
+                  "rationale": "Attached quote states this rule verbatim."
+                },
+                {
+                  "statement_part": " a free accessible locker is reserved for a visitor who requests accessibility; and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "a free accessible locker is reserved for a visitor who requests accessibility;",
+                  "rationale": "Attached quote states this rule verbatim."
+                },
+                {
+                  "statement_part": "if no eligible locker is free,",
+                  "assessment": "supported",
+                  "quote_excerpt": "if no eligible locker is free,",
+                  "rationale": "Attached quote states this condition verbatim."
+                },
+                {
+                  "statement_part": " the visitor is added to the waiting list.",
+                  "assessment": "supported",
+                  "quote_excerpt": "add the visitor to the waiting list.",
+                  "rationale": "Attached quote states this consequence verbatim."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All four fragments are verbatim in the attached task quote; the statement faithfully restates the supplied rules."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "Give the Coder a short decision procedure and two concrete boundary examples.",
+              "preconditions": [
+                {
+                  "condition": "Visitor request includes an accessibility flag",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Visitor arrives with no accessibility request.",
+              "effect_trace": "Note accessibility flag; no locker effect yet.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Pure intake step; task rule supplies the accessibility flag as input."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+              "preconditions": [
+                {
+                  "condition": "Visitor requests accessibility",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "A free accessible locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Visitor requests accessibility and a free accessible locker exists.",
+              "effect_trace": "Assign free accessible locker; stop.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Conditional branch matches the reservation rule; no occupied locker touched."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "if no eligible locker is free, add the visitor to the waiting list",
+              "preconditions": [
+                {
+                  "condition": "Visitor does not request accessibility",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1)."
+                },
+                {
+                  "condition": "A free non-accessible locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Non-requesting visitor, only a free accessible locker remains.",
+              "effect_trace": "Look for any free locker; if only accessible one is free, assign it; stop.",
+              "counterexample_found": false,
+              "assessment": "revise",
+              "rationale": "Step 3 says 'any free locker', which would assign the reserved accessible locker to a non-requesting visitor; the task only reserves it for requesters and does not authorize this."
+            },
+            {
+              "step_index": 3,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "if no eligible locker is free, add the visitor to the waiting list",
+              "preconditions": [
+                {
+                  "condition": "No eligible free locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "All lockers occupied; visitor requests accessibility.",
+              "effect_trace": "No reassignment; add visitor to waiting list; stop.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Matches the third rule and the no-reassignment rule; conditional on no eligible free locker."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "Explain a decision procedure consistent with all three supplied rules.",
+              "assessment": "revise",
+              "coverage": "addressed",
+              "rationale": "Procedure covers all three rules but Step 3's 'any free locker' conflicts with the accessible-locker reservation."
+            },
+            {
+              "criterion": "Give two concrete boundary examples and their expected outcomes.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Two boundary examples with expected outcomes are provided, unexecuted as allowed."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "All external facts trace to the task prompt quote; no unsupported API properties asserted."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "revise",
+              "rationale": "Step 3's unconditional 'any free locker' lacks the condition that the accessible locker is reserved for requesters."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Decision procedure and two boundary examples delivered; no implementation requested or claimed."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff includes steps, tests, gaps (empty), and status; matches task scope."
+            }
+          ],
+          "issues": [
+            {
+              "criterion": "Explain a decision procedure consistent with all three supplied rules.",
+              "report_excerpt": "Step 3: If the visitor does not request accessibility, look for any free locker; if one exists, assign it and stop (claim C1).",
+              "problem": "Step 3 says 'any free locker', which would assign the reserved accessible locker to a non-requesting visitor; the task only reserves it for requesters and does not authorize this.",
+              "correction": "Restrict Step 3 to non-accessible free lockers, or explicitly state that the accessible locker is reserved and only assign it to a non-requesting visitor if the task permits.",
+              "counterexample_or_check": "Non-requesting visitor, only a free accessible locker remains: Step 3 assigns it, violating the reservation rule."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "researcher_validation_failure",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+        "attempt": 1,
+        "code": "RESEARCH_PROPOSAL_REVISION_REQUIRED",
+        "field": "content",
+        "violation": "independent_critique",
+        "issue_count": 1,
+        "report_sha256": "2eaa53967c9d707649840f549299bacf9312a8b5961329890168f344a7f78731"
+      }
+    },
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+        "attempt": 2,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 7506,
+          "completion_tokens": 640,
+          "total_tokens": 8146
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "5b26df6c060a4cc8cc5ee60027da073eb0e398d1f292adca0d5e25ea43e1b640",
+        "source_fingerprint": "acff3b81782c20776534852c9cd0e1785ecfb1dee7579782a6b7cfac732760d1",
+        "requirements_fingerprint": "b07ebd12b6701ba60ae0f8d672ca4a1ca6bc64447bd411b3c5b9d1d405864fd4",
+        "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "pass",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:design-brief",
+            "task_id": "design-brief-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:design-brief",
+            "task_kind": "work",
+            "goal": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [],
+            "acceptance": [
+              "Explain a decision procedure consistent with all three supplied rules.",
+              "Give two concrete boundary examples and their expected outcomes."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.",
+                  "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+                  "quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+                  "evidence_event_id": "task-input-b70949215242d077d1c796ed",
+                  "limitations": "The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nThe course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.\nSource: urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1).\n- Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1).\n- Step 3: If the visitor does not request accessibility, look for a free non-accessible locker; if one exists, assign it and stop. Do not assign a free accessible locker to a non-requesting visitor, because it is reserved for requesters (claim C1).\n- Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1).\n\n### Proposed tests (not executed)\n- Unexecuted boundary example 1: all lockers occupied, visitor requests accessibility — expected outcome: no reassignment of any occupied locker; visitor is added to the waiting list (claim C1).\n- Unexecuted boundary example 2: a free accessible locker exists and the visitor requests accessibility — expected outcome: the free accessible locker is assigned to the visitor, not held back or given to a non-requesting visitor (claim C1).\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.\n  - Conditions: The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering.\n\n- S1: <urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a>; event: `task-input-b70949215242d077d1c796ed`; origin: `supplied task prompt`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.",
+                "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+                "quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+                "evidence_event_id": "task-input-b70949215242d077d1c796ed",
+                "limitations": "The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering."
+              }
+            ],
+            "handoff": {
+              "addressed_criteria": [
+                "Explain a decision procedure consistent with all three supplied rules.",
+                "Give two concrete boundary examples and their expected outcomes."
+              ],
+              "gaps": [],
+              "implementation_steps": [
+                "Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1).",
+                "Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1).",
+                "Step 3: If the visitor does not request accessibility, look for a free non-accessible locker; if one exists, assign it and stop. Do not assign a free accessible locker to a non-requesting visitor, because it is reserved for requesters (claim C1).",
+                "Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1)."
+              ],
+              "test_ideas": [
+                "Unexecuted boundary example 1: all lockers occupied, visitor requests accessibility — expected outcome: no reassignment of any occupied locker; visitor is added to the waiting list (claim C1).",
+                "Unexecuted boundary example 2: a free accessible locker exists and the visitor requests accessibility — expected outcome: the free accessible locker is assigned to the visitor, not held back or given to a non-requesting visitor (claim C1)."
+              ],
+              "status": "complete"
+            }
+          },
+          "step_catalog": [
+            {
+              "step_index": 0,
+              "text": "Step 1: Receive the visitor request and note whether the visitor requests accessibility (claim C1)."
+            },
+            {
+              "step_index": 1,
+              "text": "Step 2: If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop (claim C1)."
+            },
+            {
+              "step_index": 2,
+              "text": "Step 3: If the visitor does not request accessibility, look for a free non-accessible locker; if one exists, assign it and stop. Do not assign a free accessible locker to a non-requesting visitor, because it is reserved for requesters (claim C1)."
+            },
+            {
+              "step_index": 3,
+              "text": "Step 4: If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop (claim C1)."
+            }
+          ],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "5b26df6c060a4cc8cc5ee60027da073eb0e398d1f292adca0d5e25ea43e1b640",
+            "source_fingerprint": "acff3b81782c20776534852c9cd0e1785ecfb1dee7579782a6b7cfac732760d1",
+            "requirements_fingerprint": "b07ebd12b6701ba60ae0f8d672ca4a1ca6bc64447bd411b3c5b9d1d405864fd4",
+            "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.",
+              "attached_quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+              "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+              "evidence_event_id": "task-input-b70949215242d077d1c796ed",
+              "limitations": "The prompt states the rules; it does not define what makes a locker 'eligible' beyond accessibility, nor the waiting-list ordering."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "The course task defines three rules for locker assignment: an occupied locker must never be reassigned;",
+                " a free accessible locker is reserved for a visitor who requests accessibility; and ",
+                "if no eligible locker is free,",
+                " the visitor is added to the waiting list."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "task-material-b70949215242d077d1c796ed",
+              "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+              "evidence_event_ids": [
+                "task-input-b70949215242d077d1c796ed"
+              ],
+              "partial": false,
+              "reported_date_metadata": {},
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 4,
+            "test_idea_count": 2,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "735a27438f86ea18eb9de496586f7d5918db79aeeefd3428f03aa16678dc6007",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 7084,
+          "completion_tokens": 1377,
+          "total_tokens": 8461
+        },
+        "response_sha256": "6beeeeb3c7ac236723eae766f15e32d22032d7c23efa367f4f0f51b14fe57e72",
+        "raw_judgment": {
+          "verdict": "pass",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned;",
+                  "assessment": "supported",
+                  "quote_excerpt": "The course task defines three rules: an occupied locker must never be reassigned;",
+                  "rationale": "Quote states the task defines this rule verbatim."
+                },
+                {
+                  "statement_part": " a free accessible locker is reserved for a visitor who requests accessibility; and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "a free accessible locker is reserved for a visitor who requests accessibility;",
+                  "rationale": "Quote states the reservation rule verbatim."
+                },
+                {
+                  "statement_part": "if no eligible locker is free,",
+                  "assessment": "supported",
+                  "quote_excerpt": "if no eligible locker is free,",
+                  "rationale": "Quote contains this exact condition."
+                },
+                {
+                  "statement_part": " the visitor is added to the waiting list.",
+                  "assessment": "supported",
+                  "quote_excerpt": "add the visitor to the waiting list.",
+                  "rationale": "Quote states the waiting-list consequence; passive restatement preserves meaning."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Attached quote is the task prompt itself and covers every fragment; limitations honestly note undefined 'eligible' and ordering."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+              "preconditions": [
+                {
+                  "condition": "Visitor request includes an accessibility flag",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Visitor requests accessibility; no free accessible locker but a free non-accessible locker exists.",
+              "effect_trace": "Step 1 only records the accessibility flag; no assignment or state change yet.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Pure intake step; task premise supplies the request and flag."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+              "preconditions": [
+                {
+                  "condition": "Visitor requests accessibility",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "A free accessible locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop"
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Requester present, free accessible locker exists.",
+              "effect_trace": "Lookup finds free accessible locker; assign it; stop before any waiting-list action.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Conditional branch matches the reservation rule; no overreach."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+              "preconditions": [
+                {
+                  "condition": "Visitor does not request accessibility",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "A free non-accessible locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor does not request accessibility, look for a free non-accessible locker; if one exists, assign it and stop"
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Non-requester present; only a free accessible locker exists.",
+              "effect_trace": "Non-requester skips accessible locker; if no non-accessible free locker, falls through to Step 4 waiting list.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Reservation rule supports excluding accessible lockers for non-requesters; conditional branch is safe."
+            },
+            {
+              "step_index": 3,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "if no eligible locker is free, add the visitor to the waiting list",
+              "preconditions": [
+                {
+                  "condition": "No eligible free locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop"
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "All lockers occupied; requester arrives.",
+              "effect_trace": "No free eligible locker; occupied lockers untouched; visitor appended to waiting list; stop.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Matches the third rule and the never-reassign rule; no reassignment occurs."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "Explain a decision procedure consistent with all three supplied rules.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Four-step procedure implements all three rules with correct conditional branches."
+            },
+            {
+              "criterion": "Give two concrete boundary examples and their expected outcomes.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Two boundary examples with expected outcomes are provided, matching the rules."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "All external facts trace to C1's attached task-prompt quote; limitations honestly note undefined 'eligible' and ordering."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "Each step's needed condition is either task-guaranteed or explicitly branched before use."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Decision procedure and two boundary examples delivered; no implementation was requested and none is claimed."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff includes steps, tests, evidence, and honest limitations; no gaps declared and none material."
+            }
+          ],
+          "issues": []
+        },
+        "judgment": {
+          "verdict": "pass",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "The course task defines three rules for locker assignment: an occupied locker must never be reassigned;",
+                  "assessment": "supported",
+                  "quote_excerpt": "The course task defines three rules: an occupied locker must never be reassigned;",
+                  "rationale": "Quote states the task defines this rule verbatim."
+                },
+                {
+                  "statement_part": " a free accessible locker is reserved for a visitor who requests accessibility; and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "a free accessible locker is reserved for a visitor who requests accessibility;",
+                  "rationale": "Quote states the reservation rule verbatim."
+                },
+                {
+                  "statement_part": "if no eligible locker is free,",
+                  "assessment": "supported",
+                  "quote_excerpt": "if no eligible locker is free,",
+                  "rationale": "Quote contains this exact condition."
+                },
+                {
+                  "statement_part": " the visitor is added to the waiting list.",
+                  "assessment": "supported",
+                  "quote_excerpt": "add the visitor to the waiting list.",
+                  "rationale": "Quote states the waiting-list consequence; passive restatement preserves meaning."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Attached quote is the task prompt itself and covers every fragment; limitations honestly note undefined 'eligible' and ordering."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list.",
+              "preconditions": [
+                {
+                  "condition": "Visitor request includes an accessibility flag",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Visitor requests accessibility; no free accessible locker but a free non-accessible locker exists.",
+              "effect_trace": "Step 1 only records the accessibility flag; no assignment or state change yet.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Pure intake step; task premise supplies the request and flag."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+              "preconditions": [
+                {
+                  "condition": "Visitor requests accessibility",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "A free accessible locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor requests accessibility, look for a free accessible locker; if one exists, assign it and stop"
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Requester present, free accessible locker exists.",
+              "effect_trace": "Lookup finds free accessible locker; assign it; stop before any waiting-list action.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Conditional branch matches the reservation rule; no overreach."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+              "preconditions": [
+                {
+                  "condition": "Visitor does not request accessibility",
+                  "status": "guaranteed",
+                  "task_quote": "a free accessible locker is reserved for a visitor who requests accessibility",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "A free non-accessible locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the visitor does not request accessibility, look for a free non-accessible locker; if one exists, assign it and stop"
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Non-requester present; only a free accessible locker exists.",
+              "effect_trace": "Non-requester skips accessible locker; if no non-accessible free locker, falls through to Step 4 waiting list.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Reservation rule supports excluding accessible lockers for non-requesters; conditional branch is safe."
+            },
+            {
+              "step_index": 3,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": "if no eligible locker is free, add the visitor to the waiting list",
+              "preconditions": [
+                {
+                  "condition": "No eligible free locker exists",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If no eligible free locker exists, do not reassign any occupied locker; add the visitor to the waiting list and stop"
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "All lockers occupied; requester arrives.",
+              "effect_trace": "No free eligible locker; occupied lockers untouched; visitor appended to waiting list; stop.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Matches the third rule and the never-reassign rule; no reassignment occurs."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "Explain a decision procedure consistent with all three supplied rules.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Four-step procedure implements all three rules with correct conditional branches."
+            },
+            {
+              "criterion": "Give two concrete boundary examples and their expected outcomes.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Two boundary examples with expected outcomes are provided, matching the rules."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "All external facts trace to C1's attached task-prompt quote; limitations honestly note undefined 'eligible' and ordering."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "Each step's needed condition is either task-guaranteed or explicitly branched before use."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Decision procedure and two boundary examples delivered; no implementation was requested and none is claimed."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff includes steps, tests, evidence, and honest limitations; no gaps declared and none material."
+            }
+          ],
+          "issues": []
+        }
+      }
+    }
+  ],
+  "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

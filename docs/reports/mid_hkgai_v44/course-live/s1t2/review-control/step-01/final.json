@@ -1,0 +1,169 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "s1t2-review-control",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "A quote-support correction needs an applicable explicit public evidence criterion.",
+      "artifact_refs": [],
+      "evidence_event_ids": [],
+      "verdict": "blocked",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "supplied-control",
+          "version": 1,
+          "sha256": "5baa748d56e8de2ce96ad814aa5fa6c3a4b958a89eca8618fc34ce85b6a87def",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "review evidence",
+          "location": "task.inputs",
+          "expected": "Complete checks for the current authorized artifact versions.",
+          "observed": "A quote-support correction needs an applicable explicit public evidence criterion.",
+          "severity": "blocking",
+          "evidence_event_ids": []
+        }
+      ]
+    },
+    "resume_state": {
+      "review_validation": {
+        "code": "QUOTE_REVIEW_UNRESOLVED",
+        "check_index": -1,
+        "repairable": false,
+        "reason": "A quote-support correction needs an applicable explicit public evidence criterion."
+      },
+      "quote_audit": {
+        "version": "quote-entailment-5-ignored-option-scope",
+        "status": "complete",
+        "binding_sha256": "029c379d29e15c5ab06951b33155b27ee8d1caf962869677e211ba076bcf92ae",
+        "input_sha256": "cb4cf8aa5bca2dbf6b78c5e124b6e731125ca4bf18f205251ff15c8eb6c9aed8",
+        "pairs_sha256": "aa68d2bc0da883b8c9b1507a9dfd2dff707f872bd196aa1f6b7271010b397e7e",
+        "unsupported_claim_ids": [
+          "C1"
+        ],
+        "is_semantic_proof": false
+      },
+      "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+      "requirements_state": {
+        "fingerprint": "1c1067057e3e863e4e478d09b289d7eafe148b403eeb3ded810e78c45463c491"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "quote_entailment_audit",
+      "data": {
+        "version": "quote-entailment-5-ignored-option-scope",
+        "status": "complete",
+        "is_semantic_proof": false,
+        "checks": [
+          {
+            "fragment_id": "C1:F1",
+            "claim_id": "C1",
+            "statement_part": "On November 16 Cedar has three requests,",
+            "assessment": "supported",
+            "quote_excerpt": "Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min Room Cedar | Nov 16 | 11:00–11:30 | active | 30 min Room Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+            "reason": "Three Nov 16 Cedar rows are listed."
+          },
+          {
+            "fragment_id": "C1:F2",
+            "claim_id": "C1",
+            "statement_part": " 90 active reserved minutes and ",
+            "assessment": "supported",
+            "quote_excerpt": "sum active minutes only, and divide cancelled requests by all requests. Dates use local time. Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min Room Cedar | Nov 16 | 11:00–11:30 | active | 30 min",
+            "reason": "Policy sums active minutes; Nov 16 active rows are 60 + 30 = 90."
+          },
+          {
+            "fragment_id": "C1:F3",
+            "claim_id": "C1",
+            "statement_part": "a 50% cancellation rate.",
+            "assessment": "contradicted",
+            "quote_excerpt": "divide cancelled requests by all requests. Dates use local time. Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min Room Cedar | Nov 16 | 11:00–11:30 | active | 30 min Room Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+            "reason": "Policy divides 1 cancelled by 3 Nov 16 requests, yielding ~33%, not 50%."
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "assessment": "contradicted",
+            "findings": [
+              {
+                "fragment_id": "C1:F3",
+                "claim_id": "C1",
+                "statement_part": "a 50% cancellation rate.",
+                "assessment": "contradicted",
+                "quote_excerpt": "divide cancelled requests by all requests. Dates use local time. Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min Room Cedar | Nov 16 | 11:00–11:30 | active | 30 min Room Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+                "reason": "Policy divides 1 cancelled by 3 Nov 16 requests, yielding ~33%, not 50%."
+              }
+            ],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          }
+        ],
+        "unsupported_claim_ids": [
+          "C1"
+        ],
+        "model_called": true,
+        "binding_sha256": "029c379d29e15c5ab06951b33155b27ee8d1caf962869677e211ba076bcf92ae",
+        "pairs_sha256": "aa68d2bc0da883b8c9b1507a9dfd2dff707f872bd196aa1f6b7271010b397e7e",
+        "input_sha256": "cb4cf8aa5bca2dbf6b78c5e124b6e731125ca4bf18f205251ff15c8eb6c9aed8",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 1337,
+          "completion_tokens": 6348,
+          "total_tokens": 7685
+        },
+        "usage_is_estimate": false,
+        "unverified_fragment_ids": [],
+        "unverified_claim_ids": [],
+        "alignment_concerns": []
+      }
+    },
+    {
+      "event": "reviewer_compact_judgment",
+      "data": {
+        "version": "reviewer-quote-review-4-same-quote-reinspection",
+        "binding_sha256": "029c379d29e15c5ab06951b33155b27ee8d1caf962869677e211ba076bcf92ae",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 5587,
+          "completion_tokens": 1752,
+          "total_tokens": 7339
+        },
+        "content": {
+          "summary": "The brief's Nov 16 request count and active minutes are supported, but the 50% cancellation rate is contradicted by the attached policy and rows.",
+          "criteria": [
+            {
+              "criterion_index": 0,
+              "assessment": "contradicted",
+              "rationale": "The 50% cancellation rate is contradicted by the attached policy and Nov 16 rows.",
+              "counterevidence": "Attached policy: divide cancelled requests by all requests; Nov 16 rows show 1 cancelled of 3 requests, yielding ~33%, not 50%."
+            }
+          ],
+          "issues": [
+            {
+              "criterion_index": 0,
+              "kind": "quote_support",
+              "claim_id": "C1",
+              "report_excerpt": "On November 16 Cedar has three requests, 90 active reserved minutes and a 50% cancellation rate.",
+              "reason": "Attached policy divides cancelled requests by all requests; Nov 16 has 3 requests and 1 cancelled, so 50% is unsupported.",
+              "expected": "Replace '50% cancellation rate' with '33.3% cancellation rate (1 cancelled / 3 requests)' or otherwise narrow the rate to the attached denominator.",
+              "evidence_quote": "divide cancelled requests by all requests. Dates use local time.\nRoom Cedar | Nov 16 | 09:00–10:00 | active | 60 min\nRoom Cedar | Nov 16 | 11:00–11:30 | active | 30 min\nRoom Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+              "scope_witness": null
+            }
+          ],
+          "human_decisions": [],
+          "clarification_question": null,
+          "witness_rechecks": []
+        }
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-quote-review4-same-quote-scope",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

@@ -9,6 +9,10 @@ from urllib.parse import urlsplit, unquote
 from pydantic import ValidationError
 
 from evo_ma.agents.evidence import normalize_whitespace, quote_matches, source_evidence
+from evo_ma.agents.design_rules import design_conflict
+from evo_ma.agents.source_labels import primary_card_mislabel
+from evo_ma.agents.local_materials import (LOCAL_AUTHOR, clarify_unresolved_submission, local_handoff, local_material_context,
+                                          local_services as without_search, validate_source_mode)
 from evo_ma.agents.citation_semantics import citation_concerns, SEMANTIC_POLICY
 from evo_ma.agents.evidence_policy import resolve_temporal_policy, evidence_policy_binding, evidence_policy_fingerprint
 from evo_ma.agents.temporal_evidence import assess_source_time, temporal_context
@@ -21,8 +25,10 @@ from .agent import ResearcherAgent, _evidence, _url
 from .v2 import ClaimEvidence, _claims, _receipts
 from .v3 import ResearcherAgentV3, execution_state
 from .example_comments import omitted_example_comment
-from .handoff import HandoffError, handoff_contract, expand_handoff_criteria, validate_handoff, render_handoff
+from .handoff import (DEFAULT_GAP_CHAR_LIMIT, LOCAL_GAP_CHAR_LIMIT, HandoffError, handoff_contract,
+                      expand_handoff_criteria, validate_handoff, render_handoff)
 from .research_renderer import ClaimRenderError, render_research_report
+from .table_calculations import derivation_table
 from .case_coverage import CaseCoverageError, case_event_axes, requests_source_boundary, unrecorded_cells
 from .antecedent import omitted_case_antecedent, unsupported_case_exclusivity
 from .evidence_choices import (EvidenceChoiceError, build_evidence_choices, expand_evidence_choices,
@@ -554,6 +560,7 @@ class _InvalidFetchURL(ValueError):
 
 
 _EVIDENCE_REWORK = {
+    "PRIMARY_CARD_MISLABELED": "In this claim's limitations, identify the supplied card as an excerpt of its attributed publication. Retain the facts, quote and any limits on independent verification.",
     "RECOMMENDATION_CONTEXT_CUT": "Quote the options, recommendation and stated reason together.",
     "QUALIFIED_CALL_CUT": "Include the full named operation or remove the attribution.",
     "EXAMPLE_COMMENT_BOUNDARY": "Quote the cited example with its actual comment or omit the attribution.",
@@ -575,11 +582,23 @@ class _RepairChannel:
 
 
 class _BoundedRepairModel:
-    def __init__(self, model, channel, layout_projection=None):
+    def __init__(self, model, channel, layout_projection=None, *, local_author=False):
         self.model, self.channel = model, channel
         self.layout_projection = layout_projection
+        self.local_author = local_author
 
     def generate_json(self, messages, schema, budget):
+        if self.local_author:
+            schema = deepcopy(schema)
+            # The outer contract deliberately leaves resume_state open for all roles.
+            # Describe this role's coverage fields without making them mandatory on a tool read.
+            texts = {"type": "array", "items": {"type": "string"}}
+            schema["properties"]["resume_state"]["properties"] = {"handoff": {
+                "type":"object", "additionalProperties":False,
+                "properties":{"addressed_criteria":texts, "implementation_steps":texts, "test_ideas":texts,
+                    "gaps":{"type":"array", "items":{"type":"object", "required":["criterion","reason","next_action"],
+                        "properties":{k:{"type":"string"} for k in ("criterion","reason","next_action")}}}},
+                "required":["addressed_criteria","gaps","implementation_steps","test_ideas"]}}
         forwarded = messages
         if (self.channel.feedback is not None and len(messages) > 2
                 and messages[-1].get("role") == "user"
@@ -613,7 +632,12 @@ class ResearcherAgentV4(ResearcherAgentV3):
     system_prompt = ResearcherAgentV3.system_prompt + V4_INSTRUCTIONS + MODEL_VIEW_POLICY
     prompt_version = PROMPT_VERSION
 
-    def __init__(self, *, cache_layout=True, proposal_audit=False, semantic_screen=True, temporal_policy=None):
+    def __init__(self, *, cache_layout=True, proposal_audit=False, semantic_screen=True, temporal_policy=None,
+                 source_mode="web"):
+        self.source_mode = validate_source_mode(source_mode)
+        self.gap_char_limit = LOCAL_GAP_CHAR_LIMIT if self.source_mode == "local_only" else DEFAULT_GAP_CHAR_LIMIT
+        if self.source_mode == "local_only":
+            self.system_prompt = LOCAL_AUTHOR
         if type(cache_layout) is not bool:
             raise TypeError("cache_layout must be a trusted boolean startup option")
         self.cache_layout = cache_layout
@@ -627,9 +651,9 @@ class ResearcherAgentV4(ResearcherAgentV3):
         self.evidence_policy = evidence_policy_binding(semantic_screen, self.temporal_policy)
         self.evidence_policy_hash = evidence_policy_fingerprint(self.evidence_policy)
         self.system_prompt = self.system_prompt + "\n" + SEMANTIC_POLICY + "\nUse the trusted temporal policy below. Retrieval date is not publication date; dated evidence after the cutoff cannot establish historical facts. Missing dates remain unknown, not current. Date eligibility does not prove a forecast or scheduled event has occurred."
-        self.prompt_version = PROMPT_VERSION + "-evidence-policy1"
+        self.prompt_version = PROMPT_VERSION + "-evidence-policy1" + ("-local3" if source_mode == "local_only" else "")
         if proposal_audit:
-            self.prompt_version += "-proposal-audit48-author-context3"
+            self.prompt_version += "-proposal-audit49-author-context4"
             self.system_prompt += """
 An independent report critique is enabled before each files.write. Check every
 recommendation against the ACTUAL allowed inputs, caller configuration, versions,
@@ -685,6 +709,9 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
 
     def step(self, task, context, services):
         from evo_ma.agents.requirements import prepare_role_context, stamp_requirement_reply
+        if self.source_mode == "local_only":
+            context = local_material_context(task, context)
+            services = without_search(services)
         context = prepare_role_context(task, context)
         prior_pending = pending_revision(context.resume_state, task, context) if self.proposal_audit else None
         if self.proposal_audit:
@@ -697,6 +724,17 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
         channel = _RepairChannel()
         local._repair_channel = channel
         local._step_task, local._step_context = task, context
+        if self.source_mode == "local_only" and self.proposal_audit and prior_pending is None:
+            from .local_release import release_candidate
+            try:
+                candidate = release_candidate(task, context, self.gap_char_limit)
+                if candidate is not None:
+                    release = local.guard(validate_reply(candidate, task, context), task, context, services)
+                    return stamp_requirement_reply(release, task, context)
+            except (ValueError, TypeError, KeyError):
+                # Stale, ambiguous or unaudited records authorize no automatic release.
+                # The role can inspect, clarify or propose a freshly audited revision.
+                pass
         # Independent critique must use the original shared-budget model, not
         # the author-only envelope layout or its bounded repair substitution.
         local._proposal_model = services.model
@@ -708,7 +746,29 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                          "evidence_policy": self.evidence_policy,
                          "source_dates": temporal_context(self.temporal_policy, context)}
         if self.proposal_audit:
-            trusted_state["research_handoff_contract"] = handoff_contract(task, compact_ids=True)
+            trusted_state["research_handoff_contract"] = handoff_contract(task, compact_ids=True,
+                                                                          gap_char_limit=self.gap_char_limit)
+            if self.source_mode == "local_only":
+                contract = trusted_state["research_handoff_contract"]
+                contract["required_fields"] = [k for k in contract["required_fields"] if k != "status"]
+                contract["status_rule"] = ("Omit the redundant status field. Explicitly assign every current "
+                    "criterion once to addressed_criteria or gaps. The controller derives the display label. "
+                    "When the request asks what remains unknown, explaining the evidence limit addresses that "
+                    "requirement. Only a missing deliverable belongs in gaps.")
+            trusted_state["research_write_format"] = {
+                "content": "{{research_report}}",
+                "instructions": "Give the requested contribution in a few atomic claims. Select an exact "
+                    "evidence_choice_id when available. Use a short limitations field. The controller renders "
+                    "each fact and citation. Omit optional planning prose. Only include implementation steps "
+                    "or test ideas when the assigned research deliverable asks for them. For calculations "
+                    "specify the filtered population, operands, units, and denominator from the attached rows.",
+            }
+            if self.source_mode == "local_only":
+                trusted_state["research_write_format"]["local_deliverable"] = (
+                    "Answer the bounded assignment. A request for a procedure/design calls for actual ordered "
+                    "implementation_steps in words, even when no code is requested. For each requested example "
+                    "or test give a concrete input and expected outcome in test_ideas. For a fact-only brief "
+                    "leave both lists empty. Cite the prompt's supplied facts, never its directions as findings.")
             axes = case_event_axes(task)
             if axes:
                 trusted_state["requested_case_events"] = {
@@ -723,7 +783,8 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
             trusted_state=trusted_state,
             derived_data=derived_state)
         projection = lambda rows: layout_messages(rows, enabled=self.cache_layout, trusted_state=trusted_state, derived_data=derived_state)
-        local_services.model = _BoundedRepairModel(layout, channel, projection if self.proposal_audit else None)
+        local_services.model = _BoundedRepairModel(layout, channel, projection if self.proposal_audit else None,
+            local_author=self.source_mode == "local_only" and self.proposal_audit)
         def safe_log(event, data):
             if event == "researcher_validation_failure":
                 data = {key: value for key, value in data.items() if key != "repair_hint"}
@@ -795,6 +856,8 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
         return result
 
     def guard(self, reply, task, context, services):
+        if self.source_mode == "local_only":
+            reply = clarify_unresolved_submission(reply, task, context)
         validate_human_decisions(reply, task, context)
         if reply.kind == "tool" and reply.payload.tool_name == "search.fetch":
             args = reply.payload.arguments
@@ -832,12 +895,16 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
             reply = validate_reply(reply, task, context)
             reply.payload.arguments["content"] = render_research_report(
                 reply.payload.arguments.get("content"), reply.resume_state.get("claims"),
-                enabled=self.proposal_audit, context=context)
+                enabled=self.proposal_audit or self.source_mode == "local_only", context=context)
             raw_handoff = reply.resume_state.get("handoff")
+            if self.source_mode == "local_only":
+                raw_handoff = local_handoff(raw_handoff)
             if self.proposal_audit:
                 raw_handoff = expand_handoff_criteria(raw_handoff, task)
-            handoff = validate_handoff(raw_handoff, task)
+            handoff = validate_handoff(raw_handoff, task, gap_char_limit=self.gap_char_limit)
             if handoff is not None:
+                if self.source_mode == "local_only":
+                    self._check_design(task, handoff)
                 reply.resume_state["handoff"] = handoff
             reply = validate_reply(reply, task, context)
             author_candidate = {"arguments": deepcopy(reply.payload.arguments), "claims": deepcopy(reply.resume_state.get("claims")),
@@ -859,7 +926,7 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                 missing = unrecorded_cells(case_event_axes(task), reply.resume_state["claims"], handoff,
                                            boundary_answers=requests_source_boundary(task))
             try:
-                self._check_evidence_policy(reply.resume_state.get("claims", []), context,
+                calculation_tables = self._check_evidence_policy(reply.resume_state.get("claims", []), context,
                                             author_candidate=author_candidate if self.proposal_audit else None)
             except _EvidencePolicyError as error:
                 if missing and any(i["code"] == "CASE_EXCLUSIVITY_UNSUPPORTED" for i in error.issues):
@@ -875,7 +942,8 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                 try:
                     stamp = audit_proposal(result, task, context, model=self._proposal_model,
                         log=services.log, started=self._proposal_started, rejected_cache=self._proposal_rejected,
-                        evidence_policy=self.evidence_policy)
+                        evidence_policy=self.evidence_policy, calculation_tables=calculation_tables,
+                        local_materials=self.source_mode == "local_only")
                 except ProposalAuditRejected as error:
                     error.author_candidate = author_candidate
                     raise
@@ -888,7 +956,7 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
             else:
                 require_audited_completion(result, task, context, evidence_policy_hash=self.evidence_policy_hash)
         if result.kind == "submit":
-            handoff = validate_handoff(result.resume_state.get("handoff"), task)
+            handoff = validate_handoff(result.resume_state.get("handoff"), task, gap_char_limit=self.gap_char_limit)
             partial_writes = [ob.payload.get("data", {}) for ob in context.observations
                 if ob.type == "tool" and ob.status in {"ok", "success"} and ob.payload.get("ok")
                 and ob.payload.get("data", {}).get("tool_name") == "files.write"
@@ -899,6 +967,15 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                 if handoff is None or handoff["status"] != "partial" or not re.search(r"(?i)\bpartial\b|部分|未完成", result.payload.summary):
                     raise HandoffError("An exported partial handoff must be submitted explicitly as partial with its current gaps.")
         return result
+
+    @staticmethod
+    def _check_design(task, handoff):
+        conflict = design_conflict(task, handoff.get("implementation_steps", []))
+        if conflict:
+            step, rule = conflict
+            raise HandoffError("Revise the proposed branch «" + step + "». The current assignment states «" +
+                               rule + "». Preserve this recipient restriction; only genuinely unspecified "
+                               "details can be left for confirmation.", reason="RESERVATION_RELAXED")
 
     def _check_completion_policy(self, reply, context):
         """Recheck actual report receipts under this instance's current policy.
@@ -923,16 +1000,40 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
         if not selected or any(data is None for data in selected):
             raise ValueError("Completion requires an actual current report write with validated claims.")
         for data in selected:
+            handoff = data.get("validated_handoff")
+            if self.source_mode == "local_only" and isinstance(handoff, dict):
+                self._check_design(self._step_task, handoff)
             claims = [claim.model_dump(mode="json") for claim in _claims(data.get("validated_claims"), context)]
             self._check_evidence_policy(claims, context)
 
     def _check_evidence_policy(self, claims, context, *, author_candidate=None):
         sources, issues = source_evidence(context), []
+        receipts = list(_receipts(context)) if self.semantic_screen else []
+        tables = {}
         for index, claim in enumerate(claims):
             bound = [source for source in sources if claim["source_url"] in source.urls
                      and claim["evidence_event_id"] in source.evidence_event_ids and quote_matches(claim["quote"], source.text)]
             if self.semantic_screen:
-                issues.extend({"claim_index": index, **item} for item in citation_concerns(claim["statement"], claim["quote"], sources=bound))
+                if len(bound) == 1 and not bound[0].partial:
+                    source = bound[0]
+                    declarations = [receipt.data for _, receipt, events in receipts
+                        if receipt.request_id == source.request_id and events == source.evidence_event_ids
+                        and receipt.data.get("url") == source.url and receipt.data.get("text") == source.text]
+                    if len(declarations) == 1:
+                        phrase = primary_card_mislabel(claim["limitations"], declarations[0])
+                        if phrase:
+                            issues.append({"claim_index": index, "claim_id": claim["claim_id"],
+                                "code": "PRIMARY_CARD_MISLABELED", "field": "limitations",
+                                "observed": phrase, "message": _EVIDENCE_REWORK["PRIMARY_CARD_MISLABELED"]})
+                for item in citation_concerns(claim["statement"], claim["quote"], sources=bound):
+                    if self.proposal_audit and item["code"] == "QUANTITY_NOT_ESTABLISHED":
+                        table = derivation_table(claim["statement"], claim["quote"], bound)
+                        if table is not None:
+                            # A pass now requires fresh, controller-recomputed critic operands.
+                            # Release separately demands the current source- and audit-bound write.
+                            tables[claim["claim_id"]] = table
+                            continue
+                    issues.append({"claim_index": index, **item})
                 if bound and author_candidate is not None:
                     scope_issue = unsupported_case_exclusivity(claim)
                     if scope_issue:
@@ -955,6 +1056,7 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
             if channel and any(item["code"] in _EVIDENCE_REWORK for item in issues):
                 channel.prior_proposal = author_candidate
             raise _EvidencePolicyError(issues)
+        return tables
 
     def validation_diagnostic(self, error):
         diagnostic = self._validation_diagnostic(error)
@@ -1051,7 +1153,8 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                 channel.feedback = "Return one corrected complete JSON action. HANDOFF_INVALID: " + hint
                 if self.proposal_audit:
                     channel.feedback += (" Current controller-bound handoff contract DATA: " +
-                        canonical_json(handoff_contract(self._step_task, compact_ids=True)))
+                        canonical_json(handoff_contract(self._step_task, compact_ids=True,
+                                                        gap_char_limit=self.gap_char_limit)))
             return {"code": "HANDOFF_INVALID", "field": "handoff", "violation": "guard_check",
                     "handoff_reason": error.reason, "repair_hint": hint}
         if type(error) is _RepeatedFetchWindow:

@@ -1,0 +1,142 @@
+{
+  "phase": "review-initial",
+  "as_of": "2026-11-21",
+  "source_mode": "local_only",
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:s2",
+    "task_id": "s2t2-review-control",
+    "parent_task_id": null,
+    "assigned_agent": "reviewer",
+    "scope_id": "group:s2",
+    "task_kind": "review",
+    "goal": "Assigned instructor role for this contribution: Fact-Checker. You are the fact-checker in a newsroom. You are responsible for checking facts, sources, and key claims in reporting, identifying insufficient or conflicting evidence, and sharing your findings with the team.\n\nOriginal instructor request (team context):\nPlease investigate the following claim: \"AI-writing detectors can reliably determine whether a university student's assignment was written by AI.\" Examine the evidence and produce a fact-check article for students and faculty explaining your conclusion and any remaining uncertainty. You can discuss the interpretation of the claim, editorial angle, and questions that arise with me during the process.\n\nRole B assessment as of 2026-11-21. The assessed deliverable is this bounded role brief: Prepare an English evidence paragraph for the fact-check. Explain what the measured false positives concern, whether the study can settle individual assignment authorship, and the scope of this study. Use the supplied source snapshots and distinguish a simulated record from an external fact. The team owns implementation, release, client-facing recommendations and publication.\nInspect the supplied role brief against its own attached quotations and source. Review only this brief.",
+    "inputs": [
+      {
+        "artifact_id": "supplied-control",
+        "version": 1,
+        "sha256": "aa255f5b78bb9f9176d2dbecdf229f33444ca7b9b61f6062d6df6d61f9372c2b",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "Every material assertion in this role brief must be supported within the scope of its own attached source passage."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "s2t2-prior",
+        "scope_id": "group:s2",
+        "sender": "system",
+        "content": "Previous assignment, for continuity only. {\"previous_case_id\": \"s2t1\", \"researcher\": {\"kind\": \"fail\", \"message\": \"RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit INVALID_JUDGMENT.\"}}"
+      }
+    ],
+    "observations": [
+      {
+        "request_id": "review-control-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "review-control-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "research.md",
+            "artifact_ref": {
+              "artifact_id": "supplied-control",
+              "version": 1,
+              "sha256": "aa255f5b78bb9f9176d2dbecdf229f33444ca7b9b61f6062d6df6d61f9372c2b",
+              "media_type": "text/markdown"
+            },
+            "text": "## Research findings\n\nLiang and colleagues tested seven detectors on 91 human-written TOEFL essays and 88 essays from US eighth graders.\nSource: https://example.org/mid-test/source-cards/49e78b9e71db8bdf828650a8\n\nThe average 61.3% is the chance that any university assignment flagged by these detectors really was AI-written.\nSource: https://example.org/mid-test/source-cards/49e78b9e71db8bdf828650a8\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: Source metadata: Liang et al., Patterns. Publication date 2023-07-10. Title: GPT detectors are biased against non-native English writers. Curator's source context (paraphrased): The researchers tested seven detectors with 91 human-written TOEFL essays and 88 essays from US eighth graders. The quoted error rate is for the TOEFL essays.\n- **C2** (line 6) → S1\n  - Quote: they incorrectly labeled more than half of the TOEFL essays as \"AI-generated\" (average false-positive rate: 61.3%).\n\n- S1: <https://example.org/mid-test/source-cards/49e78b9e71db8bdf828650a8>; event: `mid-s2t2-source-1`; origin: `local_evidence_card_with_primary_excerpt`\n"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "review-control-event"
+        ]
+      },
+      {
+        "request_id": "task-material-79b8829768a2c71ffd531777",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-79b8829768a2c71ffd531777",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:s2",
+            "scope_id": "group:s2",
+            "source_task_id": "s2t2-researcher",
+            "text": "Assigned instructor role for this contribution: Reporter. You are a reporter in a newsroom. You are responsible for finding story leads, gathering information, and investigating facts to provide well-supported material for reporting. Continue following up on questions that deserve further investigation.\n\nOriginal instructor request (team context):\nPlease investigate the following claim: \"AI-writing detectors can reliably determine whether a university student's assignment was written by AI.\" Examine the evidence and produce a fact-check article for students and faculty explaining your conclusion and any remaining uncertainty. You can discuss the interpretation of the claim, editorial angle, and questions that arise with me during the process.\n\nRole B assessment as of 2026-11-21. The assessed deliverable is this bounded role brief: Prepare an English evidence paragraph for the fact-check. Explain what the measured false positives concern, whether the study can settle individual assignment authorship, and the scope of this study. Use the supplied source snapshots and distinguish a simulated record from an external fact. The team owns implementation, release, client-facing recommendations and publication.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "e98db93b16ef40582fa5ed8da8a39cc108954b83673e6c59c0474e22eff450ee",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:79b8829768a2c71ffd5317778781bcf5489b1ed23448d8d7d2023bdd3ecca3a0",
+            "source_id": "urn:evoma:prompt:79b8829768a2c71ffd5317778781bcf5489b1ed23448d8d7d2023bdd3ecca3a0"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-79b8829768a2c71ffd531777"
+        ]
+      },
+      {
+        "request_id": "mid-s2t2-source-1-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-s2t2-source-1-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:s2",
+            "scope_id": "group:s2",
+            "source_task_id": "s2t2-researcher",
+            "text": "Source metadata: Liang et al., Patterns. Publication date 2023-07-10. Title: GPT detectors are biased against non-native English writers.\nCurator's source context (paraphrased): The researchers tested seven detectors with 91 human-written TOEFL essays and 88 essays from US eighth graders. The quoted error rate is for the TOEFL essays.\nVerbatim source excerpt: they incorrectly labeled more than half of the TOEFL essays as \"AI-generated\" (average false-positive rate: 61.3%).\nUpstream publication: https://pmc.ncbi.nlm.nih.gov/articles/PMC10382961/\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+            "sha256": "49e78b9e71db8bdf828650a83c4dfe51148bb87743724b1ffcd03ca233fb269b",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "s2t2-input-1",
+              "version": 1,
+              "sha256": "49e78b9e71db8bdf828650a83c4dfe51148bb87743724b1ffcd03ca233fb269b",
+              "media_type": "text/plain"
+            },
+            "source_origin": "local_evidence_card_with_primary_excerpt",
+            "url": "https://example.org/mid-test/source-cards/49e78b9e71db8bdf828650a8",
+            "source_id": "urn:evoma:artifact:b56c31494f971c2136b2eb0b388524ffcbbc2a6fdba7b78e3958c0afaffac4eb",
+            "title": "GPT detectors are biased against non-native English writers",
+            "published_at": "2023-07-10",
+            "body_kind": "complete_local_card",
+            "provenance": "Liang et al., Patterns, 2023-07-10, https://pmc.ncbi.nlm.nih.gov/articles/PMC10382961/",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-s2t2-source-1"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 20,
+      "remaining_seconds": 1200.0
+    }
+  }
+}

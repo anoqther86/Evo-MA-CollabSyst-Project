@@ -9,22 +9,27 @@ import hashlib
 import re
 import time
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from evo_ma.agents.evidence import quote_matches, source_evidence
+from evo_ma.agents.source_labels import primary_card_mislabel
+from evo_ma.agents.citation_semantics import citation_concerns
+from evo_ma.agents.researcher.table_calculations import CalculationCheck, derivation_table, verify_calculations
 from evo_ma.agents.evidence_policy import evidence_policy_fingerprint
 from evo_ma.agents.quote_entailment import audit_quote_pairs, quote_pair_catalog, witness_alignment_concerns
 from evo_ma.agents.requirements import human_requirement_control, requirement_fingerprint, stamp_requirement_reply
 from evo_ma.agents.source_context import source_model_view, MODEL_VIEW_POLICY
 from evo_ma.contracts import AgentReply, canonical_json, validate_reply
-from .agent import _blocked, _failure, _ref_key
+from .agent import _blocked, _failure, _receipts, _ref_key
 from .evidence_screen import source_time_risk
 from .source_occurrences import occurrence_envelope, scope_mismatch_is_grounded
+from .table_rates import rate_correction
 from .v2 import _read_evidence
 
 
-VERSION = 'reviewer-quote-review-4-same-quote-reinspection'
+VERSION = 'reviewer-quote-review-6-source-scope-calculations'
 Text = Annotated[str, Field(min_length=1, max_length=320)]
 UNSUPPLIED_COUNTEREVIDENCE = 'No counterevidence supplied in this judgment; supporting rationale above.'
 
@@ -84,12 +89,28 @@ class WitnessRecheck(Row):
 
 
 class ReviewJudgment(Row):
-    summary: Text
+    # Free summary is logged but never used as evidence or rendered as a verdict.
+    summary: Annotated[str, Field(min_length=1, max_length=1600)]
     criteria: Annotated[list[Criterion], Field(min_length=1, max_length=16)]
     issues: Annotated[list[Issue], Field(max_length=16)]
     human_decisions: Annotated[list[HumanDecision], Field(max_length=16)]
     clarification_question: Annotated[str, Field(min_length=1, max_length=600)] | None
     witness_rechecks: Annotated[list[WitnessRecheck], Field(max_length=64)] = Field(default_factory=list)
+
+
+class TableReviewJudgment(ReviewJudgment):
+    calculation_checks: Annotated[list[CalculationCheck], Field(max_length=16)]
+
+
+TABLE_PROMPT = """
+For each supported claim in calculation_tables, independently recompute every
+derived count, sum or fraction. Use zero-based column indices and exact cell
+values. population selects the denominator, subset selects qualifying rows.
+Set value_column for sums only, otherwise null. result must be the exact number
+from the claim with its applicable unit or percent sign. Check the population,
+measure and denominator against the task and the attached source. A wrong
+calculation needs a concrete correction. For an adverse claim omit its check.
+"""
 
 
 PROMPT = '''Review this CURRENT complete research report against every public
@@ -144,6 +165,16 @@ the asserted result is absent under the SAME preconditions. Do not invent an
 unrelated earlier failure to reject an otherwise supported implication.
 
 Return witness_rechecks for EVERY alignment_concerns fragment_id exactly once.
+For ATTRIBUTION_FROM_SOURCE_METADATA, the current fetch identifies the named
+publisher or site. Judge the remaining proposition against its original quote.
+For NUMERIC_VERDICT_CONFLICT, the isolated check's reasoning rejects a number
+that its supported label would approve. Re-examine the actual quantity and
+denominator under the stated conditions and return an explicit witness_recheck.
+The byline need not appear in that quote. Select a literal witness for the
+substantive assertion, or identify the actual missing fact. A locally packaged
+primary excerpt retains its upstream identity. Call an event simulated only when
+its source identifies the event itself as simulated. Tie each correction to the
+public criterion it actually violates. Give one correction per demonstrated error.
 You may also recheck another listed fragment when you identify a missed issue.
 The controller concerns are selection warnings, NOT report defects: the complete
 original attached quote may support the statement with a better excerpt. For
@@ -244,15 +275,17 @@ def _evidence_criterion(criteria):
     # Narrow fallback: an actual citation/evidence requirement, not every task.
     # Explicit waivers/negative requirements are not safely inverted into a
     # requirement by a lexical match. Leave relevance unresolved for the caller.
-    if any(re.search(r'(?:quot\w*|citation\w*|evidence|attached excerpt).{0,50}(?:optional|not required|need not|unnecessary|not need)|'
+    passage = r'(?:(?:attached|cited|source|original)\s+)+(?:passages?|excerpts?)'
+    if any(re.search(r'(?:quot\w*|citation\w*|evidence|' + passage + r').{0,50}(?:optional|not required|need not|unnecessary|not need)|'
                      r'(?:do not|does not|need not|no need to|without requiring).{0,50}(?:quot\w*|citation support)|'
                      r'(?:do not|don\x27t|must not|never)\s+(?:include|provide|add|require|use)\s+(?:any\s+)?(?:citat\w*|quot\w*|evidence)|'
                      r'(?:no|without)\s+(?:citat\w*|quot\w*|evidence)\s+(?:(?:is|are)\s+)?required|'
+                     r'(?:need not|not required to|do not|must not).{0,50}' + passage + r'|'
                      r'(?:无需|不必|不要求).{0,20}(?:引文|引用|原文)|(?:引文|引用|原文).{0,20}(?:可选|不要求)',
                      criterion, re.I) for criterion in criteria):
         return None
     candidates = [index for index, criterion in enumerate(criteria) if re.search(
-        r'\b(?:citat\w*|cit(?:e|ed|ing)|quot\w*|evidence|source[- ](?:backed|supported))\b|引用|引文|证据|出处',
+        r'\b(?:citat\w*|cit(?:e|ed|ing)|quot\w*|evidence|source[- ](?:backed|supported)|' + passage + r')\b|引用|引文|证据|出处',
         criterion, re.I) and re.search(
         r'\b(?:support\w*|substantiat\w*|establish\w*|justif\w*|verif\w*|accur\w*|source[- ](?:backed|supported))\b|'
         r'\bcit(?:e|ed|ing)\b.{0,50}\bsource|\bcitat\w*\b.{0,50}\b(?:claims?|assertions?|facts?)\b|'
@@ -338,6 +371,8 @@ def _fallback_judgment(task, context, criteria, pairs, audit, raw_judgment):
 
 def _bound_pairs(registry, context, temporal_policy):
     sources = source_evidence(context)
+    receipts = _receipts(context)
+    notes = _condition_lines(receipts)
     bindings, envelopes = {}, []
     for pair in registry['pairs']:
         candidates = [source for source in sources if pair['source_url'] in source.urls
@@ -352,11 +387,158 @@ def _bound_pairs(registry, context, temporal_policy):
         if source_time_risk(candidates, temporal_policy):
             raise ValueError('Current source fails the date policy; obtain eligible evidence: ' + pair['claim_id'])
         bindings[pair['claim_id']] = source
-        envelopes.append(occurrence_envelope(pair, source))
+        envelope = occurrence_envelope(pair, source)
+        declaration = _source_declaration(source, receipts)
+        publication = _publication(source, declaration) if declaration else None
+        byline = _source_byline(pair['statement'], publication) if publication else None
+        if publication:
+            envelope['publication_origin'] = publication['origin']
+        if byline:
+            envelope['verified_byline'] = byline
+        note = notes.get((pair['report_sha256'], pair['claim_id']))
+        if note and declaration:
+            phrase = primary_card_mislabel(note['text'], declaration)
+            if phrase:
+                envelope['incorrect_source_label'] = {**note, 'phrase': phrase,
+                    'provenance': declaration['provenance'], 'event_ids': sorted(source.evidence_event_ids)}
+        envelopes.append(envelope)
     return sources, bindings, envelopes
 
 
-def _reconcile_witnesses(judgment, pairs, audit):
+def _condition_lines(receipts):
+    """Only conditions in actual, hash-bound canonical evidence entries belong to a claim."""
+    from .report_registry import _ENTRY
+    notes = {}
+    for receipt, _ in receipts:
+        text = receipt.data.get('text')
+        if not receipt.ok or receipt.data.get('tool_name') != 'files.read' or not isinstance(text, str):
+            continue
+        lines = text.splitlines()
+        appendix = next((i for i, line in enumerate(lines) if line in {'## Evidence', '## 证据'}), len(lines))
+        digest = hashlib.sha256(text.encode()).hexdigest()
+        for i in range(appendix + 1, len(lines) - 2):
+            entry = _ENTRY.fullmatch(lines[i])
+            note = re.fullmatch(r'  - (?:Conditions|条件): (.+)', lines[i+2]) if entry else None
+            if note:
+                notes[(digest, entry[1])] = {'text': note[1], 'line': i + 3}
+    return notes
+
+
+def _source_declaration(source, receipts):
+    matches = [receipt.data for receipt, events in receipts if receipt.ok and not receipt.truncated
+               and receipt.request_id == source.request_id and events == source.evidence_event_ids
+               and (receipt.data.get('tool_name'), receipt.data.get('status')) in {
+                   ('search.fetch', 'fetched'), ('task.material', 'provided')}
+               and receipt.data.get('url') == source.url and receipt.data.get('text') == source.text
+               and receipt.data.get('truncated', False) is False]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _publication(source, data):
+    """Read the cited source's upstream publication record, including older local cards."""
+    origin = data.get('source_origin')
+    if origin in {'local_evidence_card_with_primary_excerpt', 'assigned local artifact'} and data.get('body_kind') == 'complete_local_card':
+        provenance = data.get('provenance')
+        record = re.fullmatch(r'(.+),\s*\d{4}-\d{2}-\d{2},\s*(https?://\S+)', provenance) if isinstance(provenance, str) else None
+        if not record:
+            return None
+        publisher, url = record.groups()
+        if origin == 'assigned local artifact' and not (
+                data.get('material_kind') == 'artifact' and f'Upstream publication: {url}' in source.text.splitlines()
+                and source.text.startswith(f'Source metadata: {publisher}.') and '\nVerbatim source excerpt: ' in source.text):
+            return None
+        origin = 'local_evidence_card_with_primary_excerpt'
+    elif origin == 'public_web_fetch':
+        publisher, url = data.get('publisher'), source.url
+    else:
+        return None
+    try:
+        parsed = urlsplit(url)
+        site = (parsed.hostname or '').removeprefix('www.')
+    except ValueError:
+        return None
+    if parsed.scheme not in {'http', 'https'} or not site or parsed.username or parsed.password:
+        return None
+    return {'publisher': publisher, 'site': site, 'title': data.get('title'), 'origin': origin,
+            'source_request_id': source.request_id}
+
+
+def _source_byline(statement, publication):
+    """Resolve only a neutral reporting prefix against its own publication record."""
+    match = re.match(r'(?P<issuer>[^\n,;:]{1,100}?)\s+(?:reports?|reported|states?|stated|explains?|explained|'
+                     r'says?|said|notes?|noted)\s+that\s+(?P<proposition>\S.+)$', statement, re.I)
+    if not match:
+        return None
+    issuer = match['issuer']
+    publisher = publication['publisher']
+    named_publisher = (isinstance(publisher, str) and
+                       publisher.casefold().removeprefix('the ') == issuer.casefold().removeprefix('the '))
+    site = publication['site']
+    # An archive host can publish other authors' work. Use a site byline on a
+    # packaged excerpt only when the card title identifies that same site.
+    named_site = (site == issuer.casefold() and '.' in site
+                  and (publication['origin'] == 'public_web_fetch' or isinstance(publication['title'], str)
+                       and re.search(r'(?<![\w.-])' + re.escape(site) + r'(?![\w.-])', publication['title'], re.I)))
+    if not named_publisher and not named_site:
+        return None
+    return {'issuer': issuer, 'proposition': match['proposition'], 'source_request_id': publication['source_request_id'],
+            'source_origin': publication['origin']}
+
+
+def _denied_percentages(text):
+    return set(re.findall(r'(?i)\b(?:not|rather than|instead of)\s+(\d+(?:\.\d+)?\s*%)', text))
+
+
+def _review_disputes(audit, pairs, envelopes):
+    """Request reinspection when the isolated verdict has incomplete or conflicting evidence."""
+    bylines = {row['claim_id']: row.get('verified_byline') for row in envelopes}
+    claims = {row['claim_id']: row for row in audit['claims']}
+    result = deepcopy(audit)
+    updated = {row['claim_id']: row for row in result['claims']}
+    unknown = set(result.get('unverified_fragment_ids', []))
+    disputed = []
+    for finding in audit['checks']:
+        part = finding['statement_part']
+        quantities = _denied_percentages(finding['reason']) & set(re.findall(r'\d+(?:\.\d+)?\s*%', part))
+        if (finding['assessment'] != 'supported' or not quantities or finding['fragment_id'] in unknown
+                or re.search(r'(?i)\b(?:not|never|incorrect|wrong|false|erroneous)\b', part)):
+            continue
+        disputed.append({**finding, 'concerns': [{'code': 'NUMERIC_VERDICT_CONFLICT',
+                                                   'denied_percentages': sorted(quantities)}]})
+        unknown.add(finding['fragment_id'])
+        claim = updated[finding['claim_id']]
+        claim.setdefault('unverified_fragment_ids', []).append(finding['fragment_id'])
+        claim.update(unverified=True, assessment='insufficient' if not claim['findings'] else claim['assessment'])
+    for pair in pairs:
+        claim = claims[pair['claim_id']]
+        if not claim['findings']:
+            continue
+        byline = bylines[pair['claim_id']]
+        if byline is None or byline['issuer'].casefold() in pair['quote'].casefold():
+            continue
+        # The complete substantive proposition still needs a fresh judgment.
+        # Keep all other fragments and explicit contradictions in force.
+        remaining = []
+        for finding in claim['findings']:
+            if finding['assessment'] != 'insufficient' or not finding['statement_part'].startswith(byline['issuer'] + ' '):
+                remaining.append(finding)
+                continue
+            unknown.add(finding['fragment_id'])
+            disputed.append({**finding, 'concerns': [{'code': 'ATTRIBUTION_FROM_SOURCE_METADATA', **byline}]})
+            updated[pair['claim_id']].setdefault('unverified_fragment_ids', []).append(finding['fragment_id'])
+            updated[pair['claim_id']]['unverified'] = True
+        updated[pair['claim_id']]['findings'] = remaining
+    if not disputed:
+        return audit
+    result['alignment_concerns'].extend(disputed)
+    result.update(status='partial' if audit['status'] == 'partial' else 'alignment_pending',
+                  unsupported_claim_ids=[row['claim_id'] for row in result['claims'] if row['findings']],
+                  unverified_fragment_ids=sorted(unknown),
+                  unverified_claim_ids=[row['claim_id'] for row in result['claims'] if row.get('unverified')])
+    return result
+
+
+def _reconcile_witnesses(judgment, pairs, audit, bindings=None):
     """Second judgment may repair a pointer, never silently rewrite evidence.
 
     Selection concerns are uncertainty until this current independent judgment
@@ -367,13 +549,31 @@ def _reconcile_witnesses(judgment, pairs, audit):
     same-quote record bound to the current fragment and semantic scope.
     """
     needed = {row['fragment_id'] for row in audit.get('alignment_concerns', [])}
-    rows = judgment.witness_rechecks
+    rows = list(judgment.witness_rechecks)
+    for finding in audit.get('alignment_concerns', []):
+        conflicts = [concern for concern in finding['concerns'] if concern['code'] == 'NUMERIC_VERDICT_CONFLICT']
+        if not conflicts or any(row.fragment_id == finding['fragment_id'] for row in rows):
+            continue
+        pair = next(pair for pair in pairs if pair['claim_id'] == finding['claim_id'])
+        issues = [issue for issue in judgment.issues if issue.kind == 'quote_support' and issue.claim_id == pair['claim_id']
+                  and issue.evidence_quote and issue.evidence_quote in pair['quote']
+                  and _denied_percentages(issue.reason).intersection(conflicts[0]['denied_percentages'])
+                  and any(row.criterion_index == issue.criterion_index and row.assessment == 'contradicted'
+                          for row in judgment.criteria)]
+        if len(issues) == 1:
+            # Both independent explanations explicitly reject the exact same
+            # reported percentage. Keep only an insufficiency, not proof of falsity.
+            issue = issues[0]
+            rows.append(WitnessRecheck(fragment_id=finding['fragment_id'], assessment='insufficient',
+                quote_excerpt=issue.evidence_quote, scope_relation='same_scope', reason=issue.reason, counterexample=None))
     identifiers = [row.fragment_id for row in rows]
     if len(identifiers) != len(set(identifiers)) or not needed.issubset(identifiers):
         raise ValueError('Main review omitted or duplicated required witness rechecks.')
     if not rows:
         return audit
     by_id = {row['fragment_id']: row for row in audit['checks']}
+    bylines = {row['fragment_id']: concern for row in audit.get('alignment_concerns', [])
+               for concern in row['concerns'] if concern['code'] == 'ATTRIBUTION_FROM_SOURCE_METADATA'}
     fragment_owners = {row['fragment_id']: row['claim_id'] for row in quote_pair_catalog(pairs)['fragment_catalog']}
     pair_by_id = {row['claim_id']: row for row in pairs}
     old_negatives = {row['fragment_id'] for claim in audit['claims'] for row in claim['findings']}
@@ -385,6 +585,15 @@ def _reconcile_witnesses(judgment, pairs, audit):
             raise ValueError('Witness recheck identifies an uninspected or invented fragment.')
         old = by_id[row.fragment_id]
         pair = pair_by_id[old['claim_id']]
+        byline = bylines.get(row.fragment_id)
+        if (byline and bindings and row.assessment == 'supported' and row.quote_excerpt
+                and row.quote_excerpt not in pair['quote']
+                and quote_matches(row.quote_excerpt, bindings[pair['claim_id']].text)
+                and byline['issuer'].casefold().removeprefix('the ') in row.quote_excerpt.casefold()
+                and ' '.join(byline['proposition'].split()) == ' '.join(pair['quote'].split())):
+            # The positive model selected the real publisher record as its witness.
+            # The entire substantive proposition is the entire original quote.
+            row = row.model_copy(update={'quote_excerpt': pair['quote']})
         if not row.reason.strip() or row.counterexample is not None and not row.counterexample.strip():
             raise ValueError('Witness recheck lacks explicit reasoning.')
         if row.quote_excerpt is not None and (not row.quote_excerpt.strip() or row.quote_excerpt not in pair['quote']):
@@ -408,6 +617,10 @@ def _reconcile_witnesses(judgment, pairs, audit):
             raise ValueError('A quote-compatible counterexample cannot support approval.')
         if row.assessment == 'insufficient' and row.scope_relation == 'unknown':
             raise ValueError('Unknown witness scope remains unresolved, not an actionable report defect.')
+        if (row.fragment_id in bylines and row.assessment != 'supported'
+                and bylines[row.fragment_id]['issuer'].casefold() in row.reason.casefold()
+                and re.search(r'\battribut\w*\b|\b(?:publisher|issuer|byline)\b', row.reason, re.I)):
+            raise ValueError('The current source metadata already identifies the named issuer. Recheck the substantive claim.')
         # An invalid partial batch cannot gain positive approvals from a later
         # full-context judgment; its previously unverified fragments stay unknown.
         if audit['status'] == 'partial' and row.assessment == 'supported':
@@ -641,6 +854,8 @@ def _normalize_judgment(judgment, pairs, audit, criteria, envelopes, bindings, r
     pair_by_id = {pair['claim_id']: pair for pair in pairs}
     audits = {row['claim_id']: row for row in audit['claims']}
     occurrence_by_id = {row['claim_id']: row for row in envelopes}
+    label_findings = {row['claim_id']: row['incorrect_source_label'] for row in envelopes if 'incorrect_source_label' in row}
+    retained_issues = []
     for issue in data['issues']:
         if issue['criterion_index'] not in by_index:
             raise ValueError('An issue does not identify a public criterion.')
@@ -650,6 +865,21 @@ def _normalize_judgment(judgment, pairs, audit, criteria, envelopes, bindings, r
             raise ValueError('An issue lacks an exact current report anchor.')
         if issue['claim_id'] is not None and pair is None:
             raise ValueError('An issue identifies an unknown current report claim.')
+        if (re.search(r'simulat|synthetic|fictional|fabricat|模拟|虚构|合成', issue['reason'] + ' ' + issue['expected'], re.I)
+                and any(excerpt and excerpt in note['text'] and note['phrase'] in excerpt for note in label_findings.values())):
+            continue  # The bound source record supplies the precise note correction below.
+        if issue['kind'] == 'task_coverage' and re.search(
+                r'\b(?:simulated|synthetic|fictional)\s+(?:local\s+)?(?:source|study|evidence)\s+card\b|'
+                r'\b(?:cards?|sources?|reports?)\s+(?:are|is|as)\s+(?:simulated|synthetic|fictional)\b',
+                issue['reason'] + ' ' + issue['expected'], re.I):
+            owners = [pair] if pair else [item for item in pairs if item['statement'] == excerpt]
+            if not owners:
+                owners = pairs
+            if all(occurrence_by_id[item['claim_id']].get('publication_origin')
+                              == 'local_evidence_card_with_primary_excerpt' for item in owners):
+                # The verified local card attributes the claim to a real publication.
+                # If this was the only objection the unresolved criterion still blocks.
+                continue
         if issue['kind'] != 'source_scope' and (issue['scope_witness'] is not None or re.search(
                 r'(?:wrong|different|another|other)\s+(?:method|API|section)|belongs?\s+to|'
                 r'(?:method|section).{0,35}(?:mismatch|misattribut)|错误方法|另一(?:个)?方法|其他方法|方法.{0,10}错认',
@@ -677,6 +907,20 @@ def _normalize_judgment(judgment, pairs, audit, criteria, envelopes, bindings, r
                 raise ValueError('Source-fact objection lacks a literal passage in the same actual source.')
         if by_index[issue['criterion_index']]['assessment'] != 'contradicted':
             raise ValueError('A requested correction conflicts with its public criterion assessment.')
+        retained_issues.append(issue)
+    data['issues'] = retained_issues
+    for claim_id, note in label_findings.items():
+        index = _evidence_criterion(criteria)
+        if index is None:
+            raise ValueError('A source description contradicts its current receipt; its public criterion needs clarification.')
+        reason = f"The evidence note labels the supplied card as simulated. Its bound source record identifies a local excerpt of an attributed publication: {note['provenance']}."
+        data['issues'].append({'kind':'task_coverage', 'claim_id':None, 'criterion_index':index,
+            'report_excerpt':note['text'], '_location':f"Evidence entry {claim_id}, Conditions, line {note['line']}",
+            'reason':reason, 'expected':f"Replace “{note['phrase']}” with a description of the supplied card as a bounded excerpt of the attributed publication. Retain the qualification about independent verification.",
+            '_source_fact_event_ids':sorted(set(pair_by_id[claim_id]['read_event_ids']) | set(note['event_ids']))})
+        if by_index[index]['assessment'] != 'contradicted':
+            by_index[index].update(assessment='contradicted', rationale=reason,
+                counterevidence='The current source receipt identifies the card as local_evidence_card_with_primary_excerpt.')
     # Preserve independently validated quote gaps even if the main model omits
     # them or attempts to promote them to pass. This is a request to substantiate
     # evidence, not a controller declaration that the real-world fact is false.
@@ -687,6 +931,12 @@ def _normalize_judgment(judgment, pairs, audit, criteria, envelopes, bindings, r
         if any(issue['kind'] == 'quote_support' and issue['claim_id'] == pair['claim_id'] for issue in data['issues']):
             continue
         index = _evidence_criterion(criteria)
+        findings = finding['findings']
+        if (len(findings) == 1 and findings[0]['assessment'] == 'contradicted' and any(
+                issue['kind'] == 'source_fact' and issue['claim_id'] == pair['claim_id']
+                and issue['criterion_index'] == index and issue['evidence_quote'] == findings[0]['quote_excerpt']
+                for issue in data['issues'])):
+            continue
         if index is None:
             raise ValueError('The original quote has an unresolved support gap; no explicit public citation criterion maps safely.')
         data['issues'].append(_negative_issue(pair, finding, index))
@@ -732,7 +982,7 @@ def _render(task, context, pairs, audit, data, bindings):
                    '\nCurrent preceding signature: ' + issue['scope_witness']['signature_text']
                    if issue['kind'] == 'source_scope' else '')
         issues.append({'criterion': criteria[issue['criterion_index']],
-            'location': f"Research report {pair['claim_id']}, lines {pair['line_start']}-{pair['line_end']}" if pair else 'Current report coverage',
+            'location': issue.get('_location') or (f"Research report {pair['claim_id']}, lines {pair['line_start']}-{pair['line_end']}" if pair else 'Current report coverage'),
             'observed': observed + '\n' + issue['reason'] + witness, 'expected': issue['expected'],
             'severity': 'error', 'evidence_event_ids': issue.get('_source_fact_event_ids', events)})
     citation_checks = []
@@ -802,12 +1052,14 @@ def review_current_report(agent, task, context, services, registry):
         'sources': [_digest({'request_id': source.request_id, 'urls': sorted(source.urls),
             'text': source.text, 'events': sorted(source.evidence_event_ids), 'partial': source.partial,
             'dates': source.date_metadata}) for source in sources]}
+    binding['verified_bylines'] = [row['verified_byline'] for row in envelopes if 'verified_byline' in row]
     started = time.monotonic()
     audit = audit_quote_pairs(registry['pairs'], model=services.model, budget=context.remaining_budget,
                               binding=binding, log=services.log)
     if audit['status'] not in {'complete', 'partial', 'alignment_pending'}:
         return _block(task, 'Independent original-quote audit unavailable: ' + audit.get('reason', 'unknown') +
                       '. Obtain a complete valid audit before releasing the report.', audit=audit)
+    audit = _review_disputes(audit, registry['pairs'], envelopes)
     remaining = context.remaining_budget.remaining_seconds - (time.monotonic() - started)
     if remaining <= 0:
         return _block(task, 'Reviewer time budget ended after the quote audit.', audit=audit)
@@ -820,14 +1072,29 @@ def review_current_report(agent, task, context, services, registry):
                         'unverified_claim_ids': audit.get('unverified_claim_ids', []),
                         'checks': audit['checks'], 'alignment_concerns': audit.get('alignment_concerns', [])},
         'occurrence_context': envelopes, 'human_requirements': human_requirement_control(task, context)}
-    data = source_model_view(data, system_prompt=PROMPT, schema=ReviewJudgment.model_json_schema())
+    tables = {}
+    supported = {claim['claim_id'] for claim in audit['claims'] if claim['assessment'] == 'supported'}
+    for pair in registry['pairs']:
+        source = bindings[pair['claim_id']]
+        if agent.semantic_screen and pair['claim_id'] in supported and any(
+                issue['code'] == 'QUANTITY_NOT_ESTABLISHED' for issue in
+                citation_concerns(pair['statement'], pair['quote'], sources=[source])):
+            table = derivation_table(pair['statement'], pair['quote'], [source])
+            if table is not None:
+                tables[pair['claim_id']] = table
+    schema = TableReviewJudgment if tables else ReviewJudgment
+    prompt = PROMPT + TABLE_PROMPT if tables else PROMPT
+    if tables:
+        data['calculation_tables'] = {key: table.quoted for key, table in tables.items()}
+    data = source_model_view(data, system_prompt=prompt, schema=schema.model_json_schema())
     if data.get('source_context_view', {}).get('budget_exceeded'):
         return _block(task, 'Complete report/source review exceeds the bounded context; split the authorized review.', audit=audit)
     raw_judgment = None
+    verified_calculations = set()
     try:
         try:
-            response = services.model.generate_json([{'role': 'system', 'content': PROMPT},
-                {'role': 'user', 'content': canonical_json(data)}], ReviewJudgment.model_json_schema(),
+            response = services.model.generate_json([{'role': 'system', 'content': prompt},
+                {'role': 'user', 'content': canonical_json(data)}], schema.model_json_schema(),
                 context.remaining_budget.model_copy(update={'remaining_seconds': remaining}))
         except Exception:
             services.log('reviewer_compact_judgment', {'version': VERSION, 'binding_sha256': audit['binding_sha256'],
@@ -838,8 +1105,8 @@ def review_current_report(agent, task, context, services, registry):
         if not response.ok:
             raise ValueError('Full-report judgment unavailable; independent quote findings remain unresolved.')
         raw_judgment = response.content
-        judgment = ReviewJudgment.model_validate(raw_judgment)
-        audit = _reconcile_witnesses(judgment, registry['pairs'], audit)
+        judgment = schema.model_validate(raw_judgment)
+        audit = _reconcile_witnesses(judgment, registry['pairs'], audit, bindings)
         judgment, audit = _same_quote_reinspection(judgment, registry['pairs'], audit)
         if audit.get('same_quote_reinspection'):
             services.log('reviewer_same_quote_reinspection', {'version': VERSION,
@@ -853,6 +1120,36 @@ def review_current_report(agent, task, context, services, registry):
                 'unsupported_claim_ids': audit['unsupported_claim_ids'],
                 'unverified_claim_ids': audit.get('unverified_claim_ids', [])})
         normalized = _normalize_judgment(judgment, registry['pairs'], audit, criteria, envelopes, bindings, report_texts)
+        if tables:
+            adverse = {issue['claim_id'] for issue in normalized['issues']
+                       if issue['kind'] in {'source_scope', 'source_fact'}}
+            index = _evidence_criterion(criteria)
+            calculated_errors = set()
+            if index is not None:
+                claims = {pair['claim_id']: pair for pair in registry['pairs']}
+                identifiers = [check.claim_id for check in judgment.calculation_checks]
+                prose = ' '.join([judgment.summary, *(row.rationale for row in judgment.criteria),
+                                  *(row.counterevidence for row in judgment.criteria)])
+                for check in judgment.calculation_checks:
+                    if check.claim_id not in tables or check.claim_id in adverse or identifiers.count(check.claim_id) != 1:
+                        continue
+                    correction = rate_correction(check, tables[check.claim_id], claims[check.claim_id], prose)
+                    if correction is None:
+                        continue
+                    normalized['issues'].append({'claim_id':check.claim_id, 'kind':'source_fact', 'criterion_index':index,
+                                                  'report_excerpt':None, 'scope_witness':None, **correction})
+                    criterion = next(row for row in normalized['criteria'] if row['criterion_index'] == index)
+                    criterion.update(assessment='contradicted', rationale=correction['reason'],
+                                     counterevidence=correction['expected'])
+                    adverse.add(check.claim_id)
+                    calculated_errors.add(check.claim_id)
+            final_tables = {claim['claim_id']: tables[claim['claim_id']] for claim in audit['claims']
+                            if claim['claim_id'] in tables and claim['claim_id'] not in adverse
+                            and claim['assessment'] == 'supported'}
+            verify_calculations([check for check in judgment.calculation_checks if check.claim_id not in calculated_errors],
+                                final_tables, registry['pairs'], task)
+            verified_calculations = {(pair['statement'], pair['quote'], bindings[pair['claim_id']].request_id)
+                                     for pair in registry['pairs'] if pair['claim_id'] in final_tables}
         result = _render(task, context, registry['pairs'], audit, normalized, bindings)
         _validate_final_state_size(result, agent, task, context)
         result = validate_reply(result.model_dump(mode='json'), task, context)
@@ -870,7 +1167,7 @@ def review_current_report(agent, task, context, services, registry):
         else:
             reason = str(error) if isinstance(error, ValueError) and not isinstance(error, ValidationError) else 'Full-report judgment failed its bounded schema.'
             return _block(task, reason, audit=audit)
-    guarded = agent._guard_current(result, task, context, services)
+    guarded = agent._guard_current(result, task, context, services, verified_calculations=verified_calculations)
     if guarded.kind == 'submit' and guarded.payload.result_type == 'review' and guarded.payload.verdict == 'blocked':
         guarded.resume_state['quote_audit'] = _audit_stamp(audit)
     return guarded

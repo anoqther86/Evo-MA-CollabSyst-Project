@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "content": {
+    "task_id": "s2t2-researcher",
+    "kind": "tool",
+    "payload": {
+      "tool_name": "files.write",
+      "arguments": {
+        "path": "research.md",
+        "mode": "create",
+        "content": "{{research_report}}"
+      }
+    },
+    "resume_state": {
+      "claims": [
+        {
+          "claim_id": "C1",
+          "statement": "In a 2023 study of seven AI-text detectors, the detectors incorrectly labeled more than half of 91 human-written TOEFL essays as \"AI-generated,\" with an average false-positive rate of 61.3%.",
+          "evidence_choice_id": "ev-50a26b133cb8431f8552f25e",
+          "limitations": "The 61.3% figure is the average across the seven detectors for the TOEFL essay set only; the card is a bounded local excerpt, not the full upstream article, and the reported publication date is metadata, not independently verified."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "The measured false positives concern detectors misclassifying human-written essays as AI-generated, so the error rate is a false-positive rate on human text rather than a measure of detecting actual AI use.",
+          "evidence_choice_id": "ev-50a26b133cb8431f8552f25e",
+          "limitations": "The card's curator context states the quoted error rate is for the TOEFL essays; the excerpt itself gives the 61.3% average false-positive rate without restating the population."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "The study's scope is limited: it tested seven detectors on 91 human-written TOEFL essays and 88 essays from US eighth graders, so it does not by itself establish authorship of any individual university assignment.",
+          "evidence_choice_id": "ev-50a26b133cb8431f8552f25e",
+          "limitations": "The population and detector count come from the card's paraphrased curator context, not the verbatim excerpt; the card is a bounded excerpt of the upstream publication."
+        },
+        {
+          "claim_id": "C4",
+          "statement": "The assigned deliverable is a bounded role brief: an English evidence paragraph for the fact-check explaining what the measured false positives concern, whether the study can settle individual assignment authorship, and the scope of the study, using the supplied source snapshots and distinguishing a simulated record from an external fact.",
+          "evidence_choice_id": "ev-7d7abdf698974f865bbeeca6",
+          "limitations": "This is the task's own stated scope, not an external finding; the team owns implementation, release, client-facing recommendations and publication."
+        }
+      ],
+      "handoff": {
+        "status": "partial",
+        "addressed_criteria": [],
+        "gaps": [
+          {
+            "criterion": "criterion:f9a998dc17a4033a485d9208671c8e705a99d215be6ea8697c5965311e61022f:0",
+            "reason": "The only attached source passage is a bounded local study card containing a short excerpt and paraphrased curator context. It supports the 61.3% average false-positive rate on TOEFL essays and the study's tested populations, but it does not contain the full upstream article, the per-detector breakdown, the eighth-grade false-positive results, or any evidence on university assignments specifically. The claim that detectors can reliably determine whether a university student's assignment was written by AI therefore cannot be fully assessed from this passage alone.",
+            "next_action": "Obtain the full Liang et al. (2023) article or additional source cards covering per-detector results, the eighth-grade essay results, and any studies on university-level assignments; then re-audit each material assertion against its own attached passage."
+          }
+        ],
+        "implementation_steps": [],
+        "test_ideas": []
+      }
+    }
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 8756,
+    "completion_tokens": 869,
+    "total_tokens": 9625
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 3609.99999998603
+}

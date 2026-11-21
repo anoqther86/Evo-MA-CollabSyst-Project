@@ -27,7 +27,8 @@ def run(packet, model):
     task = TaskInput.model_validate(packet['task']); context = AgentContext.model_validate(packet['context'])
     if task.assigned_agent != role:
         raise ValueError('Phase/role mismatch.')
-    options = {'cache_layout': True, 'temporal_policy': TemporalPolicy(packet['as_of'])}
+    options = {'cache_layout': True, 'temporal_policy': TemporalPolicy(packet['as_of']),
+               'source_mode': packet.get('source_mode', 'web')}
     agent = (ResearcherAgentV4(proposal_audit=True, **options) if role == 'researcher'
              else ReviewerAgentV4(quote_preflight=True, **options))
     events = []

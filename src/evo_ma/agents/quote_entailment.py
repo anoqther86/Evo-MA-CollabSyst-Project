@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from evo_ma.contracts import canonical_json
 
 
-VERSION = 'quote-entailment-5-ignored-option-scope'
+VERSION = 'quote-entailment-6-clause-boundaries'
 MAX_FRAGMENTS = 64
 MAX_INPUT_BYTES = 40000
 PROMPT = '''You inspect citation support, NOT whether a statement is true in general.
@@ -99,6 +99,8 @@ def _condition_only(text, parent):
     """Recognize a few explicit subordinate forms, not general clause parsing."""
     value = text.strip().rstrip(' ,;，；。.!?！？')
     if not value or re.search(r'[,;，；。!?！？]', value):
+        return False
+    if re.match(r'(?i)^when\s+(?:and|or)\s+(?:where|how|why|who|what)\b', value):
         return False
     starts_condition = bool(re.match(
         r'(?i)^(?:(?:even\s+)?(?:if|when|unless|while|once|provided\s+that|as\s+long\s+as|in\s+case)\b|'
@@ -357,10 +359,15 @@ def statement_fragments(statement):
         elif stack and char==stack[-1]:
             stack.pop()
         elif not stack:
-            length=1 if char in ',;，；。!?！？' else 0
+            numeric_comma = char == ',' and index > 0 and statement[index - 1].isdigit() and re.match(
+                r'\d{3}(?!\d)', statement[index + 1:])
+            length=1 if char in ',;，；。!?！？' and not numeric_comma else 0
             if not length:
-                match=re.match(r'(?:\s+(?:and|or|but)\s+|以及|并且|而且|或)',statement[index:],re.I)
+                match=re.match(r'(?:\s+(?:and|or|but)\s+|以及|并且|而且|或者|或(?!许))',statement[index:],re.I)
                 length=match.end() if match else 0
+                if match and re.search(r'(?i)\b(?:when|where|who|why|how|what)$', statement[:index]) and re.match(
+                        r'(?i)(?:when|where|who|why|how|what)\b', statement[index + length:]):
+                    length = 0
             if length:
                 cuts.append(index+length)
                 index+=length-1
@@ -372,7 +379,7 @@ def statement_fragments(statement):
         part=statement[cursor:end]
         # Keep bare connectives with the previous boundary rather than asking
         # the judge for an evidence verdict on a word such as Chinese "and".
-        if pieces and (not part.strip() or part.strip() in {'以及','并且','而且','或'}):
+        if pieces and (not part.strip() or part.strip().lower() in {'and','or','but','以及','并且','而且','或者','或'}):
             pieces[-1]+=part
         else:
             pieces.append(part)

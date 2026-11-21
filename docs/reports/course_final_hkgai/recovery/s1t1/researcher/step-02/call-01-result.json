@@ -1,0 +1,76 @@
+{
+  "ok": true,
+  "content": {
+    "task_id": "s1t1-researcher",
+    "kind": "tool",
+    "payload": {
+      "tool_name": "files.write",
+      "arguments": {
+        "path": "research.md",
+        "mode": "create",
+        "content": "{{research_report}}"
+      }
+    },
+    "resume_state": {
+      "claims": [
+        {
+          "claim_id": "C1",
+          "statement": "SQLite supports multiple simultaneous read transactions from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.",
+          "evidence_choice_id": "ev-5e9da544e17cf3a15cc17355",
+          "limitations": "Scope is the supplied SQLite transaction documentation snapshot; no version-specific behavior beyond the quoted text is asserted."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "If a write statement occurs while a read transaction is active, the read transaction is upgraded to a write transaction if possible; if another database connection has already modified the database or is already in the process of modifying it, upgrading is not possible and the write statement fails with SQLITE_BUSY.",
+          "evidence_choice_id": "ev-2e8c9f671a6b1fb2d891e10f",
+          "limitations": "The quoted passage states the upgrade attempt and failure condition; it does not prescribe retry or backoff policy."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "While a read transaction is active, changes implemented by separate database connections are not seen by the connection that started the read transaction; that connection continues to see an historic snapshot of the database prior to those changes.",
+          "evidence_choice_id": "ev-2ae6dddbd3b90a4fd434a096",
+          "limitations": "Describes visibility during the active read transaction; the passage states changes become visible after the transaction ends."
+        },
+        {
+          "claim_id": "C4",
+          "statement": "The default transaction behavior is DEFERRED, and if the first statement after BEGIN DEFERRED is a SELECT, a read transaction is started; subsequent write statements will upgrade the transaction to a write transaction if possible, or return SQLITE_BUSY.",
+          "evidence_choice_id": "ev-2ae6dddbd3b90a4fd434a096",
+          "limitations": "The chosen excerpt covers the default and the DEFERRED SELECT-then-write path; it does not cover IMMEDIATE or EXCLUSIVE behavior."
+        },
+        {
+          "claim_id": "C5",
+          "statement": "An attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or process has an open read connection; when COMMIT fails in this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear.",
+          "evidence_choice_id": "ev-539ae7c35a6e7f0dca5ec49b",
+          "limitations": "The excerpt also mentions pending write operations causing COMMIT failure; the claim is limited to the open-read-connection case."
+        }
+      ],
+      "addressed_criteria": [
+        "criterion:1e34b167e7182c4be82a02b5672ffb346cb61ebd6f30bd8b1725ddba1ec6a435"
+      ],
+      "gaps": [],
+      "implementation_steps": [
+        "Use a single writer discipline: because only one simultaneous write transaction is allowed (C1), serialize booking writes through one connection or an application-level write queue rather than allowing concurrent writers.",
+        "For booking operations that read then write (for example, check availability then insert a booking), start the transaction with BEGIN IMMEDIATE so the write lock is acquired before the read, avoiding a later read-to-write upgrade that can fail with SQLITE_BUSY (C2, C4).",
+        "If a write statement still fails with SQLITE_BUSY during an upgrade attempt, treat it as a retryable contention error: roll back or reset the statement, wait briefly, and retry the whole transaction rather than assuming the booking succeeded (C2).",
+        "Do not rely on a read transaction to observe concurrent booking changes: a connection holding a read transaction sees an historic snapshot, so re-read availability after acquiring the write transaction before committing a booking (C3).",
+        "On COMMIT, handle SQLITE_BUSY caused by an open read connection by keeping the transaction active and retrying the COMMIT after the reader clears, rather than discarding the transaction (C5)."
+      ],
+      "test_ideas": [
+        "Unexecuted example: Connection A begins a read transaction and reads room availability; connection B inserts a booking for the same room and commits; A then attempts an INSERT. Expected outcome: A's write statement fails with SQLITE_BUSY because the read-to-write upgrade is not possible while B has modified the database (C2).",
+        "Unexecuted example: Connection A begins a read transaction and reads availability; connection B updates the same room's booking and commits; A re-reads within the same read transaction. Expected outcome: A still sees the pre-change snapshot and does not see B's change until A's transaction ends (C3).",
+        "Unexecuted example: Connection A starts BEGIN DEFERRED, issues a SELECT, then issues an INSERT while no other connection is writing. Expected outcome: the transaction is upgraded to a write transaction and the INSERT succeeds (C4).",
+        "Unexecuted example: Connection A holds an open read connection while connection B attempts COMMIT. Expected outcome: B's COMMIT may return SQLITE_BUSY, the transaction remains active, and B can retry the COMMIT after A's reader clears (C5)."
+      ]
+    }
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 10877,
+    "completion_tokens": 1134,
+    "total_tokens": 12011
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 5656.000000075437
+}

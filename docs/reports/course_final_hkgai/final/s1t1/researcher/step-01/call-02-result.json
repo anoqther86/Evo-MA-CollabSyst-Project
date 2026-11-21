@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "content": {
+    "task_id": "s1t1-researcher",
+    "kind": "tool",
+    "payload": {
+      "tool_name": "files.write",
+      "arguments": {
+        "path": "research.md",
+        "mode": "create",
+        "content": "{{research_report}}"
+      }
+    },
+    "resume_state": {
+      "status": "complete",
+      "addressed_criteria": [
+        "criterion:1e34b167e7182c4be82a:0"
+      ],
+      "gaps": [],
+      "implementation_steps": [
+        "C1: Open the booking connection and issue a SELECT to start a read transaction; the connection then holds a read transaction and sees a historic snapshot (ev-2ae6dddbd3b90a4fd434a096).",
+        "C2: When the booking connection issues a write statement while its read transaction is active, SQLite attempts to upgrade the read transaction to a write transaction if possible (ev-2e8c9f671a6b1fb2d891e10f).",
+        "C3: If another connection has already modified the database or is already modifying it, the upgrade is not possible and the write statement fails with SQLITE_BUSY (ev-2e8c9f671a6b1fb2d891e10f).",
+        "C4: On SQLITE_BUSY, the booking connection should treat the write as failed, not committed; it can retry the write after the competing writer clears, or roll back and retry the transaction (ev-2e8c9f671a6b1fb2d891e10f, ev-539ae7c35a6e7f0dca5ec49b).",
+        "C5: To avoid the upgrade failure, start the booking transaction with BEGIN IMMEDIATE so the write transaction is acquired immediately; BEGIN IMMEDIATE may itself fail with SQLITE_BUSY if another write transaction is already active (ev-2ae6dddbd3b90a4fd434a096).",
+        "C6: Keep read transactions short and reset or finalize statements so they finish; an open read connection can cause COMMIT to return SQLITE_BUSY (ev-59f9b107061406b10ee25663, ev-539ae7c35a6e7f0dca5ec49b)."
+      ],
+      "test_ideas": [
+        "Unexecuted example: Connection A starts a read transaction with SELECT, connection B commits an UPDATE, then A issues an INSERT; expected outcome is SQLITE_BUSY on A's INSERT because the read-to-write upgrade is not possible while B has modified the database (ev-2e8c9f671a6b1fb2d891e10f).",
+        "Unexecuted example: Connection A starts a read transaction with SELECT, no other connection writes, then A issues an INSERT; expected outcome is that the read transaction is upgraded to a write transaction if possible and the INSERT proceeds (ev-2e8c9f671a6b1fb2d891e10f).",
+        "Unexecuted example: Connection A starts a read transaction with SELECT and keeps it open, connection B issues COMMIT after a write; expected outcome is that B's COMMIT may return SQLITE_BUSY because A has an open read connection, and B can retry after A clears (ev-539ae7c35a6e7f0dca5ec49b).",
+        "Unexecuted example: Connection A starts BEGIN IMMEDIATE while connection B already has an active write transaction; expected outcome is that A's BEGIN IMMEDIATE may fail with SQLITE_BUSY (ev-2ae6dddbd3b90a4fd434a096)."
+      ],
+      "claims": [
+        {
+          "claim_id": "C1",
+          "statement": "If database connection X is holding a read transaction, another connection Y can change the database while X's transaction is open, but X will not see those changes until after the transaction ends; X continues to see an historic snapshot prior to Y's changes.",
+          "evidence_choice_id": "ev-2ae6dddbd3b90a4fd434a096",
+          "limitations": "Scope is the supplied SQLite transaction documentation snapshot; it describes SQLite behavior, not the team's booking system implementation."
+        },
+        {
+          "claim_id": "C2",
+          "statement": "If a write statement occurs while a read transaction is active, the read transaction is upgraded to a write transaction if possible.",
+          "evidence_choice_id": "ev-2e8c9f671a6b1fb2d891e10f",
+          "limitations": "The upgrade is conditional on no other connection having modified or being in the process of modifying the database."
+        },
+        {
+          "claim_id": "C3",
+          "statement": "If some other database connection has already modified the database or is already in the process of modifying the database, upgrading a read transaction to a write transaction is not possible and the write statement will fail with SQLITE_BUSY.",
+          "evidence_choice_id": "ev-2e8c9f671a6b1fb2d891e10f",
+          "limitations": "This is the documented failure mode for the upgrade attempt; it does not state a retry policy or timeout."
+        },
+        {
+          "claim_id": "C4",
+          "statement": "An attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or process has an open read connection; when COMMIT fails in this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear.",
+          "evidence_choice_id": "ev-539ae7c35a6e7f0dca5ec49b",
+          "limitations": "The excerpt also mentions pending write operations causing COMMIT to fail with SQLITE_BUSY; the claim is limited to the open-read-connection case."
+        },
+        {
+          "claim_id": "C5",
+          "statement": "BEGIN IMMEDIATE causes the database connection to start a new write immediately, without waiting for a write statement, and BEGIN IMMEDIATE might fail with SQLITE_BUSY if another write transaction is already active on another database connection.",
+          "evidence_choice_id": "ev-2ae6dddbd3b90a4fd434a096",
+          "limitations": "The excerpt describes IMMEDIATE generally; it does not guarantee that BEGIN IMMEDIATE always avoids later SQLITE_BUSY on writes."
+        },
+        {
+          "claim_id": "C6",
+          "statement": "The only way to ensure that a statement has finished is to invoke sqlite3_reset() or sqlite3_finalize() on that statement; an open sqlite3_blob used for incremental BLOB I/O also counts as an unfinished statement and finishes when it is closed.",
+          "evidence_choice_id": "ev-59f9b107061406b10ee25663",
+          "limitations": "This is a statement-lifecycle rule from the supplied snapshot; it does not by itself prove a specific booking-system bug."
+        }
+      ]
+    }
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 11287,
+    "completion_tokens": 1575,
+    "total_tokens": 12862
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 5452.999999979511
+}

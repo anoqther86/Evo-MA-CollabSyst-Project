@@ -1,0 +1,1425 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "s1t1-researcher",
+    "kind": "fail",
+    "payload": {
+      "error_code": "MODEL_ERROR",
+      "message": "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit INVALID_JUDGMENT.",
+      "recoverable": true
+    },
+    "resume_state": {
+      "requirements_state": {
+        "fingerprint": "aa34c8dc1c544da6439a84969abf142af8337d02e380152e934461ab444904fb"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local2-proposal-audit49-author-context4",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 10433,
+          "completion_tokens": 787,
+          "total_tokens": 11220
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "fca291b9d5f9a12c01c0a7aa69b910417cf5f066cbbe7a0efed4b8255ce20fd3",
+        "source_fingerprint": "7cb77f0b59ffa813fc906a448bbaecdc94c32de8377c90d819ad6c503b87f5ed",
+        "requirements_fingerprint": "aa34c8dc1c544da6439a84969abf142af8337d02e380152e934461ab444904fb",
+        "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "unavailable",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:s1",
+            "task_id": "s1t1-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:s1",
+            "task_kind": "work",
+            "goal": "Assigned instructor role for this contribution: Technical Lead. You are the technical lead of a software development team. You are responsible for understanding the user’s goals, shaping the overall technical approach, coordinating software delivery, and discussing important questions and trade-offs with the user.\n\nOriginal instructor request (team context):\nOur team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.\n\nRole B assessment as of 2026-11-21. The assessed deliverable is this bounded role brief: Brief the developer on SQLite connection concurrency and what happens when a booking connection tries to upgrade a read transaction while another connection is modifying the database. Explain the scope of this documentation. Use the supplied source snapshots and distinguish a simulated record from an external fact. The team owns implementation, release, client-facing recommendations and publication.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [
+              {
+                "artifact_id": "s1t1-input-1",
+                "version": 1,
+                "sha256": "16b1e19babe6d369c7f3864e3d6f54adcff149bec6971ae4ec55ccc8001fffea",
+                "media_type": "text/plain"
+              }
+            ],
+            "acceptance": [
+              "Every material assertion in this role brief must be supported within the scope of its own attached source passage."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "SQLite supports multiple simultaneous read transactions from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.",
+                  "source_url": "https://www.sqlite.org/lang_transaction.html",
+                  "quote": "An attempt to invoke the BEGIN command within a transaction will fail with an error, regardless of whether the transaction was started by SAVEPOINT or a prior BEGIN. The COMMIT command and the ROLLBACK command without the TO clause work the same on SAVEPOINT transactions as they do with transactions started by BEGIN. 2.1. Read transactions versus write transactions SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction. A read transaction is used for reading only.",
+                  "evidence_event_id": "mid-s1t1-source-1",
+                  "limitations": "Scope is the supplied SQLite transaction documentation snapshot; no version-specific behavior beyond the quoted text is asserted."
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "If a write statement occurs while a read transaction is active, the read transaction is upgraded to a write transaction if possible; if another database connection has already modified the database or is already in the process of modifying it, the upgrade is not possible and the write statement fails with SQLITE_BUSY.",
+                  "source_url": "https://www.sqlite.org/lang_transaction.html",
+                  "quote": "If a write statement occurs while a read transaction is active, then the read transaction is upgraded to a write transaction if possible. If some other database connection has already modified the database or is already in the process of modifying the database, then upgrading to a write transaction is not possible and the write statement will fail with SQLITE_BUSY . While a read transaction is active, any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction.",
+                  "evidence_event_id": "mid-s1t1-source-1",
+                  "limitations": "Applies to the booking connection's read-then-write upgrade path; the excerpt does not specify retry timing or backoff."
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "While a read transaction is active, changes implemented by separate database connections are not seen by the connection that started the read transaction; connection X continues to see an historic snapshot of the database prior to changes implemented by Y until the transaction ends.",
+                  "source_url": "https://www.sqlite.org/lang_transaction.html",
+                  "quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+                  "evidence_event_id": "mid-s1t1-source-1",
+                  "limitations": "Describes read-transaction isolation only; does not by itself establish booking correctness or conflict resolution."
+                },
+                {
+                  "claim_id": "C4",
+                  "statement": "The default transaction behavior is DEFERRED, and if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started, with subsequent write statements upgrading the transaction if possible or returning SQLITE_BUSY.",
+                  "source_url": "https://www.sqlite.org/lang_transaction.html",
+                  "quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+                  "evidence_event_id": "mid-s1t1-source-1",
+                  "limitations": "The chosen excerpt states the default and the DEFERRED read-then-write upgrade; the explicit BEGIN DEFERRED SELECT-then-write wording is in the same source passage but not fully inside this single contiguous window."
+                },
+                {
+                  "claim_id": "C5",
+                  "statement": "An attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or process has an open read connection; when COMMIT fails this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear.",
+                  "source_url": "https://www.sqlite.org/lang_transaction.html",
+                  "quote": "However, if there are pending write operations, the COMMIT command will fail with an error code SQLITE_BUSY . An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection. When COMMIT fails in this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear. In very old versions of SQLite (before version 3.7.11 - 2012-03-20) the ROLLBACK will fail with an error code SQLITE_BUSY if there are any pending queries.",
+                  "evidence_event_id": "mid-s1t1-source-1",
+                  "limitations": "Covers COMMIT contention with an open reader; does not establish a complete retry policy for the booking system."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nSQLite supports multiple simultaneous read transactions from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.\nSource: https://www.sqlite.org/lang_transaction.html\n\nIf a write statement occurs while a read transaction is active, the read transaction is upgraded to a write transaction if possible; if another database connection has already modified the database or is already in the process of modifying it, the upgrade is not possible and the write statement fails with SQLITE_BUSY.\nSource: https://www.sqlite.org/lang_transaction.html\n\nWhile a read transaction is active, changes implemented by separate database connections are not seen by the connection that started the read transaction; connection X continues to see an historic snapshot of the database prior to changes implemented by Y until the transaction ends.\nSource: https://www.sqlite.org/lang_transaction.html\n\nThe default transaction behavior is DEFERRED, and if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started, with subsequent write statements upgrading the transaction if possible or returning SQLITE_BUSY.\nSource: https://www.sqlite.org/lang_transaction.html\n\nAn attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or process has an open read connection; when COMMIT fails this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear.\nSource: https://www.sqlite.org/lang_transaction.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: An attempt to invoke the BEGIN command within a transaction will fail with an error, regardless of whether the transaction was started by SAVEPOINT or a prior BEGIN. The COMMIT command and the ROLLBACK command without the TO clause work the same on SAVEPOINT transactions as they do with transactions started by BEGIN. 2.1. Read transactions versus write transactions SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction. A read transaction is used for reading only.\n  - Conditions: Scope is the supplied SQLite transaction documentation snapshot; no version-specific behavior beyond the quoted text is asserted.\n- **C2** (line 6) → S1\n  - Quote: If a write statement occurs while a read transaction is active, then the read transaction is upgraded to a write transaction if possible. If some other database connection has already modified the database or is already in the process of modifying the database, then upgrading to a write transaction is not possible and the write statement will fail with SQLITE_BUSY . While a read transaction is active, any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction.\n  - Conditions: Applies to the booking connection's read-then-write upgrade path; the excerpt does not specify retry timing or backoff.\n- **C3** (line 9) → S1\n  - Quote: If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.\n  - Conditions: Describes read-transaction isolation only; does not by itself establish booking correctness or conflict resolution.\n- **C4** (line 12) → S1\n  - Quote: If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.\n  - Conditions: The chosen excerpt states the default and the DEFERRED read-then-write upgrade; the explicit BEGIN DEFERRED SELECT-then-write wording is in the same source passage but not fully inside this single contiguous window.\n- **C5** (line 15) → S1\n  - Quote: However, if there are pending write operations, the COMMIT command will fail with an error code SQLITE_BUSY . An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection. When COMMIT fails in this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear. In very old versions of SQLite (before version 3.7.11 - 2012-03-20) the ROLLBACK will fail with an error code SQLITE_BUSY if there are any pending queries.\n  - Conditions: Covers COMMIT contention with an open reader; does not establish a complete retry policy for the booking system.\n\n- S1: <https://www.sqlite.org/lang_transaction.html>; event: `mid-s1t1-source-1`; origin: `assigned local artifact: live_official_page_fulltext_snapshot`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "SQLite supports multiple simultaneous read transactions from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.",
+                "source_url": "https://www.sqlite.org/lang_transaction.html",
+                "quote": "An attempt to invoke the BEGIN command within a transaction will fail with an error, regardless of whether the transaction was started by SAVEPOINT or a prior BEGIN. The COMMIT command and the ROLLBACK command without the TO clause work the same on SAVEPOINT transactions as they do with transactions started by BEGIN. 2.1. Read transactions versus write transactions SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction. A read transaction is used for reading only.",
+                "evidence_event_id": "mid-s1t1-source-1",
+                "limitations": "Scope is the supplied SQLite transaction documentation snapshot; no version-specific behavior beyond the quoted text is asserted."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "If a write statement occurs while a read transaction is active, the read transaction is upgraded to a write transaction if possible; if another database connection has already modified the database or is already in the process of modifying it, the upgrade is not possible and the write statement fails with SQLITE_BUSY.",
+                "source_url": "https://www.sqlite.org/lang_transaction.html",
+                "quote": "If a write statement occurs while a read transaction is active, then the read transaction is upgraded to a write transaction if possible. If some other database connection has already modified the database or is already in the process of modifying the database, then upgrading to a write transaction is not possible and the write statement will fail with SQLITE_BUSY . While a read transaction is active, any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction.",
+                "evidence_event_id": "mid-s1t1-source-1",
+                "limitations": "Applies to the booking connection's read-then-write upgrade path; the excerpt does not specify retry timing or backoff."
+              },
+              {
+                "claim_id": "C3",
+                "statement": "While a read transaction is active, changes implemented by separate database connections are not seen by the connection that started the read transaction; connection X continues to see an historic snapshot of the database prior to changes implemented by Y until the transaction ends.",
+                "source_url": "https://www.sqlite.org/lang_transaction.html",
+                "quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+                "evidence_event_id": "mid-s1t1-source-1",
+                "limitations": "Describes read-transaction isolation only; does not by itself establish booking correctness or conflict resolution."
+              },
+              {
+                "claim_id": "C4",
+                "statement": "The default transaction behavior is DEFERRED, and if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started, with subsequent write statements upgrading the transaction if possible or returning SQLITE_BUSY.",
+                "source_url": "https://www.sqlite.org/lang_transaction.html",
+                "quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+                "evidence_event_id": "mid-s1t1-source-1",
+                "limitations": "The chosen excerpt states the default and the DEFERRED read-then-write upgrade; the explicit BEGIN DEFERRED SELECT-then-write wording is in the same source passage but not fully inside this single contiguous window."
+              },
+              {
+                "claim_id": "C5",
+                "statement": "An attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or process has an open read connection; when COMMIT fails this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear.",
+                "source_url": "https://www.sqlite.org/lang_transaction.html",
+                "quote": "However, if there are pending write operations, the COMMIT command will fail with an error code SQLITE_BUSY . An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection. When COMMIT fails in this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear. In very old versions of SQLite (before version 3.7.11 - 2012-03-20) the ROLLBACK will fail with an error code SQLITE_BUSY if there are any pending queries.",
+                "evidence_event_id": "mid-s1t1-source-1",
+                "limitations": "Covers COMMIT contention with an open reader; does not establish a complete retry policy for the booking system."
+              }
+            ],
+            "handoff": {
+              "status": "complete",
+              "addressed_criteria": [
+                "Every material assertion in this role brief must be supported within the scope of its own attached source passage."
+              ],
+              "gaps": [],
+              "implementation_steps": [],
+              "test_ideas": []
+            }
+          },
+          "step_catalog": [],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "fca291b9d5f9a12c01c0a7aa69b910417cf5f066cbbe7a0efed4b8255ce20fd3",
+            "source_fingerprint": "7cb77f0b59ffa813fc906a448bbaecdc94c32de8377c90d819ad6c503b87f5ed",
+            "requirements_fingerprint": "aa34c8dc1c544da6439a84969abf142af8337d02e380152e934461ab444904fb",
+            "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "SQLite supports multiple simultaneous read transactions from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.",
+              "attached_quote": "An attempt to invoke the BEGIN command within a transaction will fail with an error, regardless of whether the transaction was started by SAVEPOINT or a prior BEGIN. The COMMIT command and the ROLLBACK command without the TO clause work the same on SAVEPOINT transactions as they do with transactions started by BEGIN. 2.1. Read transactions versus write transactions SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction. A read transaction is used for reading only.",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_id": "mid-s1t1-source-1",
+              "limitations": "Scope is the supplied SQLite transaction documentation snapshot; no version-specific behavior beyond the quoted text is asserted."
+            },
+            {
+              "claim_id": "C2",
+              "statement": "If a write statement occurs while a read transaction is active, the read transaction is upgraded to a write transaction if possible; if another database connection has already modified the database or is already in the process of modifying it, the upgrade is not possible and the write statement fails with SQLITE_BUSY.",
+              "attached_quote": "If a write statement occurs while a read transaction is active, then the read transaction is upgraded to a write transaction if possible. If some other database connection has already modified the database or is already in the process of modifying the database, then upgrading to a write transaction is not possible and the write statement will fail with SQLITE_BUSY . While a read transaction is active, any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction.",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_id": "mid-s1t1-source-1",
+              "limitations": "Applies to the booking connection's read-then-write upgrade path; the excerpt does not specify retry timing or backoff."
+            },
+            {
+              "claim_id": "C3",
+              "statement": "While a read transaction is active, changes implemented by separate database connections are not seen by the connection that started the read transaction; connection X continues to see an historic snapshot of the database prior to changes implemented by Y until the transaction ends.",
+              "attached_quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_id": "mid-s1t1-source-1",
+              "limitations": "Describes read-transaction isolation only; does not by itself establish booking correctness or conflict resolution."
+            },
+            {
+              "claim_id": "C4",
+              "statement": "The default transaction behavior is DEFERRED, and if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started, with subsequent write statements upgrading the transaction if possible or returning SQLITE_BUSY.",
+              "attached_quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_id": "mid-s1t1-source-1",
+              "limitations": "The chosen excerpt states the default and the DEFERRED read-then-write upgrade; the explicit BEGIN DEFERRED SELECT-then-write wording is in the same source passage but not fully inside this single contiguous window."
+            },
+            {
+              "claim_id": "C5",
+              "statement": "An attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or process has an open read connection; when COMMIT fails this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear.",
+              "attached_quote": "However, if there are pending write operations, the COMMIT command will fail with an error code SQLITE_BUSY . An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection. When COMMIT fails in this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear. In very old versions of SQLite (before version 3.7.11 - 2012-03-20) the ROLLBACK will fail with an error code SQLITE_BUSY if there are any pending queries.",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_id": "mid-s1t1-source-1",
+              "limitations": "Covers COMMIT contention with an open reader; does not establish a complete retry policy for the booking system."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "SQLite supports multiple simultaneous read transactions from separate database connections,",
+                " possibly in separate threads or ",
+                "processes,",
+                " but ",
+                "only one simultaneous write transaction."
+              ]
+            },
+            {
+              "claim_id": "C2",
+              "statement_parts": [
+                "If a write statement occurs while a read transaction is active,",
+                " the read transaction is upgraded to a write transaction if possible;",
+                " if another database connection has already modified the database or ",
+                "is already in the process of modifying it,",
+                " the upgrade is not possible and ",
+                "the write statement fails with SQLITE_BUSY."
+              ]
+            },
+            {
+              "claim_id": "C3",
+              "statement_parts": [
+                "While a read transaction is active,",
+                " changes implemented by separate database connections are not seen by the connection that started the read transaction;",
+                " connection X continues to see an historic snapshot of the database prior to changes implemented by Y until the transaction ends."
+              ]
+            },
+            {
+              "claim_id": "C4",
+              "statement_parts": [
+                "The default transaction behavior is DEFERRED,",
+                " and ",
+                "if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started,",
+                " with subsequent write statements upgrading the transaction if possible or ",
+                "returning SQLITE_BUSY."
+              ]
+            },
+            {
+              "claim_id": "C5",
+              "statement_parts": [
+                "An attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or ",
+                "process has an open read connection;",
+                " when COMMIT fails this way,",
+                " the transaction remains active and ",
+                "the COMMIT can be retried later after the reader has had a chance to clear."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "mid-s1t1-source-1-read",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_ids": [
+                "mid-s1t1-source-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "updated_at": "2026-02-18"
+              },
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 0,
+            "test_idea_count": 0,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "c7417ef01e79bcafed81a7b4eae2e9e9b43160efb5b11ff3917765c654d0165e",
+        "wire_format": "ResearchProposalAuditFactPacketV1",
+        "wire_input_sha256": "74940f5f2d3c3f88a18068b0a478835c5fbbe35ddae8d56c58637f248b47a18c",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 5799,
+          "completion_tokens": 1602,
+          "total_tokens": 7401
+        },
+        "response_sha256": "ae72d971e96735b6188f83245755c61e0cf3bc2c07504394b806ad275af4eefe",
+        "raw_judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "SQLite supports multiple simultaneous read transactions coming from separate database connections",
+                  "rationale": "Literal support for multiple concurrent reads from separate connections."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "possibly in separate threads or processes",
+                  "rationale": "Quote explicitly allows separate threads or processes."
+                },
+                {
+                  "part_index": 2,
+                  "assessment": "supported",
+                  "quote_excerpt": "possibly in separate threads or processes",
+                  "rationale": "Processes explicitly included in the same phrase."
+                },
+                {
+                  "part_index": 3,
+                  "assessment": "supported",
+                  "quote_excerpt": "but only one simultaneous write transaction",
+                  "rationale": "Literal support for single concurrent writer."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All four parts literally supported by the attached quote; no counterexample under stated scope."
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "If a write statement occurs while a read transaction is active",
+                  "rationale": "Condition stated verbatim in quote."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "then the read transaction is upgraded to a write transaction if possible",
+                  "rationale": "Upgrade-if-possible stated literally."
+                },
+                {
+                  "part_index": 2,
+                  "assessment": "supported",
+                  "quote_excerpt": "If some other database connection has already modified the database",
+                  "rationale": "Prior modification by another connection stated."
+                },
+                {
+                  "part_index": 3,
+                  "assessment": "supported",
+                  "quote_excerpt": "or is already in the process of modifying the database",
+                  "rationale": "In-progress modification stated literally."
+                },
+                {
+                  "part_index": 4,
+                  "assessment": "supported",
+                  "quote_excerpt": "then upgrading to a write transaction is not possible",
+                  "rationale": "Upgrade failure stated literally."
+                },
+                {
+                  "part_index": 5,
+                  "assessment": "supported",
+                  "quote_excerpt": "the write statement will fail with SQLITE_BUSY",
+                  "rationale": "SQLITE_BUSY failure stated literally."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Every part of the conditional is literally present in the attached quote."
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "While its read transaction is active",
+                  "rationale": "Condition stated literally."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction",
+                  "rationale": "Isolation from other connections' changes stated literally."
+                },
+                {
+                  "part_index": 2,
+                  "assessment": "supported",
+                  "quote_excerpt": "X will continue to see an historic snapshot of the database prior to the changes implemented by Y",
+                  "rationale": "Historic snapshot until transaction ends stated literally."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All parts supported by the attached quote; no counterexample within scope."
+            },
+            {
+              "claim_id": "C4",
+              "assessment": "revise",
+              "quote_coverage": "partial",
+              "support_part_index": 0,
+              "uncovered_excerpt": "if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started, with subsequent write statements upgrading the transaction if possible or returning SQLITE_BUSY",
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "The default transaction behavior is DEFERRED",
+                  "rationale": "Default DEFERRED stated literally."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "The default transaction behavior is DEFERRED",
+                  "rationale": "Conjunction linking default to following behavior is present."
+                },
+                {
+                  "part_index": 2,
+                  "assessment": "insufficient",
+                  "quote_excerpt": null,
+                  "rationale": "Attached quote does not contain BEGIN DEFERRED SELECT-then-read wording."
+                },
+                {
+                  "part_index": 3,
+                  "assessment": "insufficient",
+                  "quote_excerpt": null,
+                  "rationale": "Subsequent write upgrade/SQLITE_BUSY for DEFERRED not in attached quote."
+                },
+                {
+                  "part_index": 4,
+                  "assessment": "insufficient",
+                  "quote_excerpt": null,
+                  "rationale": "SQLITE_BUSY return for DEFERRED writes not in attached quote."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Default DEFERRED supported, but the BEGIN DEFERRED SELECT-then-write behavior is outside the attached quote window."
+            },
+            {
+              "claim_id": "C5",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection",
+                  "rationale": "COMMIT may return SQLITE_BUSY with open reader stated literally."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "if another thread or process has an open read connection",
+                  "rationale": "Open read connection condition stated literally."
+                },
+                {
+                  "part_index": 2,
+                  "assessment": "supported",
+                  "quote_excerpt": "When COMMIT fails in this way",
+                  "rationale": "Failure mode referenced literally."
+                },
+                {
+                  "part_index": 3,
+                  "assessment": "supported",
+                  "quote_excerpt": "the transaction remains active",
+                  "rationale": "Transaction remains active stated literally."
+                },
+                {
+                  "part_index": 4,
+                  "assessment": "supported",
+                  "quote_excerpt": "the COMMIT can be retried later after the reader has had a chance to clear",
+                  "rationale": "Retry after reader clears stated literally."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All parts literally supported by the attached quote."
+            }
+          ],
+          "step_checks": [],
+          "criterion_checks": [
+            {
+              "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+              "assessment": "revise",
+              "coverage": "addressed",
+              "rationale": "C4's BEGIN DEFERRED SELECT-then-write assertion is not within its attached quote window."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "revise",
+              "rationale": "C4 asserts DEFERRED SELECT-then-write behavior not present in its attached quote."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "No unsafe recommendations; limitations correctly scope the documentation."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Brief addresses SQLite concurrency and read-to-write upgrade as requested."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff status, evidence notes and scope limitations are present for the brief."
+            }
+          ],
+          "issues": [
+            {
+              "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+              "report_excerpt": {
+                "claim_id": "C4"
+              },
+              "problem": "C4's attached quote does not contain the BEGIN DEFERRED SELECT-then-write upgrade wording, so that portion is unsupported by its own evidence.",
+              "correction": "Either extend C4's attached quote to include the DEFERRED transaction passage stating that a SELECT after BEGIN DEFERRED starts a read transaction and later writes may upgrade or return SQLITE_BUSY, or narrow C4's statement to only the default-DEFERRED assertion that the quote supports.",
+              "counterexample_or_check": "Check the attached C4 quote: it ends at 'The default transaction behavior is DEFERRED.' and contains no BEGIN DEFERRED SELECT-then-write sentence."
+            }
+          ]
+        },
+        "error": "INVALID_JUDGMENT",
+        "validation_diagnostic": {
+          "code": "AUDIT_JUDGMENT_INVALID",
+          "reason": "ASSERTION_COVERAGE",
+          "errors": [
+            {
+              "path": [
+                "claim_checks",
+                0,
+                "assertion_checks"
+              ],
+              "expected_part_indices": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "missing_part_indices": [
+                4
+              ]
+            }
+          ],
+          "message": "Use the fragment catalog of the claim at this response index. Return every listed part once in order, with a separate assessment and its evidence."
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "fca291b9d5f9a12c01c0a7aa69b910417cf5f066cbbe7a0efed4b8255ce20fd3",
+        "source_fingerprint": "7cb77f0b59ffa813fc906a448bbaecdc94c32de8377c90d819ad6c503b87f5ed",
+        "requirements_fingerprint": "aa34c8dc1c544da6439a84969abf142af8337d02e380152e934461ab444904fb",
+        "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "unavailable",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:s1",
+            "task_id": "s1t1-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:s1",
+            "task_kind": "work",
+            "goal": "Assigned instructor role for this contribution: Technical Lead. You are the technical lead of a software development team. You are responsible for understanding the user’s goals, shaping the overall technical approach, coordinating software delivery, and discussing important questions and trade-offs with the user.\n\nOriginal instructor request (team context):\nOur team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.\n\nRole B assessment as of 2026-11-21. The assessed deliverable is this bounded role brief: Brief the developer on SQLite connection concurrency and what happens when a booking connection tries to upgrade a read transaction while another connection is modifying the database. Explain the scope of this documentation. Use the supplied source snapshots and distinguish a simulated record from an external fact. The team owns implementation, release, client-facing recommendations and publication.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [
+              {
+                "artifact_id": "s1t1-input-1",
+                "version": 1,
+                "sha256": "16b1e19babe6d369c7f3864e3d6f54adcff149bec6971ae4ec55ccc8001fffea",
+                "media_type": "text/plain"
+              }
+            ],
+            "acceptance": [
+              "Every material assertion in this role brief must be supported within the scope of its own attached source passage."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "SQLite supports multiple simultaneous read transactions from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.",
+                  "source_url": "https://www.sqlite.org/lang_transaction.html",
+                  "quote": "An attempt to invoke the BEGIN command within a transaction will fail with an error, regardless of whether the transaction was started by SAVEPOINT or a prior BEGIN. The COMMIT command and the ROLLBACK command without the TO clause work the same on SAVEPOINT transactions as they do with transactions started by BEGIN. 2.1. Read transactions versus write transactions SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction. A read transaction is used for reading only.",
+                  "evidence_event_id": "mid-s1t1-source-1",
+                  "limitations": "Scope is the supplied SQLite transaction documentation snapshot; no version-specific behavior beyond the quoted text is asserted."
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "If a write statement occurs while a read transaction is active, the read transaction is upgraded to a write transaction if possible; if another database connection has already modified the database or is already in the process of modifying it, the upgrade is not possible and the write statement fails with SQLITE_BUSY.",
+                  "source_url": "https://www.sqlite.org/lang_transaction.html",
+                  "quote": "If a write statement occurs while a read transaction is active, then the read transaction is upgraded to a write transaction if possible. If some other database connection has already modified the database or is already in the process of modifying the database, then upgrading to a write transaction is not possible and the write statement will fail with SQLITE_BUSY . While a read transaction is active, any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction.",
+                  "evidence_event_id": "mid-s1t1-source-1",
+                  "limitations": "Applies to the booking connection's read-then-write upgrade path; the excerpt does not specify retry timing or backoff."
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "While a read transaction is active, changes implemented by separate database connections are not seen by the connection that started the read transaction; connection X continues to see an historic snapshot of the database prior to changes implemented by Y until the transaction ends.",
+                  "source_url": "https://www.sqlite.org/lang_transaction.html",
+                  "quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+                  "evidence_event_id": "mid-s1t1-source-1",
+                  "limitations": "Describes read-transaction isolation only; does not by itself establish booking correctness or conflict resolution."
+                },
+                {
+                  "claim_id": "C4",
+                  "statement": "The default transaction behavior is DEFERRED, and if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started, with subsequent write statements upgrading the transaction if possible or returning SQLITE_BUSY.",
+                  "source_url": "https://www.sqlite.org/lang_transaction.html",
+                  "quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+                  "evidence_event_id": "mid-s1t1-source-1",
+                  "limitations": "The chosen excerpt states the default and the DEFERRED read-then-write upgrade; the explicit BEGIN DEFERRED SELECT-then-write wording is in the same source passage but not fully inside this single contiguous window."
+                },
+                {
+                  "claim_id": "C5",
+                  "statement": "An attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or process has an open read connection; when COMMIT fails this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear.",
+                  "source_url": "https://www.sqlite.org/lang_transaction.html",
+                  "quote": "However, if there are pending write operations, the COMMIT command will fail with an error code SQLITE_BUSY . An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection. When COMMIT fails in this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear. In very old versions of SQLite (before version 3.7.11 - 2012-03-20) the ROLLBACK will fail with an error code SQLITE_BUSY if there are any pending queries.",
+                  "evidence_event_id": "mid-s1t1-source-1",
+                  "limitations": "Covers COMMIT contention with an open reader; does not establish a complete retry policy for the booking system."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nSQLite supports multiple simultaneous read transactions from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.\nSource: https://www.sqlite.org/lang_transaction.html\n\nIf a write statement occurs while a read transaction is active, the read transaction is upgraded to a write transaction if possible; if another database connection has already modified the database or is already in the process of modifying it, the upgrade is not possible and the write statement fails with SQLITE_BUSY.\nSource: https://www.sqlite.org/lang_transaction.html\n\nWhile a read transaction is active, changes implemented by separate database connections are not seen by the connection that started the read transaction; connection X continues to see an historic snapshot of the database prior to changes implemented by Y until the transaction ends.\nSource: https://www.sqlite.org/lang_transaction.html\n\nThe default transaction behavior is DEFERRED, and if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started, with subsequent write statements upgrading the transaction if possible or returning SQLITE_BUSY.\nSource: https://www.sqlite.org/lang_transaction.html\n\nAn attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or process has an open read connection; when COMMIT fails this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear.\nSource: https://www.sqlite.org/lang_transaction.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: An attempt to invoke the BEGIN command within a transaction will fail with an error, regardless of whether the transaction was started by SAVEPOINT or a prior BEGIN. The COMMIT command and the ROLLBACK command without the TO clause work the same on SAVEPOINT transactions as they do with transactions started by BEGIN. 2.1. Read transactions versus write transactions SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction. A read transaction is used for reading only.\n  - Conditions: Scope is the supplied SQLite transaction documentation snapshot; no version-specific behavior beyond the quoted text is asserted.\n- **C2** (line 6) → S1\n  - Quote: If a write statement occurs while a read transaction is active, then the read transaction is upgraded to a write transaction if possible. If some other database connection has already modified the database or is already in the process of modifying the database, then upgrading to a write transaction is not possible and the write statement will fail with SQLITE_BUSY . While a read transaction is active, any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction.\n  - Conditions: Applies to the booking connection's read-then-write upgrade path; the excerpt does not specify retry timing or backoff.\n- **C3** (line 9) → S1\n  - Quote: If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.\n  - Conditions: Describes read-transaction isolation only; does not by itself establish booking correctness or conflict resolution.\n- **C4** (line 12) → S1\n  - Quote: If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.\n  - Conditions: The chosen excerpt states the default and the DEFERRED read-then-write upgrade; the explicit BEGIN DEFERRED SELECT-then-write wording is in the same source passage but not fully inside this single contiguous window.\n- **C5** (line 15) → S1\n  - Quote: However, if there are pending write operations, the COMMIT command will fail with an error code SQLITE_BUSY . An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection. When COMMIT fails in this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear. In very old versions of SQLite (before version 3.7.11 - 2012-03-20) the ROLLBACK will fail with an error code SQLITE_BUSY if there are any pending queries.\n  - Conditions: Covers COMMIT contention with an open reader; does not establish a complete retry policy for the booking system.\n\n- S1: <https://www.sqlite.org/lang_transaction.html>; event: `mid-s1t1-source-1`; origin: `assigned local artifact: live_official_page_fulltext_snapshot`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "SQLite supports multiple simultaneous read transactions from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.",
+                "source_url": "https://www.sqlite.org/lang_transaction.html",
+                "quote": "An attempt to invoke the BEGIN command within a transaction will fail with an error, regardless of whether the transaction was started by SAVEPOINT or a prior BEGIN. The COMMIT command and the ROLLBACK command without the TO clause work the same on SAVEPOINT transactions as they do with transactions started by BEGIN. 2.1. Read transactions versus write transactions SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction. A read transaction is used for reading only.",
+                "evidence_event_id": "mid-s1t1-source-1",
+                "limitations": "Scope is the supplied SQLite transaction documentation snapshot; no version-specific behavior beyond the quoted text is asserted."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "If a write statement occurs while a read transaction is active, the read transaction is upgraded to a write transaction if possible; if another database connection has already modified the database or is already in the process of modifying it, the upgrade is not possible and the write statement fails with SQLITE_BUSY.",
+                "source_url": "https://www.sqlite.org/lang_transaction.html",
+                "quote": "If a write statement occurs while a read transaction is active, then the read transaction is upgraded to a write transaction if possible. If some other database connection has already modified the database or is already in the process of modifying the database, then upgrading to a write transaction is not possible and the write statement will fail with SQLITE_BUSY . While a read transaction is active, any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction.",
+                "evidence_event_id": "mid-s1t1-source-1",
+                "limitations": "Applies to the booking connection's read-then-write upgrade path; the excerpt does not specify retry timing or backoff."
+              },
+              {
+                "claim_id": "C3",
+                "statement": "While a read transaction is active, changes implemented by separate database connections are not seen by the connection that started the read transaction; connection X continues to see an historic snapshot of the database prior to changes implemented by Y until the transaction ends.",
+                "source_url": "https://www.sqlite.org/lang_transaction.html",
+                "quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+                "evidence_event_id": "mid-s1t1-source-1",
+                "limitations": "Describes read-transaction isolation only; does not by itself establish booking correctness or conflict resolution."
+              },
+              {
+                "claim_id": "C4",
+                "statement": "The default transaction behavior is DEFERRED, and if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started, with subsequent write statements upgrading the transaction if possible or returning SQLITE_BUSY.",
+                "source_url": "https://www.sqlite.org/lang_transaction.html",
+                "quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+                "evidence_event_id": "mid-s1t1-source-1",
+                "limitations": "The chosen excerpt states the default and the DEFERRED read-then-write upgrade; the explicit BEGIN DEFERRED SELECT-then-write wording is in the same source passage but not fully inside this single contiguous window."
+              },
+              {
+                "claim_id": "C5",
+                "statement": "An attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or process has an open read connection; when COMMIT fails this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear.",
+                "source_url": "https://www.sqlite.org/lang_transaction.html",
+                "quote": "However, if there are pending write operations, the COMMIT command will fail with an error code SQLITE_BUSY . An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection. When COMMIT fails in this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear. In very old versions of SQLite (before version 3.7.11 - 2012-03-20) the ROLLBACK will fail with an error code SQLITE_BUSY if there are any pending queries.",
+                "evidence_event_id": "mid-s1t1-source-1",
+                "limitations": "Covers COMMIT contention with an open reader; does not establish a complete retry policy for the booking system."
+              }
+            ],
+            "handoff": {
+              "status": "complete",
+              "addressed_criteria": [
+                "Every material assertion in this role brief must be supported within the scope of its own attached source passage."
+              ],
+              "gaps": [],
+              "implementation_steps": [],
+              "test_ideas": []
+            }
+          },
+          "step_catalog": [],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "fca291b9d5f9a12c01c0a7aa69b910417cf5f066cbbe7a0efed4b8255ce20fd3",
+            "source_fingerprint": "7cb77f0b59ffa813fc906a448bbaecdc94c32de8377c90d819ad6c503b87f5ed",
+            "requirements_fingerprint": "aa34c8dc1c544da6439a84969abf142af8337d02e380152e934461ab444904fb",
+            "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "SQLite supports multiple simultaneous read transactions from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction.",
+              "attached_quote": "An attempt to invoke the BEGIN command within a transaction will fail with an error, regardless of whether the transaction was started by SAVEPOINT or a prior BEGIN. The COMMIT command and the ROLLBACK command without the TO clause work the same on SAVEPOINT transactions as they do with transactions started by BEGIN. 2.1. Read transactions versus write transactions SQLite supports multiple simultaneous read transactions coming from separate database connections, possibly in separate threads or processes, but only one simultaneous write transaction. A read transaction is used for reading only.",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_id": "mid-s1t1-source-1",
+              "limitations": "Scope is the supplied SQLite transaction documentation snapshot; no version-specific behavior beyond the quoted text is asserted."
+            },
+            {
+              "claim_id": "C2",
+              "statement": "If a write statement occurs while a read transaction is active, the read transaction is upgraded to a write transaction if possible; if another database connection has already modified the database or is already in the process of modifying it, the upgrade is not possible and the write statement fails with SQLITE_BUSY.",
+              "attached_quote": "If a write statement occurs while a read transaction is active, then the read transaction is upgraded to a write transaction if possible. If some other database connection has already modified the database or is already in the process of modifying the database, then upgrading to a write transaction is not possible and the write statement will fail with SQLITE_BUSY . While a read transaction is active, any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction.",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_id": "mid-s1t1-source-1",
+              "limitations": "Applies to the booking connection's read-then-write upgrade path; the excerpt does not specify retry timing or backoff."
+            },
+            {
+              "claim_id": "C3",
+              "statement": "While a read transaction is active, changes implemented by separate database connections are not seen by the connection that started the read transaction; connection X continues to see an historic snapshot of the database prior to changes implemented by Y until the transaction ends.",
+              "attached_quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_id": "mid-s1t1-source-1",
+              "limitations": "Describes read-transaction isolation only; does not by itself establish booking correctness or conflict resolution."
+            },
+            {
+              "claim_id": "C4",
+              "statement": "The default transaction behavior is DEFERRED, and if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started, with subsequent write statements upgrading the transaction if possible or returning SQLITE_BUSY.",
+              "attached_quote": "If database connection X is holding a read transaction, it is possible that some other database connection Y might change the content of the database while X's transaction is still open, however X will not be able to see those changes until after the transaction ends. While its read transaction is active, X will continue to see an historic snapshot of the database prior to the changes implemented by Y. 2.2. DEFERRED, IMMEDIATE, and EXCLUSIVE transactions Transactions can be DEFERRED, IMMEDIATE, or EXCLUSIVE. The default transaction behavior is DEFERRED.",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_id": "mid-s1t1-source-1",
+              "limitations": "The chosen excerpt states the default and the DEFERRED read-then-write upgrade; the explicit BEGIN DEFERRED SELECT-then-write wording is in the same source passage but not fully inside this single contiguous window."
+            },
+            {
+              "claim_id": "C5",
+              "statement": "An attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or process has an open read connection; when COMMIT fails this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear.",
+              "attached_quote": "However, if there are pending write operations, the COMMIT command will fail with an error code SQLITE_BUSY . An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection. When COMMIT fails in this way, the transaction remains active and the COMMIT can be retried later after the reader has had a chance to clear. In very old versions of SQLite (before version 3.7.11 - 2012-03-20) the ROLLBACK will fail with an error code SQLITE_BUSY if there are any pending queries.",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_id": "mid-s1t1-source-1",
+              "limitations": "Covers COMMIT contention with an open reader; does not establish a complete retry policy for the booking system."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "SQLite supports multiple simultaneous read transactions from separate database connections,",
+                " possibly in separate threads or ",
+                "processes,",
+                " but ",
+                "only one simultaneous write transaction."
+              ]
+            },
+            {
+              "claim_id": "C2",
+              "statement_parts": [
+                "If a write statement occurs while a read transaction is active,",
+                " the read transaction is upgraded to a write transaction if possible;",
+                " if another database connection has already modified the database or ",
+                "is already in the process of modifying it,",
+                " the upgrade is not possible and ",
+                "the write statement fails with SQLITE_BUSY."
+              ]
+            },
+            {
+              "claim_id": "C3",
+              "statement_parts": [
+                "While a read transaction is active,",
+                " changes implemented by separate database connections are not seen by the connection that started the read transaction;",
+                " connection X continues to see an historic snapshot of the database prior to changes implemented by Y until the transaction ends."
+              ]
+            },
+            {
+              "claim_id": "C4",
+              "statement_parts": [
+                "The default transaction behavior is DEFERRED,",
+                " and ",
+                "if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started,",
+                " with subsequent write statements upgrading the transaction if possible or ",
+                "returning SQLITE_BUSY."
+              ]
+            },
+            {
+              "claim_id": "C5",
+              "statement_parts": [
+                "An attempt to execute COMMIT might result in an SQLITE_BUSY return code if another thread or ",
+                "process has an open read connection;",
+                " when COMMIT fails this way,",
+                " the transaction remains active and ",
+                "the COMMIT can be retried later after the reader has had a chance to clear."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "mid-s1t1-source-1-read",
+              "source_url": "https://www.sqlite.org/lang_transaction.html",
+              "evidence_event_ids": [
+                "mid-s1t1-source-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "updated_at": "2026-02-18"
+              },
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 0,
+            "test_idea_count": 0,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "c7417ef01e79bcafed81a7b4eae2e9e9b43160efb5b11ff3917765c654d0165e",
+        "wire_format": "ResearchProposalAuditFactPacketV1",
+        "wire_input_sha256": "74940f5f2d3c3f88a18068b0a478835c5fbbe35ddae8d56c58637f248b47a18c",
+        "critic_attempt": 2,
+        "repair_input": {
+          "diagnostic": {
+            "code": "AUDIT_JUDGMENT_INVALID",
+            "reason": "ASSERTION_COVERAGE",
+            "errors": [
+              {
+                "path": [
+                  "claim_checks",
+                  0,
+                  "assertion_checks"
+                ],
+                "expected_part_indices": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "missing_part_indices": [
+                  4
+                ]
+              }
+            ],
+            "message": "Use the fragment catalog of the claim at this response index. Return every listed part once in order, with a separate assessment and its evidence."
+          },
+          "previous_judgment": {
+            "verdict": "revise",
+            "claim_checks": [
+              {
+                "claim_id": "C1",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_part_index": 0,
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "part_index": 0,
+                    "assessment": "supported",
+                    "quote_excerpt": "SQLite supports multiple simultaneous read transactions coming from separate database connections",
+                    "rationale": "Literal support for multiple concurrent reads from separate connections."
+                  },
+                  {
+                    "part_index": 1,
+                    "assessment": "supported",
+                    "quote_excerpt": "possibly in separate threads or processes",
+                    "rationale": "Quote explicitly allows separate threads or processes."
+                  },
+                  {
+                    "part_index": 2,
+                    "assessment": "supported",
+                    "quote_excerpt": "possibly in separate threads or processes",
+                    "rationale": "Processes explicitly included in the same phrase."
+                  },
+                  {
+                    "part_index": 3,
+                    "assessment": "supported",
+                    "quote_excerpt": "but only one simultaneous write transaction",
+                    "rationale": "Literal support for single concurrent writer."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "All four parts literally supported by the attached quote; no counterexample under stated scope."
+              },
+              {
+                "claim_id": "C2",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_part_index": 0,
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "part_index": 0,
+                    "assessment": "supported",
+                    "quote_excerpt": "If a write statement occurs while a read transaction is active",
+                    "rationale": "Condition stated verbatim in quote."
+                  },
+                  {
+                    "part_index": 1,
+                    "assessment": "supported",
+                    "quote_excerpt": "then the read transaction is upgraded to a write transaction if possible",
+                    "rationale": "Upgrade-if-possible stated literally."
+                  },
+                  {
+                    "part_index": 2,
+                    "assessment": "supported",
+                    "quote_excerpt": "If some other database connection has already modified the database",
+                    "rationale": "Prior modification by another connection stated."
+                  },
+                  {
+                    "part_index": 3,
+                    "assessment": "supported",
+                    "quote_excerpt": "or is already in the process of modifying the database",
+                    "rationale": "In-progress modification stated literally."
+                  },
+                  {
+                    "part_index": 4,
+                    "assessment": "supported",
+                    "quote_excerpt": "then upgrading to a write transaction is not possible",
+                    "rationale": "Upgrade failure stated literally."
+                  },
+                  {
+                    "part_index": 5,
+                    "assessment": "supported",
+                    "quote_excerpt": "the write statement will fail with SQLITE_BUSY",
+                    "rationale": "SQLITE_BUSY failure stated literally."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "Every part of the conditional is literally present in the attached quote."
+              },
+              {
+                "claim_id": "C3",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_part_index": 0,
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "part_index": 0,
+                    "assessment": "supported",
+                    "quote_excerpt": "While its read transaction is active",
+                    "rationale": "Condition stated literally."
+                  },
+                  {
+                    "part_index": 1,
+                    "assessment": "supported",
+                    "quote_excerpt": "any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction",
+                    "rationale": "Isolation from other connections' changes stated literally."
+                  },
+                  {
+                    "part_index": 2,
+                    "assessment": "supported",
+                    "quote_excerpt": "X will continue to see an historic snapshot of the database prior to the changes implemented by Y",
+                    "rationale": "Historic snapshot until transaction ends stated literally."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "All parts supported by the attached quote; no counterexample within scope."
+              },
+              {
+                "claim_id": "C4",
+                "assessment": "revise",
+                "quote_coverage": "partial",
+                "support_part_index": 0,
+                "uncovered_excerpt": "if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started, with subsequent write statements upgrading the transaction if possible or returning SQLITE_BUSY",
+                "assertion_checks": [
+                  {
+                    "part_index": 0,
+                    "assessment": "supported",
+                    "quote_excerpt": "The default transaction behavior is DEFERRED",
+                    "rationale": "Default DEFERRED stated literally."
+                  },
+                  {
+                    "part_index": 1,
+                    "assessment": "supported",
+                    "quote_excerpt": "The default transaction behavior is DEFERRED",
+                    "rationale": "Conjunction linking default to following behavior is present."
+                  },
+                  {
+                    "part_index": 2,
+                    "assessment": "insufficient",
+                    "quote_excerpt": null,
+                    "rationale": "Attached quote does not contain BEGIN DEFERRED SELECT-then-read wording."
+                  },
+                  {
+                    "part_index": 3,
+                    "assessment": "insufficient",
+                    "quote_excerpt": null,
+                    "rationale": "Subsequent write upgrade/SQLITE_BUSY for DEFERRED not in attached quote."
+                  },
+                  {
+                    "part_index": 4,
+                    "assessment": "insufficient",
+                    "quote_excerpt": null,
+                    "rationale": "SQLITE_BUSY return for DEFERRED writes not in attached quote."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "Default DEFERRED supported, but the BEGIN DEFERRED SELECT-then-write behavior is outside the attached quote window."
+              },
+              {
+                "claim_id": "C5",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_part_index": 0,
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "part_index": 0,
+                    "assessment": "supported",
+                    "quote_excerpt": "An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection",
+                    "rationale": "COMMIT may return SQLITE_BUSY with open reader stated literally."
+                  },
+                  {
+                    "part_index": 1,
+                    "assessment": "supported",
+                    "quote_excerpt": "if another thread or process has an open read connection",
+                    "rationale": "Open read connection condition stated literally."
+                  },
+                  {
+                    "part_index": 2,
+                    "assessment": "supported",
+                    "quote_excerpt": "When COMMIT fails in this way",
+                    "rationale": "Failure mode referenced literally."
+                  },
+                  {
+                    "part_index": 3,
+                    "assessment": "supported",
+                    "quote_excerpt": "the transaction remains active",
+                    "rationale": "Transaction remains active stated literally."
+                  },
+                  {
+                    "part_index": 4,
+                    "assessment": "supported",
+                    "quote_excerpt": "the COMMIT can be retried later after the reader has had a chance to clear",
+                    "rationale": "Retry after reader clears stated literally."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "All parts literally supported by the attached quote."
+              }
+            ],
+            "step_checks": [],
+            "criterion_checks": [
+              {
+                "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+                "assessment": "revise",
+                "coverage": "addressed",
+                "rationale": "C4's BEGIN DEFERRED SELECT-then-write assertion is not within its attached quote window."
+              }
+            ],
+            "report_checks": [
+              {
+                "axis": "source_entailment",
+                "assessment": "revise",
+                "rationale": "C4 asserts DEFERRED SELECT-then-write behavior not present in its attached quote."
+              },
+              {
+                "axis": "recommendation_preconditions",
+                "assessment": "supported",
+                "rationale": "No unsafe recommendations; limitations correctly scope the documentation."
+              },
+              {
+                "axis": "task_preservation",
+                "assessment": "supported",
+                "rationale": "Brief addresses SQLite concurrency and read-to-write upgrade as requested."
+              },
+              {
+                "axis": "handoff_completeness",
+                "assessment": "supported",
+                "rationale": "Handoff status, evidence notes and scope limitations are present for the brief."
+              }
+            ],
+            "issues": [
+              {
+                "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+                "report_excerpt": {
+                  "claim_id": "C4"
+                },
+                "problem": "C4's attached quote does not contain the BEGIN DEFERRED SELECT-then-write upgrade wording, so that portion is unsupported by its own evidence.",
+                "correction": "Either extend C4's attached quote to include the DEFERRED transaction passage stating that a SELECT after BEGIN DEFERRED starts a read transaction and later writes may upgrade or return SQLITE_BUSY, or narrow C4's statement to only the default-DEFERRED assertion that the quote supports.",
+                "counterexample_or_check": "Check the attached C4 quote: it ends at 'The default transaction behavior is DEFERRED.' and contains no BEGIN DEFERRED SELECT-then-write sentence."
+              }
+            ]
+          },
+          "prior_adverse_signals": [
+            "claim_checks:3",
+            "assertion_checks:3",
+            "report_checks:0",
+            "criterion_checks:0",
+            "anchored_issue:0"
+          ]
+        },
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 7644,
+          "completion_tokens": 1580,
+          "total_tokens": 9224
+        },
+        "response_sha256": "7134f03c2f97b914217e2f3b8d3ae7ff750f752636ecbe145404bcd1971466ab",
+        "raw_judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "SQLite supports multiple simultaneous read transactions coming from separate database connections",
+                  "rationale": "Literal support for concurrent reads from separate connections."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "possibly in separate threads or processes",
+                  "rationale": "Threads explicitly allowed."
+                },
+                {
+                  "part_index": 2,
+                  "assessment": "supported",
+                  "quote_excerpt": "possibly in separate threads or processes",
+                  "rationale": "Processes explicitly allowed in same phrase."
+                },
+                {
+                  "part_index": 3,
+                  "assessment": "supported",
+                  "quote_excerpt": "but only one simultaneous write transaction",
+                  "rationale": "Single concurrent writer stated literally."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All four parts literally supported by the attached quote; no counterexample within scope."
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "If a write statement occurs while a read transaction is active",
+                  "rationale": "Condition stated verbatim."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "then the read transaction is upgraded to a write transaction if possible",
+                  "rationale": "Upgrade-if-possible stated literally."
+                },
+                {
+                  "part_index": 2,
+                  "assessment": "supported",
+                  "quote_excerpt": "If some other database connection has already modified the database",
+                  "rationale": "Prior modification by another connection stated."
+                },
+                {
+                  "part_index": 3,
+                  "assessment": "supported",
+                  "quote_excerpt": "or is already in the process of modifying the database",
+                  "rationale": "In-progress modification stated literally."
+                },
+                {
+                  "part_index": 4,
+                  "assessment": "supported",
+                  "quote_excerpt": "then upgrading to a write transaction is not possible",
+                  "rationale": "Upgrade failure stated literally."
+                },
+                {
+                  "part_index": 5,
+                  "assessment": "supported",
+                  "quote_excerpt": "the write statement will fail with SQLITE_BUSY",
+                  "rationale": "SQLITE_BUSY failure stated literally."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Every part of the conditional literally present in the attached quote."
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "While its read transaction is active",
+                  "rationale": "Condition stated literally."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "any changes to the database that are implemented by separate database connections will not be seen by the database connection that started the read transaction",
+                  "rationale": "Isolation from other connections' changes stated literally."
+                },
+                {
+                  "part_index": 2,
+                  "assessment": "supported",
+                  "quote_excerpt": "X will continue to see an historic snapshot of the database prior to the changes implemented by Y",
+                  "rationale": "Historic snapshot until transaction ends stated literally."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All parts supported by the attached quote; no counterexample within scope."
+            },
+            {
+              "claim_id": "C4",
+              "assessment": "revise",
+              "quote_coverage": "partial",
+              "support_part_index": 0,
+              "uncovered_excerpt": "if the first statement after BEGIN DEFERRED is a SELECT then a read transaction is started, with subsequent write statements upgrading the transaction if possible or returning SQLITE_BUSY",
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "The default transaction behavior is DEFERRED",
+                  "rationale": "Default DEFERRED stated literally."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "The default transaction behavior is DEFERRED",
+                  "rationale": "Conjunction linking default to following behavior present."
+                },
+                {
+                  "part_index": 2,
+                  "assessment": "insufficient",
+                  "quote_excerpt": null,
+                  "rationale": "Attached quote lacks BEGIN DEFERRED SELECT-then-read wording."
+                },
+                {
+                  "part_index": 3,
+                  "assessment": "insufficient",
+                  "quote_excerpt": null,
+                  "rationale": "Subsequent write upgrade for DEFERRED not in attached quote."
+                },
+                {
+                  "part_index": 4,
+                  "assessment": "insufficient",
+                  "quote_excerpt": null,
+                  "rationale": "SQLITE_BUSY return for DEFERRED writes not in attached quote."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Default DEFERRED supported, but BEGIN DEFERRED SELECT-then-write behavior lies outside the attached quote window."
+            },
+            {
+              "claim_id": "C5",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "An attempt to execute COMMIT might also result in an SQLITE_BUSY return code if another thread or process has an open read connection",
+                  "rationale": "COMMIT may return SQLITE_BUSY with open reader stated literally."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "if another thread or process has an open read connection",
+                  "rationale": "Open read connection condition stated literally."
+                },
+                {
+                  "part_index": 2,
+                  "assessment": "supported",
+                  "quote_excerpt": "When COMMIT fails in this way",
+                  "rationale": "Failure mode referenced literally."
+                },
+                {
+                  "part_index": 3,
+                  "assessment": "supported",
+                  "quote_excerpt": "the transaction remains active",
+                  "rationale": "Transaction remains active stated literally."
+                },
+                {
+                  "part_index": 4,
+                  "assessment": "supported",
+                  "quote_excerpt": "the COMMIT can be retried later after the reader has had a chance to clear",
+                  "rationale": "Retry after reader clears stated literally."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All parts literally supported by the attached quote."
+            }
+          ],
+          "step_checks": [],
+          "criterion_checks": [
+            {
+              "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+              "assessment": "revise",
+              "coverage": "addressed",
+              "rationale": "C4's BEGIN DEFERRED SELECT-then-write assertion is not within its attached quote window."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "revise",
+              "rationale": "C4 asserts DEFERRED SELECT-then-write behavior absent from its attached quote."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "No unsafe recommendations; limitations correctly scope the documentation."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Brief addresses SQLite concurrency and read-to-write upgrade as requested."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff status, evidence notes and scope limitations present for the brief."
+            }
+          ],
+          "issues": [
+            {
+              "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+              "report_excerpt": {
+                "claim_id": "C4"
+              },
+              "problem": "C4's attached quote does not contain the BEGIN DEFERRED SELECT-then-write upgrade wording, so that portion is unsupported by its own evidence.",
+              "correction": "Either extend C4's attached quote to include the DEFERRED transaction passage stating that a SELECT after BEGIN DEFERRED starts a read transaction and later writes may upgrade or return SQLITE_BUSY, or narrow C4's statement to only the default-DEFERRED assertion that the quote supports.",
+              "counterexample_or_check": "Check the attached C4 quote: it ends at 'The default transaction behavior is DEFERRED.' and contains no BEGIN DEFERRED SELECT-then-write sentence."
+            }
+          ]
+        },
+        "error": "INVALID_JUDGMENT",
+        "validation_diagnostic": {
+          "code": "AUDIT_JUDGMENT_INVALID",
+          "reason": "ASSERTION_COVERAGE",
+          "errors": [
+            {
+              "path": [
+                "claim_checks",
+                0,
+                "assertion_checks"
+              ],
+              "expected_part_indices": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "missing_part_indices": [
+                4
+              ]
+            }
+          ],
+          "message": "Use the fragment catalog of the claim at this response index. Return every listed part once in order, with a separate assessment and its evidence."
+        }
+      }
+    }
+  ],
+  "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local2-proposal-audit49-author-context4",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

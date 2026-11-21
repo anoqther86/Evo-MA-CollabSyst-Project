@@ -295,3 +295,18 @@ def test_actual_archived_js_borrowed_witnesses_cannot_pass_but_valid_C1_negative
     assert {'C5','C6'}<=set(checked['unverified_claim_ids'])
     assert all(row['assessment']!='supported' for row in checked['claims'])
     assert {row['fragment_id'] for row in checked['checks']}=={'C1:F1','C1:F2'}
+
+
+def test_punctuation_and_coordinating_words_do_not_become_factual_assertions():
+    from evo_ma.agents.quote_entailment import statement_fragments, witness_alignment_concerns
+    for statement in (
+        "Keep 1,200,000 units in reserve, but return the excess.",
+        "Specify the event, when and where it opened, and its attendees.",
+        "如果有空位，或者提供备选项，但不要假定已有座位。",
+    ):
+        parts = statement_fragments(statement)
+        assert "".join(parts) == statement
+        assert not any(p.strip().lower() in {"and", "or", "but", "或者"} or p.startswith("者") for p in parts)
+    assert "1,200,000" in statement_fragments("Keep 1,200,000 units, but return the excess.")[0]
+    assert not witness_alignment_concerns("Report when and where it opened.", "when and where it opened",
+        "Indicate when and where it opened, with attribution.", "when and where it opened")

@@ -199,7 +199,7 @@ lexical warning does not demonstrate a code bug or factual contradiction.
         for obs in projected["context"]["observations"]:
             shown = obs.get("payload", {}).get("data", {})
             original = originals.get(obs.get("request_id"), {}).get("payload", {}).get("data", {})
-            if shown.get("tool_name") == "search.fetch" and shown.get("text") != original.get("text"):
+            if shown.get("tool_name") in {"search.fetch", "task.material"} and shown.get("text") != original.get("text"):
                 self._model_source_passages[obs["request_id"]] = tuple(
                     row["text"] for row in shown.get("model_view_passages", [])
                     if isinstance(row, dict) and row.get("field") == "text" and isinstance(row.get("text"), str))

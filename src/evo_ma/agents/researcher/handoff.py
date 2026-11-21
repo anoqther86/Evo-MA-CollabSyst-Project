@@ -5,9 +5,11 @@ import hashlib
 from evo_ma.contracts import canonical_json
 
 
+DEFAULT_GAP_CHAR_LIMIT = 500
+LOCAL_GAP_CHAR_LIMIT = 800
 HANDOFF_REASON_CODES = frozenset({"INVALID", "STRUCTURE", "COVERAGE_LISTS", "GAP_KEYS", "GAP_TEXT",
                                 "CRITERION_COVERAGE", "STATUS_GAPS", "PROPOSAL_LIST",
-                                "CRITERION_ID_INVALID"})
+                                "CRITERION_ID_INVALID", "RESERVATION_RELAXED"})
 
 
 class HandoffError(ValueError):
@@ -33,7 +35,14 @@ def expand_handoff_criteria(raw, task):
         return deepcopy(raw)
     result = deepcopy(raw)
     criteria = list(task.acceptance or [task.goal])
-    aliases = {row["criterion_id"]: criteria[row["criterion_index"]] for row in criterion_catalog(task)["rows"]}
+    catalog = criterion_catalog(task)
+    aliases = {}
+    for row in catalog["rows"]:
+        index = row["criterion_index"]
+        aliases[row["criterion_id"]] = criteria[index]
+        # Both spellings bind the same ordered current task. Do not accept
+        # an arbitrary hash prefix, index alone, or an ID from an older task.
+        aliases[f'criterion:{catalog["criteria_fingerprint"]}:{index}'] = criteria[index]
     def expand(value):
         if not isinstance(value, str):
             return value  # Original strict validator supplies the schema error.
@@ -53,7 +62,7 @@ def expand_handoff_criteria(raw, task):
     return result
 
 
-def handoff_contract(task, *, compact_ids=False):
+def handoff_contract(task, *, compact_ids=False, gap_char_limit=DEFAULT_GAP_CHAR_LIMIT):
     """Repeat exact public criteria near generation, never infer their coverage.
 
 This small controller projection changes no task or validation rule. Oversized
@@ -68,7 +77,7 @@ criteria stay intact in the original task; none is silently truncated or renamed
         "coverage_rule": "Copy each exact current criterion once, either in addressed_criteria or in gaps[].criterion; never paraphrase. At most 16 total.",
         "status_rule": "status is complete with gaps=[]; status is partial with at least one genuine unresolved criterion in gaps.",
         "gap_fields": ["criterion", "reason", "next_action"],
-        "gap_text_rule": "reason and next_action must each be nonempty strings, at most 500 characters; no extra fields.",
+        "gap_text_rule": f"reason and next_action must each be nonempty strings, at most {gap_char_limit} characters; no extra fields.",
         "proposal_rule": "implementation_steps and test_ideas are arrays of nonempty STRINGS, not objects; each has at most 8 strings, each at most 500 characters. Empty arrays are allowed.",
         "research_rule": "Unexecuted application design/tests are proposals, not missing research. Only mark genuinely unresolved required evidence/information as gaps.",
         "scope": "Formatting aid only. Exact criterion coverage does not prove the research is correct or complete.",
@@ -85,7 +94,7 @@ criteria stay intact in the original task; none is silently truncated or renamed
     return contract
 
 
-def validate_handoff(raw, task):
+def validate_handoff(raw, task, *, gap_char_limit=DEFAULT_GAP_CHAR_LIMIT):
     if raw is None:
         return None
     fields = {"status", "addressed_criteria", "gaps", "implementation_steps", "test_ideas"}
@@ -99,7 +108,7 @@ def validate_handoff(raw, task):
     for gap in gaps:
         if not isinstance(gap, dict) or set(gap) != {"criterion", "reason", "next_action"}:
             raise HandoffError("Each handoff gap needs criterion, reason and next_action.", reason="GAP_KEYS")
-        if any(not isinstance(gap[k], str) or not gap[k].strip() or len(gap[k]) > 500
+        if any(not isinstance(gap[k], str) or not gap[k].strip() or len(gap[k]) > gap_char_limit
                for k in ("reason", "next_action")):
             raise HandoffError("Gap explanation and next action must be short nonempty text.", reason="GAP_TEXT")
         criteria.append(gap["criterion"])

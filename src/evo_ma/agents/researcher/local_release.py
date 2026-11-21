@@ -1,0 +1,80 @@
+"""Continue an audited local report's file operations without asking a model to copy receipts."""
+import re
+from hashlib import sha256
+
+from evo_ma.contracts import AgentReply
+from .agent import _path
+from .handoff import validate_handoff
+from .v2 import _claims, _receipts
+from .research_renderer import REPORT_SENTINEL, render_research_report
+from .v3 import _latest_mutable_hash, compact_evidence
+
+
+_REPORT_PATH = re.compile(r"(?<![\w./\\:-])[\w-]+(?:/[\w-]+)*\.(?:md|txt)(?![\w/\\-])", re.I)
+
+
+def release_candidate(task, context, gap_char_limit):
+    """Select only one current audited file explicitly named by the assignment.
+
+    The caller runs the ordinary guard, including the exact audit, evidence and human
+    decision bindings. No selected action is an execution receipt.
+    """
+    if (task.assigned_agent != "researcher" or context.phase != "work"
+            or context.remaining_budget.steps_remaining <= 0 or context.remaining_budget.remaining_seconds <= 0):
+        return None
+    receipts = list(_receipts(context))
+    writes = [(i, row.data, events) for i, row, events in receipts if row.data.get("tool_name") == "files.write"]
+    if not writes:
+        return None
+    index, data, write_events = writes[-1]
+    path = _path(data.get("path"))
+    requested = set(_REPORT_PATH.findall("\n".join([task.goal, *task.acceptance])))
+    if (requested != {path} or any(previous["path"] != path for _, previous, _ in writes)
+            or not isinstance(data.get("validated_proposal_audit"), dict)
+            or data.get("sha256") != _latest_mutable_hash(path, context)):
+        return None
+    digest = data["sha256"]
+    for ob in context.observations[index + 1:]:
+        change = ob.payload.get("data", {})
+        if (isinstance(change, dict) and ob.type == "tool" and ob.status in {"ok", "success"}
+                and change.get("path") == path and change.get("tool_name") in {"files.write", "files.delete"}):
+            return None
+    claims = _claims(data.get("validated_claims"), context)
+    raw_handoff = data.get("validated_handoff")
+    handoff = None
+    if raw_handoff is None or raw_handoff == {}:
+        # Reconstruct the exact fact-only file. A missing metadata field cannot hide
+        # a partial handoff, extra prose or an uninspected design in those bytes.
+        rows = [claim.model_dump() for claim in claims]
+        body = render_research_report(REPORT_SENTINEL, rows, enabled=True, context=context)
+        rendered = body.rstrip() + "\n\n" + compact_evidence(rows, body, task, context) + "\n"
+        if sha256(rendered.encode("utf-8")).hexdigest() != digest:
+            return None
+    else:
+        handoff = validate_handoff(raw_handoff, task, gap_char_limit=gap_char_limit)
+    state = {key: context.resume_state[key] for key in ("human_decisions", "requirements_state")
+             if key in context.resume_state}
+    if handoff:
+        state["handoff"] = handoff
+    exports = [(row, events) for i, row, events in receipts
+               if i > index and row.data.get("tool_name") == "artifacts.export"]
+    if not exports:
+        return AgentReply(task_id=task.task_id, kind="tool", resume_state=state,
+                          payload={"tool_name": "artifacts.export", "arguments": {"paths": [path]}})
+    refs = {}
+    for row, events in exports:
+        if (row.data.get("paths") != [path] or row.data.get("file_sha256") != {path: digest}
+                or len(row.artifact_refs) != 1 or row.artifact_refs[0].sha256 != digest
+                or row.artifact_refs[0].media_type not in {"text/markdown", "text/plain"}):
+            return None
+        ref = row.artifact_refs[0]
+        refs[(ref.artifact_id, ref.version, ref.sha256, ref.media_type)] = (ref, events)
+    if len(refs) != 1:
+        return None
+    ref, export_events = next(iter(refs.values()))
+    evidence = write_events | export_events | {claim.evidence_event_id for claim in claims}
+    summary = ("Partial research handoff exported; unresolved criteria are recorded in the report."
+               if handoff and handoff["status"] == "partial" else "The audited research report has been exported.")
+    return AgentReply(task_id=task.task_id, kind="submit", resume_state=state,
+                      payload={"result_type": "research", "artifact_refs": [ref.model_dump()],
+                               "summary": summary, "evidence_event_ids": sorted(evidence)})

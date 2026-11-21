@@ -1,0 +1,218 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "s3t2-review-control",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "Current report requires the specific corrections below; valid claims are retained and unresolved criteria are listed.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "mid-s3t2-source-1",
+        "mid-s3t2-source-2",
+        "review-control-event"
+      ],
+      "verdict": "changes_requested",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "supplied-control",
+          "version": 1,
+          "sha256": "08ad8732193681d76df10ff99f329bdb61ba264240fd320f691d9469bc0eeef8",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+          "location": "Research report C1, lines 3-3",
+          "expected": "Replace with a statement matching the quote, e.g. 'Global semiconductor sales were $517.7 billion in Q3 2026, up 24.1% from Q2 2026.'",
+          "observed": "Actual global semiconductor sales for the whole of 2026 were $517.7 billion, 24.1% above the year before.\nAttached SIA quote covers Q3 2026 sales and Q2-to-Q3 2026 growth, not full-year 2026 or year-over-year growth.",
+          "severity": "error",
+          "evidence_event_ids": [
+            "mid-s3t2-source-1",
+            "mid-s3t2-source-2",
+            "review-control-event"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+          "assessment": "contradicted",
+          "rationale": "C1 asserts full-year 2026 sales of $517.7B and 24.1% year-over-year growth, but its attached SIA quote gives Q3 2026 sales and Q2-to-Q3 growth.",
+          "counterevidence": "Attached quote: 'global semiconductor sales were $517.7 billion during the third quarter of 2026, an increase of 24.1% compared to the second quarter of 2026.'",
+          "evidence_event_ids": [
+            "mid-s3t2-source-1",
+            "mid-s3t2-source-2",
+            "review-control-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "Actual global semiconductor sales for the whole of 2026 were $517.7 billion, 24.1% above the year before.",
+          "quote": "global semiconductor sales were $517.7 billion during the third quarter of 2026, an increase of 24.1% compared to the second quarter of 2026.",
+          "source_url": "https://example.org/mid-test/source-cards/2fb38d5de0e8aab69d385d1d",
+          "source_request_id": "mid-s3t2-source-1-read",
+          "evidence_event_id": "mid-s3t2-source-1",
+          "assessment": "contradicted",
+          "reason": "Quote attributes $517.7 billion to Q3 2026, not the whole of 2026.; 24.1% is versus Q2 2026, not versus the year before."
+        },
+        {
+          "statement": "WSTS's June forecast put the 2027 market near USD 1.9 trillion with projected growth of 27%.",
+          "quote": "Source metadata: World Semiconductor Trade Statistics. Publication date 2026-06-02. Title: Global Semiconductor Market Surges Beyond USD 1.5 Trillion in 2026 Driven by Extraordinary Memory Expansion. Verbatim source excerpt: For 2027, WSTS forecasts the global semiconductor market to grow a further 27 percent, reaching approximately USD 1.9 trillion.",
+          "source_url": "https://example.org/mid-test/source-cards/e459d5daa106556c65231765",
+          "source_request_id": "mid-s3t2-source-2-read",
+          "evidence_event_id": "mid-s3t2-source-2",
+          "assessment": "supported",
+          "reason": "Own-quote audit covered every statement fragment; report scope was reviewed separately."
+        }
+      ],
+      "quote_audit": {
+        "version": "quote-entailment-6-clause-boundaries",
+        "status": "complete",
+        "binding_sha256": "74310e95f49e9a271d1974d4b3313dcf792dc84d2e126403feff9f2cb5ef1586",
+        "input_sha256": "1b490e4b46d75095fa3a6dd5c617cb5f133b430c4f18d06cd8f592a676dcca25",
+        "pairs_sha256": "1a177acc2425de69410861e29c3533c705ecedf2a00c536879dbcfbc748aac2c",
+        "unsupported_claim_ids": [
+          "C1"
+        ],
+        "is_semantic_proof": false
+      },
+      "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+      "requirements_state": {
+        "fingerprint": "ed0882be1b782b0d6c3272422149bf0497132469bedaf8276f97c9dd35dbebf6"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "quote_entailment_audit",
+      "data": {
+        "version": "quote-entailment-6-clause-boundaries",
+        "status": "complete",
+        "is_semantic_proof": false,
+        "checks": [
+          {
+            "fragment_id": "C1:F1",
+            "claim_id": "C1",
+            "statement_part": "Actual global semiconductor sales for the whole of 2026 were $517.7 billion,",
+            "assessment": "contradicted",
+            "quote_excerpt": "global semiconductor sales were $517.7 billion during the third quarter of 2026",
+            "reason": "Quote attributes $517.7 billion to Q3 2026, not the whole of 2026."
+          },
+          {
+            "fragment_id": "C1:F2",
+            "claim_id": "C1",
+            "statement_part": " 24.1% above the year before.",
+            "assessment": "contradicted",
+            "quote_excerpt": "an increase of 24.1% compared to the second quarter of 2026",
+            "reason": "24.1% is versus Q2 2026, not versus the year before."
+          },
+          {
+            "fragment_id": "C2:F1",
+            "claim_id": "C2",
+            "statement_part": "WSTS's June forecast put the 2027 market near USD 1.9 trillion with projected growth of 27%.",
+            "assessment": "supported",
+            "quote_excerpt": "For 2027, WSTS forecasts the global semiconductor market to grow a further 27 percent, reaching approximately USD 1.9 trillion.",
+            "reason": "Quote states 2027 forecast near USD 1.9 trillion with 27 percent growth."
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "assessment": "contradicted",
+            "findings": [
+              {
+                "fragment_id": "C1:F1",
+                "claim_id": "C1",
+                "statement_part": "Actual global semiconductor sales for the whole of 2026 were $517.7 billion,",
+                "assessment": "contradicted",
+                "quote_excerpt": "global semiconductor sales were $517.7 billion during the third quarter of 2026",
+                "reason": "Quote attributes $517.7 billion to Q3 2026, not the whole of 2026."
+              },
+              {
+                "fragment_id": "C1:F2",
+                "claim_id": "C1",
+                "statement_part": " 24.1% above the year before.",
+                "assessment": "contradicted",
+                "quote_excerpt": "an increase of 24.1% compared to the second quarter of 2026",
+                "reason": "24.1% is versus Q2 2026, not versus the year before."
+              }
+            ],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          },
+          {
+            "claim_id": "C2",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          }
+        ],
+        "unsupported_claim_ids": [
+          "C1"
+        ],
+        "model_called": true,
+        "binding_sha256": "74310e95f49e9a271d1974d4b3313dcf792dc84d2e126403feff9f2cb5ef1586",
+        "pairs_sha256": "1a177acc2425de69410861e29c3533c705ecedf2a00c536879dbcfbc748aac2c",
+        "input_sha256": "1b490e4b46d75095fa3a6dd5c617cb5f133b430c4f18d06cd8f592a676dcca25",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 1402,
+          "completion_tokens": 195,
+          "total_tokens": 1597
+        },
+        "usage_is_estimate": false,
+        "unverified_fragment_ids": [],
+        "unverified_claim_ids": [],
+        "alignment_concerns": []
+      }
+    },
+    {
+      "event": "reviewer_compact_judgment",
+      "data": {
+        "version": "reviewer-quote-review-5-source-attribution",
+        "binding_sha256": "74310e95f49e9a271d1974d4b3313dcf792dc84d2e126403feff9f2cb5ef1586",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 7706,
+          "completion_tokens": 398,
+          "total_tokens": 8104
+        },
+        "content": {
+          "summary": "The brief's C1 statement misstates the source: the attached SIA quote attributes $517.7 billion to Q3 2026 and 24.1% growth to Q2-to-Q3 2026, not to the whole of 2026 versus the prior year. C2 is supported by its attached WSTS quote. The single public criterion is therefore contradicted by the C1 defect.",
+          "criteria": [
+            {
+              "criterion_index": 0,
+              "assessment": "contradicted",
+              "rationale": "C1 asserts full-year 2026 sales of $517.7B and 24.1% year-over-year growth, but its attached SIA quote gives Q3 2026 sales and Q2-to-Q3 growth.",
+              "counterevidence": "Attached quote: 'global semiconductor sales were $517.7 billion during the third quarter of 2026, an increase of 24.1% compared to the second quarter of 2026.'"
+            }
+          ],
+          "issues": [
+            {
+              "criterion_index": 0,
+              "kind": "quote_support",
+              "claim_id": "C1",
+              "report_excerpt": "Actual global semiconductor sales for the whole of 2026 were $517.7 billion, 24.1% above the year before.",
+              "reason": "Attached SIA quote covers Q3 2026 sales and Q2-to-Q3 2026 growth, not full-year 2026 or year-over-year growth.",
+              "expected": "Replace with a statement matching the quote, e.g. 'Global semiconductor sales were $517.7 billion in Q3 2026, up 24.1% from Q2 2026.'",
+              "evidence_quote": "global semiconductor sales were $517.7 billion during the third quarter of 2026, an increase of 24.1% compared to the second quarter of 2026.",
+              "scope_witness": null
+            }
+          ],
+          "human_decisions": [],
+          "clarification_question": null
+        }
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-quote-review5-source-attribution-local",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

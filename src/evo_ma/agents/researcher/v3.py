@@ -262,6 +262,8 @@ def _origin(source, context: AgentContext) -> str:
                 and isinstance(data, dict) and data.get("url") == source.url
                 and data.get("text") == source.text):
             value = data.get("source_origin")
+            if data.get("material_kind") == "artifact" and value and value != "assigned local artifact":
+                value = "assigned local artifact: " + str(value)
             origins.add(value if isinstance(value, str) and value.strip() else "unspecified")
     # Never infer live retrieval from a URL, a date or an ambiguous receipt.
     return next(iter(origins))[:120] if len(origins) == 1 else "unspecified"

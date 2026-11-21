@@ -5,6 +5,7 @@ import ipaddress
 from urllib.parse import urlsplit
 
 from evo_ma.contracts import AgentContext, ToolResult
+from .local_materials import valid_material
 
 
 def normalize_whitespace(text: str) -> str:
@@ -51,7 +52,7 @@ class FetchedSource:
 
 
 def source_evidence(context: AgentContext) -> list[FetchedSource]:
-    """Read only successful fetch receipts, bound to their actual event IDs.
+    """Read successful fetches or supplied immutable material, bound to their events.
 
     Snapshot origin is intentionally preserved by the surrounding observation;
     a controlled synthetic snapshot is not represented as a live web fetch here.
@@ -72,6 +73,13 @@ def source_evidence(context: AgentContext) -> list[FetchedSource]:
         data = result.data
         url = _public_url(data.get("url"))
         text = data.get("text")
+        if data.get("tool_name") == "task.material":
+            if not valid_material(data) or result.truncated or data.get("truncated", False) is not False:
+                continue
+            sources.append(FetchedSource(url=data["url"], urls=frozenset((data["url"],)), text=text,
+                evidence_event_ids=frozenset(observation.evidence_event_ids), partial=data.get("source_partial", False) is not False,
+                request_id=result.request_id, date_metadata=source_date_metadata(data)))
+            continue
         if (data.get("tool_name") != "search.fetch" or data.get("status") != "fetched"
                 or url is None or not isinstance(text, str) or not text.strip()):
             continue

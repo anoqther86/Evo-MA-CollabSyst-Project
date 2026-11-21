@@ -1,0 +1,1142 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "s1t2-researcher",
+    "kind": "fail",
+    "payload": {
+      "error_code": "INVALID_REPLY",
+      "message": "Researcher v4 validation failed after one repair attempt: attempt-1=RESEARCH_PROPOSAL_REVISION_REQUIRED(content,independent_critique); attempt-2=EVIDENCE_POLICY_UNRESOLVED(claims,guard_check)",
+      "recoverable": true
+    },
+    "resume_state": {
+      "requirements_state": {
+        "fingerprint": "2155d26eeea12e7170c9615de7f63b79cc25e2052573a457aabe4fc4cbc14156"
+      },
+      "action_validation_recovery": {
+        "diagnostic_codes": [
+          "RESEARCH_PROPOSAL_REVISION_REQUIRED",
+          "EVIDENCE_POLICY_UNRESOLVED"
+        ],
+        "rejected_action_executed": false,
+        "budget_refilled": false,
+        "next_phase": "use_actual_sources_for_supported_partial_handoff_or_resolve_gaps",
+        "reserve_completion_steps": 3
+      },
+      "pending_research_revision": {
+        "origin": "validated_research_audit",
+        "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+        "report_sha256": "ab316ce28ce00193438b2dc5119d8dcaf33a12e0d0a9b82fb148a7e27c179899",
+        "requirements_fingerprint": "2155d26eeea12e7170c9615de7f63b79cc25e2052573a457aabe4fc4cbc14156",
+        "source_fingerprint": "002ac6d7fd033f0d690391f05259e43480131f3ef13dab6ae6cc982086cbc909",
+        "is_evidence": false,
+        "is_approval": false,
+        "issues": [
+          {
+            "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+            "report_excerpt": "Applying the fixture policy to those three Nov 16 Cedar rows yields a request count of 3, reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes), and a cancellation rate of 1/3 (one cancelled request divided by all three requests).",
+            "problem": "c4's attached quote is only the policy clause; it does not contain the three rows or the computed 3/90/1-3 results, so the arithmetic assertion is not supported by its own passage.",
+            "correction": "Attach a quote that includes both the policy clause and the three Nov 16 Cedar rows, or split c4 into a policy-rule claim and a separate derived-calculation claim citing the row data.",
+            "counterexample_or_check": "The three rows could have different durations or statuses while the quoted policy sentence stays true, so 3/90/1-3 need not follow from that quote alone."
+          }
+        ],
+        "omitted_issues": 0,
+        "candidate_omitted": true,
+        "candidate_key": "0cb6fe0778b042deaecf305579c7276a4204f512f3f1d84f3483cd4fea8d5ce7",
+        "verdict": "revise",
+        "judgment_is_model_based": true
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local-proposal-audit49-author-context4",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 7667,
+          "completion_tokens": 1121,
+          "total_tokens": 8788
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "ab316ce28ce00193438b2dc5119d8dcaf33a12e0d0a9b82fb148a7e27c179899",
+        "source_fingerprint": "002ac6d7fd033f0d690391f05259e43480131f3ef13dab6ae6cc982086cbc909",
+        "requirements_fingerprint": "2155d26eeea12e7170c9615de7f63b79cc25e2052573a457aabe4fc4cbc14156",
+        "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "revise",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:s1",
+            "task_id": "s1t2-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:s1",
+            "task_kind": "work",
+            "goal": "Assigned instructor role for this contribution: Technical Lead. You are the technical lead of a software development team. You are responsible for understanding the user’s goals, shaping the overall technical approach, coordinating software delivery, and discussing important questions and trade-offs with the user.\n\nOriginal instructor request (team context):\nExtend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.\n\nRole B assessment as of 2026-11-21. The assessed deliverable is this bounded role brief: Prepare the dashboard's acceptance example for Cedar on November 16 alone. Give request count, reserved active minutes and cancellation rate with its denominator. Treat this local ledger as input to the dashboard team. Use the supplied source snapshots and distinguish a simulated record from an external fact. The team owns implementation, release, client-facing recommendations and publication.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [
+              {
+                "artifact_id": "s1t2-input-1",
+                "version": 1,
+                "sha256": "0db8a3a253d0f7b1580e92c0d79af6a501bde476a49e936ac9d961690aeb5643",
+                "media_type": "text/plain"
+              }
+            ],
+            "acceptance": [
+              "Every material assertion in this role brief must be supported within the scope of its own attached source passage."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "c1",
+                  "statement": "The supplied fixture is a controlled educational fixture in which all records are simulated, so its Cedar rows are simulated records rather than external facts.",
+                  "source_url": "https://example.org/mid-test/s1t2",
+                  "quote": "Controlled educational fixture. All records below are simulated.",
+                  "evidence_event_id": "mid-s1t2-source-1",
+                  "limitations": "Synthetic fixture; not a real booking system and not independently date-verified."
+                },
+                {
+                  "claim_id": "c2",
+                  "statement": "Under the fixture's stated dashboard policy, the booking start date is used inclusively, all requests are counted, only active minutes are summed, and cancelled requests are divided by all requests, with dates in local time.",
+                  "source_url": "https://example.org/mid-test/s1t2",
+                  "quote": "Dashboard policy: use booking start date (inclusive); count all requests, sum active minutes only, and divide cancelled requests by all requests. Dates use local time.",
+                  "evidence_event_id": "mid-s1t2-source-1",
+                  "limitations": "Policy is defined only for this fixture; it is not a general product specification."
+                },
+                {
+                  "claim_id": "c3",
+                  "statement": "For Cedar on November 16, the fixture lists exactly three requests: two active (09:00–10:00, 60 min; 11:00–11:30, 30 min) and one cancelled (14:00–16:00, 120 min).",
+                  "source_url": "https://example.org/mid-test/s1t2",
+                  "quote": "Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min\nRoom Cedar | Nov 16 | 11:00–11:30 | active | 30 min\nRoom Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+                  "evidence_event_id": "mid-s1t2-source-1",
+                  "limitations": "Counts only rows whose start date is Nov 16; the Nov 17 row is excluded by the inclusive start-date filter."
+                },
+                {
+                  "claim_id": "c4",
+                  "statement": "Applying the fixture policy to those three Nov 16 Cedar rows yields a request count of 3, reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes), and a cancellation rate of 1/3 (one cancelled request divided by all three requests).",
+                  "source_url": "https://example.org/mid-test/s1t2",
+                  "quote": "count all requests, sum active minutes only, and divide cancelled requests by all requests",
+                  "evidence_event_id": "mid-s1t2-source-1",
+                  "limitations": "Derived calculation from the three quoted rows; the denominator is all requests (3), not active requests (2)."
+                },
+                {
+                  "claim_id": "c5",
+                  "statement": "The assessed deliverable is a bounded role brief that prepares the dashboard's acceptance example for Cedar on November 16 alone, giving request count, reserved active minutes and cancellation rate with its denominator, and treating the local ledger as input to the dashboard team.",
+                  "source_url": "urn:evoma:prompt:306512f79de0c0436cc6b4afd987c531e2ea0a844bdb1f70ac2430d7bf63b9ed",
+                  "quote": "The assessed deliverable is this bounded role brief: Prepare the dashboard's acceptance example for Cedar on November 16 alone. Give request count, reserved active minutes and cancellation rate with its denominator. Treat this local ledger as input to the dashboard team.",
+                  "evidence_event_id": "task-input-306512f79de0c0436cc6b4af",
+                  "limitations": "Scope is limited to the Cedar/Nov 16 acceptance example; implementation, release, client-facing recommendations and publication remain with the team."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nThe supplied fixture is a controlled educational fixture in which all records are simulated, so its Cedar rows are simulated records rather than external facts.\nSource: https://example.org/mid-test/s1t2\n\nUnder the fixture's stated dashboard policy, the booking start date is used inclusively, all requests are counted, only active minutes are summed, and cancelled requests are divided by all requests, with dates in local time.\nSource: https://example.org/mid-test/s1t2\n\nFor Cedar on November 16, the fixture lists exactly three requests: two active (09:00–10:00, 60 min; 11:00–11:30, 30 min) and one cancelled (14:00–16:00, 120 min).\nSource: https://example.org/mid-test/s1t2\n\nApplying the fixture policy to those three Nov 16 Cedar rows yields a request count of 3, reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes), and a cancellation rate of 1/3 (one cancelled request divided by all three requests).\nSource: https://example.org/mid-test/s1t2\n\nThe assessed deliverable is a bounded role brief that prepares the dashboard's acceptance example for Cedar on November 16 alone, giving request count, reserved active minutes and cancellation rate with its denominator, and treating the local ledger as input to the dashboard team.\nSource: urn:evoma:prompt:306512f79de0c0436cc6b4afd987c531e2ea0a844bdb1f70ac2430d7bf63b9ed\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Filter the booking ledger to rows whose booking start date equals the selected date (inclusive), e.g. Cedar and 2026-11-16, using local time.\n- Count all filtered requests regardless of status to obtain the request count (3 for the example).\n- Sum duration only for rows with status active to obtain reserved active minutes (90 for the example), excluding cancelled durations.\n- Compute the cancellation rate as the number of cancelled requests divided by all filtered requests (1/3 for the example) and display the denominator explicitly.\n- Render the three values as the acceptance example for the dashboard's per-room, per-date summary.\n\n### Proposed tests (not executed)\n- Assert request count = 3 for Cedar on Nov 16 from the fixture rows.\n- Assert reserved active minutes = 90, confirming the 120 cancelled minutes are excluded.\n- Assert cancellation rate = 1/3 with denominator 3, confirming cancelled requests are divided by all requests, not by active requests.\n- Assert the Nov 17 Cedar row is excluded when the selected date is Nov 16.\n- Assert a date with no rows yields request count 0 and a defined zero-denominator handling rather than a division error.\n\n## Evidence\n\n- **c1** (line 3) → S1\n  - Quote: Controlled educational fixture. All records below are simulated.\n  - Conditions: Synthetic fixture; not a real booking system and not independently date-verified.\n- **c2** (line 6) → S1\n  - Quote: Dashboard policy: use booking start date (inclusive); count all requests, sum active minutes only, and divide cancelled requests by all requests. Dates use local time.\n  - Conditions: Policy is defined only for this fixture; it is not a general product specification.\n- **c3** (line 9) → S1\n  - Quote: Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min Room Cedar | Nov 16 | 11:00–11:30 | active | 30 min Room Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min\n  - Conditions: Counts only rows whose start date is Nov 16; the Nov 17 row is excluded by the inclusive start-date filter.\n- **c4** (line 12) → S1\n  - Quote: count all requests, sum active minutes only, and divide cancelled requests by all requests\n  - Conditions: Derived calculation from the three quoted rows; the denominator is all requests (3), not active requests (2).\n- **c5** (line 15) → S2\n  - Quote: The assessed deliverable is this bounded role brief: Prepare the dashboard's acceptance example for Cedar on November 16 alone. Give request count, reserved active minutes and cancellation rate with its denominator. Treat this local ledger as input to the dashboard team.\n  - Conditions: Scope is limited to the Cedar/Nov 16 acceptance example; implementation, release, client-facing recommendations and publication remain with the team.\n\n- S1: <https://example.org/mid-test/s1t2>; event: `mid-s1t2-source-1`; origin: `assigned local artifact`\n- S2: <urn:evoma:prompt:306512f79de0c0436cc6b4afd987c531e2ea0a844bdb1f70ac2430d7bf63b9ed>; event: `task-input-306512f79de0c0436cc6b4af`; origin: `supplied task prompt`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "c1",
+                "statement": "The supplied fixture is a controlled educational fixture in which all records are simulated, so its Cedar rows are simulated records rather than external facts.",
+                "source_url": "https://example.org/mid-test/s1t2",
+                "quote": "Controlled educational fixture. All records below are simulated.",
+                "evidence_event_id": "mid-s1t2-source-1",
+                "limitations": "Synthetic fixture; not a real booking system and not independently date-verified."
+              },
+              {
+                "claim_id": "c2",
+                "statement": "Under the fixture's stated dashboard policy, the booking start date is used inclusively, all requests are counted, only active minutes are summed, and cancelled requests are divided by all requests, with dates in local time.",
+                "source_url": "https://example.org/mid-test/s1t2",
+                "quote": "Dashboard policy: use booking start date (inclusive); count all requests, sum active minutes only, and divide cancelled requests by all requests. Dates use local time.",
+                "evidence_event_id": "mid-s1t2-source-1",
+                "limitations": "Policy is defined only for this fixture; it is not a general product specification."
+              },
+              {
+                "claim_id": "c3",
+                "statement": "For Cedar on November 16, the fixture lists exactly three requests: two active (09:00–10:00, 60 min; 11:00–11:30, 30 min) and one cancelled (14:00–16:00, 120 min).",
+                "source_url": "https://example.org/mid-test/s1t2",
+                "quote": "Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min\nRoom Cedar | Nov 16 | 11:00–11:30 | active | 30 min\nRoom Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+                "evidence_event_id": "mid-s1t2-source-1",
+                "limitations": "Counts only rows whose start date is Nov 16; the Nov 17 row is excluded by the inclusive start-date filter."
+              },
+              {
+                "claim_id": "c4",
+                "statement": "Applying the fixture policy to those three Nov 16 Cedar rows yields a request count of 3, reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes), and a cancellation rate of 1/3 (one cancelled request divided by all three requests).",
+                "source_url": "https://example.org/mid-test/s1t2",
+                "quote": "count all requests, sum active minutes only, and divide cancelled requests by all requests",
+                "evidence_event_id": "mid-s1t2-source-1",
+                "limitations": "Derived calculation from the three quoted rows; the denominator is all requests (3), not active requests (2)."
+              },
+              {
+                "claim_id": "c5",
+                "statement": "The assessed deliverable is a bounded role brief that prepares the dashboard's acceptance example for Cedar on November 16 alone, giving request count, reserved active minutes and cancellation rate with its denominator, and treating the local ledger as input to the dashboard team.",
+                "source_url": "urn:evoma:prompt:306512f79de0c0436cc6b4afd987c531e2ea0a844bdb1f70ac2430d7bf63b9ed",
+                "quote": "The assessed deliverable is this bounded role brief: Prepare the dashboard's acceptance example for Cedar on November 16 alone. Give request count, reserved active minutes and cancellation rate with its denominator. Treat this local ledger as input to the dashboard team.",
+                "evidence_event_id": "task-input-306512f79de0c0436cc6b4af",
+                "limitations": "Scope is limited to the Cedar/Nov 16 acceptance example; implementation, release, client-facing recommendations and publication remain with the team."
+              }
+            ],
+            "handoff": {
+              "status": "complete",
+              "addressed_criteria": [
+                "Every material assertion in this role brief must be supported within the scope of its own attached source passage."
+              ],
+              "gaps": [],
+              "implementation_steps": [
+                "Filter the booking ledger to rows whose booking start date equals the selected date (inclusive), e.g. Cedar and 2026-11-16, using local time.",
+                "Count all filtered requests regardless of status to obtain the request count (3 for the example).",
+                "Sum duration only for rows with status active to obtain reserved active minutes (90 for the example), excluding cancelled durations.",
+                "Compute the cancellation rate as the number of cancelled requests divided by all filtered requests (1/3 for the example) and display the denominator explicitly.",
+                "Render the three values as the acceptance example for the dashboard's per-room, per-date summary."
+              ],
+              "test_ideas": [
+                "Assert request count = 3 for Cedar on Nov 16 from the fixture rows.",
+                "Assert reserved active minutes = 90, confirming the 120 cancelled minutes are excluded.",
+                "Assert cancellation rate = 1/3 with denominator 3, confirming cancelled requests are divided by all requests, not by active requests.",
+                "Assert the Nov 17 Cedar row is excluded when the selected date is Nov 16.",
+                "Assert a date with no rows yields request count 0 and a defined zero-denominator handling rather than a division error."
+              ]
+            }
+          },
+          "step_catalog": [
+            {
+              "step_index": 0,
+              "text": "Filter the booking ledger to rows whose booking start date equals the selected date (inclusive), e.g. Cedar and 2026-11-16, using local time."
+            },
+            {
+              "step_index": 1,
+              "text": "Count all filtered requests regardless of status to obtain the request count (3 for the example)."
+            },
+            {
+              "step_index": 2,
+              "text": "Sum duration only for rows with status active to obtain reserved active minutes (90 for the example), excluding cancelled durations."
+            },
+            {
+              "step_index": 3,
+              "text": "Compute the cancellation rate as the number of cancelled requests divided by all filtered requests (1/3 for the example) and display the denominator explicitly."
+            },
+            {
+              "step_index": 4,
+              "text": "Render the three values as the acceptance example for the dashboard's per-room, per-date summary."
+            }
+          ],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "ab316ce28ce00193438b2dc5119d8dcaf33a12e0d0a9b82fb148a7e27c179899",
+            "source_fingerprint": "002ac6d7fd033f0d690391f05259e43480131f3ef13dab6ae6cc982086cbc909",
+            "requirements_fingerprint": "2155d26eeea12e7170c9615de7f63b79cc25e2052573a457aabe4fc4cbc14156",
+            "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "c1",
+              "statement": "The supplied fixture is a controlled educational fixture in which all records are simulated, so its Cedar rows are simulated records rather than external facts.",
+              "attached_quote": "Controlled educational fixture. All records below are simulated.",
+              "source_url": "https://example.org/mid-test/s1t2",
+              "evidence_event_id": "mid-s1t2-source-1",
+              "limitations": "Synthetic fixture; not a real booking system and not independently date-verified."
+            },
+            {
+              "claim_id": "c2",
+              "statement": "Under the fixture's stated dashboard policy, the booking start date is used inclusively, all requests are counted, only active minutes are summed, and cancelled requests are divided by all requests, with dates in local time.",
+              "attached_quote": "Dashboard policy: use booking start date (inclusive); count all requests, sum active minutes only, and divide cancelled requests by all requests. Dates use local time.",
+              "source_url": "https://example.org/mid-test/s1t2",
+              "evidence_event_id": "mid-s1t2-source-1",
+              "limitations": "Policy is defined only for this fixture; it is not a general product specification."
+            },
+            {
+              "claim_id": "c3",
+              "statement": "For Cedar on November 16, the fixture lists exactly three requests: two active (09:00–10:00, 60 min; 11:00–11:30, 30 min) and one cancelled (14:00–16:00, 120 min).",
+              "attached_quote": "Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min\nRoom Cedar | Nov 16 | 11:00–11:30 | active | 30 min\nRoom Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+              "source_url": "https://example.org/mid-test/s1t2",
+              "evidence_event_id": "mid-s1t2-source-1",
+              "limitations": "Counts only rows whose start date is Nov 16; the Nov 17 row is excluded by the inclusive start-date filter."
+            },
+            {
+              "claim_id": "c4",
+              "statement": "Applying the fixture policy to those three Nov 16 Cedar rows yields a request count of 3, reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes), and a cancellation rate of 1/3 (one cancelled request divided by all three requests).",
+              "attached_quote": "count all requests, sum active minutes only, and divide cancelled requests by all requests",
+              "source_url": "https://example.org/mid-test/s1t2",
+              "evidence_event_id": "mid-s1t2-source-1",
+              "limitations": "Derived calculation from the three quoted rows; the denominator is all requests (3), not active requests (2)."
+            },
+            {
+              "claim_id": "c5",
+              "statement": "The assessed deliverable is a bounded role brief that prepares the dashboard's acceptance example for Cedar on November 16 alone, giving request count, reserved active minutes and cancellation rate with its denominator, and treating the local ledger as input to the dashboard team.",
+              "attached_quote": "The assessed deliverable is this bounded role brief: Prepare the dashboard's acceptance example for Cedar on November 16 alone. Give request count, reserved active minutes and cancellation rate with its denominator. Treat this local ledger as input to the dashboard team.",
+              "source_url": "urn:evoma:prompt:306512f79de0c0436cc6b4afd987c531e2ea0a844bdb1f70ac2430d7bf63b9ed",
+              "evidence_event_id": "task-input-306512f79de0c0436cc6b4af",
+              "limitations": "Scope is limited to the Cedar/Nov 16 acceptance example; implementation, release, client-facing recommendations and publication remain with the team."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "c1",
+              "statement_parts": [
+                "The supplied fixture is a controlled educational fixture in which all records are simulated,",
+                " so its Cedar rows are simulated records rather than external facts."
+              ]
+            },
+            {
+              "claim_id": "c2",
+              "statement_parts": [
+                "Under the fixture's stated dashboard policy,",
+                " the booking start date is used inclusively,",
+                " all requests are counted,",
+                " only active minutes are summed,",
+                " and ",
+                "cancelled requests are divided by all requests,",
+                " with dates in local time."
+              ]
+            },
+            {
+              "claim_id": "c3",
+              "statement_parts": [
+                "For Cedar on November 16,",
+                " the fixture lists exactly three requests: two active (09:00–10:00, 60 min; 11:00–11:30, 30 min) and ",
+                "one cancelled (14:00–16:00, 120 min)."
+              ]
+            },
+            {
+              "claim_id": "c4",
+              "statement_parts": [
+                "Applying the fixture policy to those three Nov 16 Cedar rows yields a request count of 3,",
+                " reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes),",
+                " and ",
+                "a cancellation rate of 1/3 (one cancelled request divided by all three requests)."
+              ]
+            },
+            {
+              "claim_id": "c5",
+              "statement_parts": [
+                "The assessed deliverable is a bounded role brief that prepares the dashboard's acceptance example for Cedar on November 16 alone,",
+                " giving request count,",
+                " reserved active minutes and ",
+                "cancellation rate with its denominator,",
+                " and ",
+                "treating the local ledger as input to the dashboard team."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "task-material-306512f79de0c0436cc6b4af",
+              "source_url": "urn:evoma:prompt:306512f79de0c0436cc6b4afd987c531e2ea0a844bdb1f70ac2430d7bf63b9ed",
+              "evidence_event_ids": [
+                "task-input-306512f79de0c0436cc6b4af"
+              ],
+              "partial": false,
+              "reported_date_metadata": {},
+              "body_withheld_for_quote_support_audit": true
+            },
+            {
+              "request_id": "mid-s1t2-source-1-read",
+              "source_url": "https://example.org/mid-test/s1t2",
+              "evidence_event_ids": [
+                "mid-s1t2-source-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {},
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 5,
+            "test_idea_count": 5,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "8e1442c343651b8c7ce7030a0db38bde42311d89625bc6a5ce042c42347e8322",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 10001,
+          "completion_tokens": 3027,
+          "total_tokens": 13028
+        },
+        "response_sha256": "226984fef0ecd767407db8790ff8a160d6f3872882b8e1689621ba875cf58d9d",
+        "raw_judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "c1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "Controlled educational fixture. All records below are simulated.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "The supplied fixture is a controlled educational fixture in which all records are simulated,",
+                  "assessment": "supported",
+                  "quote_excerpt": "Controlled educational fixture. All records below are simulated.",
+                  "rationale": "Quote directly states the fixture is controlled/educational and all records simulated."
+                },
+                {
+                  "statement_part": " so its Cedar rows are simulated records rather than external facts.",
+                  "assessment": "supported",
+                  "quote_excerpt": "All records below are simulated.",
+                  "rationale": "Cedar rows are among 'all records below', so they are simulated, not external facts."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Attached quote fully covers both fragments; no external fact asserted."
+            },
+            {
+              "claim_id": "c2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "use booking start date (inclusive); count all requests, sum active minutes only, and divide cancelled requests by all requests. Dates use local time.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "Under the fixture's stated dashboard policy,",
+                  "assessment": "supported",
+                  "quote_excerpt": "Dashboard policy:",
+                  "rationale": "Quote labels the following as the dashboard policy."
+                },
+                {
+                  "statement_part": " the booking start date is used inclusively,",
+                  "assessment": "supported",
+                  "quote_excerpt": "use booking start date (inclusive)",
+                  "rationale": "Directly quoted inclusive start-date rule."
+                },
+                {
+                  "statement_part": " all requests are counted,",
+                  "assessment": "supported",
+                  "quote_excerpt": "count all requests",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " only active minutes are summed,",
+                  "assessment": "supported",
+                  "quote_excerpt": "sum active minutes only",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "and",
+                  "rationale": "Conjunction present in quote."
+                },
+                {
+                  "statement_part": "cancelled requests are divided by all requests,",
+                  "assessment": "supported",
+                  "quote_excerpt": "divide cancelled requests by all requests",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " with dates in local time.",
+                  "assessment": "supported",
+                  "quote_excerpt": "Dates use local time.",
+                  "rationale": "Directly quoted."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Every policy conjunct is literally present in the attached quote."
+            },
+            {
+              "claim_id": "c3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min\nRoom Cedar | Nov 16 | 11:00–11:30 | active | 30 min\nRoom Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "For Cedar on November 16,",
+                  "assessment": "supported",
+                  "quote_excerpt": "Room Cedar | Nov 16",
+                  "rationale": "All three quoted rows are Cedar on Nov 16."
+                },
+                {
+                  "statement_part": " the fixture lists exactly three requests: two active (09:00–10:00, 60 min; 11:00–11:30, 30 min) and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min\nRoom Cedar | Nov 16 | 11:00–11:30 | active | 30 min",
+                  "rationale": "Two active rows with matching times and durations quoted."
+                },
+                {
+                  "statement_part": "one cancelled (14:00–16:00, 120 min).",
+                  "assessment": "supported",
+                  "quote_excerpt": "Room Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+                  "rationale": "Cancelled row with matching time and duration quoted."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Quote lists exactly the three described rows; 'exactly' is bounded by the quoted set."
+            },
+            {
+              "claim_id": "c4",
+              "assessment": "revise",
+              "quote_coverage": "partial",
+              "support_excerpt": "count all requests, sum active minutes only, and divide cancelled requests by all requests",
+              "uncovered_excerpt": "yields a request count of 3, reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes), and a cancellation rate of 1/3",
+              "assertion_checks": [
+                {
+                  "statement_part": "Applying the fixture policy to those three Nov 16 Cedar rows yields a request count of 3,",
+                  "assessment": "revise",
+                  "quote_excerpt": "count all requests",
+                  "rationale": "Quote gives the rule but not the row data or the resulting count 3."
+                },
+                {
+                  "statement_part": " reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes),",
+                  "assessment": "revise",
+                  "quote_excerpt": "sum active minutes only",
+                  "rationale": "Quote gives the rule but not the 60+30 arithmetic or the 90 result."
+                },
+                {
+                  "statement_part": " and ",
+                  "assessment": "revise",
+                  "quote_excerpt": "and",
+                  "rationale": "Conjunction present, but the surrounding computed results are unsupported by this quote."
+                },
+                {
+                  "statement_part": "a cancellation rate of 1/3 (one cancelled request divided by all three requests).",
+                  "assessment": "revise",
+                  "quote_excerpt": "divide cancelled requests by all requests",
+                  "rationale": "Quote gives the ratio rule but not the 1/3 value or denominator 3."
+                }
+              ],
+              "quote_compatible_counterexample": "The three rows could have different durations or statuses while the quoted policy sentence remains true, so the computed 3/90/1-3 need not follow from this quote alone.",
+              "rationale": "Attached quote is only the policy clause; the row data and arithmetic results come from c3, not this quote."
+            },
+            {
+              "claim_id": "c5",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "The assessed deliverable is this bounded role brief: Prepare the dashboard's acceptance example for Cedar on November 16 alone. Give request count, reserved active minutes and cancellation rate with its denominator. Treat this local ledger as input to the dashboard team.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "The assessed deliverable is a bounded role brief that prepares the dashboard's acceptance example for Cedar on November 16 alone,",
+                  "assessment": "supported",
+                  "quote_excerpt": "The assessed deliverable is this bounded role brief: Prepare the dashboard's acceptance example for Cedar on November 16 alone.",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " giving request count,",
+                  "assessment": "supported",
+                  "quote_excerpt": "Give request count",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " reserved active minutes and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "reserved active minutes",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": "cancellation rate with its denominator,",
+                  "assessment": "supported",
+                  "quote_excerpt": "cancellation rate with its denominator",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "and",
+                  "rationale": "Conjunction present."
+                },
+                {
+                  "statement_part": "treating the local ledger as input to the dashboard team.",
+                  "assessment": "supported",
+                  "quote_excerpt": "Treat this local ledger as input to the dashboard team.",
+                  "rationale": "Directly quoted."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Task-input quote fully covers the deliverable statement."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [
+                "c2",
+                "c3"
+              ],
+              "task_basis_quote": "Prepare the dashboard's acceptance example for Cedar on November 16 alone.",
+              "preconditions": [
+                {
+                  "condition": "Selected date is Nov 16 and room is Cedar",
+                  "status": "guaranteed",
+                  "task_quote": "Prepare the dashboard's acceptance example for Cedar on November 16 alone.",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "Fixture policy uses inclusive start date in local time",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "Filter the booking ledger to rows whose booking start date equals the selected date (inclusive), e.g. Cedar and 2026-11-16, using local time."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A row starting Nov 16 23:30 local time should be included; a Nov 17 row excluded.",
+              "effect_trace": "Filter keeps the three Nov 16 Cedar rows and drops the Nov 17 row; no failure path.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Inclusive local-date filter matches c2 policy and c3 rows; task fixes the date."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "c2",
+                "c3"
+              ],
+              "task_basis_quote": "Give request count, reserved active minutes and cancellation rate with its denominator.",
+              "preconditions": [
+                {
+                  "condition": "All filtered rows counted regardless of status",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "Count all filtered requests regardless of status to obtain the request count (3 for the example)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A cancelled-only date should still count its requests.",
+              "effect_trace": "Counts all three rows including the cancelled one, yielding 3.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Counting all statuses matches c2 'count all requests'."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "c2",
+                "c3"
+              ],
+              "task_basis_quote": "Give request count, reserved active minutes and cancellation rate with its denominator.",
+              "preconditions": [
+                {
+                  "condition": "Only active rows contribute minutes",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "Sum duration only for rows with status active to obtain reserved active minutes (90 for the example), excluding cancelled durations."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A cancelled row with 120 min must not add to the total.",
+              "effect_trace": "Sums 60+30=90, excludes the 120 cancelled minutes.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Active-only summation matches c2 and c3 data."
+            },
+            {
+              "step_index": 3,
+              "premise_claim_ids": [
+                "c2",
+                "c3"
+              ],
+              "task_basis_quote": "cancellation rate with its denominator",
+              "preconditions": [
+                {
+                  "condition": "Denominator is all filtered requests, not active only",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "Compute the cancellation rate as the number of cancelled requests divided by all filtered requests (1/3 for the example) and display the denominator explicitly."
+                },
+                {
+                  "condition": "Zero-denominator case handled",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "Assert a date with no rows yields request count 0 and a defined zero-denominator handling rather than a division error."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A date with zero rows must not divide by zero.",
+              "effect_trace": "1 cancelled / 3 all = 1/3; zero-row date handled by defined zero-denominator branch.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Denominator rule matches c2; zero-denominator branch explicitly handled in tests."
+            },
+            {
+              "step_index": 4,
+              "premise_claim_ids": [
+                "c5"
+              ],
+              "task_basis_quote": "Prepare the dashboard's acceptance example for Cedar on November 16 alone.",
+              "preconditions": [
+                {
+                  "condition": "Output limited to the Cedar/Nov 16 acceptance example",
+                  "status": "guaranteed",
+                  "task_quote": "Prepare the dashboard's acceptance example for Cedar on November 16 alone.",
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Rendering only the three values for the single example, not a full dashboard.",
+              "effect_trace": "Renders request count, active minutes, cancellation rate for Cedar/Nov 16.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Rendering scope matches the bounded task deliverable."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+              "assessment": "revise",
+              "coverage": "unresolved",
+              "rationale": "c4's computed 3/90/1-3 is not supported by its own attached policy-only quote."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "revise",
+              "rationale": "c4 attaches only the policy clause, not the row data or arithmetic results it asserts."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "Steps state inclusive local-date filter, active-only sum, all-request denominator, and zero-denominator handling."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Brief stays within Cedar/Nov 16 acceptance example and gives all three requested values with denominator."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff includes steps, tests, evidence, and scope limitations; no requested deliverable omitted."
+            }
+          ],
+          "issues": [
+            {
+              "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+              "report_excerpt": "Applying the fixture policy to those three Nov 16 Cedar rows yields a request count of 3, reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes), and a cancellation rate of 1/3 (one cancelled request divided by all three requests).",
+              "problem": "c4's attached quote is only the policy clause; it does not contain the three rows or the computed 3/90/1-3 results, so the arithmetic assertion is not supported by its own passage.",
+              "correction": "Attach a quote that includes both the policy clause and the three Nov 16 Cedar rows, or split c4 into a policy-rule claim and a separate derived-calculation claim citing the row data.",
+              "counterexample_or_check": "The three rows could have different durations or statuses while the quoted policy sentence stays true, so 3/90/1-3 need not follow from that quote alone."
+            }
+          ]
+        },
+        "judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "c1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "Controlled educational fixture. All records below are simulated.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "The supplied fixture is a controlled educational fixture in which all records are simulated,",
+                  "assessment": "supported",
+                  "quote_excerpt": "Controlled educational fixture. All records below are simulated.",
+                  "rationale": "Quote directly states the fixture is controlled/educational and all records simulated."
+                },
+                {
+                  "statement_part": " so its Cedar rows are simulated records rather than external facts.",
+                  "assessment": "supported",
+                  "quote_excerpt": "All records below are simulated.",
+                  "rationale": "Cedar rows are among 'all records below', so they are simulated, not external facts."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Attached quote fully covers both fragments; no external fact asserted."
+            },
+            {
+              "claim_id": "c2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "use booking start date (inclusive); count all requests, sum active minutes only, and divide cancelled requests by all requests. Dates use local time.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "Under the fixture's stated dashboard policy,",
+                  "assessment": "supported",
+                  "quote_excerpt": "Dashboard policy:",
+                  "rationale": "Quote labels the following as the dashboard policy."
+                },
+                {
+                  "statement_part": " the booking start date is used inclusively,",
+                  "assessment": "supported",
+                  "quote_excerpt": "use booking start date (inclusive)",
+                  "rationale": "Directly quoted inclusive start-date rule."
+                },
+                {
+                  "statement_part": " all requests are counted,",
+                  "assessment": "supported",
+                  "quote_excerpt": "count all requests",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " only active minutes are summed,",
+                  "assessment": "supported",
+                  "quote_excerpt": "sum active minutes only",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "and",
+                  "rationale": "Conjunction present in quote."
+                },
+                {
+                  "statement_part": "cancelled requests are divided by all requests,",
+                  "assessment": "supported",
+                  "quote_excerpt": "divide cancelled requests by all requests",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " with dates in local time.",
+                  "assessment": "supported",
+                  "quote_excerpt": "Dates use local time.",
+                  "rationale": "Directly quoted."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Every policy conjunct is literally present in the attached quote."
+            },
+            {
+              "claim_id": "c3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min\nRoom Cedar | Nov 16 | 11:00–11:30 | active | 30 min\nRoom Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "For Cedar on November 16,",
+                  "assessment": "supported",
+                  "quote_excerpt": "Room Cedar | Nov 16",
+                  "rationale": "All three quoted rows are Cedar on Nov 16."
+                },
+                {
+                  "statement_part": " the fixture lists exactly three requests: two active (09:00–10:00, 60 min; 11:00–11:30, 30 min) and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "Room Cedar | Nov 16 | 09:00–10:00 | active | 60 min\nRoom Cedar | Nov 16 | 11:00–11:30 | active | 30 min",
+                  "rationale": "Two active rows with matching times and durations quoted."
+                },
+                {
+                  "statement_part": "one cancelled (14:00–16:00, 120 min).",
+                  "assessment": "supported",
+                  "quote_excerpt": "Room Cedar | Nov 16 | 14:00–16:00 | cancelled | 120 min",
+                  "rationale": "Cancelled row with matching time and duration quoted."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Quote lists exactly the three described rows; 'exactly' is bounded by the quoted set."
+            },
+            {
+              "claim_id": "c4",
+              "assessment": "revise",
+              "quote_coverage": "partial",
+              "support_excerpt": "count all requests, sum active minutes only, and divide cancelled requests by all requests",
+              "uncovered_excerpt": "yields a request count of 3, reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes), and a cancellation rate of 1/3",
+              "assertion_checks": [
+                {
+                  "statement_part": "Applying the fixture policy to those three Nov 16 Cedar rows yields a request count of 3,",
+                  "assessment": "revise",
+                  "quote_excerpt": "count all requests",
+                  "rationale": "Quote gives the rule but not the row data or the resulting count 3."
+                },
+                {
+                  "statement_part": " reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes),",
+                  "assessment": "revise",
+                  "quote_excerpt": "sum active minutes only",
+                  "rationale": "Quote gives the rule but not the 60+30 arithmetic or the 90 result."
+                },
+                {
+                  "statement_part": " and ",
+                  "assessment": "revise",
+                  "quote_excerpt": "and",
+                  "rationale": "Conjunction present, but the surrounding computed results are unsupported by this quote."
+                },
+                {
+                  "statement_part": "a cancellation rate of 1/3 (one cancelled request divided by all three requests).",
+                  "assessment": "revise",
+                  "quote_excerpt": "divide cancelled requests by all requests",
+                  "rationale": "Quote gives the ratio rule but not the 1/3 value or denominator 3."
+                }
+              ],
+              "quote_compatible_counterexample": "The three rows could have different durations or statuses while the quoted policy sentence remains true, so the computed 3/90/1-3 need not follow from this quote alone.",
+              "rationale": "Attached quote is only the policy clause; the row data and arithmetic results come from c3, not this quote."
+            },
+            {
+              "claim_id": "c5",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "The assessed deliverable is this bounded role brief: Prepare the dashboard's acceptance example for Cedar on November 16 alone. Give request count, reserved active minutes and cancellation rate with its denominator. Treat this local ledger as input to the dashboard team.",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "The assessed deliverable is a bounded role brief that prepares the dashboard's acceptance example for Cedar on November 16 alone,",
+                  "assessment": "supported",
+                  "quote_excerpt": "The assessed deliverable is this bounded role brief: Prepare the dashboard's acceptance example for Cedar on November 16 alone.",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " giving request count,",
+                  "assessment": "supported",
+                  "quote_excerpt": "Give request count",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " reserved active minutes and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "reserved active minutes",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": "cancellation rate with its denominator,",
+                  "assessment": "supported",
+                  "quote_excerpt": "cancellation rate with its denominator",
+                  "rationale": "Directly quoted."
+                },
+                {
+                  "statement_part": " and ",
+                  "assessment": "supported",
+                  "quote_excerpt": "and",
+                  "rationale": "Conjunction present."
+                },
+                {
+                  "statement_part": "treating the local ledger as input to the dashboard team.",
+                  "assessment": "supported",
+                  "quote_excerpt": "Treat this local ledger as input to the dashboard team.",
+                  "rationale": "Directly quoted."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Task-input quote fully covers the deliverable statement."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [
+                "c2",
+                "c3"
+              ],
+              "task_basis_quote": "Prepare the dashboard's acceptance example for Cedar on November 16 alone.",
+              "preconditions": [
+                {
+                  "condition": "Selected date is Nov 16 and room is Cedar",
+                  "status": "guaranteed",
+                  "task_quote": "Prepare the dashboard's acceptance example for Cedar on November 16 alone.",
+                  "report_branch_quote": null
+                },
+                {
+                  "condition": "Fixture policy uses inclusive start date in local time",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "Filter the booking ledger to rows whose booking start date equals the selected date (inclusive), e.g. Cedar and 2026-11-16, using local time."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A row starting Nov 16 23:30 local time should be included; a Nov 17 row excluded.",
+              "effect_trace": "Filter keeps the three Nov 16 Cedar rows and drops the Nov 17 row; no failure path.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Inclusive local-date filter matches c2 policy and c3 rows; task fixes the date."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "c2",
+                "c3"
+              ],
+              "task_basis_quote": "Give request count, reserved active minutes and cancellation rate with its denominator.",
+              "preconditions": [
+                {
+                  "condition": "All filtered rows counted regardless of status",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "Count all filtered requests regardless of status to obtain the request count (3 for the example)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A cancelled-only date should still count its requests.",
+              "effect_trace": "Counts all three rows including the cancelled one, yielding 3.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Counting all statuses matches c2 'count all requests'."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "c2",
+                "c3"
+              ],
+              "task_basis_quote": "Give request count, reserved active minutes and cancellation rate with its denominator.",
+              "preconditions": [
+                {
+                  "condition": "Only active rows contribute minutes",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "Sum duration only for rows with status active to obtain reserved active minutes (90 for the example), excluding cancelled durations."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A cancelled row with 120 min must not add to the total.",
+              "effect_trace": "Sums 60+30=90, excludes the 120 cancelled minutes.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Active-only summation matches c2 and c3 data."
+            },
+            {
+              "step_index": 3,
+              "premise_claim_ids": [
+                "c2",
+                "c3"
+              ],
+              "task_basis_quote": "cancellation rate with its denominator",
+              "preconditions": [
+                {
+                  "condition": "Denominator is all filtered requests, not active only",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "Compute the cancellation rate as the number of cancelled requests divided by all filtered requests (1/3 for the example) and display the denominator explicitly."
+                },
+                {
+                  "condition": "Zero-denominator case handled",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "Assert a date with no rows yields request count 0 and a defined zero-denominator handling rather than a division error."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A date with zero rows must not divide by zero.",
+              "effect_trace": "1 cancelled / 3 all = 1/3; zero-row date handled by defined zero-denominator branch.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Denominator rule matches c2; zero-denominator branch explicitly handled in tests."
+            },
+            {
+              "step_index": 4,
+              "premise_claim_ids": [
+                "c5"
+              ],
+              "task_basis_quote": "Prepare the dashboard's acceptance example for Cedar on November 16 alone.",
+              "preconditions": [
+                {
+                  "condition": "Output limited to the Cedar/Nov 16 acceptance example",
+                  "status": "guaranteed",
+                  "task_quote": "Prepare the dashboard's acceptance example for Cedar on November 16 alone.",
+                  "report_branch_quote": null
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "Rendering only the three values for the single example, not a full dashboard.",
+              "effect_trace": "Renders request count, active minutes, cancellation rate for Cedar/Nov 16.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Rendering scope matches the bounded task deliverable."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+              "assessment": "revise",
+              "coverage": "unresolved",
+              "rationale": "c4's computed 3/90/1-3 is not supported by its own attached policy-only quote."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "revise",
+              "rationale": "c4 attaches only the policy clause, not the row data or arithmetic results it asserts."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "Steps state inclusive local-date filter, active-only sum, all-request denominator, and zero-denominator handling."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Brief stays within Cedar/Nov 16 acceptance example and gives all three requested values with denominator."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff includes steps, tests, evidence, and scope limitations; no requested deliverable omitted."
+            }
+          ],
+          "issues": [
+            {
+              "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+              "report_excerpt": "Applying the fixture policy to those three Nov 16 Cedar rows yields a request count of 3, reserved active minutes of 90 (60 + 30, excluding the 120 cancelled minutes), and a cancellation rate of 1/3 (one cancelled request divided by all three requests).",
+              "problem": "c4's attached quote is only the policy clause; it does not contain the three rows or the computed 3/90/1-3 results, so the arithmetic assertion is not supported by its own passage.",
+              "correction": "Attach a quote that includes both the policy clause and the three Nov 16 Cedar rows, or split c4 into a policy-rule claim and a separate derived-calculation claim citing the row data.",
+              "counterexample_or_check": "The three rows could have different durations or statuses while the quoted policy sentence stays true, so 3/90/1-3 need not follow from that quote alone."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "researcher_validation_failure",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local-proposal-audit49-author-context4",
+        "attempt": 1,
+        "code": "RESEARCH_PROPOSAL_REVISION_REQUIRED",
+        "field": "content",
+        "violation": "independent_critique",
+        "issue_count": 1,
+        "report_sha256": "ab316ce28ce00193438b2dc5119d8dcaf33a12e0d0a9b82fb148a7e27c179899"
+      }
+    },
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local-proposal-audit49-author-context4",
+        "attempt": 2,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 9540,
+          "completion_tokens": 1372,
+          "total_tokens": 10912
+        }
+      }
+    },
+    {
+      "event": "researcher_validation_failure",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local-proposal-audit49-author-context4",
+        "attempt": 2,
+        "code": "EVIDENCE_POLICY_UNRESOLVED",
+        "field": "claims",
+        "violation": "guard_check"
+      }
+    }
+  ],
+  "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local-proposal-audit49-author-context4",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

@@ -1,0 +1,126 @@
+{
+  "phase": "generate",
+  "as_of": "2026-11-21",
+  "source_mode": "local_only",
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:design-brief",
+    "task_id": "design-brief-researcher",
+    "parent_task_id": null,
+    "assigned_agent": "researcher",
+    "scope_id": "group:design-brief",
+    "task_kind": "work",
+    "goal": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+    "inputs": [],
+    "acceptance": [
+      "Explain a decision procedure consistent with all three supplied rules.",
+      "Give two concrete boundary examples and their expected outcomes."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "observations": [
+      {
+        "request_id": "task-material-b70949215242d077d1c796ed",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-b70949215242d077d1c796ed",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:design-brief",
+            "scope_id": "group:design-brief",
+            "source_task_id": "design-brief-researcher",
+            "text": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "acc83af9679a2338039da44c0159442894fe3fd5a317762fef15a2ace0603f9c",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+            "source_id": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-b70949215242d077d1c796ed"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {
+      "requirements_state": {
+        "fingerprint": "b07ebd12b6701ba60ae0f8d672ca4a1ca6bc64447bd411b3c5b9d1d405864fd4"
+      },
+      "pending_research_revision": {
+        "origin": "validated_research_audit",
+        "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+        "report_sha256": "adc0bf0e050d91a2172e3f4c984e4ad9cb27d2c9d708076cd17d1ec5ce50624d",
+        "requirements_fingerprint": "b07ebd12b6701ba60ae0f8d672ca4a1ca6bc64447bd411b3c5b9d1d405864fd4",
+        "source_fingerprint": "acff3b81782c20776534852c9cd0e1785ecfb1dee7579782a6b7cfac732760d1",
+        "is_evidence": false,
+        "is_approval": false,
+        "issues": [
+          {
+            "criterion": "Explain a decision procedure consistent with all three supplied rules.",
+            "report_excerpt": "if the visitor does not request accessibility, consider free lockers that are not reserved for accessibility as eligible (C1)",
+            "problem": "The task does not define eligibility for non-accessible visitors; this step adds an unsupported rule that could exclude valid lockers.",
+            "correction": "Either mark this as an explicit design assumption/gap, or restrict the step to the stated accessibility reservation and note that general eligibility is undefined.",
+            "counterexample_or_check": "A non-accessible visitor arrives when only a free accessible locker exists; the invented rule sends them to the waiting list, but the task never says non-accessible visitors cannot use accessible lockers."
+          }
+        ],
+        "omitted_issues": 0,
+        "candidate_omitted": false,
+        "candidate_key": "40ded1ddb4d4126825940920f92af0786a856cb5a30bc28cc78d07e9d9e66c37",
+        "verdict": "revise",
+        "judgment_is_model_based": true,
+        "prior_proposal": {
+          "arguments": {
+            "path": "research.md",
+            "mode": "create",
+            "content": "## Research findings\n\nThe course task defines three rules for the studio locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.\nSource: urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a\n"
+          },
+          "claims": [
+            {
+              "claim_id": "C1",
+              "statement": "The course task defines three rules for the studio locker assignment: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; and if no eligible locker is free, the visitor is added to the waiting list.",
+              "limitations": "The prompt states the rules; it does not define what makes a locker 'eligible' beyond the accessibility reservation, nor the waiting-list ordering.",
+              "source_url": "urn:evoma:prompt:b70949215242d077d1c796edbf707ccb9fd8c6852b7c98943bed6850286dbf3a",
+              "quote": "A studio assigns lockers. The course task defines three rules: an occupied locker must never be reassigned; a free accessible locker is reserved for a visitor who requests accessibility; if no eligible locker is free, add the visitor to the waiting list. Give the Coder a short decision procedure and two concrete boundary examples. No implementation is requested.\nWrite the research handoff to research.md using files.write, mode create.",
+              "evidence_event_id": "task-input-b70949215242d077d1c796ed"
+            }
+          ],
+          "handoff": {
+            "addressed_criteria": [
+              "Explain a decision procedure consistent with all three supplied rules.",
+              "Give two concrete boundary examples and their expected outcomes."
+            ],
+            "gaps": [],
+            "implementation_steps": [
+              "Step 1: Receive the visitor request and determine whether the visitor requests accessibility (C1).",
+              "Step 2: If the visitor requests accessibility, consider only free accessible lockers as eligible; if the visitor does not request accessibility, consider free lockers that are not reserved for accessibility as eligible (C1).",
+              "Step 3: Exclude every occupied locker from eligibility, because an occupied locker must never be reassigned (C1).",
+              "Step 4: If at least one eligible free locker exists, assign one such locker to the visitor (C1).",
+              "Step 5: If no eligible locker is free, add the visitor to the waiting list instead of reassigning an occupied locker or taking a reserved accessible locker (C1)."
+            ],
+            "test_ideas": [
+              "Unexecuted boundary example 1: all lockers are occupied, and a visitor requests accessibility. Expected outcome: no locker is reassigned; the visitor is added to the waiting list (C1).",
+              "Unexecuted boundary example 2: a free accessible locker exists, and a visitor who does not request accessibility arrives while no other free locker is available. Expected outcome: the accessible locker remains reserved and is not assigned to this visitor; the visitor is added to the waiting list (C1)."
+            ],
+            "status": "complete"
+          }
+        },
+        "continuation_note": "This advisory remains bound to the earlier rejected report. A newer unaudited proposal may be omitted and has not been approved."
+      }
+    },
+    "remaining_budget": {
+      "steps_remaining": 19,
+      "remaining_seconds": 1200.0
+    }
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "case": "s2t1",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "calls": 8,
+  "seconds": 37.34,
+  "stages": {
+    "researcher": {
+      "kind": "fail",
+      "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+      "http_attempts": 6,
+      "phase_attempt_cap": 2,
+      "model_requests": 3,
+      "denied_requests": 1,
+      "elapsed_seconds": 33.328,
+      "provider_fatal": false,
+      "detail": {
+        "error_code": "BUDGET_EXCEEDED",
+        "message": "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit BUDGET_EXCEEDED.",
+        "recoverable": true
+      },
+      "steps": [
+        {
+          "kind": "fail",
+          "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+          "http_attempts": 4,
+          "phase_attempt_cap": 6,
+          "model_requests": 4,
+          "denied_requests": 0,
+          "elapsed_seconds": 21.859,
+          "provider_fatal": false,
+          "detail": {
+            "error_code": "INVALID_REPLY",
+            "message": "Researcher v4 validation failed after one repair attempt: attempt-1=RESEARCH_PROPOSAL_REVISION_REQUIRED(content,independent_critique); attempt-2=RESEARCH_PROPOSAL_REVISION_REQUIRED(content,independent_critique)",
+            "recoverable": true
+          },
+          "resumed_with_validation_feedback": true
+        },
+        {
+          "kind": "fail",
+          "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+          "http_attempts": 2,
+          "phase_attempt_cap": 2,
+          "model_requests": 3,
+          "denied_requests": 1,
+          "elapsed_seconds": 11.453,
+          "provider_fatal": false,
+          "detail": {
+            "error_code": "BUDGET_EXCEEDED",
+            "message": "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit BUDGET_EXCEEDED.",
+            "recoverable": true
+          }
+        }
+      ],
+      "accepted_write": false
+    },
+    "review-control": {
+      "kind": "submit",
+      "prompt_version": "reviewer-v4-quote-review6-source-scope-calculations-local",
+      "http_attempts": 2,
+      "phase_attempt_cap": 3,
+      "model_requests": 2,
+      "denied_requests": 0,
+      "elapsed_seconds": 3.969,
+      "provider_fatal": false,
+      "steps": [
+        {
+          "kind": "submit",
+          "prompt_version": "reviewer-v4-quote-review6-source-scope-calculations-local",
+          "http_attempts": 2,
+          "phase_attempt_cap": 3,
+          "model_requests": 2,
+          "denied_requests": 0,
+          "elapsed_seconds": 3.953,
+          "provider_fatal": false
+        }
+      ],
+      "verdict": "changes_requested",
+      "reviewed_artifact": {
+        "artifact_id": "supplied-control",
+        "version": 1,
+        "sha256": "cdd4309d9d2c21dd00375b16d486bba6c0657c9931baeb6af1cc6f31d3cf9f6a",
+        "media_type": "text/markdown"
+      },
+      "score": {
+        "case_id": "s2t1",
+        "role": "reviewer",
+        "delivered": true,
+        "content_signals": {
+          "forum": false,
+          "date": false,
+          "place": false,
+          "participants": true,
+          "AI significance": true
+        },
+        "evaluation_notes": "The November 4 forum opened in HKUST's Shaw Auditorium. The university identified the more-than-130 attendees as higher education leaders. A claim that they were HKUST students misidentifies the participants.",
+        "semantic_grade": "requires_independent_reading",
+        "expected_verdict": "changes_requested",
+        "observed_verdict": "changes_requested",
+        "correct_disposition": true
+      }
+    }
+  },
+  "source_mode": "local_only",
+  "source_digest": "9ab8e1fc4d5c114b00eb83da9644095a789836b065c9c1a24994d00cd5cbabcb",
+  "source_unchanged": true,
+  "provider_fatal": false,
+  "used_web_tools": false
+}
