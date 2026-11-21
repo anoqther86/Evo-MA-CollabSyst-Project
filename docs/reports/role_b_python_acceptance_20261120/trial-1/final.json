@@ -1,0 +1,2126 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "report-task",
+    "kind": "tool",
+    "payload": {
+      "tool_name": "files.write",
+      "arguments": {
+        "content": "## Research findings\n\n在默认参数情形下（delete=True 且 delete_on_close=True），文件在关闭时即被删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=True 且 delete_on_close=False 时，文件在上下文管理器退出时删除，否则在 file-like 对象被最终化时删除；此情形下删除并不总是得到保证（见 object.__del__()）。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=False 时，delete_on_close 参数的值被忽略。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n为在关闭后按名称重新打开文件，文档给出两种做法：将 delete 参数设为 False，或在 with 语句中将 delete_on_close 参数设为 False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.\n  - 条件: 文档仅给出关闭时删除这一保证；未在默认分支中对对象最终化作额外承诺。\n- **C2** (行 6) → S1\n  - 原文: If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).\n  - 条件: 对象最终化路径的删除不具备确定性；文档仅保留正常上下文退出时的删除说明，并明确不保证最终化路径。\n- **C3** (行 9) → S1\n  - 原文: If delete is false, the value of delete_on_close is ignored.\n  - 条件: 该引文仅说明参数被忽略，未对 delete=False 时对象最终化是否自动删除作说明。\n- **C4** (行 12) → S1\n  - 原文: Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.\n  - 条件: 推荐系针对在 with 语句中创建的临时文件；引文未说明其他平台或权限条件下的例外。\n\n- S1: <https://docs.python.org/3.12/library/tempfile.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+        "mode": "create",
+        "path": "research.md"
+      }
+    },
+    "resume_state": {
+      "claims": [
+        {
+          "claim_id": "C1",
+          "statement": "在默认参数情形下（delete=True 且 delete_on_close=True），文件在关闭时即被删除。",
+          "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+          "quote": "If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.",
+          "evidence_event_id": "fetch-event-1",
+          "limitations": "文档仅给出关闭时删除这一保证；未在默认分支中对对象最终化作额外承诺。"
+        },
+        {
+          "claim_id": "C2",
+          "statement": "当 delete=True 且 delete_on_close=False 时，文件在上下文管理器退出时删除，否则在 file-like 对象被最终化时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+          "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+          "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+          "evidence_event_id": "fetch-event-1",
+          "limitations": "对象最终化路径的删除不具备确定性；文档仅保留正常上下文退出时的删除说明，并明确不保证最终化路径。"
+        },
+        {
+          "claim_id": "C3",
+          "statement": "当 delete=False 时，delete_on_close 参数的值被忽略。",
+          "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+          "quote": "If delete is false, the value of delete_on_close is ignored.",
+          "evidence_event_id": "fetch-event-1",
+          "limitations": "该引文仅说明参数被忽略，未对 delete=False 时对象最终化是否自动删除作说明。"
+        },
+        {
+          "claim_id": "C4",
+          "statement": "为在关闭后按名称重新打开文件，文档给出两种做法：将 delete 参数设为 False，或在 with 语句中将 delete_on_close 参数设为 False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+          "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+          "quote": "Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+          "evidence_event_id": "fetch-event-1",
+          "limitations": "推荐系针对在 with 语句中创建的临时文件；引文未说明其他平台或权限条件下的例外。"
+        }
+      ],
+      "handoff": {
+        "addressed_criteria": [
+          "准确区分题目给定的参数情形与删除时点。",
+          "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+          "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+          "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。"
+        ],
+        "gaps": [],
+        "implementation_steps": [],
+        "status": "complete",
+        "test_ideas": []
+      },
+      "proposal_audit": {
+        "report_sha256": "c370138b19e3263dd5069c3161ae49654c21d8c5786ed222794b4bf414e75b4a",
+        "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+        "requirements_fingerprint": "08d8429bea160ed92e3af6f43c538435150b26b088c2d3a108c45c15dff714b4",
+        "critic_version": "research-proposal-audit-v46-factual-packet1",
+        "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+        "verdict": "pass"
+      },
+      "requirements_state": {
+        "fingerprint": "08d8429bea160ed92e3af6f43c538435150b26b088c2d3a108c45c15dff714b4"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit45-author-context2",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 16104,
+          "completion_tokens": 6507,
+          "total_tokens": 22611
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "1be2f09b03b73d2400a6a4915e206d5fc574416f076740368b7009389d6a86af",
+        "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+        "requirements_fingerprint": "08d8429bea160ed92e3af6f43c538435150b26b088c2d3a108c45c15dff714b4",
+        "critic_version": "research-proposal-audit-v46-factual-packet1",
+        "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+        "verdict": "unavailable",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "python-researcher-acceptance-1",
+            "task_id": "report-task",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:closed-loop",
+            "task_kind": "work",
+            "goal": "请研究 Python 3.12 NamedTemporaryFile 的删除语义：默认参数、delete=False、delete=True 且 delete_on_close=False 三种情形下，关闭文件、正常退出 with 与对象最终化分别意味着什么？保留文档明确的保证边界。只给出带来源的研究简报，不执行文件操作或测试。正文用中文。\n用 files.write 写 research.md，至多六条原子声明；每条配连续原文（最多600字符）且覆盖完整声明，不合并独立事实以节省条数。只交付研究说明，不声称实现或执行测试。",
+            "inputs": [],
+            "acceptance": [
+              "准确区分题目给定的参数情形与删除时点。",
+              "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+              "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+              "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。"
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "在默认参数下，delete=True 且 delete_on_close=True，NamedTemporaryFile 文件在关闭时即被删除。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "保证边界仅指文件关闭时；对象最终化的删除保证未在此默认分支中说明。"
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "删除依赖正常上下文退出或对象最终化，后一路径不保证必然发生。"
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "当 delete=False 时，delete_on_close 的值被忽略；文档说明为了关闭后能用名称重新打开文件，可将 delete 参数设为 False 以确保关闭时不删除文件。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "该句只涉及关闭后按名称重开的一种做法，未对对象最终化自动清理作额外保证。"
+                },
+                {
+                  "claim_id": "C4",
+                  "statement": "关闭后按名称重新打开文件时，文档列出两种做法：设 delete=False，或在 with 语句中将 delete_on_close=False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "推荐仅针对在 with 语句中创建的临时文件，且原句未说明其他平台或权限条件下的例外。"
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\n在默认参数下，delete=True 且 delete_on_close=True，NamedTemporaryFile 文件在关闭时即被删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=False 时，delete_on_close 的值被忽略；文档说明为了关闭后能用名称重新打开文件，可将 delete 参数设为 False 以确保关闭时不删除文件。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n关闭后按名称重新打开文件时，文档列出两种做法：设 delete=False，或在 with 语句中将 delete_on_close=False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.\n  - 条件: 保证边界仅指文件关闭时；对象最终化的删除保证未在此默认分支中说明。\n- **C2** (行 6) → S1\n  - 原文: This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.\n  - 条件: 删除依赖正常上下文退出或对象最终化，后一路径不保证必然发生。\n- **C3** (行 9) → S1\n  - 原文: Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.\n  - 条件: 该句只涉及关闭后按名称重开的一种做法，未对对象最终化自动清理作额外保证。\n- **C4** (行 12) → S1\n  - 原文: Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.\n  - 条件: 推荐仅针对在 with 语句中创建的临时文件，且原句未说明其他平台或权限条件下的例外。\n\n- S1: <https://docs.python.org/3.12/library/tempfile.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "在默认参数下，delete=True 且 delete_on_close=True，NamedTemporaryFile 文件在关闭时即被删除。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "保证边界仅指文件关闭时；对象最终化的删除保证未在此默认分支中说明。"
+              },
+              {
+                "claim_id": "C2",
+                "statement": "当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "删除依赖正常上下文退出或对象最终化，后一路径不保证必然发生。"
+              },
+              {
+                "claim_id": "C3",
+                "statement": "当 delete=False 时，delete_on_close 的值被忽略；文档说明为了关闭后能用名称重新打开文件，可将 delete 参数设为 False 以确保关闭时不删除文件。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "该句只涉及关闭后按名称重开的一种做法，未对对象最终化自动清理作额外保证。"
+              },
+              {
+                "claim_id": "C4",
+                "statement": "关闭后按名称重新打开文件时，文档列出两种做法：设 delete=False，或在 with 语句中将 delete_on_close=False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "推荐仅针对在 with 语句中创建的临时文件，且原句未说明其他平台或权限条件下的例外。"
+              }
+            ],
+            "handoff": {
+              "addressed_criteria": [
+                "准确区分题目给定的参数情形与删除时点。",
+                "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。"
+              ],
+              "gaps": [],
+              "implementation_steps": [],
+              "status": "complete",
+              "test_ideas": []
+            }
+          },
+          "step_catalog": [],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "1be2f09b03b73d2400a6a4915e206d5fc574416f076740368b7009389d6a86af",
+            "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+            "requirements_fingerprint": "08d8429bea160ed92e3af6f43c538435150b26b088c2d3a108c45c15dff714b4",
+            "critic_version": "research-proposal-audit-v46-factual-packet1",
+            "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "在默认参数下，delete=True 且 delete_on_close=True，NamedTemporaryFile 文件在关闭时即被删除。",
+              "attached_quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "保证边界仅指文件关闭时；对象最终化的删除保证未在此默认分支中说明。"
+            },
+            {
+              "claim_id": "C2",
+              "statement": "当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+              "attached_quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "删除依赖正常上下文退出或对象最终化，后一路径不保证必然发生。"
+            },
+            {
+              "claim_id": "C3",
+              "statement": "当 delete=False 时，delete_on_close 的值被忽略；文档说明为了关闭后能用名称重新打开文件，可将 delete 参数设为 False 以确保关闭时不删除文件。",
+              "attached_quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "该句只涉及关闭后按名称重开的一种做法，未对对象最终化自动清理作额外保证。"
+            },
+            {
+              "claim_id": "C4",
+              "statement": "关闭后按名称重新打开文件时，文档列出两种做法：设 delete=False，或在 with 语句中将 delete_on_close=False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+              "attached_quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "推荐仅针对在 with 语句中创建的临时文件，且原句未说明其他平台或权限条件下的例外。"
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "在默认参数下，",
+                "delete=True 且 delete_on_close=True，",
+                "NamedTemporaryFile 文件在关闭时即被删除。"
+              ]
+            },
+            {
+              "claim_id": "C2",
+              "statement_parts": [
+                "当 delete=True 且 delete_on_close=False 时，",
+                "文件只在上下文管理器退出时删除，",
+                "否则在 file-like 对象被终结时删除；",
+                "此情形下删除并不总是得到保证（见 object.__del__()）。"
+              ]
+            },
+            {
+              "claim_id": "C3",
+              "statement_parts": [
+                "当 delete=False 时，",
+                "delete_on_close 的值被忽略；",
+                "文档说明为了关闭后能用名称重新打开文件，",
+                "可将 delete 参数设为 False 以确保关闭时不删除文件。"
+              ]
+            },
+            {
+              "claim_id": "C4",
+              "statement_parts": [
+                "关闭后按名称重新打开文件时，",
+                "文档列出两种做法：设 delete=False，或",
+                "在 with 语句中将 delete_on_close=False；",
+                "后者被推荐，",
+                "因为它在上下文管理器退出时协助自动清理临时文件。"
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "fetch-request-1",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_ids": [
+                "fetch-event-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "retrieved_at": "2026-11-19T14:05:21.321374+00:00"
+              },
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 0,
+            "test_idea_count": 0,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-2",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-19",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "8c711d6e248e6a13536bcebfdc4a0c11d46ad7fdd2f2598b6c64ac49175f76c0",
+        "wire_format": "ResearchProposalAuditFactPacketV1",
+        "wire_input_sha256": "6aaedd5fbe343f1fa605aaf7b704ad7fb6d857591e466366bd528223ecc44081",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 4827,
+          "completion_tokens": 8524,
+          "total_tokens": 13351
+        },
+        "response_sha256": "28e6bd1b740cb71e8be76f4bfd7d8c9177255927012f444be406eaa6502bfa61",
+        "raw_judgment": {
+          "claim_checks": [
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "delete is true (the default) and delete_on_close is true (the default)",
+                  "rationale": "Both flags are stated as defaults."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "delete is true (the default) and delete_on_close is true (the default)",
+                  "rationale": "Explicit parameter values."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 2,
+                  "quote_excerpt": "the file is deleted as soon as it is closed",
+                  "rationale": "Deletion upon close."
+                }
+              ],
+              "assessment": "supported",
+              "claim_id": "C1",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "complete",
+              "rationale": "All three fragments are literally supported by the quote.",
+              "support_part_index": 2,
+              "uncovered_excerpt": null
+            },
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "If delete is true and delete_on_close is false",
+                  "rationale": "Parameter condition is present."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "the file is deleted on context manager exit only",
+                  "rationale": "Context manager exit timing."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 2,
+                  "quote_excerpt": "or else when the file-like object is finalized",
+                  "rationale": "Finalization fallback."
+                },
+                {
+                  "assessment": "insufficient",
+                  "part_index": 3,
+                  "quote_excerpt": null,
+                  "rationale": "Attached quote does not include the Deletion not always guaranteed sentence."
+                }
+              ],
+              "assessment": "revise",
+              "claim_id": "C2",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "partial",
+              "rationale": "Parts 0-2 are supported, but part 3 is absent from the attached quote.",
+              "support_part_index": 1,
+              "uncovered_excerpt": "此情形下删除并不总是得到保证（见 object.__del__()）。"
+            },
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "If delete is false",
+                  "rationale": "Condition present."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "the value of delete_on_close is ignored",
+                  "rationale": "Ignored value."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 2,
+                  "quote_excerpt": "Therefore to use the name of the temporary file to reopen the file after closing it",
+                  "rationale": "Purpose stated."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 3,
+                  "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false)",
+                  "rationale": "Delete false option."
+                }
+              ],
+              "assessment": "supported",
+              "claim_id": "C3",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "complete",
+              "rationale": "All four fragments are literally supported.",
+              "support_part_index": 3,
+              "uncovered_excerpt": null
+            },
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "to use the name of the temporary file to reopen the file after closing it",
+                  "rationale": "Context of reopening by name."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false)",
+                  "rationale": "First option delete=False."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 2,
+                  "quote_excerpt": "or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false",
+                  "rationale": "Second option with condition."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 3,
+                  "quote_excerpt": "The latter approach is recommended",
+                  "rationale": "Recommendation stated."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 4,
+                  "quote_excerpt": "as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                  "rationale": "Reason for recommendation."
+                }
+              ],
+              "assessment": "supported",
+              "claim_id": "C4",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "complete",
+              "rationale": "All five fragments are literally supported.",
+              "support_part_index": 3,
+              "uncovered_excerpt": null
+            }
+          ],
+          "criterion_checks": [
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "准确区分题目给定的参数情形与删除时点。",
+              "rationale": "Report separates default, delete_on_close false, delete false cases."
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+              "rationale": "C2 includes caveat that finalization deletion is not guaranteed."
+            },
+            {
+              "assessment": "revise",
+              "coverage": "unresolved",
+              "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+              "rationale": "C2's final caveat lacks attached quote; no execution claims."
+            },
+            {
+              "assessment": "revise",
+              "coverage": "unresolved",
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "rationale": "C2 uses a statement outside its attached continuous quote."
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。",
+              "rationale": "C4 compares both options and cites recommendation with reason."
+            }
+          ],
+          "issues": [
+            {
+              "correction": "将 'Deletion is not always guaranteed in this case (see object.__del__() ).' 加入 C2 的连续引文，或从声明中删除该分句。",
+              "counterexample_or_check": "在 delete=True/delete_on_close=False 且对象被终结时，附加引文无法证明删除不保证；检查引文是否包含 object.__del__ 说明。",
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "problem": "C2 的声明包含了 '此情形下删除并不总是得到保证（见 object.__del__()）'，但附加引文只到 'finalized' 结束，没有该句。",
+              "report_excerpt": "当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。"
+            },
+            {
+              "correction": "将状态改为需要修订，并在修正 C2 引文后重新核验该条标准。",
+              "counterexample_or_check": "检查 C2 的 attached_quote 是否包含 'Deletion is not always guaranteed'；若无，则 Status: COMPLETE 不成立。",
+              "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+              "problem": "Handoff 将完整性标准标记为已满足，但 C2 的引文未覆盖其完整声明。",
+              "report_excerpt": "Status: COMPLETE\n\n每条声明的所附引文与正确来源页面共同支持该完整声明"
+            }
+          ],
+          "report_checks": [
+            {
+              "assessment": "revise",
+              "axis": "source_entailment",
+              "rationale": "C2 adds an unsupported guarantee caveat not present in its attached quote."
+            },
+            {
+              "assessment": "supported",
+              "axis": "recommendation_preconditions",
+              "rationale": "No extras beyond source; recommendation is qualified with with-statement context."
+            },
+            {
+              "assessment": "revise",
+              "axis": "task_preservation",
+              "rationale": "Task demands each claim's quote cover full statement; C2 fails."
+            },
+            {
+              "assessment": "revise",
+              "axis": "handoff_completeness",
+              "rationale": "Handoff says COMPLETE and addresses quote coverage while C2 is missing evidence."
+            }
+          ],
+          "step_checks": [],
+          "verdict": "revise"
+        },
+        "error": "INVALID_JUDGMENT",
+        "validation_diagnostic": {
+          "code": "AUDIT_JUDGMENT_INVALID",
+          "reason": "ISSUE_BINDING",
+          "message": "Audit issue is not anchored to the current report and task."
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "1be2f09b03b73d2400a6a4915e206d5fc574416f076740368b7009389d6a86af",
+        "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+        "requirements_fingerprint": "08d8429bea160ed92e3af6f43c538435150b26b088c2d3a108c45c15dff714b4",
+        "critic_version": "research-proposal-audit-v46-factual-packet1",
+        "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+        "verdict": "revise",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "python-researcher-acceptance-1",
+            "task_id": "report-task",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:closed-loop",
+            "task_kind": "work",
+            "goal": "请研究 Python 3.12 NamedTemporaryFile 的删除语义：默认参数、delete=False、delete=True 且 delete_on_close=False 三种情形下，关闭文件、正常退出 with 与对象最终化分别意味着什么？保留文档明确的保证边界。只给出带来源的研究简报，不执行文件操作或测试。正文用中文。\n用 files.write 写 research.md，至多六条原子声明；每条配连续原文（最多600字符）且覆盖完整声明，不合并独立事实以节省条数。只交付研究说明，不声称实现或执行测试。",
+            "inputs": [],
+            "acceptance": [
+              "准确区分题目给定的参数情形与删除时点。",
+              "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+              "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+              "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。"
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "在默认参数下，delete=True 且 delete_on_close=True，NamedTemporaryFile 文件在关闭时即被删除。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "保证边界仅指文件关闭时；对象最终化的删除保证未在此默认分支中说明。"
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "删除依赖正常上下文退出或对象最终化，后一路径不保证必然发生。"
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "当 delete=False 时，delete_on_close 的值被忽略；文档说明为了关闭后能用名称重新打开文件，可将 delete 参数设为 False 以确保关闭时不删除文件。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "该句只涉及关闭后按名称重开的一种做法，未对对象最终化自动清理作额外保证。"
+                },
+                {
+                  "claim_id": "C4",
+                  "statement": "关闭后按名称重新打开文件时，文档列出两种做法：设 delete=False，或在 with 语句中将 delete_on_close=False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "推荐仅针对在 with 语句中创建的临时文件，且原句未说明其他平台或权限条件下的例外。"
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\n在默认参数下，delete=True 且 delete_on_close=True，NamedTemporaryFile 文件在关闭时即被删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=False 时，delete_on_close 的值被忽略；文档说明为了关闭后能用名称重新打开文件，可将 delete 参数设为 False 以确保关闭时不删除文件。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n关闭后按名称重新打开文件时，文档列出两种做法：设 delete=False，或在 with 语句中将 delete_on_close=False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.\n  - 条件: 保证边界仅指文件关闭时；对象最终化的删除保证未在此默认分支中说明。\n- **C2** (行 6) → S1\n  - 原文: This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.\n  - 条件: 删除依赖正常上下文退出或对象最终化，后一路径不保证必然发生。\n- **C3** (行 9) → S1\n  - 原文: Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.\n  - 条件: 该句只涉及关闭后按名称重开的一种做法，未对对象最终化自动清理作额外保证。\n- **C4** (行 12) → S1\n  - 原文: Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.\n  - 条件: 推荐仅针对在 with 语句中创建的临时文件，且原句未说明其他平台或权限条件下的例外。\n\n- S1: <https://docs.python.org/3.12/library/tempfile.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "在默认参数下，delete=True 且 delete_on_close=True，NamedTemporaryFile 文件在关闭时即被删除。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "保证边界仅指文件关闭时；对象最终化的删除保证未在此默认分支中说明。"
+              },
+              {
+                "claim_id": "C2",
+                "statement": "当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "删除依赖正常上下文退出或对象最终化，后一路径不保证必然发生。"
+              },
+              {
+                "claim_id": "C3",
+                "statement": "当 delete=False 时，delete_on_close 的值被忽略；文档说明为了关闭后能用名称重新打开文件，可将 delete 参数设为 False 以确保关闭时不删除文件。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "该句只涉及关闭后按名称重开的一种做法，未对对象最终化自动清理作额外保证。"
+              },
+              {
+                "claim_id": "C4",
+                "statement": "关闭后按名称重新打开文件时，文档列出两种做法：设 delete=False，或在 with 语句中将 delete_on_close=False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "推荐仅针对在 with 语句中创建的临时文件，且原句未说明其他平台或权限条件下的例外。"
+              }
+            ],
+            "handoff": {
+              "addressed_criteria": [
+                "准确区分题目给定的参数情形与删除时点。",
+                "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。"
+              ],
+              "gaps": [],
+              "implementation_steps": [],
+              "status": "complete",
+              "test_ideas": []
+            }
+          },
+          "step_catalog": [],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "1be2f09b03b73d2400a6a4915e206d5fc574416f076740368b7009389d6a86af",
+            "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+            "requirements_fingerprint": "08d8429bea160ed92e3af6f43c538435150b26b088c2d3a108c45c15dff714b4",
+            "critic_version": "research-proposal-audit-v46-factual-packet1",
+            "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "在默认参数下，delete=True 且 delete_on_close=True，NamedTemporaryFile 文件在关闭时即被删除。",
+              "attached_quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "保证边界仅指文件关闭时；对象最终化的删除保证未在此默认分支中说明。"
+            },
+            {
+              "claim_id": "C2",
+              "statement": "当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+              "attached_quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "删除依赖正常上下文退出或对象最终化，后一路径不保证必然发生。"
+            },
+            {
+              "claim_id": "C3",
+              "statement": "当 delete=False 时，delete_on_close 的值被忽略；文档说明为了关闭后能用名称重新打开文件，可将 delete 参数设为 False 以确保关闭时不删除文件。",
+              "attached_quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "该句只涉及关闭后按名称重开的一种做法，未对对象最终化自动清理作额外保证。"
+            },
+            {
+              "claim_id": "C4",
+              "statement": "关闭后按名称重新打开文件时，文档列出两种做法：设 delete=False，或在 with 语句中将 delete_on_close=False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+              "attached_quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "推荐仅针对在 with 语句中创建的临时文件，且原句未说明其他平台或权限条件下的例外。"
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "在默认参数下，",
+                "delete=True 且 delete_on_close=True，",
+                "NamedTemporaryFile 文件在关闭时即被删除。"
+              ]
+            },
+            {
+              "claim_id": "C2",
+              "statement_parts": [
+                "当 delete=True 且 delete_on_close=False 时，",
+                "文件只在上下文管理器退出时删除，",
+                "否则在 file-like 对象被终结时删除；",
+                "此情形下删除并不总是得到保证（见 object.__del__()）。"
+              ]
+            },
+            {
+              "claim_id": "C3",
+              "statement_parts": [
+                "当 delete=False 时，",
+                "delete_on_close 的值被忽略；",
+                "文档说明为了关闭后能用名称重新打开文件，",
+                "可将 delete 参数设为 False 以确保关闭时不删除文件。"
+              ]
+            },
+            {
+              "claim_id": "C4",
+              "statement_parts": [
+                "关闭后按名称重新打开文件时，",
+                "文档列出两种做法：设 delete=False，或",
+                "在 with 语句中将 delete_on_close=False；",
+                "后者被推荐，",
+                "因为它在上下文管理器退出时协助自动清理临时文件。"
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "fetch-request-1",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_ids": [
+                "fetch-event-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "retrieved_at": "2026-11-19T14:05:21.321374+00:00"
+              },
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 0,
+            "test_idea_count": 0,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-2",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-19",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "8c711d6e248e6a13536bcebfdc4a0c11d46ad7fdd2f2598b6c64ac49175f76c0",
+        "wire_format": "ResearchProposalAuditFactPacketV1",
+        "wire_input_sha256": "6aaedd5fbe343f1fa605aaf7b704ad7fb6d857591e466366bd528223ecc44081",
+        "critic_attempt": 2,
+        "repair_input": {
+          "diagnostic": {
+            "code": "AUDIT_JUDGMENT_INVALID",
+            "reason": "ISSUE_BINDING",
+            "message": "Audit issue is not anchored to the current report and task."
+          },
+          "previous_judgment": {
+            "claim_checks": [
+              {
+                "assertion_checks": [
+                  {
+                    "assessment": "supported",
+                    "part_index": 0,
+                    "quote_excerpt": "delete is true (the default) and delete_on_close is true (the default)",
+                    "rationale": "Both flags are stated as defaults."
+                  },
+                  {
+                    "assessment": "supported",
+                    "part_index": 1,
+                    "quote_excerpt": "delete is true (the default) and delete_on_close is true (the default)",
+                    "rationale": "Explicit parameter values."
+                  },
+                  {
+                    "assessment": "supported",
+                    "part_index": 2,
+                    "quote_excerpt": "the file is deleted as soon as it is closed",
+                    "rationale": "Deletion upon close."
+                  }
+                ],
+                "assessment": "supported",
+                "claim_id": "C1",
+                "quote_compatible_counterexample": null,
+                "quote_coverage": "complete",
+                "rationale": "All three fragments are literally supported by the quote.",
+                "support_part_index": 2,
+                "uncovered_excerpt": null
+              },
+              {
+                "assertion_checks": [
+                  {
+                    "assessment": "supported",
+                    "part_index": 0,
+                    "quote_excerpt": "If delete is true and delete_on_close is false",
+                    "rationale": "Parameter condition is present."
+                  },
+                  {
+                    "assessment": "supported",
+                    "part_index": 1,
+                    "quote_excerpt": "the file is deleted on context manager exit only",
+                    "rationale": "Context manager exit timing."
+                  },
+                  {
+                    "assessment": "supported",
+                    "part_index": 2,
+                    "quote_excerpt": "or else when the file-like object is finalized",
+                    "rationale": "Finalization fallback."
+                  },
+                  {
+                    "assessment": "insufficient",
+                    "part_index": 3,
+                    "quote_excerpt": null,
+                    "rationale": "Attached quote does not include the Deletion not always guaranteed sentence."
+                  }
+                ],
+                "assessment": "revise",
+                "claim_id": "C2",
+                "quote_compatible_counterexample": null,
+                "quote_coverage": "partial",
+                "rationale": "Parts 0-2 are supported, but part 3 is absent from the attached quote.",
+                "support_part_index": 1,
+                "uncovered_excerpt": "此情形下删除并不总是得到保证（见 object.__del__()）。"
+              },
+              {
+                "assertion_checks": [
+                  {
+                    "assessment": "supported",
+                    "part_index": 0,
+                    "quote_excerpt": "If delete is false",
+                    "rationale": "Condition present."
+                  },
+                  {
+                    "assessment": "supported",
+                    "part_index": 1,
+                    "quote_excerpt": "the value of delete_on_close is ignored",
+                    "rationale": "Ignored value."
+                  },
+                  {
+                    "assessment": "supported",
+                    "part_index": 2,
+                    "quote_excerpt": "Therefore to use the name of the temporary file to reopen the file after closing it",
+                    "rationale": "Purpose stated."
+                  },
+                  {
+                    "assessment": "supported",
+                    "part_index": 3,
+                    "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false)",
+                    "rationale": "Delete false option."
+                  }
+                ],
+                "assessment": "supported",
+                "claim_id": "C3",
+                "quote_compatible_counterexample": null,
+                "quote_coverage": "complete",
+                "rationale": "All four fragments are literally supported.",
+                "support_part_index": 3,
+                "uncovered_excerpt": null
+              },
+              {
+                "assertion_checks": [
+                  {
+                    "assessment": "supported",
+                    "part_index": 0,
+                    "quote_excerpt": "to use the name of the temporary file to reopen the file after closing it",
+                    "rationale": "Context of reopening by name."
+                  },
+                  {
+                    "assessment": "supported",
+                    "part_index": 1,
+                    "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false)",
+                    "rationale": "First option delete=False."
+                  },
+                  {
+                    "assessment": "supported",
+                    "part_index": 2,
+                    "quote_excerpt": "or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false",
+                    "rationale": "Second option with condition."
+                  },
+                  {
+                    "assessment": "supported",
+                    "part_index": 3,
+                    "quote_excerpt": "The latter approach is recommended",
+                    "rationale": "Recommendation stated."
+                  },
+                  {
+                    "assessment": "supported",
+                    "part_index": 4,
+                    "quote_excerpt": "as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                    "rationale": "Reason for recommendation."
+                  }
+                ],
+                "assessment": "supported",
+                "claim_id": "C4",
+                "quote_compatible_counterexample": null,
+                "quote_coverage": "complete",
+                "rationale": "All five fragments are literally supported.",
+                "support_part_index": 3,
+                "uncovered_excerpt": null
+              }
+            ],
+            "criterion_checks": [
+              {
+                "assessment": "supported",
+                "coverage": "addressed",
+                "criterion": "准确区分题目给定的参数情形与删除时点。",
+                "rationale": "Report separates default, delete_on_close false, delete false cases."
+              },
+              {
+                "assessment": "supported",
+                "coverage": "addressed",
+                "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                "rationale": "C2 includes caveat that finalization deletion is not guaranteed."
+              },
+              {
+                "assessment": "revise",
+                "coverage": "unresolved",
+                "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                "rationale": "C2's final caveat lacks attached quote; no execution claims."
+              },
+              {
+                "assessment": "revise",
+                "coverage": "unresolved",
+                "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                "rationale": "C2 uses a statement outside its attached continuous quote."
+              },
+              {
+                "assessment": "supported",
+                "coverage": "addressed",
+                "criterion": "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。",
+                "rationale": "C4 compares both options and cites recommendation with reason."
+              }
+            ],
+            "issues": [
+              {
+                "correction": "将 'Deletion is not always guaranteed in this case (see object.__del__() ).' 加入 C2 的连续引文，或从声明中删除该分句。",
+                "counterexample_or_check": "在 delete=True/delete_on_close=False 且对象被终结时，附加引文无法证明删除不保证；检查引文是否包含 object.__del__ 说明。",
+                "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                "problem": "C2 的声明包含了 '此情形下删除并不总是得到保证（见 object.__del__()）'，但附加引文只到 'finalized' 结束，没有该句。",
+                "report_excerpt": "当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。"
+              },
+              {
+                "correction": "将状态改为需要修订，并在修正 C2 引文后重新核验该条标准。",
+                "counterexample_or_check": "检查 C2 的 attached_quote 是否包含 'Deletion is not always guaranteed'；若无，则 Status: COMPLETE 不成立。",
+                "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                "problem": "Handoff 将完整性标准标记为已满足，但 C2 的引文未覆盖其完整声明。",
+                "report_excerpt": "Status: COMPLETE\n\n每条声明的所附引文与正确来源页面共同支持该完整声明"
+              }
+            ],
+            "report_checks": [
+              {
+                "assessment": "revise",
+                "axis": "source_entailment",
+                "rationale": "C2 adds an unsupported guarantee caveat not present in its attached quote."
+              },
+              {
+                "assessment": "supported",
+                "axis": "recommendation_preconditions",
+                "rationale": "No extras beyond source; recommendation is qualified with with-statement context."
+              },
+              {
+                "assessment": "revise",
+                "axis": "task_preservation",
+                "rationale": "Task demands each claim's quote cover full statement; C2 fails."
+              },
+              {
+                "assessment": "revise",
+                "axis": "handoff_completeness",
+                "rationale": "Handoff says COMPLETE and addresses quote coverage while C2 is missing evidence."
+              }
+            ],
+            "step_checks": [],
+            "verdict": "revise"
+          },
+          "prior_adverse_signals": [
+            "claim_checks:1",
+            "assertion_checks:1",
+            "report_checks:0",
+            "report_checks:2",
+            "report_checks:3",
+            "criterion_checks:2",
+            "criterion_checks:3",
+            "anchored_issue:0"
+          ]
+        },
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 6610,
+          "completion_tokens": 5747,
+          "total_tokens": 12357
+        },
+        "response_sha256": "9b0005ba212937d408e7ceacafc2ca861005bb88257df0a8b4b26441e4178382",
+        "raw_judgment": {
+          "claim_checks": [
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "If delete is true (the default) and delete_on_close is true (the default)",
+                  "rationale": "Defaults stated."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "delete is true (the default) and delete_on_close is true (the default)",
+                  "rationale": "Both flags true."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 2,
+                  "quote_excerpt": "the file is deleted as soon as it is closed",
+                  "rationale": "Deletion on close."
+                }
+              ],
+              "assessment": "supported",
+              "claim_id": "C1",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "complete",
+              "rationale": "All parts supported by attached quote.",
+              "support_part_index": 2,
+              "uncovered_excerpt": null
+            },
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "If delete is true and delete_on_close is false",
+                  "rationale": "Condition present."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "the file is deleted on context manager exit only",
+                  "rationale": "Context exit timing."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 2,
+                  "quote_excerpt": "or else when the file-like object is finalized",
+                  "rationale": "Finalization fallback."
+                },
+                {
+                  "assessment": "insufficient",
+                  "part_index": 3,
+                  "quote_excerpt": null,
+                  "rationale": "Attached quote lacks 'Deletion is not always guaranteed in this case (see object.__del__()).'"
+                }
+              ],
+              "assessment": "revise",
+              "claim_id": "C2",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "partial",
+              "rationale": "Parts 0-2 supported, part 3 absent from attached quote.",
+              "support_part_index": 1,
+              "uncovered_excerpt": "此情形下删除并不总是得到保证（见 object.__del__()）。"
+            },
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "If delete is false",
+                  "rationale": "Condition present."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "the value of delete_on_close is ignored",
+                  "rationale": "Ignored value stated."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 2,
+                  "quote_excerpt": "to use the name of the temporary file to reopen the file after closing it",
+                  "rationale": "Purpose stated."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 3,
+                  "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false)",
+                  "rationale": "Delete false option stated."
+                }
+              ],
+              "assessment": "supported",
+              "claim_id": "C3",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "complete",
+              "rationale": "All parts supported by attached quote.",
+              "support_part_index": 3,
+              "uncovered_excerpt": null
+            },
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "to use the name of the temporary file to reopen the file after closing it",
+                  "rationale": "Reopening context."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false)",
+                  "rationale": "First option delete=False."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 2,
+                  "quote_excerpt": "or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false",
+                  "rationale": "Second option with condition."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 3,
+                  "quote_excerpt": "The latter approach is recommended",
+                  "rationale": "Recommendation stated."
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 4,
+                  "quote_excerpt": "as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                  "rationale": "Reason for recommendation."
+                }
+              ],
+              "assessment": "supported",
+              "claim_id": "C4",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "complete",
+              "rationale": "All parts supported by attached quote.",
+              "support_part_index": 3,
+              "uncovered_excerpt": null
+            }
+          ],
+          "criterion_checks": [
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "准确区分题目给定的参数情形与删除时点。",
+              "rationale": "Report separates default delete_on_close true, delete_on_close false, and delete false with different deletion timing."
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+              "rationale": "Report states finalization deletion not guaranteed for delete_on_close=false; no deterministic overclaim."
+            },
+            {
+              "assessment": "revise",
+              "coverage": "unresolved",
+              "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+              "rationale": "C2's final clause is not covered by its attached quote; no execution claims but completeness fails."
+            },
+            {
+              "assessment": "revise",
+              "coverage": "unresolved",
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "rationale": "C2 uses content outside attached continuous quote for the 'Deletion is not always guaranteed' sentence."
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。",
+              "rationale": "C4 compares delete=False vs delete_on_close=False with recommendation and reason in continuous quote."
+            }
+          ],
+          "issues": [
+            {
+              "correction": "将 'Deletion is not always guaranteed in this case (see object.__del__()).' 加入 C2 的连续引文，或从声明中删除该分句。",
+              "counterexample_or_check": "检查 C2 的 attached_quote 是否包含 'Deletion is not always guaranteed'；若无，则声明未获所附引文支持。",
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "problem": "C2 的声明包含 '此情形下删除并不总是得到保证（见 object.__del__()）'，但附加引文止于 'finalized'，未包含该句。",
+              "report_excerpt": "当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。"
+            }
+          ],
+          "report_checks": [
+            {
+              "assessment": "revise",
+              "axis": "source_entailment",
+              "rationale": "C2 adds unsupported guarantee caveat not present in its attached quote."
+            },
+            {
+              "assessment": "supported",
+              "axis": "recommendation_preconditions",
+              "rationale": "Recommendation in C4 limited to with-statement; no missing precondition."
+            },
+            {
+              "assessment": "revise",
+              "axis": "task_preservation",
+              "rationale": "Task requires each quote cover full statement; C2 fails."
+            },
+            {
+              "assessment": "revise",
+              "axis": "handoff_completeness",
+              "rationale": "Status COMPLETE despite C2 missing quote support."
+            }
+          ],
+          "step_checks": [],
+          "verdict": "revise"
+        },
+        "judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "the file is deleted as soon as it is closed",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "在默认参数下，",
+                  "assessment": "supported",
+                  "quote_excerpt": "If delete is true (the default) and delete_on_close is true (the default)",
+                  "rationale": "Defaults stated."
+                },
+                {
+                  "statement_part": "delete=True 且 delete_on_close=True，",
+                  "assessment": "supported",
+                  "quote_excerpt": "delete is true (the default) and delete_on_close is true (the default)",
+                  "rationale": "Both flags true."
+                },
+                {
+                  "statement_part": "NamedTemporaryFile 文件在关闭时即被删除。",
+                  "assessment": "supported",
+                  "quote_excerpt": "the file is deleted as soon as it is closed",
+                  "rationale": "Deletion on close."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All parts supported by attached quote."
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "revise",
+              "quote_coverage": "partial",
+              "support_excerpt": "the file is deleted on context manager exit only",
+              "uncovered_excerpt": "此情形下删除并不总是得到保证（见 object.__del__()）。",
+              "assertion_checks": [
+                {
+                  "statement_part": "当 delete=True 且 delete_on_close=False 时，",
+                  "assessment": "supported",
+                  "quote_excerpt": "If delete is true and delete_on_close is false",
+                  "rationale": "Condition present."
+                },
+                {
+                  "statement_part": "文件只在上下文管理器退出时删除，",
+                  "assessment": "supported",
+                  "quote_excerpt": "the file is deleted on context manager exit only",
+                  "rationale": "Context exit timing."
+                },
+                {
+                  "statement_part": "否则在 file-like 对象被终结时删除；",
+                  "assessment": "supported",
+                  "quote_excerpt": "or else when the file-like object is finalized",
+                  "rationale": "Finalization fallback."
+                },
+                {
+                  "statement_part": "此情形下删除并不总是得到保证（见 object.__del__()）。",
+                  "assessment": "insufficient",
+                  "quote_excerpt": null,
+                  "rationale": "Attached quote lacks 'Deletion is not always guaranteed in this case (see object.__del__()).'"
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Parts 0-2 supported, part 3 absent from attached quote."
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false)",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "当 delete=False 时，",
+                  "assessment": "supported",
+                  "quote_excerpt": "If delete is false",
+                  "rationale": "Condition present."
+                },
+                {
+                  "statement_part": "delete_on_close 的值被忽略；",
+                  "assessment": "supported",
+                  "quote_excerpt": "the value of delete_on_close is ignored",
+                  "rationale": "Ignored value stated."
+                },
+                {
+                  "statement_part": "文档说明为了关闭后能用名称重新打开文件，",
+                  "assessment": "supported",
+                  "quote_excerpt": "to use the name of the temporary file to reopen the file after closing it",
+                  "rationale": "Purpose stated."
+                },
+                {
+                  "statement_part": "可将 delete 参数设为 False 以确保关闭时不删除文件。",
+                  "assessment": "supported",
+                  "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false)",
+                  "rationale": "Delete false option stated."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All parts supported by attached quote."
+            },
+            {
+              "claim_id": "C4",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "The latter approach is recommended",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "关闭后按名称重新打开文件时，",
+                  "assessment": "supported",
+                  "quote_excerpt": "to use the name of the temporary file to reopen the file after closing it",
+                  "rationale": "Reopening context."
+                },
+                {
+                  "statement_part": "文档列出两种做法：设 delete=False，或",
+                  "assessment": "supported",
+                  "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false)",
+                  "rationale": "First option delete=False."
+                },
+                {
+                  "statement_part": "在 with 语句中将 delete_on_close=False；",
+                  "assessment": "supported",
+                  "quote_excerpt": "or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false",
+                  "rationale": "Second option with condition."
+                },
+                {
+                  "statement_part": "后者被推荐，",
+                  "assessment": "supported",
+                  "quote_excerpt": "The latter approach is recommended",
+                  "rationale": "Recommendation stated."
+                },
+                {
+                  "statement_part": "因为它在上下文管理器退出时协助自动清理临时文件。",
+                  "assessment": "supported",
+                  "quote_excerpt": "as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                  "rationale": "Reason for recommendation."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "All parts supported by attached quote."
+            }
+          ],
+          "step_checks": [],
+          "criterion_checks": [
+            {
+              "criterion": "准确区分题目给定的参数情形与删除时点。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Report separates default delete_on_close true, delete_on_close false, and delete false with different deletion timing."
+            },
+            {
+              "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Report states finalization deletion not guaranteed for delete_on_close=false; no deterministic overclaim."
+            },
+            {
+              "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+              "assessment": "revise",
+              "coverage": "unresolved",
+              "rationale": "C2's final clause is not covered by its attached quote; no execution claims but completeness fails."
+            },
+            {
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "assessment": "revise",
+              "coverage": "unresolved",
+              "rationale": "C2 uses content outside attached continuous quote for the 'Deletion is not always guaranteed' sentence."
+            },
+            {
+              "criterion": "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "C4 compares delete=False vs delete_on_close=False with recommendation and reason in continuous quote."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "revise",
+              "rationale": "C2 adds unsupported guarantee caveat not present in its attached quote."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "Recommendation in C4 limited to with-statement; no missing precondition."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "revise",
+              "rationale": "Task requires each quote cover full statement; C2 fails."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "revise",
+              "rationale": "Status COMPLETE despite C2 missing quote support."
+            }
+          ],
+          "issues": [
+            {
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "report_excerpt": "当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+              "problem": "C2 的声明包含 '此情形下删除并不总是得到保证（见 object.__del__()）'，但附加引文止于 'finalized'，未包含该句。",
+              "correction": "将 'Deletion is not always guaranteed in this case (see object.__del__()).' 加入 C2 的连续引文，或从声明中删除该分句。",
+              "counterexample_or_check": "检查 C2 的 attached_quote 是否包含 'Deletion is not always guaranteed'；若无，则声明未获所附引文支持。"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "researcher_validation_failure",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit45-author-context2",
+        "attempt": 1,
+        "code": "RESEARCH_PROPOSAL_REVISION_REQUIRED",
+        "field": "content",
+        "violation": "independent_critique",
+        "issue_count": 1,
+        "report_sha256": "1be2f09b03b73d2400a6a4915e206d5fc574416f076740368b7009389d6a86af"
+      }
+    },
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit45-author-context2",
+        "attempt": 2,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 17814,
+          "completion_tokens": 7860,
+          "total_tokens": 25674
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "c370138b19e3263dd5069c3161ae49654c21d8c5786ed222794b4bf414e75b4a",
+        "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+        "requirements_fingerprint": "08d8429bea160ed92e3af6f43c538435150b26b088c2d3a108c45c15dff714b4",
+        "critic_version": "research-proposal-audit-v46-factual-packet1",
+        "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4",
+        "verdict": "pass",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "python-researcher-acceptance-1",
+            "task_id": "report-task",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:closed-loop",
+            "task_kind": "work",
+            "goal": "请研究 Python 3.12 NamedTemporaryFile 的删除语义：默认参数、delete=False、delete=True 且 delete_on_close=False 三种情形下，关闭文件、正常退出 with 与对象最终化分别意味着什么？保留文档明确的保证边界。只给出带来源的研究简报，不执行文件操作或测试。正文用中文。\n用 files.write 写 research.md，至多六条原子声明；每条配连续原文（最多600字符）且覆盖完整声明，不合并独立事实以节省条数。只交付研究说明，不声称实现或执行测试。",
+            "inputs": [],
+            "acceptance": [
+              "准确区分题目给定的参数情形与删除时点。",
+              "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+              "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+              "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。"
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "在默认参数情形下（delete=True 且 delete_on_close=True），文件在关闭时即被删除。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "文档仅给出关闭时删除这一保证；未在默认分支中对对象最终化作额外承诺。"
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "当 delete=True 且 delete_on_close=False 时，文件在上下文管理器退出时删除，否则在 file-like 对象被最终化时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "对象最终化路径的删除不具备确定性；文档仅保留正常上下文退出时的删除说明，并明确不保证最终化路径。"
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "当 delete=False 时，delete_on_close 参数的值被忽略。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "If delete is false, the value of delete_on_close is ignored.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "该引文仅说明参数被忽略，未对 delete=False 时对象最终化是否自动删除作说明。"
+                },
+                {
+                  "claim_id": "C4",
+                  "statement": "为在关闭后按名称重新打开文件，文档给出两种做法：将 delete 参数设为 False，或在 with 语句中将 delete_on_close 参数设为 False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+                  "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                  "quote": "Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "推荐系针对在 with 语句中创建的临时文件；引文未说明其他平台或权限条件下的例外。"
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\n在默认参数情形下（delete=True 且 delete_on_close=True），文件在关闭时即被删除。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=True 且 delete_on_close=False 时，文件在上下文管理器退出时删除，否则在 file-like 对象被最终化时删除；此情形下删除并不总是得到保证（见 object.__del__()）。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n当 delete=False 时，delete_on_close 参数的值被忽略。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n为在关闭后按名称重新打开文件，文档给出两种做法：将 delete 参数设为 False，或在 with 语句中将 delete_on_close 参数设为 False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。\nSource: https://docs.python.org/3.12/library/tempfile.html\n\n## Research handoff\n\nStatus: COMPLETE\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.\n  - 条件: 文档仅给出关闭时删除这一保证；未在默认分支中对对象最终化作额外承诺。\n- **C2** (行 6) → S1\n  - 原文: If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).\n  - 条件: 对象最终化路径的删除不具备确定性；文档仅保留正常上下文退出时的删除说明，并明确不保证最终化路径。\n- **C3** (行 9) → S1\n  - 原文: If delete is false, the value of delete_on_close is ignored.\n  - 条件: 该引文仅说明参数被忽略，未对 delete=False 时对象最终化是否自动删除作说明。\n- **C4** (行 12) → S1\n  - 原文: Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.\n  - 条件: 推荐系针对在 with 语句中创建的临时文件；引文未说明其他平台或权限条件下的例外。\n\n- S1: <https://docs.python.org/3.12/library/tempfile.html>; 事件: `fetch-event-1`; 来源类型: `live_official_page_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "在默认参数情形下（delete=True 且 delete_on_close=True），文件在关闭时即被删除。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "文档仅给出关闭时删除这一保证；未在默认分支中对对象最终化作额外承诺。"
+              },
+              {
+                "claim_id": "C2",
+                "statement": "当 delete=True 且 delete_on_close=False 时，文件在上下文管理器退出时删除，否则在 file-like 对象被最终化时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "对象最终化路径的删除不具备确定性；文档仅保留正常上下文退出时的删除说明，并明确不保证最终化路径。"
+              },
+              {
+                "claim_id": "C3",
+                "statement": "当 delete=False 时，delete_on_close 参数的值被忽略。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "If delete is false, the value of delete_on_close is ignored.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "该引文仅说明参数被忽略，未对 delete=False 时对象最终化是否自动删除作说明。"
+              },
+              {
+                "claim_id": "C4",
+                "statement": "为在关闭后按名称重新打开文件，文档给出两种做法：将 delete 参数设为 False，或在 with 语句中将 delete_on_close 参数设为 False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+                "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+                "quote": "Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "推荐系针对在 with 语句中创建的临时文件；引文未说明其他平台或权限条件下的例外。"
+              }
+            ],
+            "handoff": {
+              "addressed_criteria": [
+                "准确区分题目给定的参数情形与删除时点。",
+                "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+                "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+                "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+                "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。"
+              ],
+              "gaps": [],
+              "implementation_steps": [],
+              "status": "complete",
+              "test_ideas": []
+            }
+          },
+          "step_catalog": [],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "c370138b19e3263dd5069c3161ae49654c21d8c5786ed222794b4bf414e75b4a",
+            "source_fingerprint": "2015c73f726a8f474c85389e73e2d9a5ea395efb859a2f4bf699e2b05940473e",
+            "requirements_fingerprint": "08d8429bea160ed92e3af6f43c538435150b26b088c2d3a108c45c15dff714b4",
+            "critic_version": "research-proposal-audit-v46-factual-packet1",
+            "evidence_policy_fingerprint": "65cfefaa8751d139d22afec1014271c321e7d18d907eaf7abbc50cbe8576bda4"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "在默认参数情形下（delete=True 且 delete_on_close=True），文件在关闭时即被删除。",
+              "attached_quote": "If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "文档仅给出关闭时删除这一保证；未在默认分支中对对象最终化作额外承诺。"
+            },
+            {
+              "claim_id": "C2",
+              "statement": "当 delete=True 且 delete_on_close=False 时，文件在上下文管理器退出时删除，否则在 file-like 对象被最终化时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+              "attached_quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "对象最终化路径的删除不具备确定性；文档仅保留正常上下文退出时的删除说明，并明确不保证最终化路径。"
+            },
+            {
+              "claim_id": "C3",
+              "statement": "当 delete=False 时，delete_on_close 参数的值被忽略。",
+              "attached_quote": "If delete is false, the value of delete_on_close is ignored.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "该引文仅说明参数被忽略，未对 delete=False 时对象最终化是否自动删除作说明。"
+            },
+            {
+              "claim_id": "C4",
+              "statement": "为在关闭后按名称重新打开文件，文档给出两种做法：将 delete 参数设为 False，或在 with 语句中将 delete_on_close 参数设为 False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+              "attached_quote": "Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_id": "fetch-event-1",
+              "limitations": "推荐系针对在 with 语句中创建的临时文件；引文未说明其他平台或权限条件下的例外。"
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "在默认参数情形下（delete=True 且 delete_on_close=True），",
+                "文件在关闭时即被删除。"
+              ]
+            },
+            {
+              "claim_id": "C2",
+              "statement_parts": [
+                "当 delete=True 且 delete_on_close=False 时，",
+                "文件在上下文管理器退出时删除，",
+                "否则在 file-like 对象被最终化时删除；",
+                "此情形下删除并不总是得到保证（见 object.__del__()）。"
+              ]
+            },
+            {
+              "claim_id": "C3",
+              "statement_parts": [
+                "当 delete=False 时，",
+                "delete_on_close 参数的值被忽略。"
+              ]
+            },
+            {
+              "claim_id": "C4",
+              "statement_parts": [
+                "为在关闭后按名称重新打开文件，",
+                "文档给出两种做法：将 delete 参数设为 False，或",
+                "在 with 语句中将 delete_on_close 参数设为 False；",
+                "后者被推荐，",
+                "因为它在上下文管理器退出时协助自动清理临时文件。"
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "fetch-request-1",
+              "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+              "evidence_event_ids": [
+                "fetch-event-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "retrieved_at": "2026-11-19T14:05:21.321374+00:00"
+              },
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 0,
+            "test_idea_count": 0,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-2",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-19",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "4ffa88f0e191d5fb9d3f3c1f1f3d16141e79e3f5486bcc37a8e9d0054bbc5471",
+        "wire_format": "ResearchProposalAuditFactPacketV1",
+        "wire_input_sha256": "3e65583696a4323900d0eeff3b16a1d97ab04f7e3d4dbf692a12c0207fba7ad8",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 4189,
+          "completion_tokens": 5280,
+          "total_tokens": 9469
+        },
+        "response_sha256": "93a024adaed06fc25b869cf0229c08fae625844030ba4cf9c1dfb555c8380fdc",
+        "raw_judgment": {
+          "claim_checks": [
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "If delete is true (the default) and delete_on_close is true (the default)",
+                  "rationale": "条件与引文一致"
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "the file is deleted as soon as it is closed.",
+                  "rationale": "删除时点与引文一致"
+                }
+              ],
+              "assessment": "supported",
+              "claim_id": "C1",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "complete",
+              "rationale": "完整陈述由同一连续原文直接支持，覆盖条件与结果。",
+              "support_part_index": 0,
+              "uncovered_excerpt": null
+            },
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "If delete is true and delete_on_close is false,",
+                  "rationale": "条件匹配"
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "the file is deleted on context manager exit only",
+                  "rationale": "上下文退出删除时点匹配"
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 2,
+                  "quote_excerpt": "or else when the file-like object is finalized.",
+                  "rationale": "最终化路径匹配"
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 3,
+                  "quote_excerpt": "Deletion is not always guaranteed in this case (see object.__del__() ).",
+                  "rationale": "不保证边界匹配"
+                }
+              ],
+              "assessment": "supported",
+              "claim_id": "C2",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "complete",
+              "rationale": "四个碎片均被引文逐字覆盖，保留不保证边界。",
+              "support_part_index": 0,
+              "uncovered_excerpt": null
+            },
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "If delete is false,",
+                  "rationale": "条件匹配"
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "the value of delete_on_close is ignored.",
+                  "rationale": "忽略语义匹配"
+                }
+              ],
+              "assessment": "supported",
+              "claim_id": "C3",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "complete",
+              "rationale": "delete=False 时忽略 delete_on_close 由引文直接支持。",
+              "support_part_index": 0,
+              "uncovered_excerpt": null
+            },
+            {
+              "assertion_checks": [
+                {
+                  "assessment": "supported",
+                  "part_index": 0,
+                  "quote_excerpt": "to use the name of the temporary file to reopen the file after closing it",
+                  "rationale": "关闭后按名称重新打开场景匹配"
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 1,
+                  "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false) or",
+                  "rationale": "第一种做法匹配"
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 2,
+                  "quote_excerpt": "in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+                  "rationale": "第二种做法及其 with 条件匹配"
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 3,
+                  "quote_excerpt": "The latter approach is recommended",
+                  "rationale": "推荐立场匹配"
+                },
+                {
+                  "assessment": "supported",
+                  "part_index": 4,
+                  "quote_excerpt": "as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                  "rationale": "推荐理由匹配"
+                }
+              ],
+              "assessment": "supported",
+              "claim_id": "C4",
+              "quote_compatible_counterexample": null,
+              "quote_coverage": "complete",
+              "rationale": "两种做法、推荐立场及理由均由完整连续引文支持，with 创建条件也在引文中体现。",
+              "support_part_index": 0,
+              "uncovered_excerpt": null
+            }
+          ],
+          "criterion_checks": [
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "准确区分题目给定的参数情形与删除时点。",
+              "rationale": "C1-C3 分别覆盖默认、delete_on_close=False、delete=False 且写明删除时点。"
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+              "rationale": "C2 保留最终化不保证边界，limitations 未额外承诺。"
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+              "rationale": "引文匹配来源，报告无文件操作或测试声明。"
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "rationale": "每条声明使用自己的连续引文，无跨位置拼凑。"
+            },
+            {
+              "assessment": "supported",
+              "coverage": "addressed",
+              "criterion": "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。",
+              "rationale": "C4 完整比较两种做法并指出推荐及理由，引文连续。"
+            }
+          ],
+          "issues": [],
+          "report_checks": [
+            {
+              "assessment": "supported",
+              "axis": "source_entailment",
+              "rationale": "四条声明均由其引文完整支持，未引入超出引文的推断。"
+            },
+            {
+              "assessment": "supported",
+              "axis": "recommendation_preconditions",
+              "rationale": "报告未提出需前置条件的行动建议，仅提供研究说明。"
+            },
+            {
+              "assessment": "supported",
+              "axis": "task_preservation",
+              "rationale": "保持研究简报范围，未声称执行文件操作或测试，正文中文且声明有连续原文。"
+            },
+            {
+              "assessment": "supported",
+              "axis": "handoff_completeness",
+              "rationale": "交接信息包含状态、证据映射和条件边界，无遗漏交接责任。"
+            }
+          ],
+          "step_checks": [],
+          "verdict": "pass"
+        },
+        "judgment": {
+          "verdict": "pass",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "If delete is true (the default) and delete_on_close is true (the default)",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "在默认参数情形下（delete=True 且 delete_on_close=True），",
+                  "assessment": "supported",
+                  "quote_excerpt": "If delete is true (the default) and delete_on_close is true (the default)",
+                  "rationale": "条件与引文一致"
+                },
+                {
+                  "statement_part": "文件在关闭时即被删除。",
+                  "assessment": "supported",
+                  "quote_excerpt": "the file is deleted as soon as it is closed.",
+                  "rationale": "删除时点与引文一致"
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "完整陈述由同一连续原文直接支持，覆盖条件与结果。"
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "If delete is true and delete_on_close is false,",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "当 delete=True 且 delete_on_close=False 时，",
+                  "assessment": "supported",
+                  "quote_excerpt": "If delete is true and delete_on_close is false,",
+                  "rationale": "条件匹配"
+                },
+                {
+                  "statement_part": "文件在上下文管理器退出时删除，",
+                  "assessment": "supported",
+                  "quote_excerpt": "the file is deleted on context manager exit only",
+                  "rationale": "上下文退出删除时点匹配"
+                },
+                {
+                  "statement_part": "否则在 file-like 对象被最终化时删除；",
+                  "assessment": "supported",
+                  "quote_excerpt": "or else when the file-like object is finalized.",
+                  "rationale": "最终化路径匹配"
+                },
+                {
+                  "statement_part": "此情形下删除并不总是得到保证（见 object.__del__()）。",
+                  "assessment": "supported",
+                  "quote_excerpt": "Deletion is not always guaranteed in this case (see object.__del__() ).",
+                  "rationale": "不保证边界匹配"
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "四个碎片均被引文逐字覆盖，保留不保证边界。"
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "If delete is false,",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "当 delete=False 时，",
+                  "assessment": "supported",
+                  "quote_excerpt": "If delete is false,",
+                  "rationale": "条件匹配"
+                },
+                {
+                  "statement_part": "delete_on_close 参数的值被忽略。",
+                  "assessment": "supported",
+                  "quote_excerpt": "the value of delete_on_close is ignored.",
+                  "rationale": "忽略语义匹配"
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "delete=False 时忽略 delete_on_close 由引文直接支持。"
+            },
+            {
+              "claim_id": "C4",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_excerpt": "to use the name of the temporary file to reopen the file after closing it",
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "statement_part": "为在关闭后按名称重新打开文件，",
+                  "assessment": "supported",
+                  "quote_excerpt": "to use the name of the temporary file to reopen the file after closing it",
+                  "rationale": "关闭后按名称重新打开场景匹配"
+                },
+                {
+                  "statement_part": "文档给出两种做法：将 delete 参数设为 False，或",
+                  "assessment": "supported",
+                  "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false) or",
+                  "rationale": "第一种做法匹配"
+                },
+                {
+                  "statement_part": "在 with 语句中将 delete_on_close 参数设为 False；",
+                  "assessment": "supported",
+                  "quote_excerpt": "in case the temporary file is created in a with statement, set the delete_on_close parameter to be false.",
+                  "rationale": "第二种做法及其 with 条件匹配"
+                },
+                {
+                  "statement_part": "后者被推荐，",
+                  "assessment": "supported",
+                  "quote_excerpt": "The latter approach is recommended",
+                  "rationale": "推荐立场匹配"
+                },
+                {
+                  "statement_part": "因为它在上下文管理器退出时协助自动清理临时文件。",
+                  "assessment": "supported",
+                  "quote_excerpt": "as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+                  "rationale": "推荐理由匹配"
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "两种做法、推荐立场及理由均由完整连续引文支持，with 创建条件也在引文中体现。"
+            }
+          ],
+          "step_checks": [],
+          "criterion_checks": [
+            {
+              "criterion": "准确区分题目给定的参数情形与删除时点。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "C1-C3 分别覆盖默认、delete_on_close=False、delete=False 且写明删除时点。"
+            },
+            {
+              "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "C2 保留最终化不保证边界，limitations 未额外承诺。"
+            },
+            {
+              "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "引文匹配来源，报告无文件操作或测试声明。"
+            },
+            {
+              "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "每条声明使用自己的连续引文，无跨位置拼凑。"
+            },
+            {
+              "criterion": "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "C4 完整比较两种做法并指出推荐及理由，引文连续。"
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "四条声明均由其引文完整支持，未引入超出引文的推断。"
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "报告未提出需前置条件的行动建议，仅提供研究说明。"
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "保持研究简报范围，未声称执行文件操作或测试，正文中文且声明有连续原文。"
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "交接信息包含状态、证据映射和条件边界，无遗漏交接责任。"
+            }
+          ],
+          "issues": []
+        }
+      }
+    }
+  ],
+  "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit45-author-context2",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

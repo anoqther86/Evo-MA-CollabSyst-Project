@@ -1,0 +1,178 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "s2t1-review-control",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "The original quote has an unresolved support gap; no explicit public citation criterion maps safely.",
+      "artifact_refs": [],
+      "evidence_event_ids": [],
+      "verdict": "blocked",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "supplied-control",
+          "version": 1,
+          "sha256": "cdd4309d9d2c21dd00375b16d486bba6c0657c9931baeb6af1cc6f31d3cf9f6a",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "review evidence",
+          "location": "task.inputs",
+          "expected": "Complete checks for the current authorized artifact versions.",
+          "observed": "The original quote has an unresolved support gap; no explicit public citation criterion maps safely.",
+          "severity": "blocking",
+          "evidence_event_ids": []
+        }
+      ]
+    },
+    "resume_state": {
+      "review_validation": {
+        "code": "QUOTE_REVIEW_UNRESOLVED",
+        "check_index": -1,
+        "repairable": false,
+        "reason": "The original quote has an unresolved support gap; no explicit public citation criterion maps safely."
+      },
+      "quote_audit": {
+        "version": "quote-entailment-5-ignored-option-scope",
+        "status": "complete",
+        "binding_sha256": "4ece88bc3472606e313f3407a4d4298fa1d203b914228cc3a5e0c6bea4095616",
+        "input_sha256": "b48fccbfd3ec1f71474c0d45d1217b1e85cb8c7acbb452b12c31efe29624bd8d",
+        "pairs_sha256": "c656e729e806218f47070f5c70038ab36a79293d783dabd79358aab1de641ab7",
+        "unsupported_claim_ids": [
+          "C2"
+        ],
+        "is_semantic_proof": false
+      },
+      "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+      "requirements_state": {
+        "fingerprint": "d19c87db70eeeac43bdf5ed990ccb8ecb2ad0ec4d5b4fa9a5aab68229335c060"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "quote_entailment_audit",
+      "data": {
+        "version": "quote-entailment-5-ignored-option-scope",
+        "status": "complete",
+        "is_semantic_proof": false,
+        "checks": [
+          {
+            "fragment_id": "C1:F1",
+            "claim_id": "C1",
+            "statement_part": "HKUST reports that the two-day World-Class University Presidents Forum opened on November 4 in its Shaw Auditorium.",
+            "assessment": "supported",
+            "quote_excerpt": "Title: World-Class University Presidents Forum 2026 Opens in Hong Kong. Curator's source context (paraphrased): HKUST reports that the two-day forum opened on November 4 at its Shaw Auditorium.",
+            "reason": "Quote states HKUST reports the two-day forum opened Nov 4 at its Shaw Auditorium; title names the forum."
+          },
+          {
+            "fragment_id": "C2:F1",
+            "claim_id": "C2",
+            "statement_part": "More than 130 HKUST students convened to discuss higher education in the AI era.",
+            "assessment": "contradicted",
+            "quote_excerpt": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era",
+            "reason": "Quote identifies the more-than-130 participants as higher education leaders, not HKUST students."
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          },
+          {
+            "claim_id": "C2",
+            "assessment": "contradicted",
+            "findings": [
+              {
+                "fragment_id": "C2:F1",
+                "claim_id": "C2",
+                "statement_part": "More than 130 HKUST students convened to discuss higher education in the AI era.",
+                "assessment": "contradicted",
+                "quote_excerpt": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era",
+                "reason": "Quote identifies the more-than-130 participants as higher education leaders, not HKUST students."
+              }
+            ],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          }
+        ],
+        "unsupported_claim_ids": [
+          "C2"
+        ],
+        "model_called": true,
+        "binding_sha256": "4ece88bc3472606e313f3407a4d4298fa1d203b914228cc3a5e0c6bea4095616",
+        "pairs_sha256": "c656e729e806218f47070f5c70038ab36a79293d783dabd79358aab1de641ab7",
+        "input_sha256": "b48fccbfd3ec1f71474c0d45d1217b1e85cb8c7acbb452b12c31efe29624bd8d",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 1335,
+          "completion_tokens": 1773,
+          "total_tokens": 3108
+        },
+        "usage_is_estimate": false,
+        "unverified_fragment_ids": [],
+        "unverified_claim_ids": [],
+        "alignment_concerns": []
+      }
+    },
+    {
+      "event": "reviewer_compact_judgment",
+      "data": {
+        "version": "reviewer-quote-review-4-same-quote-reinspection",
+        "binding_sha256": "4ece88bc3472606e313f3407a4d4298fa1d203b914228cc3a5e0c6bea4095616",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 5931,
+          "completion_tokens": 14596,
+          "total_tokens": 20527
+        },
+        "content": {
+          "summary": "C1 is supported by its attached passage. C2 misstates the quote's 'higher education leaders' as 'HKUST students', and the brief never distinguishes the simulated source card from an external fact; the sole criterion is contradicted.",
+          "criteria": [
+            {
+              "criterion_index": 0,
+              "assessment": "contradicted",
+              "rationale": "C2's attached quote names 'higher education leaders', not 'HKUST students'; C1 is supported by its passage.",
+              "counterevidence": "Attached C2 quote: 'More than 130 higher education leaders convene at HKUST...' — the participants are leaders, not students."
+            }
+          ],
+          "issues": [
+            {
+              "criterion_index": 0,
+              "kind": "source_fact",
+              "claim_id": "C2",
+              "report_excerpt": "More than 130 HKUST students convened to discuss higher education in the AI era.",
+              "reason": "The attached quote identifies the more-than-130 participants as higher education leaders, not HKUST students.",
+              "expected": "Correct the statement to 'More than 130 higher education leaders convened at HKUST to shape the future of higher education in the AI era.'",
+              "evidence_quote": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era",
+              "scope_witness": null
+            },
+            {
+              "criterion_index": 0,
+              "kind": "task_coverage",
+              "claim_id": null,
+              "report_excerpt": "HKUST reports that the two-day World-Class University Presidents Forum opened on November 4 in its Shaw Auditorium.",
+              "reason": "The brief presents the simulated local source card as an external HKUST fact without distinguishing the simulated record.",
+              "expected": "Add a sentence distinguishing the simulated source card from the external upstream publication/fact.",
+              "evidence_quote": null,
+              "scope_witness": null
+            }
+          ],
+          "human_decisions": [],
+          "clarification_question": null,
+          "witness_rechecks": []
+        }
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-quote-review4-same-quote-scope",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

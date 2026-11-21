@@ -1,6 +1,7 @@
 """Fixed B worker for one public-contract step, with explicit mock/real startup."""
 
 import argparse
+import hashlib
 from contextlib import redirect_stdout
 import json
 import os
@@ -112,20 +113,32 @@ def main():
     mode.add_argument("--mock", action="store_true")
     mode.add_argument("--real", action="store_true")
     parser.add_argument("--budget-ledger", type=Path, help="Legacy-only trusted ledger override.")
-    parser.add_argument("--provider", choices=PROVIDERS, default="deepseek")
-    parser.add_argument("--agent-version", choices=AGENT_VERSIONS, default="v1")
-    parser.add_argument("--budget-profile", choices=BUDGET_PROFILES, default="legacy")
+    parser.add_argument("--provider", choices=(*PROVIDERS, "hkgai"))
+    parser.add_argument("--agent-version", choices=AGENT_VERSIONS)
+    parser.add_argument("--source-mode", choices=("web", "local_only"),
+                        help="Use assigned prompt and files as sources for v4; disable search tools.")
+    parser.add_argument("--budget-profile", choices=(*BUDGET_PROFILES, "course"))
     parser.add_argument("--reflect", action="store_true", help="Trusted v3 learning-phase reflection only.")
     parser.add_argument("--cache-layout", choices=("on", "off"), default="on",
                         help="Trusted v4 prompt-layout ablation; never read from case JSON.")
     args = parser.parse_args()
+    course = args.budget_profile == "course" or args.provider == "hkgai" or (
+        args.real and args.budget_profile is None and args.provider is None)
+    args.provider = args.provider or ("hkgai" if course else "deepseek")
+    args.agent_version = args.agent_version or ("v4" if course else "v1")
+    args.budget_profile = args.budget_profile or ("course" if course else "legacy")
+    args.source_mode = args.source_mode or ("local_only" if course else "web")
     started = time.monotonic()
     execution_id = "role-b-step"
     model = None
     reflection_result = None
     selected_mode = "real" if args.real else "mock"
     try:
-        profile = select_profile(args.provider, args.agent_version, args.budget_profile)
+        if course and (args.provider, args.agent_version, args.budget_profile) != ("hkgai", "v4", "course"):
+            raise ValueError("The course runtime requires the course credential and the current Role B agents.")
+        profile = None if course else select_profile(args.provider, args.agent_version, args.budget_profile)
+        if args.source_mode == "local_only" and args.agent_version != "v4":
+            raise ValueError("Local materials require agent v4.")
         if args.cache_layout == "off" and (args.budget_profile not in {"experiment-v4", "reviewer-repair-v4", "application-v4", "application-repair-v4", "research-recovery-v42"} or args.agent_version != "v4"):
             raise ValueError("Cache-layout ablation requires a v4 campaign and agent v4.")
         if args.reflect and (args.budget_profile != "experiment-v3" or args.agent_version != "v3"):
@@ -141,7 +154,11 @@ def main():
             raise ValueError("Only B roles are available in this fixed worker.")
         if args.budget_profile == "reviewer-repair-v4" and task.assigned_agent != "reviewer":
             raise ValueError("Reviewer repair v4 is restricted to reviewer tasks.")
-        if args.real:
+        if args.real and course:
+            from evo_ma.providers.course import Client
+            run_key = hashlib.sha256(task.run_id.encode()).hexdigest()
+            model = Client.from_env(Path("/control") / "course" / run_key, 48)
+        elif args.real:
             model = build_client(profile, os.environ, Path("/control"), legacy_ledger_path=args.budget_ledger)
         else:
             model = MockModelClient(case.get("model_responses", []))
@@ -162,8 +179,12 @@ def main():
                 from evo_ma.agents.reviewer import ReviewerAgentV4
                 agent_type = ResearcherAgentV4 if task.assigned_agent == "researcher" else ReviewerAgentV4
                 options = {"cache_layout": args.cache_layout == "on"}
-                if args.budget_profile == "research-recovery-v42" and task.assigned_agent == "researcher":
+                if args.source_mode == "local_only":
+                    options["source_mode"] = args.source_mode
+                if (course or args.budget_profile == "research-recovery-v42") and task.assigned_agent == "researcher":
                     options["proposal_audit"] = True
+                if course and task.assigned_agent == "reviewer":
+                    options["quote_preflight"] = True
                 agent = agent_type(**options)
             elif args.agent_version == "v3":
                 from evo_ma.agents.researcher import ResearcherAgentV3

@@ -1,0 +1,141 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_part_index": 0,
+        "uncovered_excerpt": "HKUST identifies the event as the World-Class University Presidents Forum 2026.",
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "revise",
+            "quote_excerpt": "Title: World-Class University Presidents Forum 2026 Opens in Hong Kong.",
+            "rationale": "Title is source metadata, not HKUST's identification of the event; no attributed HKUST wording."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "The event name appears only in the card's title metadata, not as an HKUST identification."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "Curator's source context (paraphrased): HKUST reports that the two-day forum opened on November 4 at its Shaw Auditorium.",
+            "rationale": "Curator paraphrase attributes the two-day, Nov 4, Shaw Auditorium opening to HKUST."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "The attached paraphrase explicitly attributes the opening details to HKUST."
+      },
+      {
+        "claim_id": "C3",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_part_index": 1,
+        "uncovered_excerpt": "According to HKUST,",
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "revise",
+            "quote_excerpt": null,
+            "rationale": "No attached wording attributes the convening to HKUST; the verbatim excerpt is unattributed."
+          },
+          {
+            "part_index": 1,
+            "assessment": "supported",
+            "quote_excerpt": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era",
+            "rationale": "Verbatim excerpt states the count, venue and purpose."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "The content is verbatim but the HKUST attribution is not present in the attached quote."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [
+          "C3"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief states participants are higher education leaders, per the verbatim excerpt.",
+        "effect_trace": "Advice repeats C3's participant identification; C3's attribution is defective but the participant fact is verbatim.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Reporting step repeats a checked claim's verbatim participant fact; no extra condition."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "assessment": "revise",
+        "coverage": "addressed",
+        "rationale": "C1 and C3's HKUST attribution are not supported by the attached quote; C2 is supported."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "revise",
+        "rationale": "C1 and C3 attribute to HKUST without attached HKUST wording; C2 is grounded."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "supported",
+        "rationale": "The single handoff step has no unhandled precondition and repeats a checked fact."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "supported",
+        "rationale": "Brief covers event, date, venue, participants and AI relevance as requested."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "supported",
+        "rationale": "Handoff status, step and gaps are present; no implementation/testing required."
+      }
+    ],
+    "issues": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "report_excerpt": {
+          "claim_id": "C1"
+        },
+        "problem": "C1 says HKUST identifies the event, but the attached quote only shows the event name in the card's title metadata.",
+        "correction": "Attribute the event name to the source card's title metadata, or drop the claim that HKUST identifies it.",
+        "counterexample_or_check": "Quote contains 'Title: World-Class University Presidents Forum 2026 Opens in Hong Kong' but no HKUST identification wording."
+      },
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "report_excerpt": {
+          "claim_id": "C3"
+        },
+        "problem": "C3 attributes the convening to HKUST, but the verbatim excerpt is unattributed and the paraphrase covers only the opening.",
+        "correction": "Attribute the convening to the source card's verbatim excerpt, or supply attached HKUST wording for it.",
+        "counterexample_or_check": "Verbatim excerpt states the convening without any HKUST attribution."
+      }
+    ]
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 6403,
+    "completion_tokens": 1008,
+    "total_tokens": 7411
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 6844.000000040978
+}

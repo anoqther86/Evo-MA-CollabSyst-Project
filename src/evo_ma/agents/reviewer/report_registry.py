@@ -5,6 +5,7 @@ from html import unescape
 import re
 
 from evo_ma.agents.evidence import normalize_whitespace, source_evidence, quote_matches
+from evo_ma.agents.local_materials import LOCAL_URI
 from evo_ma.contracts import canonical_json
 from .agent import _blocked, _ref_key, _refs_in_data
 from .v2 import _read_evidence
@@ -27,7 +28,7 @@ Do not use missing_support_checks to claim a full page lacks a fact when only th
 report's own quotation is inadequate. Other documents use the original format.
 """
 _ENTRY = re.compile(r'^- \*\*([A-Za-z0-9][A-Za-z0-9_.:-]{0,63})\*\* \((?:line|lines|行) ([0-9]{1,8})(?:–([0-9]{1,8}))?\) → (S\d+)$')
-_SOURCE = re.compile(r'^- (S\d+): <(https?://[^>]+)>; (?:event|事件): `([^`]+)`; (?:origin|来源类型): `[^`]*`(?:; .*)?$')
+_SOURCE = re.compile(r'^- (S\d+): <(https?://[^>]+|' + LOCAL_URI + r')>; (?:event|事件): `([^`]+)`; (?:origin|来源类型): `[^`]*`(?:; .*)?$')
 _TOKEN = re.compile(r'\{\{report_claim:([A-Za-z0-9][A-Za-z0-9_.:-]{0,63})\}\}')
 
 

@@ -1,0 +1,96 @@
+{
+  "request_id": "afd9b0e0b9bb49e7836f25250aa7c7f9",
+  "result": {
+    "ok": true,
+    "content": {
+      "summary": "C1、C2 的删除时点与保证边界准确；C3 的“不会自动删除”及 C4 的推荐清理句未被所附连续原文完整覆盖，需补证或收窄。",
+      "criteria": [
+        {
+          "criterion_index": 0,
+          "assessment": "supported",
+          "rationale": "报告区分了默认参数、delete=True 且 delete_on_close=False、delete=False 三种情形，并分别对应关闭、退出上下文/最终化与不自动删除的时点。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 1,
+          "assessment": "supported",
+          "rationale": "C2 明确写出最终化删除并非总是得到保证并引用 object.__del__()，未作超出文档的确定性承诺。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 2,
+          "assessment": "supported",
+          "rationale": "未声称执行文件操作或测试；C1-C4 均标注同一官方来源页面，所附引文与页面大体一致，无虚假出处。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 3,
+          "assessment": "contradicted",
+          "rationale": "C3 的“文件不会被自动删除”和 C4 的“文档推荐后者以便在退出上下文时自动清理”未由各自实际所附连续原文完整覆盖。",
+          "counterevidence": "C3 原文只说明 delete_on_close 被忽略及关闭时避免删除；C4 原文止于 set delete_on_close=false，未包含推荐与自动清理句。"
+        }
+      ],
+      "issues": [
+        {
+          "criterion_index": 3,
+          "kind": "quote_support",
+          "claim_id": "C3",
+          "report_excerpt": "当 delete=False 时，delete_on_close 的值被忽略，文件不会被自动删除。",
+          "reason": "所附原文未覆盖最终化等全部自动删除场景，仅说明关闭时避免删除及 delete_on_close 被忽略。",
+          "expected": "将 C3 收窄为关闭/上下文中不会自动删除，或补充同一连续原文中证明最终化也不自动删除的语句。",
+          "evidence_quote": null,
+          "scope_witness": null
+        },
+        {
+          "criterion_index": 3,
+          "kind": "quote_support",
+          "claim_id": "C4",
+          "report_excerpt": "若要在关闭后通过文件名重新打开临时文件，应设置 delete=False；若在 with 语句中创建，则可设置 delete_on_close=False，文档推荐后者以便在退出上下文时自动清理。",
+          "reason": "所附原文没有推荐后者及自动清理的连续句，不能支持结尾推荐部分。",
+          "expected": "在 C4 所附引文后连续补上 'The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.'，或删去推荐句仅保留两种设置方式。",
+          "evidence_quote": null,
+          "scope_witness": null
+        }
+      ],
+      "human_decisions": [],
+      "clarification_question": null,
+      "witness_rechecks": [
+        {
+          "fragment_id": "C3:F3",
+          "assessment": "insufficient",
+          "quote_excerpt": null,
+          "scope_relation": "narrower_scope",
+          "counterexample": null,
+          "reason": "整段原文只说 delete_on_close 被忽略及关闭时避免删除，未明确最终化也不自动删除，不能支持无条件“文件不会被自动删除”。"
+        }
+      ]
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 12939,
+      "completion_tokens": 13898,
+      "total_tokens": 26837
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 113572.06327499989
+  },
+  "provider_usage": {
+    "prompt_tokens": 12939,
+    "completion_tokens": 13898,
+    "total_tokens": 26837,
+    "prompt_cache_hit_tokens": 640,
+    "prompt_cache_miss_tokens": 12299,
+    "prompt_tokens_details": {
+      "cached_tokens": 640
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 640,
+    "miss_tokens": 12299,
+    "cached_tokens": 640,
+    "prompt_tokens": 12939
+  }
+}

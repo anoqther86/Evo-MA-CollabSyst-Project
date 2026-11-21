@@ -64,6 +64,18 @@ def test_unambiguous_mixed_current_ids_and_literals_work_but_duplicate_aliases_d
         validate_handoff(expand_handoff_criteria(raw, bound), bound)
 
 
+def test_full_criterion_digest_binds_current_order_just_like_short_id():
+    bound = task().model_copy(update={"acceptance": ["Preserve values.", "Report gaps."]})
+    digest = criterion_catalog(bound)["criteria_fingerprint"]
+    raw = compact_report(bound)["resume_state"]["handoff"]
+    raw["addressed_criteria"][0] = f"criterion:{digest}:0"
+    assert validate_handoff(expand_handoff_criteria(raw, bound), bound)["addressed_criteria"] == bound.acceptance
+    for invalid in (f"criterion:{digest[:-1]}:0", f"criterion:{digest}:00", f"criterion:{digest}:2"):
+        raw["addressed_criteria"][0] = invalid
+        with pytest.raises(HandoffError, match="stale"):
+            expand_handoff_criteria(raw, bound)
+
+
 def test_id_selection_preserves_explicit_partial_gaps_and_exact_literal_mode():
     bound = task().model_copy(update={"acceptance": ["Explain mode limits.", "Explain recovery behavior."]})
     ids = [row["criterion_id"] for row in criterion_catalog(bound)["rows"]]

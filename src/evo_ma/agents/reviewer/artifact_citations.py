@@ -8,7 +8,9 @@ from html import unescape
 from html.parser import HTMLParser
 import re
 
+from evo_ma.agents.evidence import quote_matches, source_evidence
 from .agent import _ref_key, _refs_in_data
+from .report_registry import _ENTRY, report_registry
 from .v2 import URL_PATTERN, _read_evidence
 
 HTML_MEDIA = frozenset({'text/html', 'application/xhtml+xml'})
@@ -95,6 +97,8 @@ def artifact_citation_urls(task, context):
     refs = {_ref_key(ref): ref for ref in task.inputs}
     reads, _ = _read_evidence(task.inputs, context)
     found = set()
+    registry = report_registry(task, context)
+    sources = source_evidence(context)
     for receipt, _ in reads:
         bound = [refs[key] for key in _refs_in_data(receipt.data) if key in refs]
         text = receipt.data['text']
@@ -102,5 +106,23 @@ def artifact_citation_urls(task, context):
         if bound and all(ref.media_type in HTML_MEDIA for ref in bound):
             found.update(html_reference_urls(text))
         else:
+            if registry['status'] == 'ready' and len(bound) == 1:
+                # A URL inside a literal quote belongs to the quoted source.
+                # Other occurrences in claims, conditions and explicit reference
+                # lists still establish independent report citations.
+                quoted = {pair['claim_id']: pair['quote'] for pair in registry['pairs']
+                          if pair['report_sha256'] == bound[0].sha256 and any(
+                              not source.partial and pair['source_url'] in source.urls
+                              and quote_matches(pair['quote'], source.text) for source in sources)}
+                lines = text.splitlines(keepends=True)
+                appendix = next((i for i, line in enumerate(lines)
+                                 if line.rstrip('\r\n') in {'## Evidence', '## 证据'}), len(lines))
+                for index in range(appendix + 2, len(lines)):
+                    entry = _ENTRY.fullmatch(lines[index - 1].rstrip('\r\n'))
+                    if entry and entry[1] in quoted:
+                        line = re.fullmatch(r'  - (?:Quote|原文): (.+)', lines[index].rstrip('\r\n'))
+                        if line and unescape(line[1]) == quoted[entry[1]]:
+                            lines[index] = '\n'
+                text = ''.join(lines)
             found.update(document_reference_urls(text))
     return found

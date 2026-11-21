@@ -81,6 +81,22 @@ def test_fixed_reason_codes_identify_failure_without_relaxing_rules(mutation, re
     assert captured.value.reason == reason
 
 
+def test_local_handoff_preserves_longer_explicit_gaps_and_both_profiles_remain_bounded():
+    local, web = ResearcherAgentV4(source_mode="local_only"), ResearcherAgentV4()
+    bound = task()
+    reason = ("This document covers the sampled population. " * 13).strip()
+    row = {"status": "partial", "addressed_criteria": [], "gaps": [{"criterion": bound.goal,
+           "reason": reason, "next_action": "Request the missing population breakdown."}],
+           "implementation_steps": [], "test_ideas": []}
+    assert 500 < len(reason) < 800
+    assert validate_handoff(row, bound, gap_char_limit=local.gap_char_limit) == row
+    with pytest.raises(HandoffError):
+        validate_handoff(row, bound, gap_char_limit=web.gap_char_limit)
+    row["gaps"][0]["reason"] = "g" * 801
+    with pytest.raises(HandoffError):
+        validate_handoff(row, bound, gap_char_limit=local.gap_char_limit)
+
+
 def test_criterion_repair_receives_exact_contract_and_is_audited_only_after_format_fixed():
     criteria = ["Keep exact field values in arrival order.", "Explain the source's mode restriction."]
     bound = task().model_copy(update={"acceptance": criteria})

@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('deepseek', 'hkust-deepseek', 'hkgai')]
-    [string]$Provider = 'deepseek',
+    [string]$Provider = 'hkgai',
     [switch]$PrepareOnly
 )
 

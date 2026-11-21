@@ -1,0 +1,346 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "c1",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_excerpt": "Title: World-Class University Presidents Forum 2026 Opens in Hong Kong.",
+        "uncovered_excerpt": "opened in Hong Kong, according to the university's own account.",
+        "assertion_checks": [
+          {
+            "statement_part": "HKUST's World-Class University Presidents Forum 2026 opened in Hong Kong,",
+            "assessment": "revise",
+            "quote_excerpt": "Title: World-Class University Presidents Forum 2026 Opens in Hong Kong.",
+            "rationale": "A title asserts an opening; it does not establish the event actually occurred in Hong Kong."
+          },
+          {
+            "statement_part": " according to the university's own account.",
+            "assessment": "supported",
+            "quote_excerpt": "Source metadata: HKUST.",
+            "rationale": "Metadata attributes the title to HKUST, matching the attribution clause."
+          }
+        ],
+        "quote_compatible_counterexample": "The title could be a scheduled/announced opening while the event was postponed or held elsewhere.",
+        "rationale": "Title metadata supports the naming/attribution but not the occurrence claim."
+      },
+      {
+        "claim_id": "c2",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_excerpt": "the two-day forum opened on November 4 at its Shaw Auditorium.",
+        "uncovered_excerpt": "The forum is described as a two-day event that opened on November 4 at HKUST's Shaw Auditorium.",
+        "assertion_checks": [
+          {
+            "statement_part": "The forum is described as a two-day event that opened on November 4 at HKUST's Shaw Auditorium.",
+            "assessment": "revise",
+            "quote_excerpt": "the two-day forum opened on November 4 at its Shaw Auditorium.",
+            "rationale": "Paraphrase supports the description, but 'its' antecedent and the year are not in this sentence."
+          }
+        ],
+        "quote_compatible_counterexample": "The paraphrase's 'its' could refer to a different venue owner, and the year is inferred, not stated.",
+        "rationale": "Curator paraphrase is not verbatim and omits the year; scope is only 'described as'."
+      },
+      {
+        "claim_id": "c3",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_excerpt": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era",
+        "uncovered_excerpt": "convened at HKUST",
+        "assertion_checks": [
+          {
+            "statement_part": "More than 130 higher education leaders convened at HKUST to shape the future of higher education in the AI era.",
+            "assessment": "revise",
+            "quote_excerpt": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era",
+            "rationale": "Headline present tense 'convene' does not establish past-tense 'convened' as an accomplished fact."
+          }
+        ],
+        "quote_compatible_counterexample": "The headline could be a pre-event announcement; leaders may not yet have convened.",
+        "rationale": "Present-tense headline cannot support the past-tense occurrence assertion."
+      },
+      {
+        "claim_id": "c4",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_excerpt": "to shape the future of higher education in the AI era",
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "statement_part": "The forum's stated AI relevance is framing the future of higher education in the AI era.",
+            "assessment": "supported",
+            "quote_excerpt": "to shape the future of higher education in the AI era",
+            "rationale": "Excerpt directly states the AI-era framing; claim is scoped to 'stated relevance'."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Claim is carefully limited to the framing the excerpt itself states."
+      },
+      {
+        "claim_id": "c5",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_excerpt": "Publication date 2026-11-04. Title: World-Class University Presidents Forum 2026 Opens in Hong Kong.",
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "statement_part": "The upstream publication is dated 2026-11-04 and ",
+            "assessment": "supported",
+            "quote_excerpt": "Publication date 2026-11-04.",
+            "rationale": "Metadata states the publication date exactly."
+          },
+          {
+            "statement_part": "is titled 'World-Class University Presidents Forum 2026 Opens in Hong Kong'.",
+            "assessment": "supported",
+            "quote_excerpt": "Title: World-Class University Presidents Forum 2026 Opens in Hong Kong.",
+            "rationale": "Metadata states the title verbatim."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Both conjuncts are literally present in the attached metadata quote."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [
+          "c1",
+          "c2",
+          "c3",
+          "c4",
+          "c5"
+        ],
+        "task_basis_quote": "Write an English reporting brief identifying the event, when and where it opened, who convened, and its AI relevance. Attribute the account to the university.",
+        "preconditions": [
+          {
+            "condition": "Attribution wording matches the source's actual attribution level",
+            "status": "handled",
+            "task_quote": "Attribute the account to the university.",
+            "report_branch_quote": "Draft the brief as an English news item attributing the account to HKUST, e.g. 'HKUST reports that...' for every material assertion."
+          },
+          {
+            "condition": "Occurrence claims are hedged to match title/paraphrase evidence",
+            "status": "handled",
+            "task_quote": "distinguish a simulated record from an external fact",
+            "report_branch_quote": "Label the account as drawn from a supplied local study card (a simulated record) and avoid presenting it as fresh web retrieval or independent confirmation."
+          },
+          {
+            "condition": "Past-tense 'convened' is not asserted as accomplished fact",
+            "status": "unhandled",
+            "task_quote": null,
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [
+          "c1",
+          "c3"
+        ],
+        "allowed_boundary_scenario": "Drafting the lead sentence as 'HKUST's forum opened in Hong Kong' with no hedge, using only the title metadata.",
+        "effect_trace": "Step 0 instructs attribution for every material assertion, but the lead still asserts the opening as fact; c1/c3 quotes only support a title and a present-tense headline.",
+        "counterexample_found": true,
+        "assessment": "revise",
+        "rationale": "Attribution is handled, but occurrence/past-tense assertions exceed the attached quotes."
+      },
+      {
+        "step_index": 1,
+        "premise_claim_ids": [
+          "c2",
+          "c3"
+        ],
+        "task_basis_quote": "identifying the event, when and where it opened, who convened, and its AI relevance",
+        "preconditions": [
+          {
+            "condition": "Venue 'Shaw Auditorium' is supported for this forum",
+            "status": "handled",
+            "task_quote": "when and where it opened",
+            "report_branch_quote": "Lead with the event, opening date and venue (Shaw Auditorium), then the convening of more than 130 higher education leaders, then the AI-era framing."
+          },
+          {
+            "condition": "November 4 year is not asserted beyond the source",
+            "status": "handled",
+            "task_quote": "distinguish a simulated record from an external fact",
+            "report_branch_quote": "Check that the November 4 opening is not presented with a year the source passage does not state."
+          },
+          {
+            "condition": "'Convened' past tense is supported",
+            "status": "unhandled",
+            "task_quote": null,
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [
+          "c3"
+        ],
+        "allowed_boundary_scenario": "Leading with 'more than 130 leaders convened' as an accomplished fact from a present-tense headline.",
+        "effect_trace": "Ordering is fine, but the lead asserts past-tense convening that the headline 'convene' does not establish.",
+        "counterexample_found": true,
+        "assessment": "revise",
+        "rationale": "Venue/date handled; past-tense convening remains unsupported by c3's quote."
+      },
+      {
+        "step_index": 2,
+        "premise_claim_ids": [
+          "c1",
+          "c2"
+        ],
+        "task_basis_quote": "Use the supplied source snapshots and distinguish a simulated record from an external fact.",
+        "preconditions": [
+          {
+            "condition": "Simulated-record labeling is applied to the account",
+            "status": "handled",
+            "task_quote": "distinguish a simulated record from an external fact",
+            "report_branch_quote": "Label the account as drawn from a supplied local study card (a simulated record) and avoid presenting it as fresh web retrieval or independent confirmation."
+          },
+          {
+            "condition": "No fresh-retrieval or independent-confirmation framing",
+            "status": "handled",
+            "task_quote": "Use the supplied source snapshots",
+            "report_branch_quote": "avoid presenting it as fresh web retrieval or independent confirmation."
+          },
+          {
+            "condition": "Attribution does not overstate occurrence",
+            "status": "unhandled",
+            "task_quote": null,
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [
+          "c1"
+        ],
+        "allowed_boundary_scenario": "Labeling the card as simulated while still stating the opening as an established external fact.",
+        "effect_trace": "Labeling is applied, but the body still asserts the opening as fact, conflicting with the simulated-record caveat.",
+        "counterexample_found": true,
+        "assessment": "revise",
+        "rationale": "Labeling handled, but occurrence overstatement undercuts the simulated-record distinction."
+      },
+      {
+        "step_index": 3,
+        "premise_claim_ids": [
+          "c4"
+        ],
+        "task_basis_quote": "its AI relevance",
+        "preconditions": [
+          {
+            "condition": "AI relevance kept at framing level only",
+            "status": "handled",
+            "task_quote": "its AI relevance",
+            "report_branch_quote": "Keep the AI relevance at the level the source supports: the forum's framing of higher education in the AI era, not specific campus AI deployments."
+          },
+          {
+            "condition": "No specific AI programs/tools asserted",
+            "status": "handled",
+            "task_quote": "distinguish a simulated record from an external fact",
+            "report_branch_quote": "Check that no specific AI program, tool or campus deployment is asserted beyond the source's AI-era framing."
+          },
+          {
+            "condition": "AI-era framing attributed to the forum, not to HKUST generally",
+            "status": "handled",
+            "task_quote": "its AI relevance",
+            "report_branch_quote": "the forum's framing of higher education in the AI era"
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Stating the forum 'showcased AI deployments' rather than 'framed higher education in the AI era'.",
+        "effect_trace": "Step 3 correctly limits AI relevance to framing; no unsupported deployment claim is introduced.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "AI scope is correctly bounded to the framing the c4 quote supports."
+      },
+      {
+        "step_index": 4,
+        "premise_claim_ids": [],
+        "task_basis_quote": "The team owns implementation, release, client-facing recommendations and publication.",
+        "preconditions": [
+          {
+            "condition": "Routing to team is a task policy, not an API property",
+            "status": "guaranteed",
+            "task_quote": "The team owns implementation, release, client-facing recommendations and publication.",
+            "report_branch_quote": "Route the draft to the team for implementation, release, client-facing recommendations and publication, which the team owns."
+          },
+          {
+            "condition": "No external API behavior asserted by routing",
+            "status": "handled",
+            "task_quote": "The team owns implementation, release, client-facing recommendations and publication.",
+            "report_branch_quote": "Route the draft to the team for implementation, release, client-facing recommendations and publication, which the team owns."
+          },
+          {
+            "condition": "Routing does not imply independent verification",
+            "status": "handled",
+            "task_quote": "distinguish a simulated record from an external fact",
+            "report_branch_quote": "avoid presenting it as fresh web retrieval or independent confirmation."
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Routing the draft while implying the team will independently verify the event.",
+        "effect_trace": "Routing is a pure task policy; no API property is asserted, and the simulated-record caveat is preserved.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Pure task-policy routing with no external API claim."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "assessment": "revise",
+        "coverage": "unresolved",
+        "rationale": "c1 and c3 assert occurrence/past-tense convening beyond their attached quotes; c2 relies on paraphrase."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "revise",
+        "rationale": "c1/c3 occurrence and past-tense convening exceed title and present-tense headline quotes."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "revise",
+        "rationale": "Steps 0-2 assert the opening/convening as fact without hedging to the title/headline evidence."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "supported",
+        "rationale": "Event, date, venue, conveners and AI relevance are all covered as the task requests."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "revise",
+        "rationale": "Handoff declares status COMPLETE and gaps empty despite c1/c2/c3 partial quote coverage."
+      }
+    ],
+    "issues": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "report_excerpt": "HKUST's World-Class University Presidents Forum 2026 opened in Hong Kong, according to the university's own account.",
+        "problem": "c1's attached quote is only source metadata (title/date); a title does not establish that the event actually opened in Hong Kong.",
+        "correction": "Hedge the occurrence to the source's level, e.g. 'HKUST's card announces/titles the forum as opening in Hong Kong', or retrieve a body sentence stating the opening.",
+        "counterexample_or_check": "The title could be a pre-event announcement while the forum was postponed or held elsewhere."
+      },
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "report_excerpt": "More than 130 higher education leaders convened at HKUST to shape the future of higher education in the AI era.",
+        "problem": "c3's attached quote is a present-tense headline ('convene'), which does not establish past-tense 'convened' as an accomplished fact.",
+        "correction": "Use the headline's tense ('convene') or retrieve a body sentence confirming the leaders actually convened.",
+        "counterexample_or_check": "The headline could be a pre-event announcement; leaders may not yet have convened."
+      },
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "report_excerpt": "The forum is described as a two-day event that opened on November 4 at HKUST's Shaw Auditorium.",
+        "problem": "c2's attached quote is a curator paraphrase whose 'its' antecedent and year are not stated; the claim presents it as a description without flagging the paraphrase/inference.",
+        "correction": "Mark the sentence as a curator paraphrase with inferred year, or retrieve a verbatim sentence naming HKUST's Shaw Auditorium and the year.",
+        "counterexample_or_check": "'its' could refer to a different venue owner, and the year is inferred from title/date, not stated."
+      }
+    ]
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 9364,
+    "completion_tokens": 3194,
+    "total_tokens": 12558
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 11109.000000054948
+}

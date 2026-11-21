@@ -1,0 +1,135 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "A blue-sealed box goes to shelf Linden.",
+            "rationale": "Quote literally assigns blue-sealed box to shelf Linden."
+          },
+          {
+            "part_index": 1,
+            "assessment": "supported",
+            "quote_excerpt": "A green-sealed box goes to shelf Rowan.",
+            "rationale": "Quote literally assigns green-sealed box to shelf Rowan."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Both assignments are stated verbatim in the attached quote; no counterexample remains."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [],
+        "task_basis_quote": null,
+        "preconditions": [],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "A box of any seal colour is presented to the clerk.",
+        "effect_trace": "Reading the seal colour is a prerequisite action; it produces the colour needed for later routing but asserts no routing outcome.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Neutral intake step; no factual or policy premise needed."
+      },
+      {
+        "step_index": 1,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "A box with a blue seal is presented.",
+        "effect_trace": "Routes the blue-sealed box to shelf Linden, matching C1's first assignment.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "C1's quote directly supports routing blue seals to Linden."
+      },
+      {
+        "step_index": 2,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "A box with a green seal is presented.",
+        "effect_trace": "Routes the green-sealed box to shelf Rowan, matching C1's second assignment and the task's requested green-seal instruction.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "C1's quote directly supports routing green seals to Rowan."
+      },
+      {
+        "step_index": 3,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [
+          {
+            "condition": "The card covers only blue and green seals, so other colours are unaddressed.",
+            "status": "handled",
+            "task_quote": null,
+            "report_branch_quote": "If the seal is neither blue nor green, hold the box and refer it to the supervisor, since the card covers only those two colours (C1)."
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "A box with a red seal is presented.",
+        "effect_trace": "Holds the box and refers it to the supervisor rather than routing it, safely excluding the unaddressed colours.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Report branch explicitly checks the neither-blue-nor-green condition before relying on it."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.",
+        "assessment": "supported",
+        "coverage": "addressed",
+        "rationale": "Both assignments and the green-seal routing instruction are stated and grounded in C1."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "supported",
+        "rationale": "C1's quote literally entails both assignments; no unsupported factual claim."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "supported",
+        "rationale": "The only added condition (neither colour) is explicitly handled by the hold-and-refer branch."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "supported",
+        "rationale": "Both assignments and the green-seal routing instruction are delivered as requested."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "supported",
+        "rationale": "Handoff states status, steps, tests and evidence; no required deliverable missing."
+      }
+    ],
+    "issues": []
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 4964,
+    "completion_tokens": 880,
+    "total_tokens": 5844
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 6265.999999945052
+}

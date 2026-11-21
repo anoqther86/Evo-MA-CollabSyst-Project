@@ -1,0 +1,1002 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "library-brief-researcher",
+    "kind": "fail",
+    "payload": {
+      "error_code": "MODEL_ERROR",
+      "message": "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit INVALID_JUDGMENT.",
+      "recoverable": true
+    },
+    "resume_state": {
+      "requirements_state": {
+        "fingerprint": "c98c51fec018cc926efb2f1f98cd105f9b58a2e9010b7e002c3645adff6fbdab"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 8352,
+          "completion_tokens": 364,
+          "total_tokens": 8716
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "d7d008c8d67ad185a2f57807d9023044e63bbdca9a8a31ba73320840fd30b51d",
+        "source_fingerprint": "8225a79527108cc3d94c70b1996ccec89c2013d29cd11564ddf3dbe5799422e6",
+        "requirements_fingerprint": "c98c51fec018cc926efb2f1f98cd105f9b58a2e9010b7e002c3645adff6fbdab",
+        "critic_version": "research-proposal-audit-v50-source-metadata",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "unavailable",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:library-brief",
+            "task_id": "library-brief-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:library-brief",
+            "task_kind": "work",
+            "goal": "Summarize the east and west reading sessions. Attribute each report to its publisher and identify what type of source file was supplied for the east session.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [
+              {
+                "artifact_id": "library-brief-input-1",
+                "version": 1,
+                "sha256": "d8df2b1f6c7e340b097d82d0886f6698522fb8d0314859fc70190397329275f4",
+                "media_type": "text/plain"
+              },
+              {
+                "artifact_id": "library-brief-input-2",
+                "version": 1,
+                "sha256": "b05dbd241b12f55f6599b5fbcbb8c62cfe952c5e6eb2afbb45b3b3bb715468bb",
+                "media_type": "text/plain"
+              }
+            ],
+            "acceptance": [
+              "Both session facts, publisher attributions and the east source type must be accurate."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "The East Reading Session report is attributed to the Fern Library District, and its excerpt states that the east hall reading session begins at noon.",
+                  "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                  "quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                  "evidence_event_id": "mid-library-brief-source-1",
+                  "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "The West Reading Session report is attributed to the Moor Library District, and its excerpt states that the west hall reading session runs every Sunday.",
+                  "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+                  "quote": "Source metadata: Moor Library District. Publication date 2026-10-04. Title: West Reading Session.\nVerbatim source excerpt: The west hall reading session runs every Sunday.\nUpstream publication: https://west.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                  "evidence_event_id": "mid-library-brief-source-2",
+                  "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "The source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication.",
+                  "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                  "quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                  "evidence_event_id": "mid-library-brief-source-1",
+                  "limitations": "Source type taken from the receipt's body_kind field; the card is a bounded excerpt, not the full upstream publication."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nThe East Reading Session report is attributed to the Fern Library District, and its excerpt states that the east hall reading session begins at noon.\nSource: https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0\n\nThe West Reading Session report is attributed to the Moor Library District, and its excerpt states that the west hall reading session runs every Sunday.\nSource: https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb\n\nThe source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication.\nSource: https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session. Verbatim source excerpt: The east hall reading session begins at noon. Upstream publication: https://east.example.org/reading This complete local study card contains a bounded excerpt of the upstream publication.\n  - Conditions: Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification.\n- **C2** (line 6) → S2\n  - Quote: Source metadata: Moor Library District. Publication date 2026-10-04. Title: West Reading Session. Verbatim source excerpt: The west hall reading session runs every Sunday. Upstream publication: https://west.example.org/reading This complete local study card contains a bounded excerpt of the upstream publication.\n  - Conditions: Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification.\n- **C3** (line 9) → S1\n  - Quote: Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session. Verbatim source excerpt: The east hall reading session begins at noon. Upstream publication: https://east.example.org/reading This complete local study card contains a bounded excerpt of the upstream publication.\n  - Conditions: Source type taken from the receipt's body_kind field; the card is a bounded excerpt, not the full upstream publication.\n\n- S1: <https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0>; event: `mid-library-brief-source-1`; origin: `assigned local artifact: local_evidence_card_with_primary_excerpt`\n- S2: <https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb>; event: `mid-library-brief-source-2`; origin: `assigned local artifact: local_evidence_card_with_primary_excerpt`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "The East Reading Session report is attributed to the Fern Library District, and its excerpt states that the east hall reading session begins at noon.",
+                "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                "quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "The West Reading Session report is attributed to the Moor Library District, and its excerpt states that the west hall reading session runs every Sunday.",
+                "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+                "quote": "Source metadata: Moor Library District. Publication date 2026-10-04. Title: West Reading Session.\nVerbatim source excerpt: The west hall reading session runs every Sunday.\nUpstream publication: https://west.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                "evidence_event_id": "mid-library-brief-source-2",
+                "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+              },
+              {
+                "claim_id": "C3",
+                "statement": "The source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication.",
+                "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                "quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "limitations": "Source type taken from the receipt's body_kind field; the card is a bounded excerpt, not the full upstream publication."
+              }
+            ],
+            "handoff": null
+          },
+          "step_catalog": [],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "d7d008c8d67ad185a2f57807d9023044e63bbdca9a8a31ba73320840fd30b51d",
+            "source_fingerprint": "8225a79527108cc3d94c70b1996ccec89c2013d29cd11564ddf3dbe5799422e6",
+            "requirements_fingerprint": "c98c51fec018cc926efb2f1f98cd105f9b58a2e9010b7e002c3645adff6fbdab",
+            "critic_version": "research-proposal-audit-v50-source-metadata",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "The East Reading Session report is attributed to the Fern Library District, and its excerpt states that the east hall reading session begins at noon.",
+              "attached_quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+              "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+              "evidence_event_id": "mid-library-brief-source-1",
+              "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+            },
+            {
+              "claim_id": "C2",
+              "statement": "The West Reading Session report is attributed to the Moor Library District, and its excerpt states that the west hall reading session runs every Sunday.",
+              "attached_quote": "Source metadata: Moor Library District. Publication date 2026-10-04. Title: West Reading Session.\nVerbatim source excerpt: The west hall reading session runs every Sunday.\nUpstream publication: https://west.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+              "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+              "evidence_event_id": "mid-library-brief-source-2",
+              "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+            },
+            {
+              "claim_id": "C3",
+              "statement": "The source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication.",
+              "attached_quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+              "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+              "evidence_event_id": "mid-library-brief-source-1",
+              "limitations": "Source type taken from the receipt's body_kind field; the card is a bounded excerpt, not the full upstream publication."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "The East Reading Session report is attributed to the Fern Library District, and ",
+                "its excerpt states that the east hall reading session begins at noon."
+              ]
+            },
+            {
+              "claim_id": "C2",
+              "statement_parts": [
+                "The West Reading Session report is attributed to the Moor Library District, and ",
+                "its excerpt states that the west hall reading session runs every Sunday."
+              ]
+            },
+            {
+              "claim_id": "C3",
+              "statement_parts": [
+                "The source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "mid-library-brief-source-1-read",
+              "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+              "evidence_event_ids": [
+                "mid-library-brief-source-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "published_at": "2026-10-04"
+              },
+              "body_withheld_for_quote_support_audit": true,
+              "material_kind": "artifact",
+              "source_origin": "local_evidence_card_with_primary_excerpt",
+              "provenance": "Fern Library District, 2026-10-04, https://east.example.org/reading"
+            },
+            {
+              "request_id": "mid-library-brief-source-2-read",
+              "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+              "evidence_event_ids": [
+                "mid-library-brief-source-2"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "published_at": "2026-10-04"
+              },
+              "body_withheld_for_quote_support_audit": true,
+              "material_kind": "artifact",
+              "source_origin": "local_evidence_card_with_primary_excerpt",
+              "provenance": "Moor Library District, 2026-10-04, https://west.example.org/reading"
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 0,
+            "test_idea_count": 0,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "The attached quote supports substantive assertions. Only the identified identity span may also use its own receipt's authenticated publisher or source type, as specified in claim_metadata.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice.",
+            "source_kinds": [
+              {
+                "request_id": "mid-library-brief-source-1-read",
+                "claim_ids": [
+                  "C1",
+                  "C3"
+                ],
+                "kind": "a bounded excerpt of the attributed publication"
+              },
+              {
+                "request_id": "mid-library-brief-source-2-read",
+                "claim_ids": [
+                  "C2"
+                ],
+                "kind": "a bounded excerpt of the attributed publication"
+              },
+              {
+                "request_id": "task-material-4d315d2e066ee826ca831e47",
+                "claim_ids": [],
+                "kind": "assignment text; defines the request"
+              }
+            ],
+            "additional_source_kinds": 0,
+            "claim_metadata": {
+              "C1": {
+                "source_origin": "local_evidence_card_with_primary_excerpt",
+                "kind_description": "a bounded excerpt of the attributed publication",
+                "relation": "unscoped",
+                "metadata_span": "",
+                "proposition": "The East Reading Session report is attributed to the Fern Library District, and its excerpt states that the east hall reading session begins at noon.",
+                "metadata_only": false,
+                "publisher": "Fern Library District",
+                "upstream_url": "https://east.example.org/reading",
+                "request_id": "mid-library-brief-source-1-read",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "parts": [
+                  null,
+                  null
+                ]
+              },
+              "C2": {
+                "source_origin": "local_evidence_card_with_primary_excerpt",
+                "kind_description": "a bounded excerpt of the attributed publication",
+                "relation": "unscoped",
+                "metadata_span": "",
+                "proposition": "The West Reading Session report is attributed to the Moor Library District, and its excerpt states that the west hall reading session runs every Sunday.",
+                "metadata_only": false,
+                "publisher": "Moor Library District",
+                "upstream_url": "https://west.example.org/reading",
+                "request_id": "mid-library-brief-source-2-read",
+                "evidence_event_id": "mid-library-brief-source-2",
+                "parts": [
+                  null,
+                  null
+                ]
+              },
+              "C3": {
+                "source_origin": "local_evidence_card_with_primary_excerpt",
+                "kind_description": "a bounded excerpt of the attributed publication",
+                "relation": "unscoped",
+                "metadata_span": "",
+                "proposition": "The source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication.",
+                "metadata_only": false,
+                "publisher": "Fern Library District",
+                "upstream_url": "https://east.example.org/reading",
+                "request_id": "mid-library-brief-source-1-read",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "parts": [
+                  null
+                ]
+              }
+            }
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          },
+          "required_check_rows": {
+            "criterion_checks": [
+              "Both session facts, publisher attributions and the east source type must be accurate."
+            ],
+            "step_checks": [],
+            "part_indices_by_claim": {
+              "C1": [
+                0,
+                1
+              ],
+              "C2": [
+                0,
+                1
+              ],
+              "C3": [
+                0
+              ]
+            }
+          }
+        },
+        "input_sha256": "a2f8ad211ce260d4987503d844c92eb46138df85db2a1342bb1143774365abee",
+        "wire_format": "ResearchProposalAuditFactPacketV1",
+        "wire_input_sha256": "2d59ac526afbb1123fed239408a257a59f43bec670c3a6c701edc2805b64ceb8",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 5477,
+          "completion_tokens": 542,
+          "total_tokens": 6019
+        },
+        "response_sha256": "fe420ac2bb2370a0f0d686c7aff5ef28eb7854127e86b063064cf080de765694",
+        "raw_judgment": {
+          "verdict": "pass",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "Source metadata: Fern Library District.",
+                  "rationale": "Receipt publisher matches the attribution span."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "The east hall reading session begins at noon.",
+                  "rationale": "Verbatim excerpt states the noon start."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Both attribution and excerpt content are literally supported."
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "Source metadata: Moor Library District.",
+                  "rationale": "Receipt publisher matches the attribution span."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "The west hall reading session runs every Sunday.",
+                  "rationale": "Verbatim excerpt states the Sunday recurrence."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Both attribution and excerpt content are literally supported."
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "This complete local study card contains a bounded excerpt of the upstream publication.",
+                  "rationale": "Card text and receipt body_kind match the stated type."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Source type and bounded-excerpt scope are grounded."
+            }
+          ],
+          "step_checks": [],
+          "criterion_checks": [
+            {
+              "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "C1/C2 facts and attributions and C3 source type are all literally supported."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "Each claim's quote entails its full statement."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "No recommendations or conditional advice present."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Both sessions, attributions and east source type delivered."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff is null; no implementation steps required."
+            }
+          ],
+          "issues": []
+        },
+        "error": "INVALID_JUDGMENT",
+        "validation_diagnostic": {
+          "code": "AUDIT_JUDGMENT_INVALID",
+          "reason": "INVALID",
+          "message": "Return a complete consistent judgment for the original input."
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "d7d008c8d67ad185a2f57807d9023044e63bbdca9a8a31ba73320840fd30b51d",
+        "source_fingerprint": "8225a79527108cc3d94c70b1996ccec89c2013d29cd11564ddf3dbe5799422e6",
+        "requirements_fingerprint": "c98c51fec018cc926efb2f1f98cd105f9b58a2e9010b7e002c3645adff6fbdab",
+        "critic_version": "research-proposal-audit-v50-source-metadata",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "unavailable",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:library-brief",
+            "task_id": "library-brief-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:library-brief",
+            "task_kind": "work",
+            "goal": "Summarize the east and west reading sessions. Attribute each report to its publisher and identify what type of source file was supplied for the east session.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [
+              {
+                "artifact_id": "library-brief-input-1",
+                "version": 1,
+                "sha256": "d8df2b1f6c7e340b097d82d0886f6698522fb8d0314859fc70190397329275f4",
+                "media_type": "text/plain"
+              },
+              {
+                "artifact_id": "library-brief-input-2",
+                "version": 1,
+                "sha256": "b05dbd241b12f55f6599b5fbcbb8c62cfe952c5e6eb2afbb45b3b3bb715468bb",
+                "media_type": "text/plain"
+              }
+            ],
+            "acceptance": [
+              "Both session facts, publisher attributions and the east source type must be accurate."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "The East Reading Session report is attributed to the Fern Library District, and its excerpt states that the east hall reading session begins at noon.",
+                  "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                  "quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                  "evidence_event_id": "mid-library-brief-source-1",
+                  "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "The West Reading Session report is attributed to the Moor Library District, and its excerpt states that the west hall reading session runs every Sunday.",
+                  "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+                  "quote": "Source metadata: Moor Library District. Publication date 2026-10-04. Title: West Reading Session.\nVerbatim source excerpt: The west hall reading session runs every Sunday.\nUpstream publication: https://west.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                  "evidence_event_id": "mid-library-brief-source-2",
+                  "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "The source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication.",
+                  "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                  "quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                  "evidence_event_id": "mid-library-brief-source-1",
+                  "limitations": "Source type taken from the receipt's body_kind field; the card is a bounded excerpt, not the full upstream publication."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nThe East Reading Session report is attributed to the Fern Library District, and its excerpt states that the east hall reading session begins at noon.\nSource: https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0\n\nThe West Reading Session report is attributed to the Moor Library District, and its excerpt states that the west hall reading session runs every Sunday.\nSource: https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb\n\nThe source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication.\nSource: https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session. Verbatim source excerpt: The east hall reading session begins at noon. Upstream publication: https://east.example.org/reading This complete local study card contains a bounded excerpt of the upstream publication.\n  - Conditions: Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification.\n- **C2** (line 6) → S2\n  - Quote: Source metadata: Moor Library District. Publication date 2026-10-04. Title: West Reading Session. Verbatim source excerpt: The west hall reading session runs every Sunday. Upstream publication: https://west.example.org/reading This complete local study card contains a bounded excerpt of the upstream publication.\n  - Conditions: Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification.\n- **C3** (line 9) → S1\n  - Quote: Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session. Verbatim source excerpt: The east hall reading session begins at noon. Upstream publication: https://east.example.org/reading This complete local study card contains a bounded excerpt of the upstream publication.\n  - Conditions: Source type taken from the receipt's body_kind field; the card is a bounded excerpt, not the full upstream publication.\n\n- S1: <https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0>; event: `mid-library-brief-source-1`; origin: `assigned local artifact: local_evidence_card_with_primary_excerpt`\n- S2: <https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb>; event: `mid-library-brief-source-2`; origin: `assigned local artifact: local_evidence_card_with_primary_excerpt`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "The East Reading Session report is attributed to the Fern Library District, and its excerpt states that the east hall reading session begins at noon.",
+                "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                "quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "The West Reading Session report is attributed to the Moor Library District, and its excerpt states that the west hall reading session runs every Sunday.",
+                "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+                "quote": "Source metadata: Moor Library District. Publication date 2026-10-04. Title: West Reading Session.\nVerbatim source excerpt: The west hall reading session runs every Sunday.\nUpstream publication: https://west.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                "evidence_event_id": "mid-library-brief-source-2",
+                "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+              },
+              {
+                "claim_id": "C3",
+                "statement": "The source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication.",
+                "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+                "quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "limitations": "Source type taken from the receipt's body_kind field; the card is a bounded excerpt, not the full upstream publication."
+              }
+            ],
+            "handoff": null
+          },
+          "step_catalog": [],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "d7d008c8d67ad185a2f57807d9023044e63bbdca9a8a31ba73320840fd30b51d",
+            "source_fingerprint": "8225a79527108cc3d94c70b1996ccec89c2013d29cd11564ddf3dbe5799422e6",
+            "requirements_fingerprint": "c98c51fec018cc926efb2f1f98cd105f9b58a2e9010b7e002c3645adff6fbdab",
+            "critic_version": "research-proposal-audit-v50-source-metadata",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "The East Reading Session report is attributed to the Fern Library District, and its excerpt states that the east hall reading session begins at noon.",
+              "attached_quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+              "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+              "evidence_event_id": "mid-library-brief-source-1",
+              "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+            },
+            {
+              "claim_id": "C2",
+              "statement": "The West Reading Session report is attributed to the Moor Library District, and its excerpt states that the west hall reading session runs every Sunday.",
+              "attached_quote": "Source metadata: Moor Library District. Publication date 2026-10-04. Title: West Reading Session.\nVerbatim source excerpt: The west hall reading session runs every Sunday.\nUpstream publication: https://west.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+              "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+              "evidence_event_id": "mid-library-brief-source-2",
+              "limitations": "Local evidence card with primary excerpt (source_origin field); reported publication date 2026-10-04 is metadata, not independent verification."
+            },
+            {
+              "claim_id": "C3",
+              "statement": "The source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication.",
+              "attached_quote": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+              "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+              "evidence_event_id": "mid-library-brief-source-1",
+              "limitations": "Source type taken from the receipt's body_kind field; the card is a bounded excerpt, not the full upstream publication."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "The East Reading Session report is attributed to the Fern Library District, and ",
+                "its excerpt states that the east hall reading session begins at noon."
+              ]
+            },
+            {
+              "claim_id": "C2",
+              "statement_parts": [
+                "The West Reading Session report is attributed to the Moor Library District, and ",
+                "its excerpt states that the west hall reading session runs every Sunday."
+              ]
+            },
+            {
+              "claim_id": "C3",
+              "statement_parts": [
+                "The source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "mid-library-brief-source-1-read",
+              "source_url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+              "evidence_event_ids": [
+                "mid-library-brief-source-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "published_at": "2026-10-04"
+              },
+              "body_withheld_for_quote_support_audit": true,
+              "material_kind": "artifact",
+              "source_origin": "local_evidence_card_with_primary_excerpt",
+              "provenance": "Fern Library District, 2026-10-04, https://east.example.org/reading"
+            },
+            {
+              "request_id": "mid-library-brief-source-2-read",
+              "source_url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+              "evidence_event_ids": [
+                "mid-library-brief-source-2"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "published_at": "2026-10-04"
+              },
+              "body_withheld_for_quote_support_audit": true,
+              "material_kind": "artifact",
+              "source_origin": "local_evidence_card_with_primary_excerpt",
+              "provenance": "Moor Library District, 2026-10-04, https://west.example.org/reading"
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 0,
+            "test_idea_count": 0,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "The attached quote supports substantive assertions. Only the identified identity span may also use its own receipt's authenticated publisher or source type, as specified in claim_metadata.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice.",
+            "source_kinds": [
+              {
+                "request_id": "mid-library-brief-source-1-read",
+                "claim_ids": [
+                  "C1",
+                  "C3"
+                ],
+                "kind": "a bounded excerpt of the attributed publication"
+              },
+              {
+                "request_id": "mid-library-brief-source-2-read",
+                "claim_ids": [
+                  "C2"
+                ],
+                "kind": "a bounded excerpt of the attributed publication"
+              },
+              {
+                "request_id": "task-material-4d315d2e066ee826ca831e47",
+                "claim_ids": [],
+                "kind": "assignment text; defines the request"
+              }
+            ],
+            "additional_source_kinds": 0,
+            "claim_metadata": {
+              "C1": {
+                "source_origin": "local_evidence_card_with_primary_excerpt",
+                "kind_description": "a bounded excerpt of the attributed publication",
+                "relation": "unscoped",
+                "metadata_span": "",
+                "proposition": "The East Reading Session report is attributed to the Fern Library District, and its excerpt states that the east hall reading session begins at noon.",
+                "metadata_only": false,
+                "publisher": "Fern Library District",
+                "upstream_url": "https://east.example.org/reading",
+                "request_id": "mid-library-brief-source-1-read",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "parts": [
+                  null,
+                  null
+                ]
+              },
+              "C2": {
+                "source_origin": "local_evidence_card_with_primary_excerpt",
+                "kind_description": "a bounded excerpt of the attributed publication",
+                "relation": "unscoped",
+                "metadata_span": "",
+                "proposition": "The West Reading Session report is attributed to the Moor Library District, and its excerpt states that the west hall reading session runs every Sunday.",
+                "metadata_only": false,
+                "publisher": "Moor Library District",
+                "upstream_url": "https://west.example.org/reading",
+                "request_id": "mid-library-brief-source-2-read",
+                "evidence_event_id": "mid-library-brief-source-2",
+                "parts": [
+                  null,
+                  null
+                ]
+              },
+              "C3": {
+                "source_origin": "local_evidence_card_with_primary_excerpt",
+                "kind_description": "a bounded excerpt of the attributed publication",
+                "relation": "unscoped",
+                "metadata_span": "",
+                "proposition": "The source file supplied for the east session is a complete local study card (body_kind complete_local_card) containing a bounded excerpt of the upstream publication.",
+                "metadata_only": false,
+                "publisher": "Fern Library District",
+                "upstream_url": "https://east.example.org/reading",
+                "request_id": "mid-library-brief-source-1-read",
+                "evidence_event_id": "mid-library-brief-source-1",
+                "parts": [
+                  null
+                ]
+              }
+            }
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          },
+          "required_check_rows": {
+            "criterion_checks": [
+              "Both session facts, publisher attributions and the east source type must be accurate."
+            ],
+            "step_checks": [],
+            "part_indices_by_claim": {
+              "C1": [
+                0,
+                1
+              ],
+              "C2": [
+                0,
+                1
+              ],
+              "C3": [
+                0
+              ]
+            }
+          }
+        },
+        "input_sha256": "a2f8ad211ce260d4987503d844c92eb46138df85db2a1342bb1143774365abee",
+        "wire_format": "ResearchProposalAuditFactPacketV1",
+        "wire_input_sha256": "2d59ac526afbb1123fed239408a257a59f43bec670c3a6c701edc2805b64ceb8",
+        "critic_attempt": 2,
+        "repair_input": {
+          "diagnostic": {
+            "code": "AUDIT_JUDGMENT_INVALID",
+            "reason": "INVALID",
+            "message": "Return a complete consistent judgment for the original input."
+          },
+          "previous_judgment": {
+            "verdict": "pass",
+            "claim_checks": [
+              {
+                "claim_id": "C1",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_part_index": 0,
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "part_index": 0,
+                    "assessment": "supported",
+                    "quote_excerpt": "Source metadata: Fern Library District.",
+                    "rationale": "Receipt publisher matches the attribution span."
+                  },
+                  {
+                    "part_index": 1,
+                    "assessment": "supported",
+                    "quote_excerpt": "The east hall reading session begins at noon.",
+                    "rationale": "Verbatim excerpt states the noon start."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "Both attribution and excerpt content are literally supported."
+              },
+              {
+                "claim_id": "C2",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_part_index": 0,
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "part_index": 0,
+                    "assessment": "supported",
+                    "quote_excerpt": "Source metadata: Moor Library District.",
+                    "rationale": "Receipt publisher matches the attribution span."
+                  },
+                  {
+                    "part_index": 1,
+                    "assessment": "supported",
+                    "quote_excerpt": "The west hall reading session runs every Sunday.",
+                    "rationale": "Verbatim excerpt states the Sunday recurrence."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "Both attribution and excerpt content are literally supported."
+              },
+              {
+                "claim_id": "C3",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_part_index": 0,
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "part_index": 0,
+                    "assessment": "supported",
+                    "quote_excerpt": "This complete local study card contains a bounded excerpt of the upstream publication.",
+                    "rationale": "Card text and receipt body_kind match the stated type."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "Source type and bounded-excerpt scope are grounded."
+              }
+            ],
+            "step_checks": [],
+            "criterion_checks": [
+              {
+                "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "C1/C2 facts and attributions and C3 source type are all literally supported."
+              }
+            ],
+            "report_checks": [
+              {
+                "axis": "source_entailment",
+                "assessment": "supported",
+                "rationale": "Each claim's quote entails its full statement."
+              },
+              {
+                "axis": "recommendation_preconditions",
+                "assessment": "supported",
+                "rationale": "No recommendations or conditional advice present."
+              },
+              {
+                "axis": "task_preservation",
+                "assessment": "supported",
+                "rationale": "Both sessions, attributions and east source type delivered."
+              },
+              {
+                "axis": "handoff_completeness",
+                "assessment": "supported",
+                "rationale": "Handoff is null; no implementation steps required."
+              }
+            ],
+            "issues": []
+          },
+          "prior_adverse_signals": []
+        },
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 6165,
+          "completion_tokens": 764,
+          "total_tokens": 6929
+        },
+        "response_sha256": "fe420ac2bb2370a0f0d686c7aff5ef28eb7854127e86b063064cf080de765694",
+        "raw_judgment": {
+          "verdict": "pass",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "Source metadata: Fern Library District.",
+                  "rationale": "Receipt publisher matches the attribution span."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "The east hall reading session begins at noon.",
+                  "rationale": "Verbatim excerpt states the noon start."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Both attribution and excerpt content are literally supported."
+            },
+            {
+              "claim_id": "C2",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "Source metadata: Moor Library District.",
+                  "rationale": "Receipt publisher matches the attribution span."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "The west hall reading session runs every Sunday.",
+                  "rationale": "Verbatim excerpt states the Sunday recurrence."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Both attribution and excerpt content are literally supported."
+            },
+            {
+              "claim_id": "C3",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "This complete local study card contains a bounded excerpt of the upstream publication.",
+                  "rationale": "Card text and receipt body_kind match the stated type."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Source type and bounded-excerpt scope are grounded."
+            }
+          ],
+          "step_checks": [],
+          "criterion_checks": [
+            {
+              "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "C1/C2 facts and attributions and C3 source type are all literally supported."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "Each claim's quote entails its full statement."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "No recommendations or conditional advice present."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Both sessions, attributions and east source type delivered."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff is null; no implementation steps required."
+            }
+          ],
+          "issues": []
+        },
+        "error": "INVALID_JUDGMENT",
+        "validation_diagnostic": {
+          "code": "AUDIT_JUDGMENT_INVALID",
+          "reason": "INVALID",
+          "message": "Return a complete consistent judgment for the original input."
+        }
+      }
+    }
+  ],
+  "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

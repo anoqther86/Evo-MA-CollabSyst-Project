@@ -38,6 +38,28 @@ def test_valid_correction_can_complete_write_without_changing_task_or_quote():
     assert result.resume_state['claims'][0]['quote']==claim()['quote']
 
 
+@pytest.mark.parametrize('incorrect', [
+    'Bounded excerpt from a local study card; the card is a simulated record, not independent verification of the upstream publication.',
+    '该资料卡是模拟记录，未独立核实上游出版物。',
+])
+def test_source_card_limit_repaired_before_independent_audit(incorrect):
+    quote = claim()['quote']
+    upstream = 'https://standards.example.org/export'
+    text = ('Source metadata: Standards Office. Publication date 2024-04-08. Title: Export bulletin.\n'
+            f'Verbatim source excerpt: {quote}\nUpstream publication: {upstream}\n'
+            'This complete local study card contains a bounded excerpt of the upstream publication.')
+    primary = fetched(text=text, source_origin='local_evidence_card_with_primary_excerpt',
+        body_kind='complete_local_card', title='Export bulletin', published_at='2024-04-08',
+        sha256=hashlib.sha256(text.encode()).hexdigest(), provenance=f'Standards Office, 2024-04-08, {upstream}')
+    corrected = 'The local card excerpts the attributed bulletin. Its date was not independently verified.'
+    bad, good = write(claims=[claim(limitations=incorrect)]), write(claims=[claim(limitations=corrected)])
+    reply, model, _, _ = run([bad, good, judgment()], sources=[primary], audited=True)
+    assert model.calls == 3 and reply.kind == 'tool' and reply.payload.tool_name == 'files.write'
+    assert 'PRIMARY_CARD_MISLABELED' in model.prompts[1][-1]['content']
+    assert reply.resume_state['claims'][0]['limitations'] == corrected
+    assert reply.resume_state['claims'][0]['quote'] == quote
+
+
 @pytest.mark.parametrize('dates,policy,status',[
     ({'published_at':'2030-01-01'},TemporalPolicy('2026-11-19'),'FUTURE'),
     ({'published_at':'2020-01-01','retrieved_at':'2026-11-19'},TemporalPolicy('2026-11-19',max_age_days=30),'STALE'),

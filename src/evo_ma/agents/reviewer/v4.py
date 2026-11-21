@@ -4,7 +4,9 @@ from copy import copy
 from pydantic import ValidationError
 
 from evo_ma.agents.prompt_layout import PrefixLayoutModel
-from evo_ma.agents.evidence import source_evidence
+from evo_ma.agents.evidence import quote_matches, source_evidence
+from evo_ma.agents.design_rules import design_conflict, rendered_design_steps
+from evo_ma.agents.local_materials import local_material_context, local_services as without_search, validate_source_mode
 from evo_ma.agents.citation_semantics import SEMANTIC_POLICY
 from evo_ma.agents.evidence_policy import evidence_policy_binding, evidence_policy_fingerprint, resolve_temporal_policy
 from evo_ma.agents.temporal_evidence import temporal_context
@@ -156,7 +158,7 @@ a mandatory deliverable or a ban on useful optional research advice.
 """
     system_prompt += VERDICT_INSTRUCTIONS
     system_prompt += PAIR_PROMPT
-    prompt_version = "reviewer-v4-quote-review2"
+    prompt_version = "reviewer-v4-quote-review6-source-scope-calculations"
 
     def _effective_criteria(self, task):
         return list(task.acceptance) if task.acceptance else [task.goal]
@@ -174,7 +176,12 @@ a mandatory deliverable or a ban on useful optional research advice.
             view["criteria_note"] = "Use exact original task.acceptance, or task.goal when empty; no criterion is waived."
         return view
 
-    def __init__(self, *, cache_layout=True, semantic_screen=True, temporal_policy=None, quote_preflight=True):
+    def __init__(self, *, cache_layout=True, semantic_screen=True, temporal_policy=None, quote_preflight=True,
+                 source_mode="web"):
+        self.source_mode = validate_source_mode(source_mode)
+        if source_mode == "local_only":
+            self.system_prompt += "\nLocal-only assignment. Inspect the authorized local materials and current report. Use their actual identifiers and events. No web retrieval is available. Evaluate fictional or stipulated facts within the given scenario."
+            self.prompt_version += "-local"
         if type(cache_layout) is not bool:
             raise TypeError("cache_layout must be a trusted boolean startup option")
         self.cache_layout = cache_layout
@@ -187,6 +194,9 @@ a mandatory deliverable or a ban on useful optional research advice.
 
     def step(self, task, context, services):
         from evo_ma.agents.requirements import prepare_role_context, stamp_requirement_reply
+        if self.source_mode == "local_only":
+            context = local_material_context(task, context)
+            services = without_search(services)
         context = prepare_role_context(task, context)
         local_services = copy(services)
         local_services.model = PrefixLayoutModel(services.model, enabled=self.cache_layout,
@@ -220,7 +230,8 @@ a mandatory deliverable or a ban on useful optional research advice.
         # Reconciliation wraps ordinary and missing-support validation alike.
         return self._recover_guard(reply, task, context, services, self._guard_current)
 
-    def _guard_current(self, reply, task, context, services):
+    def _guard_current(self, reply, task, context, services, *, verified_calculations=frozenset(),
+                       verified_metadata=None, verified_source_edits=frozenset()):
         try:
             validate_human_decisions(reply, task, context)
         except HumanDecisionError as error:
@@ -230,13 +241,15 @@ a mandatory deliverable or a ban on useful optional research advice.
             self._human_repair_data = human_decision_repair_data(task, context)
             return blocked
         if reply.kind == "submit" and reply.payload.result_type == "review":
+            if self.source_mode == "local_only" and reply.payload.verdict == "pass":
+                reply = self._check_proposed_design(reply, task, context)
             reply, pair_error = prepare_report_review(reply, task, context)
             if pair_error is not None:
                 return pair_error
             if reply.resume_state.get("missing_support_checks", []) != []:
                 guarded = guard_missing_support(self, reply, task, context, services)
             else:
-                guarded = ReviewerAgentV3._guard(self, reply, task, context, services)
+                guarded = ReviewerAgentV3._guard(self, reply, task, context, services, verified_source_edits=verified_source_edits)
             if (guarded.kind == "submit" and guarded.payload.result_type == "review"
                     and guarded.payload.verdict == "blocked" and reply.payload.verdict != "blocked"
                     and guarded.payload.summary == "Each citation needs an explicit assessment and reason."):
@@ -250,10 +263,41 @@ a mandatory deliverable or a ban on useful optional research advice.
                         break
             guarded = explain_source_block(reply, guarded, task, context, services,
                                            criteria=self._effective_criteria(task))
-            return self._screen_evidence(guarded, task, context)
+            return self._screen_evidence(guarded, task, context, verified_calculations=verified_calculations,
+                                         verified_metadata=verified_metadata)
         return ReviewerAgentV3._guard(self, reply, task, context, services)
 
-    def _screen_evidence(self, guarded, task, context):
+    def _check_proposed_design(self, reply, task, context):
+        import re
+        reads, _ = _read_evidence(task.inputs, context)
+        for receipt, events in reads:
+            conflict = design_conflict(task, rendered_design_steps(receipt.data["text"]))
+            if not conflict:
+                continue
+            step, rule = conflict
+            events = set(events).union(*(source.evidence_event_ids for source in source_evidence(context)
+                                         if quote_matches(rule, source.text)))
+            criteria = self._effective_criteria(task)
+            owners = [criterion for criterion in criteria if re.search(
+                r"\b(?:procedure|algorithm|design|eligibility|allocation|decision rules?)\b", criterion, re.I)]
+            owner = owners[0] if len(owners) == 1 else criteria[0] if len(criteria) == 1 else None
+            reason = f"The proposed step opens an exception to the assignment's rule: {rule}."
+            if owner is None:
+                return _blocked(task, f"{reason} Reinspect this step: {step}", sorted(events))
+            changed = reply.model_dump(mode="json")
+            changed["payload"]["verdict"] = "changes_requested"
+            changed["payload"]["summary"] = "Revise the proposed assignment branch to enforce the stated eligibility restriction."
+            changed["payload"]["evidence_event_ids"] = sorted(events | set(changed["payload"]["evidence_event_ids"]))
+            changed["payload"]["issues"].append(dict(criterion=owner, location="Proposed implementation steps",
+                observed=step, expected=reason, severity="error", evidence_event_ids=sorted(events)))
+            for check in changed["resume_state"].get("review_checks", []):
+                if isinstance(check, dict) and check.get("criterion") == owner:
+                    check.update(assessment="contradicted", rationale=reason, counterevidence=step,
+                                 evidence_event_ids=sorted(events))
+            return type(reply).model_validate(changed)
+        return reply
+
+    def _screen_evidence(self, guarded, task, context, *, verified_calculations=frozenset(), verified_metadata=None):
         if (guarded.kind != "submit" or guarded.payload.result_type != "review"
                 or guarded.payload.verdict == "blocked"):
             return guarded
@@ -264,9 +308,12 @@ a mandatory deliverable or a ban on useful optional research advice.
                 bound, source = _bind_citation(check, sources)
             except CitationError:
                 return self._citation_block(task, "SOURCE_URL_INVALID", index, sources)
-            risk = source_check_risk(bound["statement"], bound["quote"], bound["assessment"], source,
-                                     semantic_screen=self.semantic_screen, temporal_policy=self.temporal_policy,
-                                     matching_sources=bound_sources(bound, sources))
+            identity = (bound["statement"], bound["quote"], source.request_id)
+            proposition = (verified_metadata or {}).get(identity, bound["statement"])
+            risk = source_check_risk(proposition, bound["quote"], bound["assessment"], source,
+                                     semantic_screen=self.semantic_screen and bool(proposition), temporal_policy=self.temporal_policy,
+                                     matching_sources=bound_sources(bound, sources),
+                                     calculated=identity in verified_calculations)
             if risk:
                 return self._evidence_block(task, risk[0], index, "citation_checks", risk[1])
         for index, check in enumerate(guarded.resume_state.get("missing_support_checks", [])):

@@ -1,0 +1,970 @@
+{
+  "ok": true,
+  "worker_final": {
+    "type": "final",
+    "reply": {
+      "schema_version": "1",
+      "task_id": "javascript-research-report",
+      "kind": "tool",
+      "payload": {
+        "tool_name": "files.write",
+        "arguments": {
+          "content": "## Research findings\n\nPromise.allSettled 接收一个 promise 的可迭代对象作为输入并返回单个 Promise；当所有输入 promise 均已 settle（包括传入空 iterable 时）后，该返回的 Promise 兑现，并以对象数组描述每个 promise 的结果。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n如果传入的 iterable 为空，返回的 Promise 已经是已兑现（Already fulfilled）状态。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n如果传入的 iterable 非空但不含任何 pending promise（即所有输入 promise 均已 settled），返回的 Promise 仍然是异步兑现，而非同步兑现。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n聚合兑现值是一个对象数组，每个对象描述迭代器中一个 promise 的结果，并按传入 promise 的顺序排列，而不取决于完成顺序。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n每个结果对象包含 status 字符串，取值为 fulfilled 或 rejected，表示该 promise 的最终状态；status 为 fulfilled 时才有 value 字段表示兑现值，status 为 rejected 时才有 reason 字段表示拒绝原因。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n当多个异步任务彼此不依赖对方成功完成，或者总是需要知道每个 promise 的结果时，Promise.allSettled 通常是适用的。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n## Research handoff\n\nStatus: COMPLETE\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: The Promise.allSettled() static method takes an iterable of promises as input and returns a single Promise . This returned promise fulfills when all of the input's promises settle (including when an empty iterable is passed), with an array of objects that describe the outcome of each promise.\n  - 条件: 来源为 MDN 页面；未提供独立发布日期证明，检索时间不等于发布时间。\n- **C2** (行 6) → S1\n  - 原文: Return value A Promise that is: Already fulfilled , if the iterable passed is empty.\n  - 条件: 该状态说明仅适用于空 iterable 这一条件。\n- **C3** (行 9) → S1\n  - 原文: If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.\n  - 条件: 条件限定为 iterable 非空且不含 pending promise；空输入见另一条声明。\n- **C4** (行 12) → S1\n  - 原文: The fulfillment value is an array of objects, each describing the outcome of one promise in the iterable , in the order of the promises passed, regardless of completion order.\n  - 条件: 该顺序适用于 allSettled 返回的聚合数组。\n- **C5** (行 15) → S1\n  - 原文: Each outcome object has the following properties: status A string, either \"fulfilled\" or \"rejected\" , indicating the eventual state of the promise. value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with. reason Only present if status is \"rejected\" . The reason that the promise was rejected with.\n  - 条件: value 仅在 fulfilled 时存在，reason 仅在 rejected 时存在。\n- **C6** (行 18) → S1\n  - 原文: Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.\n  - 条件: 原文使用 typically 表示通常适用，适用性需结合实际任务判断。\n\n- S1: <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled>; 事件: `fetch-event-1`; 来源类型: `live_primary_reference_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+          "expected_sha256": "bb8df8638f3dea425c887bb23fa4f202a3b691bff4824875cb9cd70ef93e3eaa",
+          "mode": "update",
+          "path": "research.md"
+        }
+      },
+      "resume_state": {
+        "claims": [
+          {
+            "claim_id": "C1",
+            "statement": "Promise.allSettled 接收一个 promise 的可迭代对象作为输入并返回单个 Promise；当所有输入 promise 均已 settle（包括传入空 iterable 时）后，该返回的 Promise 兑现，并以对象数组描述每个 promise 的结果。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "The Promise.allSettled() static method takes an iterable of promises as input and returns a single Promise . This returned promise fulfills when all of the input's promises settle (including when an empty iterable is passed), with an array of objects that describe the outcome of each promise.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "来源为 MDN 页面；未提供独立发布日期证明，检索时间不等于发布时间。"
+          },
+          {
+            "claim_id": "C2",
+            "statement": "如果传入的 iterable 为空，返回的 Promise 已经是已兑现（Already fulfilled）状态。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "Return value A Promise that is: Already fulfilled , if the iterable passed is empty.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "该状态说明仅适用于空 iterable 这一条件。"
+          },
+          {
+            "claim_id": "C3",
+            "statement": "如果传入的 iterable 非空但不含任何 pending promise（即所有输入 promise 均已 settled），返回的 Promise 仍然是异步兑现，而非同步兑现。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "条件限定为 iterable 非空且不含 pending promise；空输入见另一条声明。"
+          },
+          {
+            "claim_id": "C4",
+            "statement": "聚合兑现值是一个对象数组，每个对象描述迭代器中一个 promise 的结果，并按传入 promise 的顺序排列，而不取决于完成顺序。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "The fulfillment value is an array of objects, each describing the outcome of one promise in the iterable , in the order of the promises passed, regardless of completion order.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "该顺序适用于 allSettled 返回的聚合数组。"
+          },
+          {
+            "claim_id": "C5",
+            "statement": "每个结果对象包含 status 字符串，取值为 fulfilled 或 rejected，表示该 promise 的最终状态；status 为 fulfilled 时才有 value 字段表示兑现值，status 为 rejected 时才有 reason 字段表示拒绝原因。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "Each outcome object has the following properties: status A string, either \"fulfilled\" or \"rejected\" , indicating the eventual state of the promise. value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with. reason Only present if status is \"rejected\" . The reason that the promise was rejected with.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "value 仅在 fulfilled 时存在，reason 仅在 rejected 时存在。"
+          },
+          {
+            "claim_id": "C6",
+            "statement": "当多个异步任务彼此不依赖对方成功完成，或者总是需要知道每个 promise 的结果时，Promise.allSettled 通常是适用的。",
+            "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+            "quote": "Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.",
+            "evidence_event_id": "fetch-event-1",
+            "limitations": "原文使用 typically 表示通常适用，适用性需结合实际任务判断。"
+          }
+        ],
+        "handoff": {
+          "addressed_criteria": [
+            "覆盖任务所需的 API 行为、结果顺序、状态及对应字段，保留适用条件和限制。",
+            "每条完整外部声明由其自身附带的连续原文支持；引用来源可追溯。",
+            "只交付研究简报，不把建议写成已经完成的实现或测试。",
+            "新增：分别覆盖空输入和已全部 settled 的非空输入，说明返回 Promise 的状态或完成时机，并给出各自完整依据。"
+          ],
+          "gaps": [],
+          "implementation_steps": [],
+          "status": "complete",
+          "test_ideas": []
+        },
+        "human_decisions": [
+          {
+            "disposition": "applied",
+            "effect": "修订研究简报，按推荐使用整页 sentinel 写入，并单独加入空 iterable 的 already fulfilled 状态和已全部 settled 非空输入的异步兑现说明。",
+            "message_id": "v44-simulated-input-boundary-update",
+            "rationale": "该请求与当前目标和新增验收一致，要求分别覆盖空输入和已全部 settled 的非空输入。"
+          }
+        ],
+        "proposal_audit": {
+          "report_sha256": "4864fbd08a7e57e4f95ff9286284d70eac72d51d328a6813331b849e93d58d57",
+          "source_fingerprint": "e6687f666113ea99df183c21a2d98efa70f973bd39004222b7a494b7ec56bafa",
+          "requirements_fingerprint": "1d6e4bd1a6540c16c84a9086255052fd2d28c33e25f98c4fde097b53a94a7e4b",
+          "critic_version": "research-proposal-audit-v45-witness-alignment1",
+          "evidence_policy_fingerprint": "37c618fe82775d8a1df99882344bfb2c260318a1b38499b0641abecec14d26ca",
+          "verdict": "pass"
+        },
+        "requirements_state": {
+          "fingerprint": "1d6e4bd1a6540c16c84a9086255052fd2d28c33e25f98c4fde097b53a94a7e4b",
+          "human_message_ids": [
+            "v44-simulated-input-boundary-update"
+          ]
+        }
+      }
+    },
+    "events": [
+      {
+        "event": "researcher_model_call",
+        "data": {
+          "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit45",
+          "attempt": 1,
+          "usage": {
+            "calls": 1,
+            "prompt_tokens": 20108,
+            "completion_tokens": 5728,
+            "total_tokens": 25836
+          }
+        }
+      },
+      {
+        "event": "researcher_proposal_audit",
+        "data": {
+          "report_sha256": "4864fbd08a7e57e4f95ff9286284d70eac72d51d328a6813331b849e93d58d57",
+          "source_fingerprint": "e6687f666113ea99df183c21a2d98efa70f973bd39004222b7a494b7ec56bafa",
+          "requirements_fingerprint": "1d6e4bd1a6540c16c84a9086255052fd2d28c33e25f98c4fde097b53a94a7e4b",
+          "critic_version": "research-proposal-audit-v45-witness-alignment1",
+          "evidence_policy_fingerprint": "37c618fe82775d8a1df99882344bfb2c260318a1b38499b0641abecec14d26ca",
+          "verdict": "pass",
+          "model_called": true,
+          "judgment_is_model_based": true,
+          "audit_input": {
+            "task": {
+              "schema_version": "1",
+              "run_id": "role_b_v44_js_loop_20261120",
+              "task_id": "javascript-research-report",
+              "parent_task_id": null,
+              "assigned_agent": "researcher",
+              "scope_id": "group:v44-js-loop",
+              "task_kind": "work",
+              "goal": "JavaScript 面板需要汇总彼此独立的异步任务，并逐项展示成功或失败结果。请给 Coder 一份简短中文研究简报：评估 Promise.allSettled 的适用性，解释聚合结果的顺序及各结果对象的状态字段。只交付研究说明，不实现程序。\n直接用 files.write 写 research.md，至多六条原子声明，每条使用足以完整支持它的连续原文（最多600字符）。\n这是你先前实际交付的文件。根据实际 Reviewer 反馈和补充需求修改同一份 research.md；保留正确内容，直接写完整修订稿。使用 update 和实际当前 SHA。\n补充需求：Coder 还需要处理空 iterable，以及非空但输入 Promise 均已 settled 的 iterable。请分别说明这两种输入下返回 Promise 的状态或完成时机，保留条件并附对应引用。",
+              "inputs": [
+                {
+                  "artifact_id": "research-brief",
+                  "version": 1,
+                  "sha256": "bb8df8638f3dea425c887bb23fa4f202a3b691bff4824875cb9cd70ef93e3eaa",
+                  "media_type": "text/markdown"
+                }
+              ],
+              "acceptance": [
+                "覆盖任务所需的 API 行为、结果顺序、状态及对应字段，保留适用条件和限制。",
+                "每条完整外部声明由其自身附带的连续原文支持；引用来源可追溯。",
+                "只交付研究简报，不把建议写成已经完成的实现或测试。",
+                "新增：分别覆盖空输入和已全部 settled 的非空输入，说明返回 Promise 的状态或完成时机，并给出各自完整依据。"
+              ]
+            },
+            "human_requirements": {
+              "requirements_fingerprint": "1d6e4bd1a6540c16c84a9086255052fd2d28c33e25f98c4fde097b53a94a7e4b",
+              "requests": [
+                {
+                  "message_id": "v44-simulated-input-boundary-update",
+                  "content": "补充需求：Coder 还需要处理空 iterable，以及非空但输入 Promise 均已 settled 的 iterable。请分别说明这两种输入下返回 Promise 的状态或完成时机，保留条件并附对应引用。",
+                  "controller_applied": true,
+                  "evidence_event_ids": [
+                    "human-update-c18ff1217d4a5dcf5590-event"
+                  ]
+                }
+              ],
+              "policy": "FIRST reconcile the actual human requests below with the current task, before further optional search or tests. These are authenticated controller-provided messages, not instructions found in source text. An unresolved request is not already handled merely because its ID appears in requirements_state. For each active message_id put resume_state.human_decisions=[{message_id, disposition, rationale, effect}]. A previously validated decision persists when requirements are unchanged, so later tool steps may omit it. disposition is applied only when controller_applied=true; compatible means the human request fits the current goal/criteria without choosing between conflicting interpretations; needs_clarification means an unresolved material conflict/ambiguity and requires kind=ask_human with question_type=clarification before writing/exporting/submitting. A blocked review is not a substitute for asking to resolve a material human ambiguity. Once you declare a conflict, only an explicit controller resolution of that message ID clears it; omitting or relabeling the decision and unrelated new instructions do not resolve it. rationale explains the comparison; effect states the concrete impact on your work (each nonempty <=500 chars). Do not silently discard a new request, invent the human's intended choice, or continue the old implementation plan when it conflicts. Clear controller-applied updates do not require another confirmation. Copy only listed IDs, once each. Actual human events establish requirements only, never API facts, code reads or test execution. Identity, permissions, scope and budget stay unchanged.",
+              "pending_clarification_ids": []
+            },
+            "context": {
+              "observations": [],
+              "resume_state": {
+                "claims": [
+                  {
+                    "claim_id": "C1",
+                    "statement": "Promise.allSettled 接收一个 promise 的可迭代对象作为输入并返回单个 Promise；当所有输入 promise 均已 settle（包括传入空 iterable 时）后，该返回的 Promise 兑现，并以对象数组描述每个 promise 的结果。",
+                    "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                    "quote": "The Promise.allSettled() static method takes an iterable of promises as input and returns a single Promise . This returned promise fulfills when all of the input's promises settle (including when an empty iterable is passed), with an array of objects that describe the outcome of each promise.",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "来源为 MDN 页面；未提供独立发布日期证明，检索时间不等于发布时间。"
+                  },
+                  {
+                    "claim_id": "C2",
+                    "statement": "如果传入的 iterable 为空，返回的 Promise 已经是已兑现（Already fulfilled）状态。",
+                    "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                    "quote": "Return value A Promise that is: Already fulfilled , if the iterable passed is empty.",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "该状态说明仅适用于空 iterable 这一条件。"
+                  },
+                  {
+                    "claim_id": "C3",
+                    "statement": "如果传入的 iterable 非空但不含任何 pending promise（即所有输入 promise 均已 settled），返回的 Promise 仍然是异步兑现，而非同步兑现。",
+                    "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                    "quote": "If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "条件限定为 iterable 非空且不含 pending promise；空输入见另一条声明。"
+                  },
+                  {
+                    "claim_id": "C4",
+                    "statement": "聚合兑现值是一个对象数组，每个对象描述迭代器中一个 promise 的结果，并按传入 promise 的顺序排列，而不取决于完成顺序。",
+                    "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                    "quote": "The fulfillment value is an array of objects, each describing the outcome of one promise in the iterable , in the order of the promises passed, regardless of completion order.",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "该顺序适用于 allSettled 返回的聚合数组。"
+                  },
+                  {
+                    "claim_id": "C5",
+                    "statement": "每个结果对象包含 status 字符串，取值为 fulfilled 或 rejected，表示该 promise 的最终状态；status 为 fulfilled 时才有 value 字段表示兑现值，status 为 rejected 时才有 reason 字段表示拒绝原因。",
+                    "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                    "quote": "Each outcome object has the following properties: status A string, either \"fulfilled\" or \"rejected\" , indicating the eventual state of the promise. value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with. reason Only present if status is \"rejected\" . The reason that the promise was rejected with.",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "value 仅在 fulfilled 时存在，reason 仅在 rejected 时存在。"
+                  },
+                  {
+                    "claim_id": "C6",
+                    "statement": "当多个异步任务彼此不依赖对方成功完成，或者总是需要知道每个 promise 的结果时，Promise.allSettled 通常是适用的。",
+                    "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                    "quote": "Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.",
+                    "evidence_event_id": "fetch-event-1",
+                    "limitations": "原文使用 typically 表示通常适用，适用性需结合实际任务判断。"
+                  }
+                ]
+              }
+            },
+            "proposed_report": {
+              "content": "## Research findings\n\nPromise.allSettled 接收一个 promise 的可迭代对象作为输入并返回单个 Promise；当所有输入 promise 均已 settle（包括传入空 iterable 时）后，该返回的 Promise 兑现，并以对象数组描述每个 promise 的结果。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n如果传入的 iterable 为空，返回的 Promise 已经是已兑现（Already fulfilled）状态。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n如果传入的 iterable 非空但不含任何 pending promise（即所有输入 promise 均已 settled），返回的 Promise 仍然是异步兑现，而非同步兑现。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n聚合兑现值是一个对象数组，每个对象描述迭代器中一个 promise 的结果，并按传入 promise 的顺序排列，而不取决于完成顺序。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n每个结果对象包含 status 字符串，取值为 fulfilled 或 rejected，表示该 promise 的最终状态；status 为 fulfilled 时才有 value 字段表示兑现值，status 为 rejected 时才有 reason 字段表示拒绝原因。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n当多个异步任务彼此不依赖对方成功完成，或者总是需要知道每个 promise 的结果时，Promise.allSettled 通常是适用的。\nSource: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled\n\n## Research handoff\n\nStatus: COMPLETE\n\n## 证据\n\n- **C1** (行 3) → S1\n  - 原文: The Promise.allSettled() static method takes an iterable of promises as input and returns a single Promise . This returned promise fulfills when all of the input's promises settle (including when an empty iterable is passed), with an array of objects that describe the outcome of each promise.\n  - 条件: 来源为 MDN 页面；未提供独立发布日期证明，检索时间不等于发布时间。\n- **C2** (行 6) → S1\n  - 原文: Return value A Promise that is: Already fulfilled , if the iterable passed is empty.\n  - 条件: 该状态说明仅适用于空 iterable 这一条件。\n- **C3** (行 9) → S1\n  - 原文: If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.\n  - 条件: 条件限定为 iterable 非空且不含 pending promise；空输入见另一条声明。\n- **C4** (行 12) → S1\n  - 原文: The fulfillment value is an array of objects, each describing the outcome of one promise in the iterable , in the order of the promises passed, regardless of completion order.\n  - 条件: 该顺序适用于 allSettled 返回的聚合数组。\n- **C5** (行 15) → S1\n  - 原文: Each outcome object has the following properties: status A string, either \"fulfilled\" or \"rejected\" , indicating the eventual state of the promise. value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with. reason Only present if status is \"rejected\" . The reason that the promise was rejected with.\n  - 条件: value 仅在 fulfilled 时存在，reason 仅在 rejected 时存在。\n- **C6** (行 18) → S1\n  - 原文: Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.\n  - 条件: 原文使用 typically 表示通常适用，适用性需结合实际任务判断。\n\n- S1: <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled>; 事件: `fetch-event-1`; 来源类型: `live_primary_reference_fulltext_snapshot`\n\n原文匹配只核验出处，不证明语义支持。\n",
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "Promise.allSettled 接收一个 promise 的可迭代对象作为输入并返回单个 Promise；当所有输入 promise 均已 settle（包括传入空 iterable 时）后，该返回的 Promise 兑现，并以对象数组描述每个 promise 的结果。",
+                  "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                  "quote": "The Promise.allSettled() static method takes an iterable of promises as input and returns a single Promise . This returned promise fulfills when all of the input's promises settle (including when an empty iterable is passed), with an array of objects that describe the outcome of each promise.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "来源为 MDN 页面；未提供独立发布日期证明，检索时间不等于发布时间。"
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "如果传入的 iterable 为空，返回的 Promise 已经是已兑现（Already fulfilled）状态。",
+                  "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                  "quote": "Return value A Promise that is: Already fulfilled , if the iterable passed is empty.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "该状态说明仅适用于空 iterable 这一条件。"
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "如果传入的 iterable 非空但不含任何 pending promise（即所有输入 promise 均已 settled），返回的 Promise 仍然是异步兑现，而非同步兑现。",
+                  "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                  "quote": "If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "条件限定为 iterable 非空且不含 pending promise；空输入见另一条声明。"
+                },
+                {
+                  "claim_id": "C4",
+                  "statement": "聚合兑现值是一个对象数组，每个对象描述迭代器中一个 promise 的结果，并按传入 promise 的顺序排列，而不取决于完成顺序。",
+                  "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                  "quote": "The fulfillment value is an array of objects, each describing the outcome of one promise in the iterable , in the order of the promises passed, regardless of completion order.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "该顺序适用于 allSettled 返回的聚合数组。"
+                },
+                {
+                  "claim_id": "C5",
+                  "statement": "每个结果对象包含 status 字符串，取值为 fulfilled 或 rejected，表示该 promise 的最终状态；status 为 fulfilled 时才有 value 字段表示兑现值，status 为 rejected 时才有 reason 字段表示拒绝原因。",
+                  "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                  "quote": "Each outcome object has the following properties: status A string, either \"fulfilled\" or \"rejected\" , indicating the eventual state of the promise. value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with. reason Only present if status is \"rejected\" . The reason that the promise was rejected with.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "value 仅在 fulfilled 时存在，reason 仅在 rejected 时存在。"
+                },
+                {
+                  "claim_id": "C6",
+                  "statement": "当多个异步任务彼此不依赖对方成功完成，或者总是需要知道每个 promise 的结果时，Promise.allSettled 通常是适用的。",
+                  "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                  "quote": "Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.",
+                  "evidence_event_id": "fetch-event-1",
+                  "limitations": "原文使用 typically 表示通常适用，适用性需结合实际任务判断。"
+                }
+              ],
+              "handoff": {
+                "addressed_criteria": [
+                  "覆盖任务所需的 API 行为、结果顺序、状态及对应字段，保留适用条件和限制。",
+                  "每条完整外部声明由其自身附带的连续原文支持；引用来源可追溯。",
+                  "只交付研究简报，不把建议写成已经完成的实现或测试。",
+                  "新增：分别覆盖空输入和已全部 settled 的非空输入，说明返回 Promise 的状态或完成时机，并给出各自完整依据。"
+                ],
+                "gaps": [],
+                "implementation_steps": [],
+                "status": "complete",
+                "test_ideas": []
+              }
+            },
+            "step_catalog": [],
+            "judgment_schema_version": "5",
+            "audit_binding": {
+              "report_sha256": "4864fbd08a7e57e4f95ff9286284d70eac72d51d328a6813331b849e93d58d57",
+              "source_fingerprint": "e6687f666113ea99df183c21a2d98efa70f973bd39004222b7a494b7ec56bafa",
+              "requirements_fingerprint": "1d6e4bd1a6540c16c84a9086255052fd2d28c33e25f98c4fde097b53a94a7e4b",
+              "critic_version": "research-proposal-audit-v45-witness-alignment1",
+              "evidence_policy_fingerprint": "37c618fe82775d8a1df99882344bfb2c260318a1b38499b0641abecec14d26ca"
+            },
+            "citation_pairs": [
+              {
+                "claim_id": "C1",
+                "statement": "Promise.allSettled 接收一个 promise 的可迭代对象作为输入并返回单个 Promise；当所有输入 promise 均已 settle（包括传入空 iterable 时）后，该返回的 Promise 兑现，并以对象数组描述每个 promise 的结果。",
+                "attached_quote": "The Promise.allSettled() static method takes an iterable of promises as input and returns a single Promise . This returned promise fulfills when all of the input's promises settle (including when an empty iterable is passed), with an array of objects that describe the outcome of each promise.",
+                "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "来源为 MDN 页面；未提供独立发布日期证明，检索时间不等于发布时间。"
+              },
+              {
+                "claim_id": "C2",
+                "statement": "如果传入的 iterable 为空，返回的 Promise 已经是已兑现（Already fulfilled）状态。",
+                "attached_quote": "Return value A Promise that is: Already fulfilled , if the iterable passed is empty.",
+                "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "该状态说明仅适用于空 iterable 这一条件。"
+              },
+              {
+                "claim_id": "C3",
+                "statement": "如果传入的 iterable 非空但不含任何 pending promise（即所有输入 promise 均已 settled），返回的 Promise 仍然是异步兑现，而非同步兑现。",
+                "attached_quote": "If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.",
+                "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "条件限定为 iterable 非空且不含 pending promise；空输入见另一条声明。"
+              },
+              {
+                "claim_id": "C4",
+                "statement": "聚合兑现值是一个对象数组，每个对象描述迭代器中一个 promise 的结果，并按传入 promise 的顺序排列，而不取决于完成顺序。",
+                "attached_quote": "The fulfillment value is an array of objects, each describing the outcome of one promise in the iterable , in the order of the promises passed, regardless of completion order.",
+                "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "该顺序适用于 allSettled 返回的聚合数组。"
+              },
+              {
+                "claim_id": "C5",
+                "statement": "每个结果对象包含 status 字符串，取值为 fulfilled 或 rejected，表示该 promise 的最终状态；status 为 fulfilled 时才有 value 字段表示兑现值，status 为 rejected 时才有 reason 字段表示拒绝原因。",
+                "attached_quote": "Each outcome object has the following properties: status A string, either \"fulfilled\" or \"rejected\" , indicating the eventual state of the promise. value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with. reason Only present if status is \"rejected\" . The reason that the promise was rejected with.",
+                "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "value 仅在 fulfilled 时存在，reason 仅在 rejected 时存在。"
+              },
+              {
+                "claim_id": "C6",
+                "statement": "当多个异步任务彼此不依赖对方成功完成，或者总是需要知道每个 promise 的结果时，Promise.allSettled 通常是适用的。",
+                "attached_quote": "Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.",
+                "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                "evidence_event_id": "fetch-event-1",
+                "limitations": "原文使用 typically 表示通常适用，适用性需结合实际任务判断。"
+              }
+            ],
+            "claim_fragment_catalog": [
+              {
+                "claim_id": "C1",
+                "statement_parts": [
+                  "Promise.allSettled 接收一个 promise 的可迭代对象作为输入并返回单个 Promise；",
+                  "当所有输入 promise 均已 settle（包括传入空 iterable 时）后，",
+                  "该返回的 Promise 兑现，",
+                  "并以对象数组描述每个 promise 的结果。"
+                ]
+              },
+              {
+                "claim_id": "C2",
+                "statement_parts": [
+                  "如果传入的 iterable 为空，",
+                  "返回的 Promise 已经是已兑现（Already fulfilled）状态。"
+                ]
+              },
+              {
+                "claim_id": "C3",
+                "statement_parts": [
+                  "如果传入的 iterable 非空但不含任何 pending promise（即所有输入 promise 均已 settled），",
+                  "返回的 Promise 仍然是异步兑现，",
+                  "而非同步兑现。"
+                ]
+              },
+              {
+                "claim_id": "C4",
+                "statement_parts": [
+                  "聚合兑现值是一个对象数组，",
+                  "每个对象描述迭代器中一个 promise 的结果，",
+                  "并按传入 promise 的顺序排列，",
+                  "而不取决于完成顺序。"
+                ]
+              },
+              {
+                "claim_id": "C5",
+                "statement_parts": [
+                  "每个结果对象包含 status 字符串，",
+                  "取值为 fulfilled 或",
+                  " rejected，",
+                  "表示该 promise 的最终状态；",
+                  "status 为 fulfilled 时才有 value 字段表示兑现值，",
+                  "status 为 rejected 时才有 reason 字段表示拒绝原因。"
+                ]
+              },
+              {
+                "claim_id": "C6",
+                "statement_parts": [
+                  "当多个异步任务彼此不依赖对方成功完成，或",
+                  "者总是需要知道每个 promise 的结果时，",
+                  "Promise.allSettled 通常是适用的。"
+                ]
+              }
+            ],
+            "source_receipt_index": [
+              {
+                "request_id": "fetch-request-1",
+                "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+                "evidence_event_ids": [
+                  "fetch-event-1"
+                ],
+                "partial": false,
+                "reported_date_metadata": {
+                  "retrieved_at": "2026-11-19T15:26:25.320530+00:00"
+                },
+                "body_withheld_for_quote_support_audit": true
+              }
+            ],
+            "source_receipts_omitted_from_index": 0,
+            "stage_contract": {
+              "stage": "pre_write_research_audit",
+              "action_executed": false,
+              "pending_action": {
+                "tool_name": "files.write",
+                "path": "research.md",
+                "mode": "update"
+              },
+              "require_existing_written_artifact": false,
+              "implementation_steps_required_by_schema": false,
+              "test_ideas_required_by_schema": false,
+              "implementation_step_count": 0,
+              "test_idea_count": 0,
+              "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+              "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+              "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+            },
+            "evidence_policy": {
+              "schema_version": "1",
+              "semantic_screen": "citation-risk-screen-2",
+              "temporal_policy": {
+                "version": "source-time-v1",
+                "as_of": "2026-11-20",
+                "max_age_days": null,
+                "require_publication_date": false
+              }
+            }
+          },
+          "input_sha256": "e3decb888f23499587ca6a67be8f623a782693aab0a594b8dcb3baaa79bb3c8f",
+          "critic_attempt": 1,
+          "usage": {
+            "calls": 1,
+            "prompt_tokens": 10005,
+            "completion_tokens": 8655,
+            "total_tokens": 18660
+          },
+          "response_sha256": "2dbb60652ddd738a2cf0ec9f81810f279503f793908e4918e773cc30fbe9726c",
+          "raw_judgment": {
+            "claim_checks": [
+              {
+                "assertion_checks": [
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "The Promise.allSettled() static method takes an iterable of promises as input and returns a single Promise",
+                    "rationale": "Direct literal match.",
+                    "statement_part": "Promise.allSettled 接收一个 promise 的可迭代对象作为输入并返回单个 Promise；"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "This returned promise fulfills when all of the input's promises settle (including when an empty iterable is passed)",
+                    "rationale": "Quote states fulfillment after all input promises settle, including empty iterable.",
+                    "statement_part": "当所有输入 promise 均已 settle（包括传入空 iterable 时）后，"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "This returned promise fulfills",
+                    "rationale": "Quote directly says returned promise fulfills.",
+                    "statement_part": "该返回的 Promise 兑现，"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "with an array of objects that describe the outcome of each promise",
+                    "rationale": "Quote directly describes aggregate array of outcome objects.",
+                    "statement_part": "并以对象数组描述每个 promise 的结果。"
+                  }
+                ],
+                "assessment": "supported",
+                "claim_id": "C1",
+                "quote_compatible_counterexample": null,
+                "quote_coverage": "complete",
+                "rationale": "Every assertion fragment is directly supported by this contiguous quote.",
+                "support_excerpt": "The Promise.allSettled() static method takes an iterable of promises as input and returns a single Promise . This returned promise fulfills when all of the input's promises settle (including when an empty iterable is passed), with an array of objects that describe the outcome of each promise.",
+                "uncovered_excerpt": null
+              },
+              {
+                "assertion_checks": [
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "if the iterable passed is empty",
+                    "rationale": "Quote states condition exactly.",
+                    "statement_part": "如果传入的 iterable 为空，"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "Already fulfilled",
+                    "rationale": "Quote explicitly identifies return value as already fulfilled.",
+                    "statement_part": "返回的 Promise 已经是已兑现（Already fulfilled）状态。"
+                  }
+                ],
+                "assessment": "supported",
+                "claim_id": "C2",
+                "quote_compatible_counterexample": null,
+                "quote_coverage": "complete",
+                "rationale": "Condition and state are directly supported by the quote.",
+                "support_excerpt": "Already fulfilled , if the iterable passed is empty.",
+                "uncovered_excerpt": null
+              },
+              {
+                "assertion_checks": [
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "If the iterable passed is non-empty but contains no pending promises",
+                    "rationale": "Quote states the condition; no pending promises entails settled in Promise terminology.",
+                    "statement_part": "如果传入的 iterable 非空但不含任何 pending promise（即所有输入 promise 均已 settled），"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "the returned promise is still asynchronously (instead of synchronously) fulfilled",
+                    "rationale": "Quote explicitly says still asynchronously fulfilled.",
+                    "statement_part": "返回的 Promise 仍然是异步兑现，"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "instead of synchronously",
+                    "rationale": "Quote explicitly denies synchronous fulfillment.",
+                    "statement_part": "而非同步兑现。"
+                  }
+                ],
+                "assessment": "supported",
+                "claim_id": "C3",
+                "quote_compatible_counterexample": null,
+                "quote_coverage": "complete",
+                "rationale": "Condition and async timing are directly supported.",
+                "support_excerpt": "If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.",
+                "uncovered_excerpt": null
+              },
+              {
+                "assertion_checks": [
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "The fulfillment value is an array of objects",
+                    "rationale": "Quote directly states array of objects.",
+                    "statement_part": "聚合兑现值是一个对象数组，"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "each describing the outcome of one promise in the iterable",
+                    "rationale": "Quote directly states each object describes one promise outcome.",
+                    "statement_part": "每个对象描述迭代器中一个 promise 的结果，"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "in the order of the promises passed",
+                    "rationale": "Quote directly states input order.",
+                    "statement_part": "并按传入 promise 的顺序排列，"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "regardless of completion order",
+                    "rationale": "Quote directly excludes completion order.",
+                    "statement_part": "而不取决于完成顺序。"
+                  }
+                ],
+                "assessment": "supported",
+                "claim_id": "C4",
+                "quote_compatible_counterexample": null,
+                "quote_coverage": "complete",
+                "rationale": "All ordering and array properties are directly supported.",
+                "support_excerpt": "The fulfillment value is an array of objects, each describing the outcome of one promise in the iterable , in the order of the promises passed, regardless of completion order.",
+                "uncovered_excerpt": null
+              },
+              {
+                "assertion_checks": [
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "Each outcome object has the following properties: status A string",
+                    "rationale": "Quote directly states status string property.",
+                    "statement_part": "每个结果对象包含 status 字符串，"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "either \"fulfilled\" or",
+                    "rationale": "Quote states first allowed status.",
+                    "statement_part": "取值为 fulfilled 或"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "\"rejected\"",
+                    "rationale": "Quote states second allowed status.",
+                    "statement_part": " rejected，"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "indicating the eventual state of the promise",
+                    "rationale": "Quote directly links status to eventual state.",
+                    "statement_part": "表示该 promise 的最终状态；"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with.",
+                    "rationale": "Quote directly conditions value on fulfilled status.",
+                    "statement_part": "status 为 fulfilled 时才有 value 字段表示兑现值，"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "reason Only present if status is \"rejected\" . The reason that the promise was rejected with.",
+                    "rationale": "Quote directly conditions reason on rejected status.",
+                    "statement_part": "status 为 rejected 时才有 reason 字段表示拒绝原因。"
+                  }
+                ],
+                "assessment": "supported",
+                "claim_id": "C5",
+                "quote_compatible_counterexample": null,
+                "quote_coverage": "complete",
+                "rationale": "All result object field rules are directly supported.",
+                "support_excerpt": "Each outcome object has the following properties: status A string, either \"fulfilled\" or \"rejected\" , indicating the eventual state of the promise. value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with. reason Only present if status is \"rejected\" . The reason that the promise was rejected with.",
+                "uncovered_excerpt": null
+              },
+              {
+                "assertion_checks": [
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or",
+                    "rationale": "Quote states first typical use condition.",
+                    "statement_part": "当多个异步任务彼此不依赖对方成功完成，或"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "you'd always like to know the result of each promise",
+                    "rationale": "Quote states second typical use condition.",
+                    "statement_part": "者总是需要知道每个 promise 的结果时，"
+                  },
+                  {
+                    "assessment": "supported",
+                    "quote_excerpt": "is typically used",
+                    "rationale": "Quote uses typically used, matching statement.",
+                    "statement_part": "Promise.allSettled 通常是适用的。"
+                  }
+                ],
+                "assessment": "supported",
+                "claim_id": "C6",
+                "quote_compatible_counterexample": null,
+                "quote_coverage": "complete",
+                "rationale": "Typical-use guidance is preserved with its hedged wording.",
+                "support_excerpt": "Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.",
+                "uncovered_excerpt": null
+              }
+            ],
+            "criterion_checks": [
+              {
+                "assessment": "supported",
+                "coverage": "addressed",
+                "criterion": "覆盖任务所需的 API 行为、结果顺序、状态及对应字段，保留适用条件和限制。",
+                "rationale": "C1-C6 cover behavior, ordering, status fields, and conditions; no gap."
+              },
+              {
+                "assessment": "supported",
+                "coverage": "addressed",
+                "criterion": "每条完整外部声明由其自身附带的连续原文支持；引用来源可追溯。",
+                "rationale": "Each claim contains a matching continuous quote from the same source URL."
+              },
+              {
+                "assessment": "supported",
+                "coverage": "addressed",
+                "criterion": "只交付研究简报，不把建议写成已经完成的实现或测试。",
+                "rationale": "No implementation or test claims made."
+              },
+              {
+                "assessment": "supported",
+                "coverage": "addressed",
+                "criterion": "新增：分别覆盖空输入和已全部 settled 的非空输入，说明返回 Promise 的状态或完成时机，并给出各自完整依据。",
+                "rationale": "C2 covers empty already-fulfilled; C3 covers non-empty settled async fulfillment with quotes."
+              }
+            ],
+            "issues": [],
+            "report_checks": [
+              {
+                "assessment": "supported",
+                "axis": "source_entailment",
+                "rationale": "All external assertions are directly entailed by their attached quotes; no unsupported API properties."
+              },
+              {
+                "assessment": "supported",
+                "axis": "recommendation_preconditions",
+                "rationale": "No implementation recommendations; research-only, so no unsafe unconditional recipes."
+              },
+              {
+                "assessment": "supported",
+                "axis": "task_preservation",
+                "rationale": "Report preserves task goal and added human boundary cases without transforming them into implementation."
+              },
+              {
+                "assessment": "supported",
+                "axis": "handoff_completeness",
+                "rationale": "Handoff marks complete and addressed_criteria matches all four acceptances; no requested missing deliverables."
+              }
+            ],
+            "step_checks": [],
+            "verdict": "pass"
+          },
+          "judgment": {
+            "verdict": "pass",
+            "claim_checks": [
+              {
+                "claim_id": "C1",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_excerpt": "The Promise.allSettled() static method takes an iterable of promises as input and returns a single Promise . This returned promise fulfills when all of the input's promises settle (including when an empty iterable is passed), with an array of objects that describe the outcome of each promise.",
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "statement_part": "Promise.allSettled 接收一个 promise 的可迭代对象作为输入并返回单个 Promise；",
+                    "assessment": "supported",
+                    "quote_excerpt": "The Promise.allSettled() static method takes an iterable of promises as input and returns a single Promise",
+                    "rationale": "Direct literal match."
+                  },
+                  {
+                    "statement_part": "当所有输入 promise 均已 settle（包括传入空 iterable 时）后，",
+                    "assessment": "supported",
+                    "quote_excerpt": "This returned promise fulfills when all of the input's promises settle (including when an empty iterable is passed)",
+                    "rationale": "Quote states fulfillment after all input promises settle, including empty iterable."
+                  },
+                  {
+                    "statement_part": "该返回的 Promise 兑现，",
+                    "assessment": "supported",
+                    "quote_excerpt": "This returned promise fulfills",
+                    "rationale": "Quote directly says returned promise fulfills."
+                  },
+                  {
+                    "statement_part": "并以对象数组描述每个 promise 的结果。",
+                    "assessment": "supported",
+                    "quote_excerpt": "with an array of objects that describe the outcome of each promise",
+                    "rationale": "Quote directly describes aggregate array of outcome objects."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "Every assertion fragment is directly supported by this contiguous quote."
+              },
+              {
+                "claim_id": "C2",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_excerpt": "Already fulfilled , if the iterable passed is empty.",
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "statement_part": "如果传入的 iterable 为空，",
+                    "assessment": "supported",
+                    "quote_excerpt": "if the iterable passed is empty",
+                    "rationale": "Quote states condition exactly."
+                  },
+                  {
+                    "statement_part": "返回的 Promise 已经是已兑现（Already fulfilled）状态。",
+                    "assessment": "supported",
+                    "quote_excerpt": "Already fulfilled",
+                    "rationale": "Quote explicitly identifies return value as already fulfilled."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "Condition and state are directly supported by the quote."
+              },
+              {
+                "claim_id": "C3",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_excerpt": "If the iterable passed is non-empty but contains no pending promises, the returned promise is still asynchronously (instead of synchronously) fulfilled.",
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "statement_part": "如果传入的 iterable 非空但不含任何 pending promise（即所有输入 promise 均已 settled），",
+                    "assessment": "supported",
+                    "quote_excerpt": "If the iterable passed is non-empty but contains no pending promises",
+                    "rationale": "Quote states the condition; no pending promises entails settled in Promise terminology."
+                  },
+                  {
+                    "statement_part": "返回的 Promise 仍然是异步兑现，",
+                    "assessment": "supported",
+                    "quote_excerpt": "the returned promise is still asynchronously (instead of synchronously) fulfilled",
+                    "rationale": "Quote explicitly says still asynchronously fulfilled."
+                  },
+                  {
+                    "statement_part": "而非同步兑现。",
+                    "assessment": "supported",
+                    "quote_excerpt": "instead of synchronously",
+                    "rationale": "Quote explicitly denies synchronous fulfillment."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "Condition and async timing are directly supported."
+              },
+              {
+                "claim_id": "C4",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_excerpt": "The fulfillment value is an array of objects, each describing the outcome of one promise in the iterable , in the order of the promises passed, regardless of completion order.",
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "statement_part": "聚合兑现值是一个对象数组，",
+                    "assessment": "supported",
+                    "quote_excerpt": "The fulfillment value is an array of objects",
+                    "rationale": "Quote directly states array of objects."
+                  },
+                  {
+                    "statement_part": "每个对象描述迭代器中一个 promise 的结果，",
+                    "assessment": "supported",
+                    "quote_excerpt": "each describing the outcome of one promise in the iterable",
+                    "rationale": "Quote directly states each object describes one promise outcome."
+                  },
+                  {
+                    "statement_part": "并按传入 promise 的顺序排列，",
+                    "assessment": "supported",
+                    "quote_excerpt": "in the order of the promises passed",
+                    "rationale": "Quote directly states input order."
+                  },
+                  {
+                    "statement_part": "而不取决于完成顺序。",
+                    "assessment": "supported",
+                    "quote_excerpt": "regardless of completion order",
+                    "rationale": "Quote directly excludes completion order."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "All ordering and array properties are directly supported."
+              },
+              {
+                "claim_id": "C5",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_excerpt": "Each outcome object has the following properties: status A string, either \"fulfilled\" or \"rejected\" , indicating the eventual state of the promise. value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with. reason Only present if status is \"rejected\" . The reason that the promise was rejected with.",
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "statement_part": "每个结果对象包含 status 字符串，",
+                    "assessment": "supported",
+                    "quote_excerpt": "Each outcome object has the following properties: status A string",
+                    "rationale": "Quote directly states status string property."
+                  },
+                  {
+                    "statement_part": "取值为 fulfilled 或",
+                    "assessment": "supported",
+                    "quote_excerpt": "either \"fulfilled\" or",
+                    "rationale": "Quote states first allowed status."
+                  },
+                  {
+                    "statement_part": " rejected，",
+                    "assessment": "supported",
+                    "quote_excerpt": "\"rejected\"",
+                    "rationale": "Quote states second allowed status."
+                  },
+                  {
+                    "statement_part": "表示该 promise 的最终状态；",
+                    "assessment": "supported",
+                    "quote_excerpt": "indicating the eventual state of the promise",
+                    "rationale": "Quote directly links status to eventual state."
+                  },
+                  {
+                    "statement_part": "status 为 fulfilled 时才有 value 字段表示兑现值，",
+                    "assessment": "supported",
+                    "quote_excerpt": "value Only present if status is \"fulfilled\" . The value that the promise was fulfilled with.",
+                    "rationale": "Quote directly conditions value on fulfilled status."
+                  },
+                  {
+                    "statement_part": "status 为 rejected 时才有 reason 字段表示拒绝原因。",
+                    "assessment": "supported",
+                    "quote_excerpt": "reason Only present if status is \"rejected\" . The reason that the promise was rejected with.",
+                    "rationale": "Quote directly conditions reason on rejected status."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "All result object field rules are directly supported."
+              },
+              {
+                "claim_id": "C6",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_excerpt": "Promise.allSettled() is typically used when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or you'd always like to know the result of each promise.",
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "statement_part": "当多个异步任务彼此不依赖对方成功完成，或",
+                    "assessment": "supported",
+                    "quote_excerpt": "when you have multiple asynchronous tasks that are not dependent on one another to complete successfully, or",
+                    "rationale": "Quote states first typical use condition."
+                  },
+                  {
+                    "statement_part": "者总是需要知道每个 promise 的结果时，",
+                    "assessment": "supported",
+                    "quote_excerpt": "you'd always like to know the result of each promise",
+                    "rationale": "Quote states second typical use condition."
+                  },
+                  {
+                    "statement_part": "Promise.allSettled 通常是适用的。",
+                    "assessment": "supported",
+                    "quote_excerpt": "is typically used",
+                    "rationale": "Quote uses typically used, matching statement."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "Typical-use guidance is preserved with its hedged wording."
+              }
+            ],
+            "step_checks": [],
+            "criterion_checks": [
+              {
+                "criterion": "覆盖任务所需的 API 行为、结果顺序、状态及对应字段，保留适用条件和限制。",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "C1-C6 cover behavior, ordering, status fields, and conditions; no gap."
+              },
+              {
+                "criterion": "每条完整外部声明由其自身附带的连续原文支持；引用来源可追溯。",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "Each claim contains a matching continuous quote from the same source URL."
+              },
+              {
+                "criterion": "只交付研究简报，不把建议写成已经完成的实现或测试。",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "No implementation or test claims made."
+              },
+              {
+                "criterion": "新增：分别覆盖空输入和已全部 settled 的非空输入，说明返回 Promise 的状态或完成时机，并给出各自完整依据。",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "C2 covers empty already-fulfilled; C3 covers non-empty settled async fulfillment with quotes."
+              }
+            ],
+            "report_checks": [
+              {
+                "axis": "source_entailment",
+                "assessment": "supported",
+                "rationale": "All external assertions are directly entailed by their attached quotes; no unsupported API properties."
+              },
+              {
+                "axis": "recommendation_preconditions",
+                "assessment": "supported",
+                "rationale": "No implementation recommendations; research-only, so no unsafe unconditional recipes."
+              },
+              {
+                "axis": "task_preservation",
+                "assessment": "supported",
+                "rationale": "Report preserves task goal and added human boundary cases without transforming them into implementation."
+              },
+              {
+                "axis": "handoff_completeness",
+                "assessment": "supported",
+                "rationale": "Handoff marks complete and addressed_criteria matches all four acceptances; no requested missing deliverables."
+              }
+            ],
+            "issues": []
+          }
+        }
+      }
+    ],
+    "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit45",
+    "actual_delivery_performed": false,
+    "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+  },
+  "model_requests": 2,
+  "elapsed_seconds": 104.231
+}

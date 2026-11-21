@@ -1,0 +1,79 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "s1t1-researcher",
+    "kind": "fail",
+    "payload": {
+      "error_code": "INVALID_REPLY",
+      "message": "Researcher v4 validation failed after one repair attempt: attempt-1=REPLY_SCHEMA_INVALID(resume_state,value_error); attempt-2=CLAIM_SCHEMA_INVALID(quote,string_too_long)",
+      "recoverable": true
+    },
+    "resume_state": {
+      "requirements_state": {
+        "fingerprint": "aa34c8dc1c544da6439a84969abf142af8337d02e380152e934461ab444904fb"
+      },
+      "action_validation_recovery": {
+        "diagnostic_codes": [
+          "REPLY_SCHEMA_INVALID",
+          "CLAIM_SCHEMA_INVALID"
+        ],
+        "rejected_action_executed": false,
+        "budget_refilled": false,
+        "next_phase": "use_actual_sources_for_supported_partial_handoff_or_resolve_gaps",
+        "reserve_completion_steps": 3
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local-proposal-audit49-author-context4",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 10065,
+          "completion_tokens": 1887,
+          "total_tokens": 11952
+        }
+      }
+    },
+    {
+      "event": "researcher_validation_failure",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local-proposal-audit49-author-context4",
+        "attempt": 1,
+        "code": "REPLY_SCHEMA_INVALID",
+        "field": "resume_state",
+        "violation": "value_error"
+      }
+    },
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local-proposal-audit49-author-context4",
+        "attempt": 2,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 10101,
+          "completion_tokens": 1513,
+          "total_tokens": 11614
+        }
+      }
+    },
+    {
+      "event": "researcher_validation_failure",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local-proposal-audit49-author-context4",
+        "attempt": 2,
+        "code": "CLAIM_SCHEMA_INVALID",
+        "field": "quote",
+        "violation": "string_too_long"
+      }
+    }
+  ],
+  "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local-proposal-audit49-author-context4",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

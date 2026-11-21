@@ -132,9 +132,9 @@ def source_model_view(envelope, *, system_prompt="", schema=None, max_envelope_b
             data = payload.get("data", {})
             if (ob.get("type") != "tool" or ob.get("status") not in {"ok", "success"}
                     or not payload.get("ok") or payload.get("request_id") != ob.get("request_id")
-                    or not isinstance(data, dict) or data.get("tool_name") not in {"search.fetch", "search.query"}):
+                    or not isinstance(data, dict) or data.get("tool_name") not in {"search.fetch", "search.query", "task.material"}):
                 continue
-            targets = [(data, "text")] if data.get("tool_name") == "search.fetch" and isinstance(data.get("text"), str) else []
+            targets = [(data, "text")] if data.get("tool_name") in {"search.fetch", "task.material"} and isinstance(data.get("text"), str) else []
             entries = data.get("sources", [])
             if isinstance(entries, list):
                 targets.extend((source, field) for source in entries if isinstance(source, dict)

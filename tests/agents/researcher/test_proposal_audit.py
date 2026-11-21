@@ -62,6 +62,22 @@ def audits(logs):
     return [data for event, data in logs if event == "researcher_proposal_audit"]
 
 
+@pytest.mark.parametrize("status", ["guaranteed", "handled"])
+def test_rework_accepts_both_bound_witnesses_but_neither_fabrication_nor_approval(status):
+    raw = write()
+    raw["resume_state"]["handoff"] = {"status": "complete", "addressed_criteria": [task().goal], "gaps": [],
+        "implementation_steps": ["Check batch mode."], "test_ideas": []}
+    def audit_with(verdict, branch):
+        audit = judgment(steps=1, verdict=verdict)
+        audit["step_checks"][0]["preconditions"] = [{"condition": "Batch mode is required.", "status": status,
+            "task_quote": task().goal, "report_branch_quote": branch}]
+        _, _, logs = run([raw, audit, audit, raw])
+        return audits(logs)[0]
+    assert audit_with("revise", "Check batch mode.")["verdict"] == "revise"
+    assert audit_with("revise", "Unwritten branch.")["error"] == "INVALID_JUDGMENT"
+    assert audit_with("pass", "Check batch mode.")["error"] == "INVALID_JUDGMENT"
+
+
 def test_audit_is_trusted_opt_in_and_does_not_change_old_default_or_spend():
     raw = write()
     raw["resume_state"]["proposal_audit"] = {"enabled": True, "verdict": "pass"}

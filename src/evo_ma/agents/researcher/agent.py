@@ -5,9 +5,9 @@ from __future__ import annotations
 from copy import deepcopy
 import ipaddress
 from pathlib import PurePosixPath
-import re
 import time
 from urllib.parse import urlsplit
+from evo_ma.agents.local_materials import CITATIONS, valid_material
 
 from evo_ma.contracts import (
     AgentContext, AgentReply, AgentServices, ArtifactRef, Budget, TaskInput,
@@ -17,7 +17,7 @@ from evo_ma.contracts import (
 PROMPT_VERSION = "researcher-v1"
 TOOLS = frozenset({"search.query", "search.fetch", "files.read", "files.write",
                    "files.delete", "artifacts.export", "artifacts.import"})
-URL_PATTERN = re.compile(r"https?://[^\s<>\]\)\"']+")
+URL_PATTERN = CITATIONS
 SYSTEM_PROMPT = """You are the Researcher in a four-role collaboration system.
 Return one JSON AgentReply using the supplied schema and the exact bound task_id.
 During offer, accept a feasible research task or decline with a concrete reason
@@ -99,6 +99,12 @@ def _evidence(task: TaskInput, context: AgentContext) -> dict:
         for ref in result.artifact_refs:
             artifacts[canonical_json(ref.model_dump(mode="json"))] = ref
         data = result.data
+        if data.get("tool_name") == "task.material":
+            if valid_material(data) and not result.truncated and data.get("truncated", False) is False:
+                sources[data["url"]] = data
+                fetched.add(data["url"])
+                source_events.update(observation.evidence_event_ids)
+            continue
         entries = data.get("sources", [])
         if not isinstance(entries, list):
             entries = []
@@ -227,6 +233,9 @@ class ResearcherAgent:
         return data
 
     def step(self, task: TaskInput, context: AgentContext, services: AgentServices) -> AgentReply:
+        return self._step(task, context, services)
+
+    def _step(self, task, context, services, *, saved_write=None):
         if task.assigned_agent != "researcher":
             raise ValueError("Researcher requires a researcher task assignment.")
         # Validate filtered context before sending any data to a model provider.
@@ -251,17 +260,21 @@ class ResearcherAgent:
             remaining = budget.remaining_seconds - (time.monotonic() - started)
             if remaining <= 0:
                 return self._fail(task, context, "BUDGET_EXCEEDED", "Research step deadline reached.")
-            try:
-                result = services.model.generate_json(messages, AgentReply.model_json_schema(),
-                    Budget(steps_remaining=budget.steps_remaining, remaining_seconds=remaining))
-            except Exception:
-                return self._fail(task, context, "MODEL_ERROR", "Model client failed to return a response.", True)
-            services.log("researcher_model_call", {"prompt_version": self.prompt_version,
-                         "attempt": attempt + 1, "usage": result.usage.model_dump(mode="json")})
-            if not result.ok:
-                return self._fail(task, context, result.error.code, result.error.message, result.error.recoverable)
-            try:
+            if attempt == 0 and saved_write is not None:
+                raw = deepcopy(saved_write)
+                services.log("researcher_audit_resumed", {"model_called_for_author": False})
+            else:
+                try:
+                    result = services.model.generate_json(messages, AgentReply.model_json_schema(),
+                        Budget(steps_remaining=budget.steps_remaining, remaining_seconds=remaining))
+                except Exception:
+                    return self._fail(task, context, "MODEL_ERROR", "Model client failed to return a response.", True)
+                services.log("researcher_model_call", {"prompt_version": self.prompt_version,
+                             "attempt": attempt + 1, "usage": result.usage.model_dump(mode="json")})
+                if not result.ok:
+                    return self._fail(task, context, result.error.code, result.error.message, result.error.recoverable)
                 raw = deepcopy(result.content)
+            try:
                 raw.setdefault("schema_version", "1")
                 raw.setdefault("task_id", task.task_id)
                 raw.setdefault("resume_state", deepcopy(context.resume_state))

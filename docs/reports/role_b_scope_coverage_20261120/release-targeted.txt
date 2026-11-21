@@ -1,0 +1,52 @@
+........................................................................ [  9%]
+........................................................................ [ 19%]
+........................................................................ [ 29%]
+........................................................................ [ 39%]
+........................................................................ [ 49%]
+........................................................................ [ 59%]
+........................................................................ [ 69%]
+........................................................................ [ 78%]
+........................................................................ [ 88%]
+........................................................................ [ 98%]
+.........F                                                               [100%]
+================================== FAILURES ===================================
+__ test_resubmitted_author_is_exact_and_repair_cannot_change_before_spending __
+
+tmp_path = WindowsPath('C:/Users/Aurora/AppData/Local/Packages/OpenAI.Codex_2p2nqsd0c76g0/AC/#!sandbox.{4d19a88d-d308-4f0f-a9df-10f962743def}/Temp/pytest-of-Aurora/pytest-0/test_resubmitted_author_is_exa0')
+
+    def test_resubmitted_author_is_exact_and_repair_cannot_change_before_spending(tmp_path):
+        from evo_ma.contracts import Budget
+>       ledger, _, _ = followup.original_history()
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\evaluation\test_scope_followup.py:23: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\local\researcher_scope_followup.py:48: in original_history
+    old.read_delivery(folder, base.load_object(folder / "version-1/lineage.json"), packet)
+scripts\local\researcher_python_acceptance.py:89: in read_delivery
+    if not artifact["accepted"] or path.read_bytes() != raw or delivery.digest(raw) != sha:
+                                   ^^^^^^^^^^^^^^^^^
+D:\Tools\Anaconda3\envs\nlp\Lib\pathlib.py:1050: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('/mnt/e/MScAI_Schooling/Natural Language Processing/Project/EvoCollab-NLP/Evo-MA-CollabSyst-RoleB/docs/reports/role_b_scope_coverage_20261120/sample-b/version-1/research.md')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '\\mnt\\e\\MScAI_Schooling\\Natural Language Processing\\Project\\EvoCollab-NLP\\Evo-MA-CollabSyst-RoleB\\docs\\reports\\role_b_scope_coverage_20261120\\sample-b\\version-1\\research.md'
+
+D:\Tools\Anaconda3\envs\nlp\Lib\pathlib.py:1044: FileNotFoundError
+=========================== short test summary info ===========================
+FAILED tests/evaluation/test_scope_followup.py::test_resubmitted_author_is_exact_and_repair_cannot_change_before_spending
+1 failed, 729 passed in 12.23s

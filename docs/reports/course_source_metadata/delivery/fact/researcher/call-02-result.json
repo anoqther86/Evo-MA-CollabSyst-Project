@@ -1,0 +1,129 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_part_index": 1,
+        "uncovered_excerpt": "runs every Sunday",
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "According to Fern Library District,",
+            "rationale": "Metadata span credits Fern Library District as publisher."
+          },
+          {
+            "part_index": 1,
+            "assessment": "supported",
+            "quote_excerpt": "The east hall reading session begins at noon.",
+            "rationale": "Quote states the noon start for the east hall session."
+          },
+          {
+            "part_index": 2,
+            "assessment": "insufficient",
+            "quote_excerpt": null,
+            "rationale": "Quote gives only the noon start; no Sunday recurrence."
+          }
+        ],
+        "quote_compatible_counterexample": "A one-time east hall session at noon on a single Sunday.",
+        "rationale": "Attribution and noon start are grounded, but the every-Sunday clause is absent from the quote."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "receipt:source_origin",
+            "rationale": "Receipt source_origin is local_evidence_card_with_primary_excerpt, matching the card claim."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Metadata-only part; receipt source_origin supports the local card classification."
+      },
+      {
+        "claim_id": "C3",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 1,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "According to Moor Library District,",
+            "rationale": "Metadata span credits Moor Library District as publisher."
+          },
+          {
+            "part_index": 1,
+            "assessment": "supported",
+            "quote_excerpt": "The west hall reading session runs every Sunday.",
+            "rationale": "Quote states the west hall session runs every Sunday."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Attribution and the every-Sunday west session are both literally grounded."
+      }
+    ],
+    "step_checks": [],
+    "criterion_checks": [
+      {
+        "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+        "assessment": "revise",
+        "coverage": "addressed",
+        "rationale": "West fact, both attributions and east source type are grounded; the east every-Sunday fact is unsupported by its quote."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "revise",
+        "rationale": "C1's every-Sunday clause is not entailed by the attached east quote."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "supported",
+        "rationale": "No recommendations or conditional advice are offered."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "revise",
+        "rationale": "East session fact is incomplete; the Sunday recurrence is ungrounded."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "supported",
+        "rationale": "Handoff is null and no implementation steps were requested."
+      }
+    ],
+    "issues": [
+      {
+        "criterion": "Both session facts, publisher attributions and the east source type must be accurate.",
+        "report_excerpt": {
+          "claim_id": "C1"
+        },
+        "problem": "The east session's every-Sunday recurrence is asserted but the attached quote only gives the noon start.",
+        "correction": "Either supply a quote stating the east hall session runs every Sunday, or drop the every-Sunday clause from C1 and the report body.",
+        "counterexample_or_check": "A single east hall session at noon on one Sunday satisfies the quote but not the claim."
+      }
+    ]
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 5097,
+    "completion_tokens": 748,
+    "total_tokens": 5845
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 4202.999999979511
+}

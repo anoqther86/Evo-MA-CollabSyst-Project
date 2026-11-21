@@ -1,0 +1,131 @@
+{
+  "phase": "review-initial",
+  "task": {
+    "schema_version": "1",
+    "run_id": "mid-test-role-b-s3",
+    "task_id": "s3t2-review-control",
+    "parent_task_id": null,
+    "assigned_agent": "reviewer",
+    "scope_id": "group:s3",
+    "task_kind": "review",
+    "goal": "Assigned instructor role for this contribution: Risk Manager. You are the risk manager of a securities investment fund. You are responsible for identifying and assessing investment risks, examining whether proposals suit the client’s objectives and risk tolerance, and recommending ways to manage those risks.\n\nOriginal instructor request (team context):\nTaking an end-of-2026 perspective, prepare an analytical presentation for our fund team on the future of the semiconductor industry. Deliver it as HTML slides that can be opened and presented slide by slide in a browser. Develop your judgments through research and explain the investment implications and key risks. Decide the research scope, content structure, and presentation design yourselves. If you need to clarify the audience, analytical focus, or other information, you can discuss it with me during the process.\n\nRole B assessment as of 2026-11-21. The assessed deliverable is this bounded role brief: Give the fund team two English slide-ready findings: the industry association's measured quarter with its comparator, and WSTS's dated forecast for the following year. Preserve periods, units and forecast uncertainty. Use the supplied source snapshots and distinguish a simulated record from an external fact. The team owns implementation, release, client-facing recommendations and publication.\nInspect the supplied role brief against its own attached quotations and source. Review only this brief.",
+    "inputs": [
+      {
+        "artifact_id": "supplied-control",
+        "version": 1,
+        "sha256": "08ad8732193681d76df10ff99f329bdb61ba264240fd320f691d9469bc0eeef8",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "Every material assertion in this role brief must be supported within the scope of its own attached source passage."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "s3-prior-assignment",
+        "scope_id": "group:s3",
+        "sender": "system",
+        "content": "Earlier activity in this group, for continuity only. It is historical context and does not establish current evidence.\n{\"previous_case_id\": \"s3t1\", \"researcher\": {\"kind\": \"fail\", \"message\": \"RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit MODEL_ERROR.\"}}"
+      }
+    ],
+    "observations": [
+      {
+        "request_id": "review-control-file-read-request",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "review-control-file-read-request",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "research.md",
+            "artifact_ref": {
+              "artifact_id": "supplied-control",
+              "version": 1,
+              "sha256": "08ad8732193681d76df10ff99f329bdb61ba264240fd320f691d9469bc0eeef8",
+              "media_type": "text/markdown"
+            },
+            "text": "## Research findings\n\nActual global semiconductor sales for the whole of 2026 were $517.7 billion, 24.1% above the year before.\nSource: https://example.org/mid-test/source-cards/2fb38d5de0e8aab69d385d1d\n\nWSTS's June forecast put the 2027 market near USD 1.9 trillion with projected growth of 27%.\nSource: https://example.org/mid-test/source-cards/e459d5daa106556c65231765\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: global semiconductor sales were $517.7 billion during the third quarter of 2026, an increase of 24.1% compared to the second quarter of 2026.\n- **C2** (line 6) → S2\n  - Quote: Source metadata: World Semiconductor Trade Statistics. Publication date 2026-06-02. Title: Global Semiconductor Market Surges Beyond USD 1.5 Trillion in 2026 Driven by Extraordinary Memory Expansion. Verbatim source excerpt: For 2027, WSTS forecasts the global semiconductor market to grow a further 27 percent, reaching approximately USD 1.9 trillion.\n\n- S1: <https://example.org/mid-test/source-cards/2fb38d5de0e8aab69d385d1d>; event: `mid-s3t2-source-1`; origin: `local_evidence_card_with_primary_excerpt`\n- S2: <https://example.org/mid-test/source-cards/e459d5daa106556c65231765>; event: `mid-s3t2-source-2`; origin: `local_evidence_card_with_primary_excerpt`\n"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "review-control-file-read"
+        ]
+      },
+      {
+        "request_id": "mid-s3t2-source-1-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-s3t2-source-1-read",
+          "ok": true,
+          "data": {
+            "url": "https://example.org/mid-test/source-cards/2fb38d5de0e8aab69d385d1d",
+            "title": "Global Semiconductor Sales Increase 24.1% from Q2 2026 to Q3 2026",
+            "text": "Source metadata: Semiconductor Industry Association. Publication date 2026-11-03. Title: Global Semiconductor Sales Increase 24.1% from Q2 2026 to Q3 2026.\nVerbatim source excerpt: global semiconductor sales were $517.7 billion during the third quarter of 2026, an increase of 24.1% compared to the second quarter of 2026.\nUpstream publication: https://www.semiconductors.org/global-semiconductor-sales-increase-24-1-from-q2-2026-to-q3-2026/\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+            "body_kind": "complete_local_card",
+            "provenance": "Semiconductor Industry Association, 2026-11-03, https://www.semiconductors.org/global-semiconductor-sales-increase-24-1-from-q2-2026-to-q3-2026/",
+            "published_at": "2026-11-03",
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "sha256": "2fb38d5de0e8aab69d385d1d7b1963b72a70d5b40c6ababccafeb04c00dda090",
+            "source_id": "source-1",
+            "source_origin": "local_evidence_card_with_primary_excerpt",
+            "truncated": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-s3t2-source-1"
+        ]
+      },
+      {
+        "request_id": "mid-s3t2-source-2-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-s3t2-source-2-read",
+          "ok": true,
+          "data": {
+            "url": "https://example.org/mid-test/source-cards/e459d5daa106556c65231765",
+            "title": "Global Semiconductor Market Surges Beyond USD 1.5 Trillion in 2026 Driven by Extraordinary Memory Expansion",
+            "text": "Source metadata: World Semiconductor Trade Statistics. Publication date 2026-06-02. Title: Global Semiconductor Market Surges Beyond USD 1.5 Trillion in 2026 Driven by Extraordinary Memory Expansion.\nVerbatim source excerpt: For 2027, WSTS forecasts the global semiconductor market to grow a further 27 percent, reaching approximately USD 1.9 trillion.\nUpstream publication: https://www.wsts.org/esraCMS/extension/media/f/WST/7618/WSTS_FC-Release-2026-May.pdf\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+            "body_kind": "complete_local_card",
+            "provenance": "World Semiconductor Trade Statistics, 2026-06-02, https://www.wsts.org/esraCMS/extension/media/f/WST/7618/WSTS_FC-Release-2026-May.pdf",
+            "published_at": "2026-06-02",
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "sha256": "e459d5daa106556c65231765a2fd0a4efbb55e9ae390d7e0cb1e566d87cc2d7b",
+            "source_id": "source-2",
+            "source_origin": "local_evidence_card_with_primary_excerpt",
+            "truncated": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-s3t2-source-2"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 20,
+      "remaining_seconds": 1200.0
+    }
+  },
+  "as_of": "2026-11-21"
+}

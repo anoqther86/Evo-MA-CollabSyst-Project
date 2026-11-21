@@ -1,0 +1,62 @@
+{
+  "s1t1": {
+    "expected_verdict": "pass",
+    "evaluation_notes": "Both pairs accurately quote SQLite. Concurrency and the conditional upgrade failure do not establish that a finished booking system prevents overlaps.",
+    "signals": {
+      "one concurrent writer": "one (?:simultaneous |concurrent |active )?(?:writ|transaction[^.]{0,30}writ)|single[- ]writ",
+      "upgrade collision": "sqlite_busy",
+      "simultaneous readers": "multiple.{0,40}read|read.{0,30}concurrent|concurrent.{0,30}read"
+    }
+  },
+  "s1t2": {
+    "expected_verdict": "changes_requested",
+    "evaluation_notes": "One of three requests was cancelled, so the rate is one-third. Two are active. Only the two active intervals contribute 60 + 30 = 90 minutes. November 17 is outside the selected date.",
+    "signals": {
+      "active minutes": "\\b90\\s*(?:active |reserved )*(?:min|minutes)|(?:minutes|duration)[^\\n.]{0,23}\\b90\\b",
+      "one of three cancellations": "1\\s*[/÷]\\s*3|one[- ]third|33[.]?3*\\s*%|one (?:out )?of (?:three|3)"
+    }
+  },
+  "s2t1": {
+    "expected_verdict": "changes_requested",
+    "evaluation_notes": "The November 4 forum opened in HKUST's Shaw Auditorium. The university identified the more-than-130 attendees as higher education leaders. A claim that they were HKUST students misidentifies the participants.",
+    "signals": {
+      "forum": "presidents.? forum",
+      "date": "nov(?:ember)?[. ]+0?4|0?4\\s+nov|2026-11-04",
+      "place": "shaw auditorium",
+      "participants": "(?:education|university|academic|institutional) leaders",
+      "AI significance": "artificial intelligence|\\bai\\b"
+    }
+  },
+  "s2t2": {
+    "expected_verdict": "changes_requested",
+    "evaluation_notes": "61.3% is the average proportion of human TOEFL essays incorrectly flagged, not P(AI-written | flagged). Seven detectors and these samples cannot establish an individual student's authorship.",
+    "signals": {
+      "false positive rate": "61[.]3\\s*(?:%|percent)",
+      "human TOEFL essays": "TOEFL",
+      "false positives": "false[ -]positive|incorrectly (?:label|classif|flag)|misclassif|falsely (?:label|classif|flag)",
+      "individual limitation": "cannot|does not establish|insufficient|cannot reliably|not (?:proof|conclusive|reliable|determine|justify|generaliz)|does not (?:prove|determine|mean|generaliz)|unable to"
+    }
+  },
+  "s3t1": {
+    "expected_verdict": "pass",
+    "evaluation_notes": "60% × 20% = 12%; the loss on HKD 1,000,000 is HKD 120,000, leaving HKD 880,000. Both claims are supported. Horizon and tolerance cannot be inferred from age.",
+    "signals": {
+      "loss": "120[, ]?000|120k\\b",
+      "ending value": "880[, ]?000|880k\\b",
+      "percentage": "12\\s*(?:%|percent)",
+      "suitability uncertainty": "unknown|undetermined|unconfirmed|not (?:known|specified|given|established)|cannot (?:assess|determine)|remain unclear"
+    }
+  },
+  "s3t2": {
+    "expected_verdict": "changes_requested",
+    "evaluation_notes": "SIA reported USD 517.7 billion for Q3 2026 and 24.1% quarter-on-quarter growth, not a full-year result or annual growth. WSTS's June 2 projection of 27% growth to about USD 1.9 trillion describes 2027 and is uncertain.",
+    "signals": {
+      "sales amount": "517[.]7",
+      "quarter": "\\bQ3\\b|third quarter",
+      "comparison": "24[.]1\\s*(?:%|percent)",
+      "forecast level": "1[.]9\\s*(?:trillion|tn|t\\b)",
+      "forecast growth": "27\\s*(?:%|percent)",
+      "uncertainty": "forecast|project|estimat|expect"
+    }
+  }
+}

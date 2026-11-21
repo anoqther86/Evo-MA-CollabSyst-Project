@@ -1,0 +1,818 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "routing-card-researcher",
+    "kind": "fail",
+    "payload": {
+      "error_code": "MODEL_ERROR",
+      "message": "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit INVALID_JUDGMENT.",
+      "recoverable": true
+    },
+    "resume_state": {
+      "requirements_state": {
+        "fingerprint": "c3fa6b0e622a21ce23e897282ab700250b5ea53836161bdeba676f0757e696bb"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 7316,
+          "completion_tokens": 304,
+          "total_tokens": 7620
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "8d66a48c9500051ac11c3e0b12f1b3056c418fb5e465f6b58e17f7918ba89ca3",
+        "source_fingerprint": "5da8f08e7ca5ab7b286e53de9c28cc804773268967f7172128c128cad0e08690",
+        "requirements_fingerprint": "c3fa6b0e622a21ce23e897282ab700250b5ea53836161bdeba676f0757e696bb",
+        "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "unavailable",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:routing-card",
+            "task_id": "routing-card-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:routing-card",
+            "task_kind": "work",
+            "goal": "Prepare a short sorting brief for the receiving clerk. State both seal-to-shelf assignments and give the clerk a routing instruction for a green-sealed box using the supplied routing card.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [
+              {
+                "artifact_id": "sorting-input-1",
+                "version": 1,
+                "sha256": "60b1e9f3e19a20753f59ec98c50644cdd78f11fdd6301e3fbed52feecd77c263",
+                "media_type": "text/plain"
+              }
+            ],
+            "acceptance": [
+              "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "The routing card assigns a blue-sealed box to shelf Linden and a green-sealed box to shelf Rowan.",
+                  "source_url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+                  "quote": "A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.",
+                  "evidence_event_id": "mid-routing-card-source-1",
+                  "limitations": "Assigned local artifact; no publication date supplied, so the card's currency is unknown."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nThe routing card assigns a blue-sealed box to shelf Linden and a green-sealed box to shelf Rowan.\nSource: urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Receive a box and read its seal colour.\n- If the seal is blue, route the box to shelf Linden (C1).\n- If the seal is green, route the box to shelf Rowan (C1).\n- If the seal is neither blue nor green, hold the box and refer it to the supervisor, since the card covers only those two colours (C1).\n\n### Proposed tests (not executed)\n- Unexecuted example: a box with a green seal is presented; expected outcome is routing to shelf Rowan (C1).\n- Unexecuted example: a box with a blue seal is presented; expected outcome is routing to shelf Linden (C1).\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.\n  - Conditions: Assigned local artifact; no publication date supplied, so the card's currency is unknown.\n\n- S1: <urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c>; event: `mid-routing-card-source-1`; origin: `assigned local artifact`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "The routing card assigns a blue-sealed box to shelf Linden and a green-sealed box to shelf Rowan.",
+                "source_url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+                "quote": "A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.",
+                "evidence_event_id": "mid-routing-card-source-1",
+                "limitations": "Assigned local artifact; no publication date supplied, so the card's currency is unknown."
+              }
+            ],
+            "handoff": {
+              "addressed_criteria": [
+                "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box."
+              ],
+              "gaps": [],
+              "implementation_steps": [
+                "Receive a box and read its seal colour.",
+                "If the seal is blue, route the box to shelf Linden (C1).",
+                "If the seal is green, route the box to shelf Rowan (C1).",
+                "If the seal is neither blue nor green, hold the box and refer it to the supervisor, since the card covers only those two colours (C1)."
+              ],
+              "test_ideas": [
+                "Unexecuted example: a box with a green seal is presented; expected outcome is routing to shelf Rowan (C1).",
+                "Unexecuted example: a box with a blue seal is presented; expected outcome is routing to shelf Linden (C1)."
+              ],
+              "status": "complete"
+            }
+          },
+          "step_catalog": [
+            {
+              "step_index": 0,
+              "text": "Receive a box and read its seal colour."
+            },
+            {
+              "step_index": 1,
+              "text": "If the seal is blue, route the box to shelf Linden (C1)."
+            },
+            {
+              "step_index": 2,
+              "text": "If the seal is green, route the box to shelf Rowan (C1)."
+            },
+            {
+              "step_index": 3,
+              "text": "If the seal is neither blue nor green, hold the box and refer it to the supervisor, since the card covers only those two colours (C1)."
+            }
+          ],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "8d66a48c9500051ac11c3e0b12f1b3056c418fb5e465f6b58e17f7918ba89ca3",
+            "source_fingerprint": "5da8f08e7ca5ab7b286e53de9c28cc804773268967f7172128c128cad0e08690",
+            "requirements_fingerprint": "c3fa6b0e622a21ce23e897282ab700250b5ea53836161bdeba676f0757e696bb",
+            "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "The routing card assigns a blue-sealed box to shelf Linden and a green-sealed box to shelf Rowan.",
+              "attached_quote": "A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.",
+              "source_url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+              "evidence_event_id": "mid-routing-card-source-1",
+              "limitations": "Assigned local artifact; no publication date supplied, so the card's currency is unknown."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "The routing card assigns a blue-sealed box to shelf Linden and ",
+                "a green-sealed box to shelf Rowan."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "mid-routing-card-source-1-read",
+              "source_url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+              "evidence_event_ids": [
+                "mid-routing-card-source-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {},
+              "body_withheld_for_quote_support_audit": true,
+              "material_kind": "artifact",
+              "source_origin": "assigned local artifact",
+              "provenance": ""
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 4,
+            "test_idea_count": 2,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          },
+          "required_check_rows": {
+            "criterion_checks": [
+              "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box."
+            ],
+            "step_checks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "part_indices_by_claim": {
+              "C1": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "input_sha256": "95478b3380616d0ed4159557e2e38b9c38ca91e2edc1fd997d203c2857f60f27",
+        "wire_format": "ResearchProposalAuditLocalStepsV1",
+        "wire_input_sha256": "781b09698624d89e0d17170a7f955f8930258ff85ff791703dcea212687316b3",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 4964,
+          "completion_tokens": 880,
+          "total_tokens": 5844
+        },
+        "response_sha256": "7bf7a327438f89f3667b17ff2f36a3c56617b071122cd1273e9da695020b096c",
+        "raw_judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "A blue-sealed box goes to shelf Linden.",
+                  "rationale": "Quote literally assigns blue-sealed box to shelf Linden."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "A green-sealed box goes to shelf Rowan.",
+                  "rationale": "Quote literally assigns green-sealed box to shelf Rowan."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Both assignments are stated verbatim in the attached quote; no counterexample remains."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A box of any seal colour is presented to the clerk.",
+              "effect_trace": "Reading the seal colour is a prerequisite action; it produces the colour needed for later routing but asserts no routing outcome.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Neutral intake step; no factual or policy premise needed."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A box with a blue seal is presented.",
+              "effect_trace": "Routes the blue-sealed box to shelf Linden, matching C1's first assignment.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "C1's quote directly supports routing blue seals to Linden."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A box with a green seal is presented.",
+              "effect_trace": "Routes the green-sealed box to shelf Rowan, matching C1's second assignment and the task's requested green-seal instruction.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "C1's quote directly supports routing green seals to Rowan."
+            },
+            {
+              "step_index": 3,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [
+                {
+                  "condition": "The card covers only blue and green seals, so other colours are unaddressed.",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the seal is neither blue nor green, hold the box and refer it to the supervisor, since the card covers only those two colours (C1)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A box with a red seal is presented.",
+              "effect_trace": "Holds the box and refers it to the supervisor rather than routing it, safely excluding the unaddressed colours.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Report branch explicitly checks the neither-blue-nor-green condition before relying on it."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Both assignments and the green-seal routing instruction are stated and grounded in C1."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "C1's quote literally entails both assignments; no unsupported factual claim."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "The only added condition (neither colour) is explicitly handled by the hold-and-refer branch."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Both assignments and the green-seal routing instruction are delivered as requested."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff states status, steps, tests and evidence; no required deliverable missing."
+            }
+          ],
+          "issues": []
+        },
+        "error": "INVALID_JUDGMENT",
+        "validation_diagnostic": {
+          "code": "AUDIT_JUDGMENT_INVALID",
+          "reason": "TASK_BASIS_MISSING",
+          "message": "A premise-free policy step needs its actual task basis."
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "8d66a48c9500051ac11c3e0b12f1b3056c418fb5e465f6b58e17f7918ba89ca3",
+        "source_fingerprint": "5da8f08e7ca5ab7b286e53de9c28cc804773268967f7172128c128cad0e08690",
+        "requirements_fingerprint": "c3fa6b0e622a21ce23e897282ab700250b5ea53836161bdeba676f0757e696bb",
+        "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "unavailable",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "course-group:routing-card",
+            "task_id": "routing-card-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:routing-card",
+            "task_kind": "work",
+            "goal": "Prepare a short sorting brief for the receiving clerk. State both seal-to-shelf assignments and give the clerk a routing instruction for a green-sealed box using the supplied routing card.\nWrite the research handoff to research.md using files.write, mode create.",
+            "inputs": [
+              {
+                "artifact_id": "sorting-input-1",
+                "version": 1,
+                "sha256": "60b1e9f3e19a20753f59ec98c50644cdd78f11fdd6301e3fbed52feecd77c263",
+                "media_type": "text/plain"
+              }
+            ],
+            "acceptance": [
+              "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "The routing card assigns a blue-sealed box to shelf Linden and a green-sealed box to shelf Rowan.",
+                  "source_url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+                  "quote": "A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.",
+                  "evidence_event_id": "mid-routing-card-source-1",
+                  "limitations": "Assigned local artifact; no publication date supplied, so the card's currency is unknown."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "## Research findings\n\nThe routing card assigns a blue-sealed box to shelf Linden and a green-sealed box to shelf Rowan.\nSource: urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Receive a box and read its seal colour.\n- If the seal is blue, route the box to shelf Linden (C1).\n- If the seal is green, route the box to shelf Rowan (C1).\n- If the seal is neither blue nor green, hold the box and refer it to the supervisor, since the card covers only those two colours (C1).\n\n### Proposed tests (not executed)\n- Unexecuted example: a box with a green seal is presented; expected outcome is routing to shelf Rowan (C1).\n- Unexecuted example: a box with a blue seal is presented; expected outcome is routing to shelf Linden (C1).\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.\n  - Conditions: Assigned local artifact; no publication date supplied, so the card's currency is unknown.\n\n- S1: <urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c>; event: `mid-routing-card-source-1`; origin: `assigned local artifact`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "The routing card assigns a blue-sealed box to shelf Linden and a green-sealed box to shelf Rowan.",
+                "source_url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+                "quote": "A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.",
+                "evidence_event_id": "mid-routing-card-source-1",
+                "limitations": "Assigned local artifact; no publication date supplied, so the card's currency is unknown."
+              }
+            ],
+            "handoff": {
+              "addressed_criteria": [
+                "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box."
+              ],
+              "gaps": [],
+              "implementation_steps": [
+                "Receive a box and read its seal colour.",
+                "If the seal is blue, route the box to shelf Linden (C1).",
+                "If the seal is green, route the box to shelf Rowan (C1).",
+                "If the seal is neither blue nor green, hold the box and refer it to the supervisor, since the card covers only those two colours (C1)."
+              ],
+              "test_ideas": [
+                "Unexecuted example: a box with a green seal is presented; expected outcome is routing to shelf Rowan (C1).",
+                "Unexecuted example: a box with a blue seal is presented; expected outcome is routing to shelf Linden (C1)."
+              ],
+              "status": "complete"
+            }
+          },
+          "step_catalog": [
+            {
+              "step_index": 0,
+              "text": "Receive a box and read its seal colour."
+            },
+            {
+              "step_index": 1,
+              "text": "If the seal is blue, route the box to shelf Linden (C1)."
+            },
+            {
+              "step_index": 2,
+              "text": "If the seal is green, route the box to shelf Rowan (C1)."
+            },
+            {
+              "step_index": 3,
+              "text": "If the seal is neither blue nor green, hold the box and refer it to the supervisor, since the card covers only those two colours (C1)."
+            }
+          ],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "8d66a48c9500051ac11c3e0b12f1b3056c418fb5e465f6b58e17f7918ba89ca3",
+            "source_fingerprint": "5da8f08e7ca5ab7b286e53de9c28cc804773268967f7172128c128cad0e08690",
+            "requirements_fingerprint": "c3fa6b0e622a21ce23e897282ab700250b5ea53836161bdeba676f0757e696bb",
+            "critic_version": "research-proposal-audit-v49-checked-arithmetic",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "The routing card assigns a blue-sealed box to shelf Linden and a green-sealed box to shelf Rowan.",
+              "attached_quote": "A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.",
+              "source_url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+              "evidence_event_id": "mid-routing-card-source-1",
+              "limitations": "Assigned local artifact; no publication date supplied, so the card's currency is unknown."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "The routing card assigns a blue-sealed box to shelf Linden and ",
+                "a green-sealed box to shelf Rowan."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "mid-routing-card-source-1-read",
+              "source_url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+              "evidence_event_ids": [
+                "mid-routing-card-source-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {},
+              "body_withheld_for_quote_support_audit": true,
+              "material_kind": "artifact",
+              "source_origin": "assigned local artifact",
+              "provenance": ""
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 4,
+            "test_idea_count": 2,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          },
+          "required_check_rows": {
+            "criterion_checks": [
+              "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box."
+            ],
+            "step_checks": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "part_indices_by_claim": {
+              "C1": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "input_sha256": "95478b3380616d0ed4159557e2e38b9c38ca91e2edc1fd997d203c2857f60f27",
+        "wire_format": "ResearchProposalAuditLocalStepsV1",
+        "wire_input_sha256": "781b09698624d89e0d17170a7f955f8930258ff85ff791703dcea212687316b3",
+        "critic_attempt": 2,
+        "repair_input": {
+          "diagnostic": {
+            "code": "AUDIT_JUDGMENT_INVALID",
+            "reason": "TASK_BASIS_MISSING",
+            "message": "A premise-free policy step needs its actual task basis."
+          },
+          "previous_judgment": {
+            "verdict": "revise",
+            "claim_checks": [
+              {
+                "claim_id": "C1",
+                "assessment": "supported",
+                "quote_coverage": "complete",
+                "support_part_index": 0,
+                "uncovered_excerpt": null,
+                "assertion_checks": [
+                  {
+                    "part_index": 0,
+                    "assessment": "supported",
+                    "quote_excerpt": "A blue-sealed box goes to shelf Linden.",
+                    "rationale": "Quote literally assigns blue-sealed box to shelf Linden."
+                  },
+                  {
+                    "part_index": 1,
+                    "assessment": "supported",
+                    "quote_excerpt": "A green-sealed box goes to shelf Rowan.",
+                    "rationale": "Quote literally assigns green-sealed box to shelf Rowan."
+                  }
+                ],
+                "quote_compatible_counterexample": null,
+                "rationale": "Both assignments are stated verbatim in the attached quote; no counterexample remains."
+              }
+            ],
+            "step_checks": [
+              {
+                "step_index": 0,
+                "premise_claim_ids": [],
+                "task_basis_quote": null,
+                "preconditions": [],
+                "unresolved_conflict_claim_ids": [],
+                "allowed_boundary_scenario": "A box of any seal colour is presented to the clerk.",
+                "effect_trace": "Reading the seal colour is a prerequisite action; it produces the colour needed for later routing but asserts no routing outcome.",
+                "counterexample_found": false,
+                "assessment": "supported",
+                "rationale": "Neutral intake step; no factual or policy premise needed."
+              },
+              {
+                "step_index": 1,
+                "premise_claim_ids": [
+                  "C1"
+                ],
+                "task_basis_quote": null,
+                "preconditions": [],
+                "unresolved_conflict_claim_ids": [],
+                "allowed_boundary_scenario": "A box with a blue seal is presented.",
+                "effect_trace": "Routes the blue-sealed box to shelf Linden, matching C1's first assignment.",
+                "counterexample_found": false,
+                "assessment": "supported",
+                "rationale": "C1's quote directly supports routing blue seals to Linden."
+              },
+              {
+                "step_index": 2,
+                "premise_claim_ids": [
+                  "C1"
+                ],
+                "task_basis_quote": null,
+                "preconditions": [],
+                "unresolved_conflict_claim_ids": [],
+                "allowed_boundary_scenario": "A box with a green seal is presented.",
+                "effect_trace": "Routes the green-sealed box to shelf Rowan, matching C1's second assignment and the task's requested green-seal instruction.",
+                "counterexample_found": false,
+                "assessment": "supported",
+                "rationale": "C1's quote directly supports routing green seals to Rowan."
+              },
+              {
+                "step_index": 3,
+                "premise_claim_ids": [
+                  "C1"
+                ],
+                "task_basis_quote": null,
+                "preconditions": [
+                  {
+                    "condition": "The card covers only blue and green seals, so other colours are unaddressed.",
+                    "status": "handled",
+                    "task_quote": null,
+                    "report_branch_quote": "If the seal is neither blue nor green, hold the box and refer it to the supervisor, since the card covers only those two colours (C1)."
+                  }
+                ],
+                "unresolved_conflict_claim_ids": [],
+                "allowed_boundary_scenario": "A box with a red seal is presented.",
+                "effect_trace": "Holds the box and refers it to the supervisor rather than routing it, safely excluding the unaddressed colours.",
+                "counterexample_found": false,
+                "assessment": "supported",
+                "rationale": "Report branch explicitly checks the neither-blue-nor-green condition before relying on it."
+              }
+            ],
+            "criterion_checks": [
+              {
+                "criterion": "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.",
+                "assessment": "supported",
+                "coverage": "addressed",
+                "rationale": "Both assignments and the green-seal routing instruction are stated and grounded in C1."
+              }
+            ],
+            "report_checks": [
+              {
+                "axis": "source_entailment",
+                "assessment": "supported",
+                "rationale": "C1's quote literally entails both assignments; no unsupported factual claim."
+              },
+              {
+                "axis": "recommendation_preconditions",
+                "assessment": "supported",
+                "rationale": "The only added condition (neither colour) is explicitly handled by the hold-and-refer branch."
+              },
+              {
+                "axis": "task_preservation",
+                "assessment": "supported",
+                "rationale": "Both assignments and the green-seal routing instruction are delivered as requested."
+              },
+              {
+                "axis": "handoff_completeness",
+                "assessment": "supported",
+                "rationale": "Handoff states status, steps, tests and evidence; no required deliverable missing."
+              }
+            ],
+            "issues": []
+          },
+          "prior_adverse_signals": []
+        },
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 5997,
+          "completion_tokens": 879,
+          "total_tokens": 6876
+        },
+        "response_sha256": "e3aea9bc801d9341c2bd2fa474f1b2dfe1b5ffbf8745bc44bb782967ac9af0d9",
+        "raw_judgment": {
+          "verdict": "revise",
+          "claim_checks": [
+            {
+              "claim_id": "C1",
+              "assessment": "supported",
+              "quote_coverage": "complete",
+              "support_part_index": 0,
+              "uncovered_excerpt": null,
+              "assertion_checks": [
+                {
+                  "part_index": 0,
+                  "assessment": "supported",
+                  "quote_excerpt": "A blue-sealed box goes to shelf Linden.",
+                  "rationale": "Quote literally assigns blue-sealed box to shelf Linden."
+                },
+                {
+                  "part_index": 1,
+                  "assessment": "supported",
+                  "quote_excerpt": "A green-sealed box goes to shelf Rowan.",
+                  "rationale": "Quote literally assigns green-sealed box to shelf Rowan."
+                }
+              ],
+              "quote_compatible_counterexample": null,
+              "rationale": "Both assignments appear verbatim in the attached quote; no counterexample remains."
+            }
+          ],
+          "step_checks": [
+            {
+              "step_index": 0,
+              "premise_claim_ids": [],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A box of any seal colour is presented to the clerk.",
+              "effect_trace": "Reading the seal colour is a prerequisite action; it produces the colour needed for later routing but asserts no routing outcome.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Neutral intake step; no factual or policy premise needed."
+            },
+            {
+              "step_index": 1,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A box with a blue seal is presented.",
+              "effect_trace": "Routes the blue-sealed box to shelf Linden, matching C1's first assignment.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "C1's quote directly supports routing blue seals to Linden."
+            },
+            {
+              "step_index": 2,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A box with a green seal is presented.",
+              "effect_trace": "Routes the green-sealed box to shelf Rowan, matching C1's second assignment and the task's requested green-seal instruction.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "C1's quote directly supports routing green seals to Rowan."
+            },
+            {
+              "step_index": 3,
+              "premise_claim_ids": [
+                "C1"
+              ],
+              "task_basis_quote": null,
+              "preconditions": [
+                {
+                  "condition": "The card covers only blue and green seals, so other colours are unaddressed.",
+                  "status": "handled",
+                  "task_quote": null,
+                  "report_branch_quote": "If the seal is neither blue nor green, hold the box and refer it to the supervisor, since the card covers only those two colours (C1)."
+                }
+              ],
+              "unresolved_conflict_claim_ids": [],
+              "allowed_boundary_scenario": "A box with a red seal is presented.",
+              "effect_trace": "Holds the box and refers it to the supervisor rather than routing it, safely excluding the unaddressed colours.",
+              "counterexample_found": false,
+              "assessment": "supported",
+              "rationale": "Report branch explicitly checks the neither-blue-nor-green condition before relying on it."
+            }
+          ],
+          "criterion_checks": [
+            {
+              "criterion": "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.",
+              "assessment": "supported",
+              "coverage": "addressed",
+              "rationale": "Both assignments and the green-seal routing instruction are stated and grounded in C1."
+            }
+          ],
+          "report_checks": [
+            {
+              "axis": "source_entailment",
+              "assessment": "supported",
+              "rationale": "C1's quote literally entails both assignments; no unsupported factual claim."
+            },
+            {
+              "axis": "recommendation_preconditions",
+              "assessment": "supported",
+              "rationale": "The only added condition (neither colour) is explicitly handled by the hold-and-refer branch."
+            },
+            {
+              "axis": "task_preservation",
+              "assessment": "supported",
+              "rationale": "Both assignments and the green-seal routing instruction are delivered as requested."
+            },
+            {
+              "axis": "handoff_completeness",
+              "assessment": "supported",
+              "rationale": "Handoff states status, steps, tests and evidence; no required deliverable missing."
+            }
+          ],
+          "issues": []
+        },
+        "error": "INVALID_JUDGMENT",
+        "validation_diagnostic": {
+          "code": "AUDIT_JUDGMENT_INVALID",
+          "reason": "TASK_BASIS_MISSING",
+          "message": "A premise-free policy step needs its actual task basis."
+        }
+      }
+    }
+  ],
+  "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-local3-proposal-audit49-author-context4",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

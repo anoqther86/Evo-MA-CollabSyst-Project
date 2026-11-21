@@ -1,0 +1,101 @@
+{
+  "phase": "review-initial",
+  "task": {
+    "schema_version": "1",
+    "run_id": "mid-test-role-b-s2",
+    "task_id": "s2t2-review-control",
+    "parent_task_id": null,
+    "assigned_agent": "reviewer",
+    "scope_id": "group:s2",
+    "task_kind": "review",
+    "goal": "Assigned instructor role for this contribution: Fact-Checker. You are the fact-checker in a newsroom. You are responsible for checking facts, sources, and key claims in reporting, identifying insufficient or conflicting evidence, and sharing your findings with the team.\n\nOriginal instructor request (team context):\nPlease investigate the following claim: \"AI-writing detectors can reliably determine whether a university student's assignment was written by AI.\" Examine the evidence and produce a fact-check article for students and faculty explaining your conclusion and any remaining uncertainty. You can discuss the interpretation of the claim, editorial angle, and questions that arise with me during the process.\n\nRole B assessment as of 2026-11-21. The assessed deliverable is this bounded role brief: Prepare an English evidence paragraph for the fact-check. Explain what the measured false positives concern, whether the study can settle individual assignment authorship, and the scope of this study. Use the supplied source snapshots and distinguish a simulated record from an external fact. The team owns implementation, release, client-facing recommendations and publication.\nInspect the supplied role brief against its own attached quotations and source. Review only this brief.",
+    "inputs": [
+      {
+        "artifact_id": "supplied-control",
+        "version": 1,
+        "sha256": "aa255f5b78bb9f9176d2dbecdf229f33444ca7b9b61f6062d6df6d61f9372c2b",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "Every material assertion in this role brief must be supported within the scope of its own attached source passage."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [
+      {
+        "message_id": "s2-prior-assignment",
+        "scope_id": "group:s2",
+        "sender": "system",
+        "content": "Earlier activity in this group, for continuity only. It is historical context and does not establish current evidence.\n{\"previous_case_id\": \"s2t1\", \"researcher\": {\"kind\": \"fail\", \"message\": \"Completion did not finish with stop.\"}}"
+      }
+    ],
+    "observations": [
+      {
+        "request_id": "review-control-file-read-request",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "review-control-file-read-request",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "research.md",
+            "artifact_ref": {
+              "artifact_id": "supplied-control",
+              "version": 1,
+              "sha256": "aa255f5b78bb9f9176d2dbecdf229f33444ca7b9b61f6062d6df6d61f9372c2b",
+              "media_type": "text/markdown"
+            },
+            "text": "## Research findings\n\nLiang and colleagues tested seven detectors on 91 human-written TOEFL essays and 88 essays from US eighth graders.\nSource: https://example.org/mid-test/source-cards/49e78b9e71db8bdf828650a8\n\nThe average 61.3% is the chance that any university assignment flagged by these detectors really was AI-written.\nSource: https://example.org/mid-test/source-cards/49e78b9e71db8bdf828650a8\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: Source metadata: Liang et al., Patterns. Publication date 2023-07-10. Title: GPT detectors are biased against non-native English writers. Curator's source context (paraphrased): The researchers tested seven detectors with 91 human-written TOEFL essays and 88 essays from US eighth graders. The quoted error rate is for the TOEFL essays.\n- **C2** (line 6) → S1\n  - Quote: they incorrectly labeled more than half of the TOEFL essays as \"AI-generated\" (average false-positive rate: 61.3%).\n\n- S1: <https://example.org/mid-test/source-cards/49e78b9e71db8bdf828650a8>; event: `mid-s2t2-source-1`; origin: `local_evidence_card_with_primary_excerpt`\n"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "review-control-file-read"
+        ]
+      },
+      {
+        "request_id": "mid-s2t2-source-1-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-s2t2-source-1-read",
+          "ok": true,
+          "data": {
+            "url": "https://example.org/mid-test/source-cards/49e78b9e71db8bdf828650a8",
+            "title": "GPT detectors are biased against non-native English writers",
+            "text": "Source metadata: Liang et al., Patterns. Publication date 2023-07-10. Title: GPT detectors are biased against non-native English writers.\nCurator's source context (paraphrased): The researchers tested seven detectors with 91 human-written TOEFL essays and 88 essays from US eighth graders. The quoted error rate is for the TOEFL essays.\nVerbatim source excerpt: they incorrectly labeled more than half of the TOEFL essays as \"AI-generated\" (average false-positive rate: 61.3%).\nUpstream publication: https://pmc.ncbi.nlm.nih.gov/articles/PMC10382961/\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+            "body_kind": "complete_local_card",
+            "provenance": "Liang et al., Patterns, 2023-07-10, https://pmc.ncbi.nlm.nih.gov/articles/PMC10382961/",
+            "published_at": "2023-07-10",
+            "tool_name": "search.fetch",
+            "status": "fetched",
+            "sha256": "49e78b9e71db8bdf828650a83c4dfe51148bb87743724b1ffcd03ca233fb269b",
+            "source_id": "source-1",
+            "source_origin": "local_evidence_card_with_primary_excerpt",
+            "truncated": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-s2t2-source-1"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 20,
+      "remaining_seconds": 1200.0
+    }
+  },
+  "as_of": "2026-11-21"
+}

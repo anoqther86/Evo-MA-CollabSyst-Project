@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
@@ -358,6 +358,9 @@ class ModelUsage(Contract):
 
 
 class ModelResult(Contract):
+    # A recognizable reason on the existing error wire format lets a worker change
+    # its next request without treating other budget denials as output truncation.
+    OUTPUT_LIMIT_MESSAGE: ClassVar[str] = "The provider stopped generation at the output token limit."
     ok: bool
     content: JsonObject | None = None
     error: ErrorInfo | None = None
@@ -365,6 +368,11 @@ class ModelResult(Contract):
     provider: Literal["mock", "deepseek", "hkgai"] = "mock"
     model: Text = "mock"
     elapsed_ms: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+
+    @property
+    def output_truncated(self) -> bool:
+        return bool(self.error and self.error.code == "BUDGET_EXCEEDED" and self.error.recoverable
+                    and self.error.message == self.OUTPUT_LIMIT_MESSAGE)
 
     @model_validator(mode="after")
     def consistent_result(self) -> ModelResult:

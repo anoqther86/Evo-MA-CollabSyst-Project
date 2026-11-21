@@ -1,0 +1,93 @@
+{
+  "request_id": "f03278121ce84589b812202ebda37e4a",
+  "result": {
+    "ok": true,
+    "content": {
+      "summary": "报告基本完整；需补充空 iterable 的 already fulfilled 状态，并修正证据说明；C5 结论由完整原引文支持。",
+      "criteria": [
+        {
+          "criterion_index": 0,
+          "assessment": "supported",
+          "rationale": "报告覆盖 API 行为、结果顺序、状态字段和适用条件，保留限制。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 1,
+          "assessment": "supported",
+          "rationale": "各外部声明均有自身连续原文支持，来源可追溯；C5 经独立检查由完整原引文支持。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 2,
+          "assessment": "supported",
+          "rationale": "报告只交付研究简报，未把建议写成已完成的实现或测试。",
+          "counterevidence": ""
+        },
+        {
+          "criterion_index": 3,
+          "assessment": "contradicted",
+          "rationale": "证据说明称来源未说明空迭代器同步/异步，但源文 Return value 明确 'Already fulfilled, if the iterable passed is empty.'；补充需求要求分别说明，当前未单独给出该状态。",
+          "counterevidence": "报告的证据条件：'来源未说明空迭代器是同步还是异步兑现' 与已抓取源文 'Already fulfilled , if the iterable passed is empty.' 冲突；非空已 settled 部分已覆盖，空输入状态未完整说明。"
+        }
+      ],
+      "issues": [
+        {
+          "criterion_index": 3,
+          "kind": "source_fact",
+          "claim_id": null,
+          "report_excerpt": "条件: 来源未说明空迭代器是同步还是异步兑现；后面单独声明非空无 pending 时仍为异步。",
+          "reason": "报告对空 iterable 的证据说明与已抓取源文不符，且未按补充需求单独说明空输入的 already fulfilled 状态。",
+          "expected": "补充独立说明：传入空 iterable 时，返回的 Promise 已兑现（Already fulfilled）；依据：'Already fulfilled, if the iterable passed is empty.'",
+          "evidence_quote": "Already fulfilled , if the iterable passed is empty.",
+          "scope_witness": null
+        }
+      ],
+      "human_decisions": [
+        {
+          "message_id": "v44-simulated-input-boundary-update",
+          "disposition": "applied",
+          "rationale": "该请求与当前目标和新增验收一致，要求分别覆盖空输入和非空已 settled 输入。",
+          "effect": "据此增加 criterion 3 并检查空输入 already fulfilled 覆盖；发现需补正证据。"
+        }
+      ],
+      "clarification_question": null,
+      "witness_rechecks": [
+        {
+          "fragment_id": "C5:F1",
+          "assessment": "supported",
+          "quote_excerpt": "the Promise returned by Promise.all() may be more appropriate if the tasks are dependent on each other, or if you'd like to immediately reject upon any of them rejecting.",
+          "scope_relation": "same_scope",
+          "counterexample": null,
+          "reason": "同一原引文包含条件和后果，C5 结论得到完整支持。"
+        }
+      ]
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 12430,
+      "completion_tokens": 4134,
+      "total_tokens": 16564
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 37020.5710350001
+  },
+  "provider_usage": {
+    "prompt_tokens": 12430,
+    "completion_tokens": 4134,
+    "total_tokens": 16564,
+    "prompt_cache_hit_tokens": 640,
+    "prompt_cache_miss_tokens": 11790,
+    "prompt_tokens_details": {
+      "cached_tokens": 640
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 640,
+    "miss_tokens": 11790,
+    "cached_tokens": 640,
+    "prompt_tokens": 12430
+  }
+}

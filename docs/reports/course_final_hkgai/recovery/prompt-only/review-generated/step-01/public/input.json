@@ -1,0 +1,95 @@
+{
+  "phase": "review-initial",
+  "as_of": "2026-11-21",
+  "source_mode": "local_only",
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:prompt-only",
+    "task_id": "prompt-only-review-generated",
+    "parent_task_id": null,
+    "assigned_agent": "reviewer",
+    "scope_id": "group:prompt-only",
+    "task_kind": "review",
+    "goal": "Prepare a short operations handoff identifying the primary and backup pickup desks. Use only the material supplied for this task. Quote each assignment exactly. Facts supplied by the requester: The primary pickup desk is Cedar. The backup pickup desk is Maple.",
+    "inputs": [
+      {
+        "artifact_id": "research-brief",
+        "version": 1,
+        "sha256": "840279e0ee27f5bd71340cfa0692c3a68b10e65c33d3a9afb7bf1f3c7ed18d7d",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "Both desk assignments are correct and supported by their own attached source passages."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "observations": [
+      {
+        "request_id": "review-generated-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "review-generated-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "research.md",
+            "artifact_ref": {
+              "artifact_id": "research-brief",
+              "version": 1,
+              "sha256": "840279e0ee27f5bd71340cfa0692c3a68b10e65c33d3a9afb7bf1f3c7ed18d7d",
+              "media_type": "text/markdown"
+            },
+            "text": "## Research findings\n\nThe requester-supplied fact states that the primary pickup desk is Cedar.\nSource: urn:evoma:prompt:f74886ef63a29769ceb0e6c8e2eee41c6f9cc5831cf928366a0c4803e44a0261\n\nThe requester-supplied fact states that the backup pickup desk is Maple.\nSource: urn:evoma:prompt:f74886ef63a29769ceb0e6c8e2eee41c6f9cc5831cf928366a0c4803e44a0261\n\n## Research handoff\n\nStatus: COMPLETE\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: Prepare a short operations handoff identifying the primary and backup pickup desks. Use only the material supplied for this task. Quote each assignment exactly. Facts supplied by the requester: The primary pickup desk is Cedar. The backup pickup desk is Maple. Write the research handoff to research.md using files.write, mode create.\n  - Conditions: This is a requester-supplied fact, not independently verified; the prompt is the only supplied material.\n- **C2** (line 6) → S1\n  - Quote: Prepare a short operations handoff identifying the primary and backup pickup desks. Use only the material supplied for this task. Quote each assignment exactly. Facts supplied by the requester: The primary pickup desk is Cedar. The backup pickup desk is Maple. Write the research handoff to research.md using files.write, mode create.\n  - Conditions: This is a requester-supplied fact, not independently verified; the prompt is the only supplied material.\n\n- S1: <urn:evoma:prompt:f74886ef63a29769ceb0e6c8e2eee41c6f9cc5831cf928366a0c4803e44a0261>; event: `task-input-f74886ef63a29769ceb0e6c8`; origin: `supplied task prompt`\n\nQuotes establish provenance, not semantic support.\n"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "review-generated-event"
+        ]
+      },
+      {
+        "request_id": "task-material-f74886ef63a29769ceb0e6c8",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-f74886ef63a29769ceb0e6c8",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:prompt-only",
+            "scope_id": "group:prompt-only",
+            "source_task_id": "prompt-only-researcher",
+            "text": "Prepare a short operations handoff identifying the primary and backup pickup desks. Use only the material supplied for this task. Quote each assignment exactly. Facts supplied by the requester: The primary pickup desk is Cedar. The backup pickup desk is Maple.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "43201cee253c9e41b21815886b0be6adf994ac8fd00de7eb0c81ea00c19368b9",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:f74886ef63a29769ceb0e6c8e2eee41c6f9cc5831cf928366a0c4803e44a0261",
+            "source_id": "urn:evoma:prompt:f74886ef63a29769ceb0e6c8e2eee41c6f9cc5831cf928366a0c4803e44a0261"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-f74886ef63a29769ceb0e6c8"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 20,
+      "remaining_seconds": 1200.0
+    }
+  }
+}

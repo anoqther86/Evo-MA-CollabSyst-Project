@@ -32,7 +32,10 @@ def test_posthoc_python_actual_negative_and_empty_positive_explanation_retain_ac
     assert model.calls == 2 and result.payload.verdict == 'changes_requested'
     assert any('C4' in row.location for row in result.payload.issues)
     assert any(row['counterevidence'] == UNSUPPLIED_COUNTEREVIDENCE for row in result.resume_state['review_checks'])
-    assert result.resume_state['quote_audit']['status'] == 'complete'
+    # v4.4 also preserves uncertainty about the archived ignored-option ->
+    # broad-runtime inference; replaying an old main judgment cannot resolve it.
+    assert result.resume_state['quote_audit']['status'] == 'alignment_pending'
+    assert 'C3' in result.resume_state['quote_audit']['unverified_claim_ids']
 
 
 def test_posthoc_js_actual_feedback_preserves_quote_gaps_and_safe_applied_amendment():

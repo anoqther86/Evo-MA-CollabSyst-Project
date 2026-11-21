@@ -76,7 +76,7 @@ def _snapshot(agent, task, context, rows=(), *, source_urls=None):
             continue
         current_artifact=(data.get('tool_name') in {'files.read','code.test'}
                           and bool(_refs_in_data(data) & expected))
-        current_source=(data.get('tool_name')=='search.fetch'
+        current_source=(data.get('tool_name') in {'search.fetch','task.material'}
                         and any(isinstance(data.get(key),str) and data[key] in urls for key in ('url','requested_url')))
         if current_artifact or current_source:
             observations.append(observation.model_dump(mode='json'))

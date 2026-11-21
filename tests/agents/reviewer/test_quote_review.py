@@ -104,6 +104,216 @@ def test_waiver_and_count_only_criteria_are_never_fallback_support_requirements(
     assert _evidence_criterion([criterion]) is None
 
 
+@pytest.mark.parametrize('criterion,expected', [
+    ('Every assertion must be supported by its own attached source passage.', 0),
+    ('Support all conclusions using the cited excerpts.', 0),
+    ('List the number of source passages.', None),
+    ('Discuss the passage of time and support the team.', None),
+    ('Attached source passages are optional for supporting claims.', None),
+    ('Claims need not be supported by source passages.', None),
+])
+def test_source_passage_requires_a_public_support_obligation(criterion, expected):
+    from evo_ma.agents.reviewer.quote_review import _evidence_criterion
+    assert _evidence_criterion([criterion]) == expected
+
+
+def attributed_report(origin='local_evidence_card_with_primary_excerpt', statement=None, *, two=False):
+    bound, ctx, _ = fixture(two=two)
+    subject = 'Standards Office'
+    statement = statement or (subject + ' explains that ' + FACT[0].lower() + FACT[1:])
+    update_report(bound, ctx, FACT + '\nSource:', statement + '\nSource:')
+    ctx.observations[1].payload['data'].update(body_kind='complete_local_card', source_origin=origin,
+        provenance='Standards Office, 2024-04-08, https://standards.example.org/guide')
+    return bound, ctx
+
+
+def test_attributed_claim_needs_a_substantive_witness_after_metadata_resolves_the_byline():
+    bound, ctx = attributed_report()
+    negative = audit(bound, ctx, insufficient=['C1'])
+    negative['checks'][0]['reason'] = 'The attached quote does not name the Standards Office.'
+    failed, _, _ = invoke(bound, ctx, [negative, {'issues': None}])
+    assert failed.payload.verdict == 'blocked'
+    assert failed.resume_state['quote_audit']['unverified_claim_ids'] == ['C1']
+    judgment = main(bound)
+    judgment['witness_rechecks'] = [{'fragment_id': 'C1:F1', 'assessment': 'supported',
+        'quote_excerpt': FACT, 'scope_relation': 'same_scope', 'counterexample': None,
+        'reason': 'The full passage gives the stated limit and account scope.'}]
+    passed, model, _ = invoke(bound, ctx, [negative, judgment])
+    assert passed.payload.verdict == 'pass' and passed.resume_state['citation_checks'][0]['quote'] == FACT
+    first, second = [json.loads(prompt[-1]['content']) for prompt in model.prompts]
+    assert 'verified_byline' not in first
+    byline = second['quote_audit']['alignment_concerns'][0]['concerns'][0]
+    assert byline['issuer'] == 'Standards Office' and byline['source_request_id'] == 'fetch-request'
+    # A real content gap can still be grounded during that same reinspection.
+    judgment['witness_rechecks'][0].update(assessment='insufficient', scope_relation='narrower_scope',
+        reason='The quoted passage covers standard accounts only.')
+    bad_bound, bad_ctx = attributed_report(statement='Standards Office explains that every account has this limit.')
+    rejected, _, _ = invoke(bad_bound, bad_ctx, [negative, judgment])
+    assert rejected.payload.verdict == 'changes_requested'
+
+
+@pytest.mark.parametrize('origin,statement', [
+    ('controlled_synthetic_snapshot', None),
+    ('local_evidence_card_with_primary_excerpt', 'Different Office explains that the limit is 20 items.'),
+])
+def test_unverified_or_unrelated_byline_does_not_set_aside_a_quote_gap(origin, statement):
+    bound, ctx = attributed_report(origin, statement)
+    reply, _, _ = invoke(bound, ctx, [audit(bound, ctx, insufficient=['C1']), {'issues': None}])
+    assert reply.payload.verdict == 'changes_requested'
+
+
+def test_misclassified_primary_card_and_duplicate_finding_do_not_obscure_the_needed_correction():
+    bound, ctx = attributed_report(two=True)
+    bound.acceptance = ['Every assertion must be supported by its own attached source passage.']
+    stated, actual = 'The documented voltage is 12 volts.', 'The documented voltage is 15 volts.'
+    update_report(bound, ctx, '  - Quote: ' + stated, '  - Quote: ' + actual)
+    ctx.observations[1].payload['data']['text'] = FACT + ' ' + actual
+    negative = audit(bound, ctx)
+    negative['checks'][-1].update(assessment='contradicted', quote_excerpt=actual,
+                                   reason='The quote specifies 15 volts.')
+    judgment = main(bound)
+    judgment['criteria'][0]['assessment'] = 'contradicted'
+    spurious = issue(claim_id='C1', report_excerpt=None)
+    spurious.update(reason='The brief presents a simulated source card as an external fact.',
+                    expected='Label this card simulated.')
+    real = issue(kind='source_fact', claim_id='C2', report_excerpt=stated)
+    real.update(reason='The specified voltage differs.', expected='Replace 12 volts with 15 volts.',
+                evidence_quote=actual)
+    judgment['issues'] = [spurious, real]
+    reply, _, _ = invoke(bound, ctx, [negative, judgment])
+    assert reply.payload.verdict == 'changes_requested'
+    assert [finding.expected for finding in reply.payload.issues] == [real['expected']]
+
+
+def test_only_a_disputed_packaging_objection_cannot_approve_the_report():
+    bound, ctx = attributed_report()
+    judgment = main(bound)
+    judgment['criteria'][0]['assessment'] = 'contradicted'
+    spurious = issue(claim_id='C1', report_excerpt=None)
+    spurious['reason'] = 'The brief presents the simulated local source card as an external fact.'
+    judgment['issues'] = [spurious]
+    reply, _, _ = invoke(bound, ctx, [audit(bound, ctx), judgment])
+    assert reply.payload.verdict == 'blocked'
+
+
+@pytest.mark.parametrize('note,origin,expected', [
+    ('The card is a simulated record.', 'local_evidence_card_with_primary_excerpt', 'changes_requested'),
+    ('The card is a simulated record.', 'controlled_synthetic_snapshot', 'pass'),
+    ('The card is not a simulated record.', 'local_evidence_card_with_primary_excerpt', 'pass'),
+    ('Whether the card is a simulated record is unclear.', 'local_evidence_card_with_primary_excerpt', 'pass'),
+    ('The stress scenario is simulated.', 'local_evidence_card_with_primary_excerpt', 'pass'),
+])
+def test_only_a_source_bound_affirmative_mislabel_requires_editing_the_conditions(note, origin, expected):
+    bound, ctx = attributed_report(origin=origin)
+    data = ctx.observations[1].payload['data']
+    data['sha256'] = hashlib.sha256(data['text'].encode()).hexdigest()
+    update_report(bound, ctx, 'Conditions: documented scope', 'Conditions: ' + note)
+    reviewed, _, _ = invoke(bound, ctx, [audit(bound, ctx), main(bound)])
+    assert reviewed.payload.verdict == expected
+    if expected == 'changes_requested':
+        assert len(reviewed.payload.issues) == 1
+        issue = reviewed.payload.issues[0]
+        assert 'C1, Conditions, line' in issue.location and note in issue.observed
+        assert 'Standards Office' in issue.observed and set(issue.evidence_event_ids) == {'fetch', 'read'}
+        assert reviewed.resume_state['citation_checks'][0]['assessment'] == 'supported'
+
+
+def test_exact_reported_proposition_and_real_upstream_metadata_witness_can_pass():
+    statement = 'The Standards Office reported that ' + FACT
+    bound, ctx = attributed_report(statement=statement)
+    meta = 'Source metadata: Standards Office. Publication date 2024-04-08.'
+    ctx.observations[1].payload['data']['text'] = meta + '\n' + FACT
+    first = audit(bound, ctx, insufficient=['C1'])
+    judgment = main(bound)
+    judgment['witness_rechecks'] = [{'fragment_id': 'C1:F1', 'assessment': 'supported', 'quote_excerpt': meta,
+        'scope_relation': 'same_scope', 'counterexample': None, 'reason': 'Issuer metadata and the full proposition agree.'}]
+    passed, _, _ = invoke(bound, ctx, [first, judgment])
+    assert passed.payload.verdict == 'pass'
+    for unsupported in ['A different claim.', FACT.replace('standard', 'all')]:
+        narrowed, nctx = attributed_report(statement='The Standards Office reported that ' + unsupported)
+        nctx.observations[1].payload['data']['text'] = meta + '\n' + FACT
+        disputed, _, _ = invoke(narrowed, nctx, [first, judgment])
+        assert disputed.payload.verdict == 'blocked'
+
+
+def test_conflicting_numeric_audit_label_requires_independent_confirmation():
+    bound, ctx, _ = fixture()
+    stated, quote = 'The cancellation rate was 75%.', 'One in four requests was cancelled.'
+    update_report(bound, ctx, FACT, stated)
+    update_report(bound, ctx, '  - Quote: ' + stated, '  - Quote: ' + quote)
+    ctx.observations[1].payload['data']['text'] = quote
+    first = audit(bound, ctx)
+    first['checks'][0]['reason'] = 'One in four gives 25%, not 75%.'
+    disputed, _, _ = invoke(bound, ctx, [first, main(bound)])
+    assert disputed.payload.verdict == 'blocked'
+    judgment = main(bound)
+    judgment['summary'] = 'These are the detailed checks of the current report. ' * 8
+    judgment['criteria'][1]['assessment'] = 'contradicted'
+    real = issue(kind='quote_support', claim_id='C1', report_excerpt=stated)
+    real.update(criterion_index=1, reason='One of four is 25%, not 75%.',
+                expected='Correct the rate to 25%.', evidence_quote=quote)
+    judgment['issues'] = [real]
+    repaired, _, _ = invoke(bound, ctx, [first, judgment])
+    assert repaired.payload.verdict == 'changes_requested'
+    assert [item.expected for item in repaired.payload.issues] == ['Correct the rate to 25%.']
+
+
+@pytest.mark.parametrize('minutes,expected_verdict', [(30, 'pass'), (90, 'blocked')])
+def test_positive_derived_total_requires_recomputing_the_scoped_source_rows(minutes, expected_verdict):
+    bound, ctx, _ = fixture()
+    stated = f'West has a total of {minutes} minutes.'
+    body = 'West | active | 20 min\nWest | active | 10 min\nEast | active | 60 min'
+    update_report(bound, ctx, FACT, stated)
+    update_report(bound, ctx, '  - Quote: ' + stated, '  - Quote: ' + ' '.join(body.splitlines()))
+    ctx.observations[1].payload['data']['text'] = body
+    judgment = main(bound)
+    judgment['calculation_checks'] = [{'claim_id': 'C1', 'population': [{'column': 0, 'equals': 'West'}],
+        'calculations': [{'operation': 'sum', 'subset': [], 'value_column': 2, 'result': f'{minutes} minutes'}]}]
+    result, model, _ = invoke(bound, ctx, [audit(bound, ctx), judgment])
+    assert result.payload.verdict == expected_verdict, result.payload.summary
+    assert len(json.loads(model.prompts[1][-1]['content'])['calculation_tables']['C1']) == 3
+
+
+@pytest.mark.parametrize('external_use', [False, True])
+def test_upstream_url_in_a_verified_quotation_is_only_a_reference_if_also_cited(external_use):
+    bound, ctx, _ = fixture()
+    upstream = 'https://upstream.example.org/full-paper'
+    quote = FACT + ' Upstream publication: ' + upstream
+    ctx.observations[1].payload['data']['text'] = quote
+    update_report(bound, ctx, '  - Quote: ' + FACT, '  - Quote: ' + quote)
+    if external_use:
+        update_report(bound, ctx, '## Evidence', 'Additional source: ' + upstream + '\n\n## Evidence')
+    reviewed, _, _ = invoke(bound, ctx, [audit(bound, ctx), main(bound)])
+    assert reviewed.payload.verdict == ('blocked' if external_use else 'pass')
+
+
+@pytest.mark.parametrize('stated,offered,day,category,expected', [
+    ('50%', '50%', True, 'returned', 'changes_requested'),
+    ('50%', '1/3', True, 'returned', 'changes_requested'),
+    ('33.3%', '33.3%', True, 'returned', 'pass'),
+    ('50%', '50%', False, 'returned', 'blocked'),
+    ('50%', '50%', True, 'active', 'blocked'),
+])
+def test_rate_disposition_binds_policy_date_and_operands(stated, offered, day, category, expected):
+    bound, ctx, _ = fixture()
+    bound.goal = 'Check the percentage of returned orders for the stated day.'
+    statement = f'On April 1 the return rate was {stated}.'
+    policy = 'For the return rate, divide returned orders by all orders.'
+    body = policy + '\nApr 1 | returned\nApr 1 | active\nApr 1 | active\nApr 2 | active'
+    update_report(bound, ctx, FACT, statement)
+    update_report(bound, ctx, '  - Quote: ' + statement, '  - Quote: ' + ' '.join(body.splitlines()))
+    ctx.observations[1].payload['data']['text'] = body
+    judgment = main(bound)
+    judgment['summary'] = f'The scoped return rate is {stated} (1/3).'
+    judgment['calculation_checks'] = [{'claim_id':'C1', 'population':[{'column':0, 'equals':'Apr 1'}] if day else [],
+        'calculations':[{'operation':'fraction', 'subset':[{'column':1, 'equals':category}],
+                         'value_column':None, 'result':offered}]}]
+    result, _, _ = invoke(bound, ctx, [audit(bound, ctx), judgment])
+    assert result.payload.verdict == expected, result.payload.summary
+    if expected == 'changes_requested':
+        assert len(result.payload.issues) == 1 and '1/3 (approximately 33.3%)' in result.payload.issues[0].expected
+
+
 def test_incomplete_quote_audit_blocks_after_one_call_and_cannot_be_replaced_by_main_pass():
     bound, ctx, _ = fixture(two=True)
     incomplete = audit(bound, ctx); incomplete['checks'].pop()

@@ -6,7 +6,13 @@ ARIN 5202 · Evolutionary Multi-Agent Collaboration System
 
 在 `feat/feng-integration` 上使用 `python -m evo_ma team` 建立四人场景群、逐项分配任务、回答澄清问题和取回指定版本的交付物。群内每项任务单独记录其状态和耗时。运行说明和本阶段实际观测分别见 [团队 CLI](docs/modules/FENG_TEAM_CLI.md) 和 [集成彩排报告](docs/reports/FENG_PHASE2_REPORT.md)。
 
-## 队友交付与历史实验
+## Role B v5 · Researcher 与 Reviewer
+
+v5 基于期中六题优化了 Researcher 的本地资料引用、表格计算和 Reviewer 的证据核对。期末演示使用课程 HKGAI 模型 `t2_hkgai-v3_fp8_1m_e10`，可通过 `source_mode="local_only"` 让两个角色只使用题干和随题材料。[英文接入与运行说明](docs/reports/course_final_hkgai/OPERATIONS.md)
+
+六题主测中，Researcher 有 2 份报告通过内部审查，Reviewer 对 6 份正误对照稿中的 5 份判定正确。逐题结果、修复后复测和实际耗时见 [v5 实验报告](docs/reports/course_final_hkgai/README.md)。同题的上一轮记录见 [v4.4 课程模型基线](docs/reports/mid_hkgai_v44/README.md)。
+
+## 历史交付
 
 **Role B v4.3 交付**，日期 **2026-11-20**，分支 **`feat/research-review`**。本版汇集 v4.2 之后的审查格式、文档验收、引用语义、日期检查及报告返工恢复改动。运行时继续选择 `agent_version="v4"`，沿用公共接口。
 

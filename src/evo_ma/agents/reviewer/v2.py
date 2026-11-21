@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from html import unescape
-import re
+from evo_ma.agents.local_materials import CITATIONS
 
 from evo_ma.agents.evidence import (
     match_source_evidence, normalize_whitespace, quote_matches, source_evidence,
@@ -13,7 +13,7 @@ from evo_ma.contracts import AgentContext, AgentReply, AgentServices, TaskInput,
 from .agent import ReviewerAgent, SYSTEM_PROMPT, _blocked, _receipts, _ref_key, _refs_in_data
 
 ASSESSMENTS = frozenset({"supported", "contradicted", "insufficient"})
-URL_PATTERN = re.compile(r"https?://[^\s<>\]\)\"']+")
+URL_PATTERN = CITATIONS
 V2_PROMPT = SYSTEM_PROMPT + """
 Additional v2 review procedure: independently compare the report's actual assertions
 to fetched source text, not Researcher's claims, provenance labels or confidence.
@@ -242,7 +242,7 @@ class ReviewerAgentV2(ReviewerAgent):
             "check_index": diagnostic["check_index"] if diagnostic else -1, "repairable": False})
 
     def _guard(self, reply: AgentReply, task: TaskInput, context: AgentContext,
-               services: AgentServices) -> AgentReply:
+               services: AgentServices, *, verified_source_edits=frozenset()) -> AgentReply:
         guarded = super()._guard(reply, task, context, services)
         if (reply.kind == "submit" and reply.payload.result_type == "review" and reply.payload.verdict != "blocked"
                 and guarded.kind == "fail" and guarded.payload.error_code == "INVALID_REPLY"
@@ -338,7 +338,12 @@ class ReviewerAgentV2(ReviewerAgent):
                 if assessment is None or assessment["assessment"] != "contradicted" or not set(issue.evidence_event_ids) & read_events:
                     return _blocked(task, "Each defect must identify its contradicted criterion and current report evidence.")
             if citation_events and not any(set(issue.evidence_event_ids) & citation_events for issue in payload.issues):
-                return _blocked(task, "Source-backed defects need their actual source event in the issue evidence.")
+                # A missing fact can come exclusively from a file the author did not cite.
+                # Only the trusted whole-report validator can vouch for this exact edit/event.
+                observed = {e for source in source_receipts if not source.partial for e in source.evidence_event_ids}
+                if not any((issue.criterion, issue.expected, event) in verified_source_edits
+                           for issue in payload.issues for event in set(issue.evidence_event_ids) & observed):
+                    return _blocked(task, "Source-backed defects need their actual source event in the issue evidence.")
         # Preserve semantic fields; only derived, omitted URL/event metadata is added.
         completed = guarded.model_copy(deep=True)
         state = {**completed.resume_state, "citation_checks": bound_checks}

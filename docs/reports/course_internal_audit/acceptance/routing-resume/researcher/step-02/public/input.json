@@ -1,0 +1,147 @@
+{
+  "phase": "generate",
+  "as_of": "2026-11-21",
+  "source_mode": "local_only",
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:routing-card",
+    "task_id": "routing-card-researcher",
+    "parent_task_id": null,
+    "assigned_agent": "researcher",
+    "scope_id": "group:routing-card",
+    "task_kind": "work",
+    "goal": "Prepare a short sorting brief for the receiving clerk. State both seal-to-shelf assignments and give the clerk a routing instruction for a green-sealed box using the supplied routing card.\nWrite the research handoff to research.md using files.write, mode create.",
+    "inputs": [
+      {
+        "artifact_id": "sorting-input-1",
+        "version": 1,
+        "sha256": "60b1e9f3e19a20753f59ec98c50644cdd78f11fdd6301e3fbed52feecd77c263",
+        "media_type": "text/plain"
+      }
+    ],
+    "acceptance": [
+      "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "observations": [
+      {
+        "request_id": "task-material-7a2b910f72e510e16dded775",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-7a2b910f72e510e16dded775",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:routing-card",
+            "scope_id": "group:routing-card",
+            "source_task_id": "routing-card-researcher",
+            "text": "Prepare a short sorting brief for the receiving clerk. State both seal-to-shelf assignments and give the clerk a routing instruction for a green-sealed box using the supplied routing card.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "f5310ce8dab50b258be87a7ea9f61593e8baf2890742167ec715f201dbec0907",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:7a2b910f72e510e16dded775806f2ccb20de8803661eac6c1d5cac41b603c8ef",
+            "source_id": "urn:evoma:prompt:7a2b910f72e510e16dded775806f2ccb20de8803661eac6c1d5cac41b603c8ef"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-7a2b910f72e510e16dded775"
+        ]
+      },
+      {
+        "request_id": "mid-routing-card-source-1-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-routing-card-source-1-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:routing-card",
+            "scope_id": "group:routing-card",
+            "source_task_id": "routing-card-researcher",
+            "text": "A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.",
+            "sha256": "60b1e9f3e19a20753f59ec98c50644cdd78f11fdd6301e3fbed52feecd77c263",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "sorting-input-1",
+              "version": 1,
+              "sha256": "60b1e9f3e19a20753f59ec98c50644cdd78f11fdd6301e3fbed52feecd77c263",
+              "media_type": "text/plain"
+            },
+            "source_origin": "assigned local artifact",
+            "url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+            "source_id": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-routing-card-source-1"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {
+      "requirements_state": {
+        "fingerprint": "c3fa6b0e622a21ce23e897282ab700250b5ea53836161bdeba676f0757e696bb"
+      },
+      "pending_research_audit": {
+        "candidate": {
+          "arguments": {
+            "path": "research.md",
+            "mode": "create",
+            "content": "{{research_report}}"
+          },
+          "claims": [
+            {
+              "claim_id": "C1",
+              "statement": "A blue-sealed box goes to shelf Linden.",
+              "limitations": "Based on the supplied source.",
+              "source_url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+              "quote": "A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.",
+              "evidence_event_id": "mid-routing-card-source-1"
+            },
+            {
+              "claim_id": "C2",
+              "statement": "A green-sealed box goes to shelf Rowan.",
+              "limitations": "Based on the supplied source.",
+              "source_url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+              "quote": "A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.",
+              "evidence_event_id": "mid-routing-card-source-1"
+            }
+          ],
+          "handoff": {
+            "addressed_criteria": [
+              "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box."
+            ],
+            "gaps": [],
+            "implementation_steps": [
+              "Send a green-sealed box to shelf Rowan (C2)."
+            ],
+            "test_ideas": [],
+            "status": "complete"
+          }
+        },
+        "binding": "7445c06e92592f07d6e3eee699d4425060e14d767634c9e26660238da6e85d51"
+      }
+    },
+    "remaining_budget": {
+      "steps_remaining": 19,
+      "remaining_seconds": 1200.0
+    }
+  }
+}

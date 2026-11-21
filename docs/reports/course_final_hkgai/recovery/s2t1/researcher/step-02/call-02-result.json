@@ -1,0 +1,279 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_excerpt": "Curator's source context (paraphrased): HKUST reports that the two-day forum opened on November 4 at its Shaw Auditorium.",
+        "uncovered_excerpt": "the card's title names it the World-Class University Presidents Forum 2026",
+        "assertion_checks": [
+          {
+            "statement_part": "HKUST reports that the two-day forum opened on November 4 at its Shaw Auditorium;",
+            "assessment": "supported",
+            "quote_excerpt": "Curator's source context (paraphrased): HKUST reports that the two-day forum opened on November 4 at its Shaw Auditorium.",
+            "rationale": "Paraphrased curator context explicitly states HKUST reports the two-day opening on Nov 4 at Shaw Auditorium."
+          },
+          {
+            "statement_part": " the card's title names it the World-Class University Presidents Forum 2026.",
+            "assessment": "revise",
+            "quote_excerpt": "Title: World-Class University Presidents Forum 2026 Opens in Hong Kong.",
+            "rationale": "Title is the upstream publication's title, not the card's title; the card's own title is not quoted."
+          }
+        ],
+        "quote_compatible_counterexample": "The card's own title could differ from the upstream publication title while the attached quote stays true.",
+        "rationale": "Opening/date/venue supported by paraphrased context; the 'card's title' attribution is shifted to the upstream publication title."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_excerpt": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era",
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "statement_part": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era.",
+            "assessment": "supported",
+            "quote_excerpt": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era",
+            "rationale": "Verbatim excerpt matches the statement exactly, including count, venue and AI-era framing."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Attached verbatim excerpt fully covers the single assertion."
+      },
+      {
+        "claim_id": "C3",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_excerpt": "Write an English reporting brief identifying the event, when and where it opened, who convened, and its AI relevance. Attribute the account to the university. Use the supplied source snapshots and distinguish a simulated record from an external fact.",
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "statement_part": "The assigned deliverable is a bounded English reporting brief identifying the event,",
+            "assessment": "supported",
+            "quote_excerpt": "Write an English reporting brief identifying the event,",
+            "rationale": "Task quote states the English reporting brief deliverable."
+          },
+          {
+            "statement_part": " when and where it opened,",
+            "assessment": "supported",
+            "quote_excerpt": "when and where it opened,",
+            "rationale": "Task quote lists when and where it opened."
+          },
+          {
+            "statement_part": " who convened, and ",
+            "assessment": "supported",
+            "quote_excerpt": "who convened, and its AI relevance.",
+            "rationale": "Task quote lists who convened."
+          },
+          {
+            "statement_part": "its AI relevance,",
+            "assessment": "supported",
+            "quote_excerpt": "who convened, and its AI relevance.",
+            "rationale": "Task quote lists AI relevance."
+          },
+          {
+            "statement_part": " attributed to the university,",
+            "assessment": "supported",
+            "quote_excerpt": "Attribute the account to the university.",
+            "rationale": "Task quote requires attribution to the university."
+          },
+          {
+            "statement_part": " using the supplied source snapshots and ",
+            "assessment": "supported",
+            "quote_excerpt": "Use the supplied source snapshots and distinguish a simulated record from an external fact.",
+            "rationale": "Task quote requires using supplied source snapshots."
+          },
+          {
+            "statement_part": "distinguishing a simulated record from an external fact.",
+            "assessment": "supported",
+            "quote_excerpt": "distinguish a simulated record from an external fact.",
+            "rationale": "Task quote requires distinguishing simulated record from external fact."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Task scope statement is fully quoted; it is a premise, not an external fact."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [
+          "C1",
+          "C3"
+        ],
+        "task_basis_quote": "Attribute the account to the university.",
+        "preconditions": [
+          {
+            "condition": "Account is attributed to HKUST as the reporting university",
+            "status": "guaranteed",
+            "task_quote": "Attribute the account to the university.",
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief attributes the account to HKUST while labeling it a simulated record.",
+        "effect_trace": "C1/C3 support attribution to HKUST; no API effect; safe.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Attribution to HKUST is directly supported by C1 and the task's university-attribution requirement."
+      },
+      {
+        "step_index": 1,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": "identifying the event",
+        "preconditions": [
+          {
+            "condition": "Event name is the World-Class University Presidents Forum 2026",
+            "status": "handled",
+            "task_quote": "identifying the event",
+            "report_branch_quote": "the card's title names it the World-Class University Presidents Forum 2026"
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief names the forum using the card's title.",
+        "effect_trace": "C1's second fragment names the forum; the title attribution is slightly shifted but the name itself is quoted.",
+        "counterexample_found": false,
+        "assessment": "revise",
+        "rationale": "Event name is quoted, but C1's 'card's title' attribution is shifted to the upstream publication title."
+      },
+      {
+        "step_index": 2,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": "when and where it opened",
+        "preconditions": [
+          {
+            "condition": "Opening date is November 4 and venue is Shaw Auditorium",
+            "status": "handled",
+            "task_quote": "when and where it opened",
+            "report_branch_quote": "Curator's source context (paraphrased): HKUST reports that the two-day forum opened on November 4 at its Shaw Auditorium."
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief states November 4 and Shaw Auditorium from the paraphrased curator context.",
+        "effect_trace": "C1's first fragment supplies date and venue; paraphrased context is the only support.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Date and venue are covered by the paraphrased curator context in C1's attached quote."
+      },
+      {
+        "step_index": 3,
+        "premise_claim_ids": [
+          "C2"
+        ],
+        "task_basis_quote": "who convened",
+        "preconditions": [
+          {
+            "condition": "More than 130 higher education leaders convened",
+            "status": "handled",
+            "task_quote": "who convened",
+            "report_branch_quote": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era"
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief states 130+ leaders per the verbatim excerpt.",
+        "effect_trace": "C2 verbatim excerpt directly supports the count and convening.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "C2's verbatim excerpt fully supports the 130+ leaders claim."
+      },
+      {
+        "step_index": 4,
+        "premise_claim_ids": [
+          "C2"
+        ],
+        "task_basis_quote": "its AI relevance",
+        "preconditions": [
+          {
+            "condition": "AI relevance framed as shaping the future of higher education in the AI era",
+            "status": "handled",
+            "task_quote": "its AI relevance",
+            "report_branch_quote": "More than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era"
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief frames AI relevance using the source's own AI-era wording.",
+        "effect_trace": "C2 verbatim excerpt supplies the AI-era framing.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "AI-era framing is directly quoted in C2."
+      },
+      {
+        "step_index": 5,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": "distinguish a simulated record from an external fact.",
+        "preconditions": [
+          {
+            "condition": "Account is labeled a simulated record, not verified external fact",
+            "status": "handled",
+            "task_quote": "distinguish a simulated record from an external fact.",
+            "report_branch_quote": "the card is a bounded local excerpt, so this is a simulated record, not independently verified external fact"
+          }
+        ],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "Brief labels the account simulated per C1 limitations.",
+        "effect_trace": "C1 limitations explicitly state the card is a bounded local excerpt and simulated record.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "C1 limitations directly support the simulated-record label."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "assessment": "revise",
+        "coverage": "addressed",
+        "rationale": "C1's 'card's title' attribution is shifted to the upstream publication title, so one material assertion is not fully supported by its own attached passage."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "revise",
+        "rationale": "C1's second fragment attributes the title to the card, but the attached quote shows it as the upstream publication title."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "supported",
+        "rationale": "Steps are simple reporting actions with no unsafe API preconditions; simulated-record labeling is handled."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "supported",
+        "rationale": "Brief identifies event, when/where, who convened, AI relevance, attribution, and simulated-record distinction."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "supported",
+        "rationale": "Handoff includes status, steps, tests, evidence and gaps; no required deliverable is missing."
+      }
+    ],
+    "issues": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "report_excerpt": "the card's title names it the World-Class University Presidents Forum 2026",
+        "problem": "The attached quote shows 'Title: World-Class University Presidents Forum 2026 Opens in Hong Kong' as the upstream publication's title, not the card's own title; the statement shifts the attribution.",
+        "correction": "Either quote the card's own title field or revise the statement to say the upstream publication's title names the forum.",
+        "counterexample_or_check": "The card's own title could differ from the upstream publication title while the attached quote remains true."
+      }
+    ]
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 10054,
+    "completion_tokens": 2291,
+    "total_tokens": 12345
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 10422.00000002049
+}

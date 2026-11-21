@@ -1,0 +1,228 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "night-ferry-review-report",
+    "kind": "submit",
+    "payload": {
+      "result_type": "review",
+      "summary": "Current report requires the specific corrections below; valid claims are retained and unresolved criteria are listed.",
+      "artifact_refs": [],
+      "evidence_event_ids": [
+        "mid-night-ferry-source-1",
+        "mid-night-ferry-source-2",
+        "review-report-event"
+      ],
+      "verdict": "changes_requested",
+      "reviewed_artifacts": [
+        {
+          "artifact_id": "research-brief",
+          "version": 1,
+          "sha256": "7bfc63b3b0b1adf4c6f667f19402bccb502f53daa7812f83a93a7c03bd5af7df",
+          "media_type": "text/markdown"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "Identify the departure pier, the valid ticket and the specific boarding signal from the supplied service notices.",
+          "location": "Research report C3, lines 9-9",
+          "expected": "Narrow C3 to the signal/instruction, e.g. 'Passengers are told to board the replacement ferry when two blue lamps are lit,' or replace with a literal passage showing actual boarding.",
+          "observed": "Passengers actually boarded the replacement ferry when two blue lamps were lit.\nAttached quote is an instruction to board, not evidence passengers actually boarded.",
+          "severity": "error",
+          "evidence_event_ids": [
+            "mid-night-ferry-source-1",
+            "mid-night-ferry-source-2",
+            "review-report-event"
+          ]
+        }
+      ]
+    },
+    "resume_state": {
+      "review_checks": [
+        {
+          "criterion": "Identify the departure pier, the valid ticket and the specific boarding signal from the supplied service notices.",
+          "assessment": "contradicted",
+          "rationale": "Pier, ticket and signal are all present, but C3 asserts actual boarding rather than the requested signal, overstating the source.",
+          "counterevidence": "C3 states 'Passengers actually boarded the replacement ferry when two blue lamps were lit,' while the source only instructs 'Board the replacement ferry when two blue lamps are lit.'",
+          "evidence_event_ids": [
+            "mid-night-ferry-source-1",
+            "mid-night-ferry-source-2",
+            "review-report-event"
+          ]
+        }
+      ],
+      "citation_checks": [
+        {
+          "statement": "The replacement night ferry departs from Lantern Pier.",
+          "quote": "The replacement night ferry departs from Lantern Pier.",
+          "source_url": "urn:evoma:artifact:325b5e3aab5dd5750a3437f50667ee748c472df7208ac27e9be89e1e28108f5d",
+          "source_request_id": "mid-night-ferry-source-1-read",
+          "evidence_event_id": "mid-night-ferry-source-1",
+          "assessment": "supported",
+          "reason": "Own-quote audit covered every statement fragment; report scope was reviewed separately."
+        },
+        {
+          "statement": "A standard harbour ticket is valid on the replacement night ferry.",
+          "quote": "A standard harbour ticket is valid on the replacement night ferry.",
+          "source_url": "urn:evoma:artifact:325b5e3aab5dd5750a3437f50667ee748c472df7208ac27e9be89e1e28108f5d",
+          "source_request_id": "mid-night-ferry-source-1-read",
+          "evidence_event_id": "mid-night-ferry-source-1",
+          "assessment": "supported",
+          "reason": "Own-quote audit covered every statement fragment; report scope was reviewed separately."
+        },
+        {
+          "statement": "Passengers actually boarded the replacement ferry when two blue lamps were lit.",
+          "quote": "Board the replacement ferry when two blue lamps are lit.",
+          "source_url": "urn:evoma:artifact:bbc2acda0ccd735c728658704840fd9c62dbb982824b6a9eafb9c229e6d20898",
+          "source_request_id": "mid-night-ferry-source-2-read",
+          "evidence_event_id": "mid-night-ferry-source-2",
+          "assessment": "insufficient",
+          "reason": "Quote is an instruction to board, not evidence passengers actually boarded."
+        }
+      ],
+      "quote_audit": {
+        "version": "quote-entailment-8-source-modality",
+        "status": "complete",
+        "binding_sha256": "0bc79f91ab83a823fd8bc728cc906adce8fb3821964d22fbd380d29cb337476d",
+        "input_sha256": "0a062f38723f9ffd5011232b9e39a5056a51a45286f9f8ecb031e8b92346c80d",
+        "pairs_sha256": "cb14535624810726b5e05331e73f3ce5c362b45087769435328e1af1882b062b",
+        "unsupported_claim_ids": [
+          "C3"
+        ],
+        "is_semantic_proof": false
+      },
+      "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+      "requirements_state": {
+        "fingerprint": "9ca7891f16ddafa5d486c3c962bba9b9fd6f1531a5c51bf67f151643ec109882"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "quote_entailment_audit",
+      "data": {
+        "version": "quote-entailment-8-source-modality",
+        "status": "complete",
+        "is_semantic_proof": false,
+        "checks": [
+          {
+            "fragment_id": "C1:F1",
+            "claim_id": "C1",
+            "statement_part": "The replacement night ferry departs from Lantern Pier.",
+            "assessment": "supported",
+            "quote_excerpt": "The replacement night ferry departs from Lantern Pier.",
+            "reason": "Exact quote states the departure point."
+          },
+          {
+            "fragment_id": "C2:F1",
+            "claim_id": "C2",
+            "statement_part": "A standard harbour ticket is valid on the replacement night ferry.",
+            "assessment": "supported",
+            "quote_excerpt": "A standard harbour ticket is valid on the replacement night ferry.",
+            "reason": "Exact quote states ticket validity on the ferry."
+          },
+          {
+            "fragment_id": "C3:F1",
+            "claim_id": "C3",
+            "statement_part": "Passengers actually boarded the replacement ferry when two blue lamps were lit.",
+            "assessment": "insufficient",
+            "quote_excerpt": "Board the replacement ferry when two blue lamps are lit.",
+            "reason": "Quote is an instruction to board, not evidence passengers actually boarded."
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "C1",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          },
+          {
+            "claim_id": "C2",
+            "assessment": "supported",
+            "findings": [],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          },
+          {
+            "claim_id": "C3",
+            "assessment": "insufficient",
+            "findings": [
+              {
+                "fragment_id": "C3:F1",
+                "claim_id": "C3",
+                "statement_part": "Passengers actually boarded the replacement ferry when two blue lamps were lit.",
+                "assessment": "insufficient",
+                "quote_excerpt": "Board the replacement ferry when two blue lamps are lit.",
+                "reason": "Quote is an instruction to board, not evidence passengers actually boarded."
+              }
+            ],
+            "unverified": false,
+            "unverified_fragment_ids": []
+          }
+        ],
+        "unsupported_claim_ids": [
+          "C3"
+        ],
+        "model_called": true,
+        "binding_sha256": "0bc79f91ab83a823fd8bc728cc906adce8fb3821964d22fbd380d29cb337476d",
+        "pairs_sha256": "cb14535624810726b5e05331e73f3ce5c362b45087769435328e1af1882b062b",
+        "input_sha256": "0a062f38723f9ffd5011232b9e39a5056a51a45286f9f8ecb031e8b92346c80d",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 1394,
+          "completion_tokens": 135,
+          "total_tokens": 1529
+        },
+        "usage_is_estimate": false,
+        "unverified_fragment_ids": [],
+        "unverified_claim_ids": [],
+        "alignment_concerns": []
+      }
+    },
+    {
+      "event": "reviewer_compact_judgment",
+      "data": {
+        "version": "reviewer-quote-review-10-source-grounded-coverage",
+        "binding_sha256": "0bc79f91ab83a823fd8bc728cc906adce8fb3821964d22fbd380d29cb337476d",
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 7689,
+          "completion_tokens": 355,
+          "total_tokens": 8044
+        },
+        "content": {
+          "summary": "The report identifies the departure pier (Lantern Pier), the valid ticket (standard harbour ticket), and the boarding signal (two blue lamps lit) from the supplied notices. C1 and C2 are directly supported by their attached quotes. C3's statement overstates the source: the boarding notice is an instruction to board when two blue lamps are lit, not evidence that passengers actually boarded. The quote_audit's insufficient finding for C3:F1 is confirmed; the report should narrow C3 to the instruction/signal rather than assert actual boarding.",
+          "criteria": [
+            {
+              "criterion_index": 0,
+              "assessment": "contradicted",
+              "rationale": "Pier, ticket and signal are all present, but C3 asserts actual boarding rather than the requested signal, overstating the source.",
+              "counterevidence": "C3 states 'Passengers actually boarded the replacement ferry when two blue lamps were lit,' while the source only instructs 'Board the replacement ferry when two blue lamps are lit.'"
+            }
+          ],
+          "issues": [
+            {
+              "criterion_index": 0,
+              "kind": "quote_support",
+              "claim_id": "C3",
+              "report_excerpt": "Passengers actually boarded the replacement ferry when two blue lamps were lit.",
+              "reason": "Attached quote is an instruction to board, not evidence passengers actually boarded.",
+              "expected": "Narrow C3 to the signal/instruction, e.g. 'Passengers are told to board the replacement ferry when two blue lamps are lit,' or replace with a literal passage showing actual boarding.",
+              "evidence_quote": "Board the replacement ferry when two blue lamps are lit.",
+              "scope_witness": null,
+              "coverage_gap": null
+            }
+          ],
+          "human_decisions": [],
+          "clarification_question": null,
+          "witness_rechecks": []
+        }
+      }
+    }
+  ],
+  "prompt_version": "reviewer-v4-quote-review6-source-scope-calculations-local",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

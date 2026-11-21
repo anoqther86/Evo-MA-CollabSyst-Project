@@ -1,0 +1,206 @@
+[
+  {
+    "trial": "trial-1",
+    "accepted": true,
+    "reread_sha256": "c370138b19e3263dd5069c3161ae49654c21d8c5786ed222794b4bf414e75b4a",
+    "proposals": [
+      {
+        "request": "call-01-request.json",
+        "claims": [
+          {
+            "claim": "C1",
+            "statement": "在默认参数下，delete=True 且 delete_on_close=True，NamedTemporaryFile 文件在关闭时即被删除。",
+            "limits": "保证边界仅指文件关闭时；对象最终化的删除保证未在此默认分支中说明。",
+            "choice_id": "ev-88d26170497f6b94d25071bb",
+            "quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4043
+          },
+          {
+            "claim": "C2",
+            "statement": "当 delete=True 且 delete_on_close=False 时，文件只在上下文管理器退出时删除，否则在 file-like 对象被终结时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+            "limits": "删除依赖正常上下文退出或对象最终化，后一路径不保证必然发生。",
+            "choice_id": "ev-88d26170497f6b94d25071bb",
+            "quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4043
+          },
+          {
+            "claim": "C3",
+            "statement": "当 delete=False 时，delete_on_close 的值被忽略；文档说明为了关闭后能用名称重新打开文件，可将 delete 参数设为 False 以确保关闭时不删除文件。",
+            "limits": "该句只涉及关闭后按名称重开的一种做法，未对对象最终化自动清理作额外保证。",
+            "choice_id": "ev-dd2d58b6a80f9d5052fd6f84",
+            "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4617
+          },
+          {
+            "claim": "C4",
+            "statement": "关闭后按名称重新打开文件时，文档列出两种做法：设 delete=False，或在 with 语句中将 delete_on_close=False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+            "limits": "推荐仅针对在 with 语句中创建的临时文件，且原句未说明其他平台或权限条件下的例外。",
+            "choice_id": "ev-dd2d58b6a80f9d5052fd6f84",
+            "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4617
+          }
+        ]
+      },
+      {
+        "request": "call-04-request.json",
+        "claims": [
+          {
+            "claim": "C1",
+            "statement": "在默认参数情形下（delete=True 且 delete_on_close=True），文件在关闭时即被删除。",
+            "limits": "文档仅给出关闭时删除这一保证；未在默认分支中对对象最终化作额外承诺。",
+            "choice_id": null,
+            "quote": "If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4351
+          },
+          {
+            "claim": "C2",
+            "statement": "当 delete=True 且 delete_on_close=False 时，文件在上下文管理器退出时删除，否则在 file-like 对象被最终化时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+            "limits": "对象最终化路径的删除不具备确定性；文档仅保留正常上下文退出时的删除说明，并明确不保证最终化路径。",
+            "choice_id": null,
+            "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4471
+          },
+          {
+            "claim": "C3",
+            "statement": "当 delete=False 时，delete_on_close 参数的值被忽略。",
+            "limits": "该引文仅说明参数被忽略，未对 delete=False 时对象最终化是否自动删除作说明。",
+            "choice_id": null,
+            "quote": "If delete is false, the value of delete_on_close is ignored.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4689
+          },
+          {
+            "claim": "C4",
+            "statement": "为在关闭后按名称重新打开文件，文档给出两种做法：将 delete 参数设为 False，或在 with 语句中将 delete_on_close 参数设为 False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+            "limits": "推荐系针对在 with 语句中创建的临时文件；引文未说明其他平台或权限条件下的例外。",
+            "choice_id": null,
+            "quote": "Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4750
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "trial": "trial-2",
+    "accepted": false,
+    "reread_sha256": null,
+    "proposals": [
+      {
+        "request": "call-01-request.json",
+        "claims": [
+          {
+            "claim": "C1",
+            "statement": "Python 3.12 的 tempfile.NamedTemporaryFile 构造函数默认 delete=True、delete_on_close=True；delete 与 delete_on_close 参数决定是否以及如何自动删除该具名临时文件，并保证返回的文件在文件系统中具有可见名称。",
+            "limits": "签名与语义来自 Python 3.12 官方文档 tempfile 页面；可见名称是文档明确给出的保证。",
+            "choice_id": "ev-5c7ab687a174231edb340f1c",
+            "quote": "tempfile. NamedTemporaryFile ( mode = 'w+b' , buffering = -1 , encoding = None , newline = None , suffix = None , prefix = None , dir = None , delete = True , * , errors = None , delete_on_close = True ) ¶ This function operates exactly as TemporaryFile() does, except the following differences: This function returns a file that is guaranteed to have a visible name in the file system. To manage the named file, it extends the parameters of TemporaryFile() with delete and delete_on_close parameters that determine whether and how the named file should be automatically deleted.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 3357
+          },
+          {
+            "claim": "C2",
+            "statement": "在 delete=True 且 delete_on_close=True（两者均为默认值）时，文件在关闭后立即被删除。",
+            "limits": "仅覆盖默认组合的关闭删除点；未涉及上下文退出或最终化。",
+            "choice_id": "ev-32437eb3aea2494604eb1108",
+            "quote": "This file-like object can be used in a with statement, just like a normal file. The name of the temporary file can be retrieved from the name attribute of the returned file-like object. On Unix, unlike with the TemporaryFile() , the directory entry does not get unlinked immediately after the file creation. If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed. If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4043
+          },
+          {
+            "claim": "C3",
+            "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在退出上下文管理器时删除，或在文件类对象被最终化时删除；在这种情况下删除并非总是得到保证（参见 object.__del__()）。",
+            "limits": "原文明确将非保证限定于 delete=true 且 delete_on_close=false 这一情形；未扩大到其他参数组合。",
+            "choice_id": null,
+            "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4471
+          },
+          {
+            "claim": "C4",
+            "statement": "当 delete=False 时，delete_on_close 参数的值会被忽略。",
+            "limits": "仅说明该参数被忽略；此句未另行承诺是否、何时需要手动删除。",
+            "choice_id": null,
+            "quote": "If delete is false, the value of delete_on_close is ignored.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4689
+          },
+          {
+            "claim": "C5",
+            "statement": "若要在关闭后使用临时文件的名称重新打开该文件，文档给出两种做法：确保关闭时不删除文件（将 delete 参数设为 False），或者在 with 语句中创建临时文件时把 delete_on_close 参数设为 False；文档推荐后一种做法，理由是它能在退出上下文管理器时提供自动清理协助。",
+            "limits": "推荐适用于 with 语句场景；原文称提供自动清理协助，但未将该协助表述为绝对保证。",
+            "choice_id": "ev-1eb9835e99c249e2b410f7a3",
+            "quote": "Deletion is not always guaranteed in this case (see object.__del__() ). If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4617
+          }
+        ]
+      },
+      {
+        "request": "call-02-request.json",
+        "claims": [
+          {
+            "claim": "C1",
+            "statement": "当 delete=True（默认）且 delete_on_close=True（默认）时，文件在关闭时即被删除。",
+            "limits": "适用于 Python 3.12.16 文档所述默认 NamedTemporaryFile 参数；不涉及 delete_on_close 为 False 的其他情形。",
+            "choice_id": null,
+            "quote": "If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4351
+          },
+          {
+            "claim": "C2",
+            "statement": "当 delete=False 时，delete_on_close 的值被忽略，并且可用将 delete 参数设为 False 的方式确保文件在关闭时不被删除。",
+            "limits": "该句只说明 delete=False 时 delete_on_close 被忽略并可用于保证关闭时不被删除；未描述对象最终化的行为，不据此作删除保证。",
+            "choice_id": null,
+            "quote": "If delete is false, the value of delete_on_close is ignored. Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4689
+          },
+          {
+            "claim": "C3",
+            "statement": "当 delete=True 且 delete_on_close=False 时，文件仅在正常退出 with 上下文时删除，否则在文件型对象被最终化时删除；该情形下删除并不总是得到保证（见 object.__del__()）。",
+            "limits": "文档明确删除在该情形下并不总是得到保证，故不承诺最终化一定删除；Windows 权限或 SIGKILL 等例外不属于本声明。",
+            "choice_id": null,
+            "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4471
+          },
+          {
+            "claim": "C4",
+            "statement": "要在关闭文件后按名称重新打开文件，文档提供两种做法：将 delete 参数设为 False，或在文件创建于 with 语句时将 delete_on_close 参数设为 False；文档推荐后一种方法，因为它能在正常退出上下文管理器时协助自动清理临时文件。",
+            "limits": "偏好及理由仅针对文档所述的关闭后按名称重新打开文件的两种做法；不替代对 delete=False 其他生命周期的说明。",
+            "choice_id": null,
+            "quote": "Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+            "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+            "evidence_event_id": "fetch-event-1",
+            "receipt_start": 4750
+          }
+        ]
+      }
+    ]
+  }
+]

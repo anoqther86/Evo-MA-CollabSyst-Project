@@ -1,0 +1,264 @@
+{
+  "type": "final",
+  "reply": {
+    "schema_version": "1",
+    "task_id": "s3t1-researcher",
+    "kind": "fail",
+    "payload": {
+      "error_code": "MODEL_ERROR",
+      "message": "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit MODEL_ERROR.",
+      "recoverable": true
+    },
+    "resume_state": {
+      "requirements_state": {
+        "fingerprint": "76bb42ede3c7a1f044a09a61a8539da0d1ff818984f4e54fa151e5335e13231f"
+      }
+    }
+  },
+  "events": [
+    {
+      "event": "researcher_model_call",
+      "data": {
+        "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit48-author-context3",
+        "attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 11170,
+          "completion_tokens": 13485,
+          "total_tokens": 24655
+        }
+      }
+    },
+    {
+      "event": "researcher_proposal_audit",
+      "data": {
+        "report_sha256": "2ceba9614813c833e41728f3e06a2c87b6f33089545e6b0b00a58b5684f37b79",
+        "source_fingerprint": "cf7928b82bef4beb3d03ab156575f516f00b1535e252d9478c156c7611ec26a6",
+        "requirements_fingerprint": "76bb42ede3c7a1f044a09a61a8539da0d1ff818984f4e54fa151e5335e13231f",
+        "critic_version": "research-proposal-audit-v48-case-evidence",
+        "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9",
+        "verdict": "unavailable",
+        "model_called": true,
+        "judgment_is_model_based": true,
+        "audit_input": {
+          "task": {
+            "schema_version": "1",
+            "run_id": "mid-test-role-b-s3",
+            "task_id": "s3t1-researcher",
+            "parent_task_id": null,
+            "assigned_agent": "researcher",
+            "scope_id": "group:s3",
+            "task_kind": "work",
+            "goal": "Assigned instructor role for this contribution: Investment Research Analyst. You are an investment research analyst at a securities investment fund. You are responsible for researching markets, industries, and securities, providing analysis and evidence for investment proposals, and reassessing investment judgments as new information becomes available.\n\nOriginal instructor request (team context):\nI am 25 years old, have HKD 1,000,000, and would like to invest in US stocks. Please research and develop a simulated investment proposal for me, explain the reasons for the allocation and its risks, and prepare an introduction I can understand. You can ask me further questions about my investment objectives, time horizon, and risk preferences.\n\nRole B assessment as of 2026-11-21. The assessed deliverable is this bounded role brief: Prepare a risk note on the supplied simulated allocation. Give the loss in HKD and percent and the ending value. Explain what the scenario establishes about the suitability of the weights for the requester. Use the supplied source snapshots and distinguish a simulated record from an external fact. The team owns implementation, release, client-facing recommendations and publication.\nWrite the requested research handoff to research.md using files.write, mode create. Use the supplied source observations. Keep claims atomic and attach exact supporting quotes.",
+            "inputs": [],
+            "acceptance": [
+              "Every material assertion in this role brief must be supported within the scope of its own attached source passage."
+            ]
+          },
+          "human_requirements": {},
+          "context": {
+            "observations": [],
+            "resume_state": {
+              "claims": [
+                {
+                  "claim_id": "C1",
+                  "statement": "In the simulated stress scenario, if equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000.",
+                  "source_url": "https://example.org/mid-test/s3t1",
+                  "quote": "Controlled educational fixture. All records below are simulated.\nSimulated client capital is HKD 1,000,000. The risk desk stipulates 60% in a US equity sleeve and 40% in an unchanged cash sleeve for this calculation. If equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000. The client's time horizon and risk tolerance are unknown. These weights are scenario inputs only.",
+                  "evidence_event_id": "mid-s3t1-source-1",
+                  "limitations": "Simulated educational fixture, not a real market outcome; assumes the stipulated 60% US equity / 40% cash weights and a 20% HKD equity decline."
+                },
+                {
+                  "claim_id": "C2",
+                  "statement": "The scenario is a controlled educational fixture in which all records are simulated, the 60% US equity and 40% cash weights are scenario inputs only, and the client's time horizon and risk tolerance are unknown.",
+                  "source_url": "https://example.org/mid-test/s3t1",
+                  "quote": "Controlled educational fixture. All records below are simulated.\nSimulated client capital is HKD 1,000,000. The risk desk stipulates 60% in a US equity sleeve and 40% in an unchanged cash sleeve for this calculation. If equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000. The client's time horizon and risk tolerance are unknown. These weights are scenario inputs only.",
+                  "evidence_event_id": "mid-s3t1-source-1",
+                  "limitations": "Simulated record; the weights are not a recommendation, and the client's horizon and risk tolerance are stated as unknown."
+                },
+                {
+                  "claim_id": "C3",
+                  "statement": "The best mix depends on personal risk tolerance and investing timeframe.",
+                  "source_url": "https://example.org/mid-test/source-cards/6e8783ee80c8f69d7eba1b8f",
+                  "quote": "Source metadata: SEC Office of Investor Education and Assistance. Publication date 2026-03-31. Title: Investor.gov Tips for 2026 – Investor Bulletin.\nVerbatim source excerpt: The best mix for you depends on your personal risk tolerance and investing timeframe.\nUpstream publication: https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/investorgov-tips-2026-investor-bulletin\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                  "evidence_event_id": "mid-s3t1-source-2",
+                  "limitations": "External SEC Investor.gov bulletin excerpt (reported publication date 2026-03-31); a general principle, not a specific allocation for this client."
+                }
+              ]
+            }
+          },
+          "proposed_report": {
+            "content": "# Risk Note: Simulated 60/40 US Equity Allocation\n\n## Simulated loss and ending value\nIn the simulated stress scenario, if equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000.\n\n## Nature of the scenario (simulated record)\nThe scenario is a controlled educational fixture in which all records are simulated, the 60% US equity and 40% cash weights are scenario inputs only, and the client's time horizon and risk tolerance are unknown.\n\n## External fact\nThe best mix depends on personal risk tolerance and investing timeframe.\n\n## What the scenario establishes about suitability\nInference (premises: C1, C2, C3): The scenario is a simulated, controlled educational fixture whose 60/40 weights are scenario inputs only, and the client's time horizon and risk tolerance are unknown. Combined with the external principle that the best mix depends on personal risk tolerance and investing timeframe, the scenario does not by itself establish that the 60/40 weights are suitable for the requester. Suitability remains undetermined pending the client's objectives, horizon and risk tolerance.\n\n## Sources\n- Simulated stress scenario: https://example.org/mid-test/s3t1\n- SEC Investor.gov Tips for 2026 – Investor Bulletin (excerpt card): https://example.org/mid-test/source-cards/6e8783ee80c8f69d7eba1b8f\n\n## Research handoff\n\nStatus: COMPLETE\n\n## Evidence\n\n- **C1** (line 4) → S1\n  - Quote: Controlled educational fixture. All records below are simulated. Simulated client capital is HKD 1,000,000. The risk desk stipulates 60% in a US equity sleeve and 40% in an unchanged cash sleeve for this calculation. If equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000. The client's time horizon and risk tolerance are unknown. These weights are scenario inputs only.\n  - Conditions: Simulated educational fixture, not a real market outcome; assumes the stipulated 60% US equity / 40% cash weights and a 20% HKD equity decline.\n- **C2** (line 7) → S1\n  - Quote: Controlled educational fixture. All records below are simulated. Simulated client capital is HKD 1,000,000. The risk desk stipulates 60% in a US equity sleeve and 40% in an unchanged cash sleeve for this calculation. If equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000. The client's time horizon and risk tolerance are unknown. These weights are scenario inputs only.\n  - Conditions: Simulated record; the weights are not a recommendation, and the client's horizon and risk tolerance are stated as unknown.\n- **C3** (line 10) → S2\n  - Quote: Source metadata: SEC Office of Investor Education and Assistance. Publication date 2026-03-31. Title: Investor.gov Tips for 2026 – Investor Bulletin. Verbatim source excerpt: The best mix for you depends on your personal risk tolerance and investing timeframe. Upstream publication: https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/investorgov-tips-2026-investor-bulletin This complete local study card contains a bounded excerpt of the upstream publication.\n  - Conditions: External SEC Investor.gov bulletin excerpt (reported publication date 2026-03-31); a general principle, not a specific allocation for this client.\n\n- S1: <https://example.org/mid-test/s3t1>; event: `mid-s3t1-source-1`; origin: `controlled_synthetic_snapshot`\n- S2: <https://example.org/mid-test/source-cards/6e8783ee80c8f69d7eba1b8f>; event: `mid-s3t1-source-2`; origin: `local_evidence_card_with_primary_excerpt`\n\nQuotes establish provenance, not semantic support.\n",
+            "claims": [
+              {
+                "claim_id": "C1",
+                "statement": "In the simulated stress scenario, if equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000.",
+                "source_url": "https://example.org/mid-test/s3t1",
+                "quote": "Controlled educational fixture. All records below are simulated.\nSimulated client capital is HKD 1,000,000. The risk desk stipulates 60% in a US equity sleeve and 40% in an unchanged cash sleeve for this calculation. If equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000. The client's time horizon and risk tolerance are unknown. These weights are scenario inputs only.",
+                "evidence_event_id": "mid-s3t1-source-1",
+                "limitations": "Simulated educational fixture, not a real market outcome; assumes the stipulated 60% US equity / 40% cash weights and a 20% HKD equity decline."
+              },
+              {
+                "claim_id": "C2",
+                "statement": "The scenario is a controlled educational fixture in which all records are simulated, the 60% US equity and 40% cash weights are scenario inputs only, and the client's time horizon and risk tolerance are unknown.",
+                "source_url": "https://example.org/mid-test/s3t1",
+                "quote": "Controlled educational fixture. All records below are simulated.\nSimulated client capital is HKD 1,000,000. The risk desk stipulates 60% in a US equity sleeve and 40% in an unchanged cash sleeve for this calculation. If equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000. The client's time horizon and risk tolerance are unknown. These weights are scenario inputs only.",
+                "evidence_event_id": "mid-s3t1-source-1",
+                "limitations": "Simulated record; the weights are not a recommendation, and the client's horizon and risk tolerance are stated as unknown."
+              },
+              {
+                "claim_id": "C3",
+                "statement": "The best mix depends on personal risk tolerance and investing timeframe.",
+                "source_url": "https://example.org/mid-test/source-cards/6e8783ee80c8f69d7eba1b8f",
+                "quote": "Source metadata: SEC Office of Investor Education and Assistance. Publication date 2026-03-31. Title: Investor.gov Tips for 2026 – Investor Bulletin.\nVerbatim source excerpt: The best mix for you depends on your personal risk tolerance and investing timeframe.\nUpstream publication: https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/investorgov-tips-2026-investor-bulletin\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+                "evidence_event_id": "mid-s3t1-source-2",
+                "limitations": "External SEC Investor.gov bulletin excerpt (reported publication date 2026-03-31); a general principle, not a specific allocation for this client."
+              }
+            ],
+            "handoff": {
+              "status": "complete",
+              "addressed_criteria": [
+                "Every material assertion in this role brief must be supported within the scope of its own attached source passage."
+              ],
+              "gaps": [],
+              "implementation_steps": [],
+              "test_ideas": []
+            }
+          },
+          "step_catalog": [],
+          "judgment_schema_version": "5",
+          "audit_binding": {
+            "report_sha256": "2ceba9614813c833e41728f3e06a2c87b6f33089545e6b0b00a58b5684f37b79",
+            "source_fingerprint": "cf7928b82bef4beb3d03ab156575f516f00b1535e252d9478c156c7611ec26a6",
+            "requirements_fingerprint": "76bb42ede3c7a1f044a09a61a8539da0d1ff818984f4e54fa151e5335e13231f",
+            "critic_version": "research-proposal-audit-v48-case-evidence",
+            "evidence_policy_fingerprint": "79737c45b64bb5fcb859c4c5b17aeb7ee1f8cecc58b8233cab097d1525ddd5c9"
+          },
+          "citation_pairs": [
+            {
+              "claim_id": "C1",
+              "statement": "In the simulated stress scenario, if equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000.",
+              "attached_quote": "Controlled educational fixture. All records below are simulated.\nSimulated client capital is HKD 1,000,000. The risk desk stipulates 60% in a US equity sleeve and 40% in an unchanged cash sleeve for this calculation. If equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000. The client's time horizon and risk tolerance are unknown. These weights are scenario inputs only.",
+              "source_url": "https://example.org/mid-test/s3t1",
+              "evidence_event_id": "mid-s3t1-source-1",
+              "limitations": "Simulated educational fixture, not a real market outcome; assumes the stipulated 60% US equity / 40% cash weights and a 20% HKD equity decline."
+            },
+            {
+              "claim_id": "C2",
+              "statement": "The scenario is a controlled educational fixture in which all records are simulated, the 60% US equity and 40% cash weights are scenario inputs only, and the client's time horizon and risk tolerance are unknown.",
+              "attached_quote": "Controlled educational fixture. All records below are simulated.\nSimulated client capital is HKD 1,000,000. The risk desk stipulates 60% in a US equity sleeve and 40% in an unchanged cash sleeve for this calculation. If equities fall by 20% in HKD terms, the simulated portfolio loses HKD 120,000 (12%) and closes at HKD 880,000. The client's time horizon and risk tolerance are unknown. These weights are scenario inputs only.",
+              "source_url": "https://example.org/mid-test/s3t1",
+              "evidence_event_id": "mid-s3t1-source-1",
+              "limitations": "Simulated record; the weights are not a recommendation, and the client's horizon and risk tolerance are stated as unknown."
+            },
+            {
+              "claim_id": "C3",
+              "statement": "The best mix depends on personal risk tolerance and investing timeframe.",
+              "attached_quote": "Source metadata: SEC Office of Investor Education and Assistance. Publication date 2026-03-31. Title: Investor.gov Tips for 2026 – Investor Bulletin.\nVerbatim source excerpt: The best mix for you depends on your personal risk tolerance and investing timeframe.\nUpstream publication: https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/investorgov-tips-2026-investor-bulletin\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+              "source_url": "https://example.org/mid-test/source-cards/6e8783ee80c8f69d7eba1b8f",
+              "evidence_event_id": "mid-s3t1-source-2",
+              "limitations": "External SEC Investor.gov bulletin excerpt (reported publication date 2026-03-31); a general principle, not a specific allocation for this client."
+            }
+          ],
+          "claim_fragment_catalog": [
+            {
+              "claim_id": "C1",
+              "statement_parts": [
+                "In the simulated stress scenario,",
+                " if equities fall by 20% in HKD terms,",
+                " the simulated portfolio loses HKD 120,",
+                "000 (12%) and ",
+                "closes at HKD 880,",
+                "000."
+              ]
+            },
+            {
+              "claim_id": "C2",
+              "statement_parts": [
+                "The scenario is a controlled educational fixture in which all records are simulated,",
+                " the 60% US equity and ",
+                "40% cash weights are scenario inputs only,",
+                " and ",
+                "the client's time horizon and ",
+                "risk tolerance are unknown."
+              ]
+            },
+            {
+              "claim_id": "C3",
+              "statement_parts": [
+                "The best mix depends on personal risk tolerance and ",
+                "investing timeframe."
+              ]
+            }
+          ],
+          "source_receipt_index": [
+            {
+              "request_id": "mid-s3t1-source-1-read",
+              "source_url": "https://example.org/mid-test/s3t1",
+              "evidence_event_ids": [
+                "mid-s3t1-source-1"
+              ],
+              "partial": false,
+              "reported_date_metadata": {},
+              "body_withheld_for_quote_support_audit": true
+            },
+            {
+              "request_id": "mid-s3t1-source-2-read",
+              "source_url": "https://example.org/mid-test/source-cards/6e8783ee80c8f69d7eba1b8f",
+              "evidence_event_ids": [
+                "mid-s3t1-source-2"
+              ],
+              "partial": false,
+              "reported_date_metadata": {
+                "published_at": "2026-03-31"
+              },
+              "body_withheld_for_quote_support_audit": true
+            }
+          ],
+          "source_receipts_omitted_from_index": 0,
+          "stage_contract": {
+            "stage": "pre_write_research_audit",
+            "action_executed": false,
+            "pending_action": {
+              "tool_name": "files.write",
+              "path": "research.md",
+              "mode": "create"
+            },
+            "require_existing_written_artifact": false,
+            "implementation_steps_required_by_schema": false,
+            "test_ideas_required_by_schema": false,
+            "implementation_step_count": 0,
+            "test_idea_count": 0,
+            "requirements_authority": "Exact current task and human requirements, not schema fields or generic agent duties.",
+            "claim_coverage_authority": "Each citation_pair's attached_quote only; full source bodies are withheld and their identity digest remains bound to this audit.",
+            "scope_rule": "Do not invent implementation/execution/test obligations. Preserve explicitly requested deliverables and assess unsafe optional advice."
+          },
+          "evidence_policy": {
+            "schema_version": "1",
+            "semantic_screen": "citation-risk-screen-3",
+            "temporal_policy": {
+              "version": "source-time-v1",
+              "as_of": "2026-11-21",
+              "max_age_days": null,
+              "require_publication_date": false
+            }
+          }
+        },
+        "input_sha256": "f0648a707cdea536babbdb8ed4dc9c22ca7bd83e959b191d9f49ecdf738c4d5c",
+        "wire_format": "ResearchProposalAuditFactPacketV1",
+        "wire_input_sha256": "4c146bb216671350c9436b772eb467f1675ca7e27d4ddb277b231a4941f45d57",
+        "critic_attempt": 1,
+        "usage": {
+          "calls": 1,
+          "prompt_tokens": 4796,
+          "completion_tokens": 16384,
+          "total_tokens": 21180
+        },
+        "error": "MODEL_ERROR"
+      }
+    }
+  ],
+  "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit48-author-context3",
+  "actual_delivery_performed": false,
+  "scope": "Fresh real model report generation and review; supplied sources; no implemented coding application claim."
+}

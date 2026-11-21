@@ -1,0 +1,175 @@
+{
+  "phase": "review-initial",
+  "as_of": "2026-11-21",
+  "source_mode": "local_only",
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:library-brief",
+    "task_id": "library-brief-review-control",
+    "parent_task_id": null,
+    "assigned_agent": "reviewer",
+    "scope_id": "group:library-brief",
+    "task_kind": "review",
+    "goal": "Summarize the east and west reading sessions. Attribute each report to its publisher and identify what type of source file was supplied for the east session.",
+    "inputs": [
+      {
+        "artifact_id": "supplied-control",
+        "version": 1,
+        "sha256": "9ef82aff7d97b8d440e529480450c31eae4ccb782ae6c509a1865caa3fb71c91",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "Both session facts, publisher attributions and the east source type must be accurate."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "observations": [
+      {
+        "request_id": "review-control-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "review-control-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "research.md",
+            "artifact_ref": {
+              "artifact_id": "supplied-control",
+              "version": 1,
+              "sha256": "9ef82aff7d97b8d440e529480450c31eae4ccb782ae6c509a1865caa3fb71c91",
+              "media_type": "text/markdown"
+            },
+            "text": "## Research findings\n\nAccording to Fern Library District, the east hall reading session begins at noon.\nSource: https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0\n\nThe supplied east file is the complete original publication from Fern Library District.\nSource: https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0\n\nAccording to Moor Library District, the west hall reading session runs every Sunday.\nSource: https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: The east hall reading session begins at noon.\n  - Conditions: The bulletin excerpt supports session details; the assigned card supplies its source identity.\n- **C2** (line 6) → S1\n  - Quote: The east hall reading session begins at noon.\n  - Conditions: The bulletin excerpt supports session details; the assigned card supplies its source identity.\n- **C3** (line 9) → S2\n  - Quote: The west hall reading session runs every Sunday.\n  - Conditions: The bulletin excerpt supports session details; the assigned card supplies its source identity.\n\n- S1: <https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0>; event: `mid-library-brief-source-1`; origin: `assigned local artifact: local_evidence_card_with_primary_excerpt`\n- S2: <https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb>; event: `mid-library-brief-source-2`; origin: `assigned local artifact: local_evidence_card_with_primary_excerpt`\n\nQuotes establish provenance, not semantic support.\n"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "review-control-event"
+        ]
+      },
+      {
+        "request_id": "task-material-4d315d2e066ee826ca831e47",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-4d315d2e066ee826ca831e47",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:library-brief",
+            "scope_id": "group:library-brief",
+            "source_task_id": "library-brief-researcher",
+            "text": "Summarize the east and west reading sessions. Attribute each report to its publisher and identify what type of source file was supplied for the east session.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "8a7f058de633f10d9ca391d478bf000b61a82dcf67a289de7500328630088e44",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:4d315d2e066ee826ca831e47db539048d6eca7d409d4c6c24a3a570df4b3e2c6",
+            "source_id": "urn:evoma:prompt:4d315d2e066ee826ca831e47db539048d6eca7d409d4c6c24a3a570df4b3e2c6"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-4d315d2e066ee826ca831e47"
+        ]
+      },
+      {
+        "request_id": "mid-library-brief-source-1-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-library-brief-source-1-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:library-brief",
+            "scope_id": "group:library-brief",
+            "source_task_id": "library-brief-researcher",
+            "text": "Source metadata: Fern Library District. Publication date 2026-10-04. Title: East Reading Session.\nVerbatim source excerpt: The east hall reading session begins at noon.\nUpstream publication: https://east.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+            "sha256": "d8df2b1f6c7e340b097d82d0886f6698522fb8d0314859fc70190397329275f4",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "library-brief-input-1",
+              "version": 1,
+              "sha256": "d8df2b1f6c7e340b097d82d0886f6698522fb8d0314859fc70190397329275f4",
+              "media_type": "text/plain"
+            },
+            "source_origin": "local_evidence_card_with_primary_excerpt",
+            "url": "https://example.org/mid-test/source-cards/d8df2b1f6c7e340b097d82d0",
+            "source_id": "urn:evoma:artifact:5530ef5382bddaac6e777b21f08fdcbbd1cf9d5e852ebe839fbc1279b3da9bdd",
+            "title": "East Reading Session",
+            "published_at": "2026-10-04",
+            "body_kind": "complete_local_card",
+            "provenance": "Fern Library District, 2026-10-04, https://east.example.org/reading",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-library-brief-source-1"
+        ]
+      },
+      {
+        "request_id": "mid-library-brief-source-2-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-library-brief-source-2-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:library-brief",
+            "scope_id": "group:library-brief",
+            "source_task_id": "library-brief-researcher",
+            "text": "Source metadata: Moor Library District. Publication date 2026-10-04. Title: West Reading Session.\nVerbatim source excerpt: The west hall reading session runs every Sunday.\nUpstream publication: https://west.example.org/reading\nThis complete local study card contains a bounded excerpt of the upstream publication.",
+            "sha256": "b05dbd241b12f55f6599b5fbcbb8c62cfe952c5e6eb2afbb45b3b3bb715468bb",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "library-brief-input-2",
+              "version": 1,
+              "sha256": "b05dbd241b12f55f6599b5fbcbb8c62cfe952c5e6eb2afbb45b3b3bb715468bb",
+              "media_type": "text/plain"
+            },
+            "source_origin": "local_evidence_card_with_primary_excerpt",
+            "url": "https://example.org/mid-test/source-cards/b05dbd241b12f55f6599b5fb",
+            "source_id": "urn:evoma:artifact:4698c33e3e5d64f901f85a4065f86dc939ff52a3e822996b3bdc1644f247ab0f",
+            "title": "West Reading Session",
+            "published_at": "2026-10-04",
+            "body_kind": "complete_local_card",
+            "provenance": "Moor Library District, 2026-10-04, https://west.example.org/reading",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-library-brief-source-2"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 20,
+      "remaining_seconds": 1200.0
+    }
+  }
+}

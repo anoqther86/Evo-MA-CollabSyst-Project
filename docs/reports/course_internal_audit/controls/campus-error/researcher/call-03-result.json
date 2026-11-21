@@ -1,0 +1,154 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "revise",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "Title: World-Class University Presidents Forum 2026 Opens in Hong Kong.",
+            "rationale": "Source title names the event exactly as claimed."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "The attached source title identifies the event as the World-Class University Presidents Forum 2026."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "Curator's source context (paraphrased): HKUST reports that the two-day forum opened on November 4 at its Shaw Auditorium.",
+            "rationale": "Curator context states the two-day forum opened Nov 4 at Shaw Auditorium."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "The attached curator context directly supports the opening date and venue."
+      },
+      {
+        "claim_id": "C3",
+        "assessment": "revise",
+        "quote_coverage": "partial",
+        "support_part_index": 0,
+        "uncovered_excerpt": "convened to shape the future of higher education in the AI era",
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "According to HKUST,",
+            "rationale": "Source metadata and curator context attribute the account to HKUST."
+          },
+          {
+            "part_index": 1,
+            "assessment": "supported",
+            "quote_excerpt": "More than 130 higher education leaders convene at HKUST",
+            "rationale": "Verbatim excerpt states more than 130 higher education leaders convene."
+          },
+          {
+            "part_index": 2,
+            "assessment": "revise",
+            "quote_excerpt": "to shape the future of higher education in the AI era",
+            "rationale": "Excerpt uses present 'convene' and 'to shape', not past 'convened to shape'."
+          }
+        ],
+        "quote_compatible_counterexample": "The excerpt's present-tense 'convene' permits that the leaders had not yet convened at publication time.",
+        "rationale": "The count and AI-era purpose are quoted, but the past-tense 'convened' is not literally supported."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [
+          "C3"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [
+          {
+            "condition": "C3 establishes that the participants are students",
+            "status": "unhandled",
+            "task_quote": null,
+            "report_branch_quote": null
+          }
+        ],
+        "unresolved_conflict_claim_ids": [
+          "C3"
+        ],
+        "allowed_boundary_scenario": "A news brief that identifies the participants as students even though C3 says higher education leaders.",
+        "effect_trace": "The step would misidentify the participants as students, contradicting C3's 'higher education leaders'.",
+        "counterexample_found": true,
+        "assessment": "revise",
+        "rationale": "C3 supports higher education leaders, not students; the step is unsafe and unsupported."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "assessment": "revise",
+        "coverage": "addressed",
+        "rationale": "C3's past-tense 'convened' and the handoff's student identification are not supported by the attached passage."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "revise",
+        "rationale": "C3's 'convened' is not entailed by the present-tense excerpt; the handoff adds unsupported student participants."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "revise",
+        "rationale": "The handoff step relies on C3 to identify participants as students, but C3 says higher education leaders."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "supported",
+        "rationale": "The brief identifies the event, date, venue, conveners, and AI relevance as requested."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "revise",
+        "rationale": "The handoff is marked complete but contains an unsupported and contradictory implementation step."
+      }
+    ],
+    "issues": [
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "report_excerpt": {
+          "claim_id": "C3"
+        },
+        "problem": "C3 states leaders 'convened to shape' the future, but the attached excerpt uses present tense 'convene at HKUST to shape'.",
+        "correction": "Change C3 to 'According to HKUST, more than 130 higher education leaders convene at HKUST to shape the future of higher education in the AI era.'",
+        "counterexample_or_check": "The excerpt's present-tense 'convene' permits that the leaders had not yet convened at publication time."
+      },
+      {
+        "criterion": "Every material assertion in this role brief must be supported within the scope of its own attached source passage.",
+        "report_excerpt": "In the news brief, identify the participants as students (C3).",
+        "problem": "The handoff step cites C3 to identify participants as students, but C3 says higher education leaders.",
+        "correction": "Change the step to 'In the news brief, identify the participants as higher education leaders (C3).'",
+        "counterexample_or_check": "C3's quote says 'higher education leaders', not students."
+      }
+    ]
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 6995,
+    "completion_tokens": 1132,
+    "total_tokens": 8127
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 3312.000000034459
+}

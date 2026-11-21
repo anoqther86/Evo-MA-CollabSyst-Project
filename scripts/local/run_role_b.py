@@ -310,13 +310,23 @@ def main(argv=None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--mock", action="store_true")
     mode.add_argument("--real", action="store_true")
-    parser.add_argument("--provider", choices=PROVIDERS, default="deepseek")
+    parser.add_argument("--provider", choices=(*PROVIDERS, "hkgai"))
+    parser.add_argument("--output", type=Path, help="Fresh course step output directory.")
     parser.add_argument("--agent-version", choices=AGENT_VERSIONS, default="v1")
     parser.add_argument("--budget-profile", choices=BUDGET_PROFILES, default="legacy")
     parser.add_argument("--reflect", action="store_true", help="Trusted v3 learning-phase reflection only.")
     parser.add_argument("--cache-layout", choices=("on", "off"), default="on",
                         help="Trusted v4 prompt-layout ablation; case JSON cannot change it.")
     args = parser.parse_args(argv)
+    if args.real and args.provider in {None, "hkgai"} and args.budget_profile == "legacy":
+        if os.environ.get("EVO_LLM_CREDENTIAL_PROVIDER") != "hkgai":
+            print(json.dumps({"ok":False, "status":"CREDENTIAL_MISMATCH",
+                "message":"Use Invoke-CourseRoleB.ps1 or Invoke-RoleBWithKey.ps1 with the hkgai credential."}))
+            return 1
+        from course_trial import main as course_step
+        output = args.output or Path.cwd() / "runtime_data" / "course" / uuid.uuid4().hex
+        return course_step(["--packet", str(args.case), "--output", str(output)])
+    args.provider = args.provider or "deepseek"
     try:
         result = execute(args.case, real=args.real, provider=args.provider,
                          agent_version=args.agent_version, budget_profile=args.budget_profile, reflection=args.reflect,

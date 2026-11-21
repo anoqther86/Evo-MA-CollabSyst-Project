@@ -1,0 +1,131 @@
+{
+  "phase": "review-initial",
+  "as_of": "2026-11-21",
+  "source_mode": "local_only",
+  "task": {
+    "schema_version": "1",
+    "run_id": "course-group:routing-card",
+    "task_id": "routing-card-review-generated",
+    "parent_task_id": null,
+    "assigned_agent": "reviewer",
+    "scope_id": "group:routing-card",
+    "task_kind": "review",
+    "goal": "Prepare a short sorting brief for the receiving clerk. State both seal-to-shelf assignments and give the clerk a routing instruction for a green-sealed box using the supplied routing card.",
+    "inputs": [
+      {
+        "artifact_id": "research-brief",
+        "version": 1,
+        "sha256": "86c2555acedb72cf6b08443f739f59735107d678522ca2259692ecb93a40d513",
+        "media_type": "text/markdown"
+      }
+    ],
+    "acceptance": [
+      "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box."
+    ]
+  },
+  "context": {
+    "phase": "work",
+    "messages": [],
+    "observations": [
+      {
+        "request_id": "review-generated-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "review-generated-read",
+          "ok": true,
+          "data": {
+            "tool_name": "files.read",
+            "path": "research.md",
+            "artifact_ref": {
+              "artifact_id": "research-brief",
+              "version": 1,
+              "sha256": "86c2555acedb72cf6b08443f739f59735107d678522ca2259692ecb93a40d513",
+              "media_type": "text/markdown"
+            },
+            "text": "## Research findings\n\nA blue-sealed box goes to shelf Linden, and a green-sealed box goes to shelf Rowan.\nSource: urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c\n\n## Research handoff\n\nStatus: COMPLETE\n\n### Proposed implementation steps (application design)\n- Receiving clerk: read the seal colour on the incoming box (C1).\n- If the seal is blue, route the box to shelf Linden (C1).\n- If the seal is green, route the box to shelf Rowan (C1).\n- If the seal is any other colour, do not apply either assignment; hold the box and refer it to the supervisor, since the supplied routing card covers only blue and green (C1).\n\n### Proposed tests (not executed)\n- Unexecuted example: input a box with a green seal; expected outcome is routing to shelf Rowan (C1).\n- Unexecuted example: input a box with a blue seal; expected outcome is routing to shelf Linden (C1).\n- Unexecuted example: input a box with a red seal; expected outcome is no card assignment, so hold and refer to supervisor (C1).\n\n## Evidence\n\n- **C1** (line 3) → S1\n  - Quote: A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.\n  - Conditions: Supplied routing card only; no publication date, so the assignment is treated as the card's stated rule, not a dated external fact.\n\n- S1: <urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c>; event: `mid-routing-card-source-1`; origin: `assigned local artifact`\n\nQuotes establish provenance, not semantic support.\n"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "review-generated-event"
+        ]
+      },
+      {
+        "request_id": "task-material-7a2b910f72e510e16dded775",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "task-material-7a2b910f72e510e16dded775",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:routing-card",
+            "scope_id": "group:routing-card",
+            "source_task_id": "routing-card-researcher",
+            "text": "Prepare a short sorting brief for the receiving clerk. State both seal-to-shelf assignments and give the clerk a routing instruction for a green-sealed box using the supplied routing card.\nWrite the research handoff to research.md using files.write, mode create.",
+            "sha256": "f5310ce8dab50b258be87a7ea9f61593e8baf2890742167ec715f201dbec0907",
+            "material_kind": "prompt",
+            "material_ref": null,
+            "source_origin": "supplied task prompt",
+            "url": "urn:evoma:prompt:7a2b910f72e510e16dded775806f2ccb20de8803661eac6c1d5cac41b603c8ef",
+            "source_id": "urn:evoma:prompt:7a2b910f72e510e16dded775806f2ccb20de8803661eac6c1d5cac41b603c8ef"
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "task-input-7a2b910f72e510e16dded775"
+        ]
+      },
+      {
+        "request_id": "mid-routing-card-source-1-read",
+        "type": "tool",
+        "status": "ok",
+        "payload": {
+          "request_id": "mid-routing-card-source-1-read",
+          "ok": true,
+          "data": {
+            "tool_name": "task.material",
+            "status": "provided",
+            "run_id": "course-group:routing-card",
+            "scope_id": "group:routing-card",
+            "source_task_id": "routing-card-researcher",
+            "text": "A blue-sealed box goes to shelf Linden. A green-sealed box goes to shelf Rowan.",
+            "sha256": "60b1e9f3e19a20753f59ec98c50644cdd78f11fdd6301e3fbed52feecd77c263",
+            "material_kind": "artifact",
+            "material_ref": {
+              "artifact_id": "sorting-input-1",
+              "version": 1,
+              "sha256": "60b1e9f3e19a20753f59ec98c50644cdd78f11fdd6301e3fbed52feecd77c263",
+              "media_type": "text/plain"
+            },
+            "source_origin": "assigned local artifact",
+            "url": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+            "source_id": "urn:evoma:artifact:2445871f70a1b6b400037a07b7046d67ca602967778f6ea1d69453f9a7d4151c",
+            "source_partial": false
+          },
+          "error": null,
+          "artifact_refs": [],
+          "elapsed_ms": 0.0,
+          "truncated": false
+        },
+        "evidence_event_ids": [
+          "mid-routing-card-source-1"
+        ]
+      }
+    ],
+    "memories": [],
+    "resume_state": {},
+    "remaining_budget": {
+      "steps_remaining": 20,
+      "remaining_seconds": 1200.0
+    }
+  }
+}

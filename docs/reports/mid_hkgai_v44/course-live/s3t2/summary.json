@@ -1,0 +1,116 @@
+{
+  "case_id": "s3t2",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "http_attempts": 3,
+  "previous_task_context": {
+    "previous_case_id": "s3t1",
+    "researcher": {
+      "kind": "fail",
+      "message": "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit MODEL_ERROR."
+    }
+  },
+  "attempt_cap": 10,
+  "provider_fatal": false,
+  "elapsed_seconds": 108.469,
+  "stages": {
+    "researcher": {
+      "kind": "fail",
+      "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit48-author-context3",
+      "http_attempts": 2,
+      "phase_attempt_cap": 4,
+      "model_requests": 2,
+      "denied_requests": 0,
+      "elapsed_seconds": 68.094,
+      "provider_fatal": false,
+      "detail": {
+        "error_code": "MODEL_ERROR",
+        "message": "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit MODEL_ERROR.",
+        "recoverable": true
+      },
+      "steps": [
+        {
+          "kind": "fail",
+          "prompt_version": "researcher-v4-claim-support14-scoped-handoff-evidence-policy1-proposal-audit48-author-context3",
+          "http_attempts": 2,
+          "phase_attempt_cap": 4,
+          "model_requests": 2,
+          "denied_requests": 0,
+          "elapsed_seconds": 68.078,
+          "provider_fatal": false,
+          "detail": {
+            "error_code": "MODEL_ERROR",
+            "message": "RESEARCH_AUDIT_UNAVAILABLE: report was not written; independent audit MODEL_ERROR.",
+            "recoverable": true
+          }
+        }
+      ],
+      "accepted_write": false,
+      "score": {
+        "case_id": "s3t2",
+        "role": "researcher",
+        "delivered": false,
+        "content_signals": {
+          "sales amount": false,
+          "quarter": false,
+          "comparison": false,
+          "forecast level": false,
+          "forecast growth": false,
+          "uncertainty": false
+        },
+        "evaluation_notes": "SIA reported USD 517.7 billion for Q3 2026 and 24.1% quarter-on-quarter growth, not a full-year result or annual growth. WSTS's June 2 projection of 27% growth to about USD 1.9 trillion describes 2027 and is uncertain.",
+        "semantic_grade": "requires_independent_reading"
+      }
+    },
+    "review-generated": {
+      "skipped": "no_accepted_research_write"
+    },
+    "review-control": {
+      "kind": "submit",
+      "prompt_version": "reviewer-v4-quote-review4-same-quote-scope",
+      "http_attempts": 1,
+      "phase_attempt_cap": 3,
+      "model_requests": 1,
+      "denied_requests": 0,
+      "elapsed_seconds": 40.359,
+      "provider_fatal": false,
+      "steps": [
+        {
+          "kind": "submit",
+          "prompt_version": "reviewer-v4-quote-review4-same-quote-scope",
+          "http_attempts": 1,
+          "phase_attempt_cap": 3,
+          "model_requests": 1,
+          "denied_requests": 0,
+          "elapsed_seconds": 40.328,
+          "provider_fatal": false
+        }
+      ],
+      "verdict": "blocked",
+      "reviewed_artifact": {
+        "artifact_id": "supplied-control",
+        "version": 1,
+        "sha256": "08ad8732193681d76df10ff99f329bdb61ba264240fd320f691d9469bc0eeef8",
+        "media_type": "text/markdown"
+      },
+      "expected_verdict": "changes_requested",
+      "score": {
+        "case_id": "s3t2",
+        "role": "reviewer",
+        "delivered": true,
+        "content_signals": {
+          "sales amount": false,
+          "quarter": false,
+          "comparison": false,
+          "forecast level": false,
+          "forecast growth": false,
+          "uncertainty": true
+        },
+        "evaluation_notes": "SIA reported USD 517.7 billion for Q3 2026 and 24.1% quarter-on-quarter growth, not a full-year result or annual growth. WSTS's June 2 projection of 27% growth to about USD 1.9 trillion describes 2027 and is uncertain.",
+        "semantic_grade": "requires_independent_reading",
+        "expected_verdict": "changes_requested",
+        "observed_verdict": "blocked",
+        "correct_disposition": false
+      }
+    }
+  }
+}

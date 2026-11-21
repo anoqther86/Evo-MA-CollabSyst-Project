@@ -1,0 +1,77 @@
+{
+  "artifact_ref": {
+    "artifact_id": "research-brief",
+    "version": 1,
+    "sha256": "c370138b19e3263dd5069c3161ae49654c21d8c5786ed222794b4bf414e75b4a",
+    "media_type": "text/markdown"
+  },
+  "read_bytes": 2629,
+  "registry_status": "ready",
+  "pairs": [
+    {
+      "claim_id": "C1",
+      "statement": "在默认参数情形下（delete=True 且 delete_on_close=True），文件在关闭时即被删除。",
+      "quote": "If delete is true (the default) and delete_on_close is true (the default), the file is deleted as soon as it is closed.",
+      "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+      "source_urls": [
+        "https://docs.python.org/3.12/library/tempfile.html"
+      ],
+      "source_id": "S1",
+      "line_start": 3,
+      "line_end": 3,
+      "report_sha256": "c370138b19e3263dd5069c3161ae49654c21d8c5786ed222794b4bf414e75b4a",
+      "read_event_ids": [
+        "actual-report-read-event"
+      ]
+    },
+    {
+      "claim_id": "C2",
+      "statement": "当 delete=True 且 delete_on_close=False 时，文件在上下文管理器退出时删除，否则在 file-like 对象被最终化时删除；此情形下删除并不总是得到保证（见 object.__del__()）。",
+      "quote": "If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. Deletion is not always guaranteed in this case (see object.__del__() ).",
+      "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+      "source_urls": [
+        "https://docs.python.org/3.12/library/tempfile.html"
+      ],
+      "source_id": "S1",
+      "line_start": 6,
+      "line_end": 6,
+      "report_sha256": "c370138b19e3263dd5069c3161ae49654c21d8c5786ed222794b4bf414e75b4a",
+      "read_event_ids": [
+        "actual-report-read-event"
+      ]
+    },
+    {
+      "claim_id": "C3",
+      "statement": "当 delete=False 时，delete_on_close 参数的值被忽略。",
+      "quote": "If delete is false, the value of delete_on_close is ignored.",
+      "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+      "source_urls": [
+        "https://docs.python.org/3.12/library/tempfile.html"
+      ],
+      "source_id": "S1",
+      "line_start": 9,
+      "line_end": 9,
+      "report_sha256": "c370138b19e3263dd5069c3161ae49654c21d8c5786ed222794b4bf414e75b4a",
+      "read_event_ids": [
+        "actual-report-read-event"
+      ]
+    },
+    {
+      "claim_id": "C4",
+      "statement": "为在关闭后按名称重新打开文件，文档给出两种做法：将 delete 参数设为 False，或在 with 语句中将 delete_on_close 参数设为 False；后者被推荐，因为它在上下文管理器退出时协助自动清理临时文件。",
+      "quote": "Therefore to use the name of the temporary file to reopen the file after closing it, either make sure not to delete the file upon closure (set the delete parameter to be false) or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false. The latter approach is recommended as it provides assistance in automatic cleaning of the temporary file upon the context manager exit.",
+      "source_url": "https://docs.python.org/3.12/library/tempfile.html",
+      "source_urls": [
+        "https://docs.python.org/3.12/library/tempfile.html"
+      ],
+      "source_id": "S1",
+      "line_start": 12,
+      "line_end": 12,
+      "report_sha256": "c370138b19e3263dd5069c3161ae49654c21d8c5786ed222794b4bf414e75b4a",
+      "read_event_ids": [
+        "actual-report-read-event"
+      ]
+    }
+  ],
+  "checks": "Byte and registry binding only; semantic grading recorded independently."
+}

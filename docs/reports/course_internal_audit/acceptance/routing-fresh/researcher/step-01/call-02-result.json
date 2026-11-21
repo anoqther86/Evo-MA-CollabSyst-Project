@@ -1,0 +1,128 @@
+{
+  "ok": true,
+  "content": {
+    "verdict": "pass",
+    "claim_checks": [
+      {
+        "claim_id": "C1",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "A blue-sealed box goes to shelf Linden",
+            "rationale": "Quote states the blue-seal-to-Linden assignment directly."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Full statement matches its own quote; no unhandled condition."
+      },
+      {
+        "claim_id": "C2",
+        "assessment": "supported",
+        "quote_coverage": "complete",
+        "support_part_index": 0,
+        "uncovered_excerpt": null,
+        "assertion_checks": [
+          {
+            "part_index": 0,
+            "assessment": "supported",
+            "quote_excerpt": "A green-sealed box goes to shelf Rowan",
+            "rationale": "Quote states the green-seal-to-Rowan assignment directly."
+          }
+        ],
+        "quote_compatible_counterexample": null,
+        "rationale": "Full statement matches its own quote; no unhandled condition."
+      }
+    ],
+    "step_checks": [
+      {
+        "step_index": 0,
+        "premise_claim_ids": [
+          "C1",
+          "C2"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "A box arrives with a blue or green seal and its colour is read.",
+        "effect_trace": "Reading the seal colour supplies the input needed to select the correct routing branch.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Reporting step repeats checked facts C1/C2; no extra condition."
+      },
+      {
+        "step_index": 1,
+        "premise_claim_ids": [
+          "C1"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "A box with a blue seal is routed to shelf Linden.",
+        "effect_trace": "Blue seal selects the Linden branch, matching C1.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Conditional routing follows directly from checked claim C1."
+      },
+      {
+        "step_index": 2,
+        "premise_claim_ids": [
+          "C2"
+        ],
+        "task_basis_quote": null,
+        "preconditions": [],
+        "unresolved_conflict_claim_ids": [],
+        "allowed_boundary_scenario": "A box with a green seal is routed to shelf Rowan.",
+        "effect_trace": "Green seal selects the Rowan branch, matching C2 and the task's requested instruction.",
+        "counterexample_found": false,
+        "assessment": "supported",
+        "rationale": "Conditional routing follows directly from checked claim C2."
+      }
+    ],
+    "criterion_checks": [
+      {
+        "criterion": "State both seal-to-shelf assignments and the correct routing instruction for a green-sealed box.",
+        "assessment": "supported",
+        "coverage": "addressed",
+        "rationale": "Both assignments stated and green-seal routing instruction given, backed by C1/C2."
+      }
+    ],
+    "report_checks": [
+      {
+        "axis": "source_entailment",
+        "assessment": "supported",
+        "rationale": "Both claims quote the routing card verbatim."
+      },
+      {
+        "axis": "recommendation_preconditions",
+        "assessment": "supported",
+        "rationale": "Routing steps rest on checked claims; no unmet preconditions."
+      },
+      {
+        "axis": "task_preservation",
+        "assessment": "supported",
+        "rationale": "Both assignments and the green-seal instruction are present."
+      },
+      {
+        "axis": "handoff_completeness",
+        "assessment": "supported",
+        "rationale": "Handoff includes steps, tests and status; no gaps declared."
+      }
+    ],
+    "issues": []
+  },
+  "error": null,
+  "usage": {
+    "calls": 1,
+    "prompt_tokens": 5156,
+    "completion_tokens": 724,
+    "total_tokens": 5880
+  },
+  "provider": "hkgai",
+  "model": "t2_hkgai-v3_fp8_1m_e10",
+  "elapsed_ms": 2532.0000000065193
+}

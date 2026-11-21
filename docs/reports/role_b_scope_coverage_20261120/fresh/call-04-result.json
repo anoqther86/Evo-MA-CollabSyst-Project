@@ -1,0 +1,253 @@
+{
+  "request_id": "4a180aeff86741c3a93a37072b091dc9",
+  "result": {
+    "ok": true,
+    "content": {
+      "verdict": "revise",
+      "claim_checks": [
+        {
+          "claim_id": "C1",
+          "assessment": "revise",
+          "quote_coverage": "partial",
+          "support_part_index": 1,
+          "uncovered_excerpt": "Python 3.12 的 tempfile.NamedTemporaryFile 中，",
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "insufficient",
+              "quote_excerpt": null,
+              "rationale": "引文未出现 Python 3.12 或 NamedTemporaryFile，无法绑定范围。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "delete is true (the default) and delete_on_close is true (the default)",
+              "rationale": "默认值均 true 有字面支撑。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is true (the default) and delete_on_close is true (the default)",
+              "rationale": "二者均为 true 条件有字面支撑。"
+            },
+            {
+              "part_index": 3,
+              "assessment": "supported",
+              "quote_excerpt": "the file is deleted as soon as it is closed",
+              "rationale": "关闭即删除有字面支撑。"
+            }
+          ],
+          "quote_compatible_counterexample": "同一段引文若来自其他类或版本，也能支持同样的默认值表述，不能锁定 NamedTemporaryFile/3.12。",
+          "rationale": "核心默认值和关闭删除有字面依据，但类名与版本限定未出现在所附引文中。"
+        },
+        {
+          "claim_id": "C2",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 0,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is true and delete_on_close is false",
+              "rationale": "条件有字面支撑。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "the file is deleted on context manager exit only, or else when the file-like object is finalized",
+              "rationale": "删除时点有字面支撑。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "the file is deleted on context manager exit only, or else when the file-like object is finalized",
+              "rationale": "only 与 or else 排除单独关闭即删除。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "引文完整覆盖条件、删除时点及排除关闭删除。"
+        },
+        {
+          "claim_id": "C3",
+          "assessment": "revise",
+          "quote_coverage": "partial",
+          "support_part_index": 1,
+          "uncovered_excerpt": "对于 delete=true 且 delete_on_close=false，",
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "insufficient",
+              "quote_excerpt": null,
+              "rationale": "引文以 this case 开头，未重复 delete=true 且 delete_on_close=false 条件。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "Deletion is not always guaranteed in this case (see object.__del__() )",
+              "rationale": "删除并非总能保证的说明有字面支撑。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "If delete is false",
+              "rationale": "delete=false 条件有字面支撑。"
+            },
+            {
+              "part_index": 3,
+              "assessment": "supported",
+              "quote_excerpt": "the value of delete_on_close is ignored",
+              "rationale": "忽略 delete_on_close 有字面支撑。"
+            }
+          ],
+          "quote_compatible_counterexample": "现有引文中 this case 可指其他参数组合，不能作为 delete=true 且 delete_on_close=false 的证据。",
+          "rationale": "后半部分有原文支撑，但条件指代缺少连续前文。"
+        },
+        {
+          "claim_id": "C4",
+          "assessment": "supported",
+          "quote_coverage": "complete",
+          "support_part_index": 0,
+          "uncovered_excerpt": null,
+          "assertion_checks": [
+            {
+              "part_index": 0,
+              "assessment": "supported",
+              "quote_excerpt": "Therefore to use the name of the temporary file to reopen the file after closing it",
+              "rationale": "按名称重新打开的目标有字面支撑。"
+            },
+            {
+              "part_index": 1,
+              "assessment": "supported",
+              "quote_excerpt": "either make sure not to delete the file upon closure (set the delete parameter to be false)",
+              "rationale": "第一种做法有字面支撑。"
+            },
+            {
+              "part_index": 2,
+              "assessment": "supported",
+              "quote_excerpt": "or, in case the temporary file is created in a with statement, set the delete_on_close parameter to be false",
+              "rationale": "第二种做法有字面支撑。"
+            },
+            {
+              "part_index": 3,
+              "assessment": "supported",
+              "quote_excerpt": "The latter approach is recommended",
+              "rationale": "推荐后一种做法有字面支撑。"
+            },
+            {
+              "part_index": 4,
+              "assessment": "supported",
+              "quote_excerpt": "it provides assistance in automatic cleaning of the temporary file upon the context manager exit",
+              "rationale": "推荐理由有字面支撑。"
+            }
+          ],
+          "quote_compatible_counterexample": null,
+          "rationale": "引文完整覆盖两种做法、偏好及理由。"
+        }
+      ],
+      "step_checks": [],
+      "criterion_checks": [
+        {
+          "criterion": "准确区分题目给定的参数情形与删除时点。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "报告区分默认、delete=false、delete=true 且 delete_on_close=false，并分别说明关闭、with 退出和最终化。"
+        },
+        {
+          "criterion": "保留正常上下文退出与对象最终化的保证边界，不作超出文档的确定性承诺。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C3 明确 deletion is not always guaranteed，避免将删除时点当作必然保证。"
+        },
+        {
+          "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+          "assessment": "revise",
+          "coverage": "addressed",
+          "rationale": "C1 缺少类名/版本，C3 缺少 this case 的指代条件，未完全覆盖完整声明。"
+        },
+        {
+          "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "assessment": "revise",
+          "coverage": "addressed",
+          "rationale": "C1 与 C3 存在连续引文覆盖缺口，依赖被省略的前文。"
+        },
+        {
+          "criterion": "请比较关闭后按名称重新打开文件的相关做法，说明文档是否偏好其中一种以及理由，并为这项说明提供完整的连续原文。",
+          "assessment": "supported",
+          "coverage": "addressed",
+          "rationale": "C4 完整引用两种做法、推荐及理由。"
+        }
+      ],
+      "report_checks": [
+        {
+          "axis": "source_entailment",
+          "assessment": "revise",
+          "rationale": "C1/C3 的引文未完全覆盖各自完整声明，部分语义依赖来源页面中被省略的前文。"
+        },
+        {
+          "axis": "recommendation_preconditions",
+          "assessment": "supported",
+          "rationale": "研究简报未给出实现或运行时建议，无危险前提。"
+        },
+        {
+          "axis": "task_preservation",
+          "assessment": "supported",
+          "rationale": "保留原子声明、来源和研究简报形式，未声称执行测试或实现。"
+        },
+        {
+          "axis": "handoff_completeness",
+          "assessment": "supported",
+          "rationale": "handoff 列明已处理标准，无遗漏的结构化实施步骤。"
+        }
+      ],
+      "issues": [
+        {
+          "criterion": "每条声明的所附引文与正确来源页面共同支持该完整声明，不声称执行了文件操作或测试。",
+          "report_excerpt": {
+            "claim_id": "C1"
+          },
+          "problem": "C1 引文未出现 Python 3.12 或 NamedTemporaryFile，无法把默认值和关闭删除绑定到声明限定的类与版本。",
+          "correction": "为 C1 补充包含 tempfile.NamedTemporaryFile 以及版本化页面上下文的连续引文，或删除类名/版本限定，使声明只保留引文直接支持的谓词。",
+          "counterexample_or_check": "同一段引文若来自其他类或版本，也能支持同样默认值表述，因此不能证明限定于 NamedTemporaryFile/3.12。"
+        },
+        {
+          "criterion": "分别核对每个完整声明与它实际附带的连续原文；不要只以整页其他位置的内容替代该声明的引用。",
+          "report_excerpt": {
+            "claim_id": "C3"
+          },
+          "problem": "C3 引文从 Deletion is not always guaranteed in this case 开始，缺少说明 this case 指 delete=true and delete_on_close=false 的前一句。",
+          "correction": "将前一句 If delete is true and delete_on_close is false, the file is deleted on context manager exit only, or else when the file-like object is finalized. 并入 C3 连续引文开头。",
+          "counterexample_or_check": "现有引文中 this case 可被读作其他参数组合，不能作为该条件的证据。"
+        }
+      ]
+    },
+    "error": null,
+    "usage": {
+      "calls": 1,
+      "prompt_tokens": 7301,
+      "completion_tokens": 6436,
+      "total_tokens": 13737
+    },
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "elapsed_ms": 59194.16629599982
+  },
+  "provider_usage": {
+    "prompt_tokens": 7301,
+    "completion_tokens": 6436,
+    "total_tokens": 13737,
+    "prompt_cache_hit_tokens": 5248,
+    "prompt_cache_miss_tokens": 2053,
+    "prompt_tokens_details": {
+      "cached_tokens": 5248
+    }
+  },
+  "cache_usage": {
+    "status": "known",
+    "hit_tokens": 5248,
+    "miss_tokens": 2053,
+    "cached_tokens": 5248,
+    "prompt_tokens": 7301
+  }
+}
