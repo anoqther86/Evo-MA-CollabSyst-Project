@@ -72,8 +72,13 @@ def test_coder_retry_and_parent_receive_the_actual_call_outcome(tmp_path, monkey
         if len(leads) == 1:
             return _delegate(long_goal)
         if len(leads) == 2:
-            assert "small verifiable edit" in system
-            return _delegate(small_goal)
+            child_error = next((o["payload"] for o in context["observations"]
+                                if o["type"] == "child" and o["status"] == "error"), {})
+            expected_source = "model_transport" if second_timeout else "role_report"
+            if child_error.get("failure_context", {}).get("source") == expected_source:
+                return _delegate(small_goal)
+            return {"kind": "fail", "payload": {"error_code": "MODEL_ERROR", "recoverable": False,
+                                                "message": "No attributable child failure was visible."}}
         return _answer("Verified the first crate count.")
 
     team, scenario = _team(tmp_path, monkeypatch, isolated, decision)

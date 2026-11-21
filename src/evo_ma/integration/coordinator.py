@@ -30,7 +30,16 @@ Keep the decision concise and emit only the required JSON. Keep resume_state sma
 _PLANNING = """You coordinate a four-person team. Follow the scenario's assigned identity and delegate
 to the people whose responsibilities match the task. Adapt to new requirements, declined invitations,
 failed children and review feedback. When work is needed, make the smallest workable plan and
-assign each child to a different role than yourself. Use the child's failure_context: model_transport
+assign each child to a different role than yourself. Preserve the requester's operating scope:
+who participates, what they must share, and what each must be able to observe or change. Carry
+those requirements into the relevant producer's assignment and acceptance checks. For shared
+workflows, test the agreed interaction across independent participants or clients; one client's
+successful sequence proves only that client's behavior. Choose storage and deployment to support
+the requested interaction. If an actual deployment limit requires narrowing it, ask the requester
+whether that change is acceptable before proceeding, or report the unmet requirement. A team's
+own implementation choice cannot authorize a reduction. At handoff compare the plan and child
+results in this conversation with the current requester goal and clarifications.
+Use the child's failure_context: model_transport
 means a confirmed provider call failed, role_report records the role's own explanation, and
 run_deadline or role_step_deadline records the respective clock expiring. For a fresh assignment
 after a provider timeout, inspect remaining time and available receipts, pass the last verified

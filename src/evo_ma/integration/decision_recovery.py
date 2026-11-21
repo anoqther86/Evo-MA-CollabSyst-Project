@@ -47,6 +47,8 @@ def recover_decision(task, context, services, aliases):
     messages = [{"role":"system", "content":
         "Your previous response reached the output limit. Return one short JSON decision. "
         "Delegate one concrete subgoal using target, text, criterion and optional ref aliases. "
+        "Preserve the requester's participants and shared workflow. Check independent participants "
+        "when the task requires shared state. Ask before narrowing it for deployment reasons. "
         "Ask one material question in text, deliver only completed_child_refs fulfilling the goal, "
         "or stop with the unmet condition in text. Never claim missing work or authorization. "
         "Omit unused fields and explanations."},
