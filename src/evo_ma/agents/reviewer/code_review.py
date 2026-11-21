@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 
 from pydantic import ValidationError
 
@@ -86,12 +87,15 @@ Both rationale and counterevidence are brief nonempty strings. For test-only cri
 the actual current test event suffices; code-behavior criteria cite the read event
 and any relevant test/source events. Test success is not proof of all untested paths.
 
-code_findings: [{criterion, read_event_id, code_excerpt, explanation, test_event_ids}]
+code_findings: [{criterion, issue_index, read_event_id, code_excerpt, explanation, test_event_ids}]
 for each issue when requesting changes. code_excerpt is a short exact contiguous
 excerpt of CURRENT CODE associated with read_event_id. Copy that same excerpt into
 issue.observed and follow it with an explanation. explanation describes the failing
 input/path and effect. test_event_ids=[] for a static finding; otherwise list actual
 current test events. A counterexample reason is not a claimed executed test.
+issue_index is the zero-based index of the corresponding payload.issues entry.
+Use the same exact criterion in the issue, finding and criterion check. Keep
+the actionable fix and regression case in issue.expected.
 
 api_checks: [] by default. Only when a finding/judgment depends on an external API
 fact, use {claim:natural-language API fact, code_excerpt:exact current code excerpt,
@@ -124,7 +128,7 @@ same-scope verified memories; list used IDs in applied_memory_ids, otherwise [].
 """
 
 
-def evidence(task, context):
+def evidence(task, context, *, snapshot_tests=False):
     expected = {_ref_key(ref) for ref in task.inputs}
     code_expected = {_ref_key(ref) for ref in task.inputs if ref.media_type in CODE_MEDIA}
     reads, read_refs, tests, attempted, passed, failed, visible = {}, set(), {}, set(), set(), set(), set()
@@ -148,6 +152,12 @@ def evidence(task, context):
                         code_reads[event] = data["text"]
         code_refs = refs & code_expected
         if data.get("tool_name") == "code.test" and code_refs:
+            if snapshot_tests and (not data.get("sandbox_verification_id") or
+                                   _refs_in_data(data) != expected or
+                                   type(data.get("exit_code")) is not int or
+                                   type(data.get("passed")) is not bool or
+                                   type(data.get("tests_run")) is not int or data["tests_run"] <= 0):
+                continue
             if data.get("source_sha256") is not None and any(ref[2] != data["source_sha256"] for ref in code_refs):
                 continue
             attempted |= code_refs
@@ -171,6 +181,77 @@ def _events(value, visible):
     return isinstance(value, list) and all(isinstance(x, str) for x in value) and set(value) <= visible
 
 
+def _bind_issue(issue, index, findings, tests, unique_criterion):
+    """Complete duplicate presentation fields only for a uniquely identifiable, validated finding."""
+    same = [f for f in findings if f["criterion"] == issue.criterion
+            and ("issue_index" not in f or f["issue_index"] == index)]
+    eligible = []
+    visible = set(issue.evidence_event_ids)
+    observed = " ".join(issue.observed.split())
+    for finding in same:
+        excerpt = finding["code_excerpt"]
+        cited = set(finding.get("test_event_ids", []))
+        if excerpt in issue.observed and {finding["read_event_id"], *cited} <= visible:
+            return True  # Already fully bound; preserve the author's rendering.
+        shared_failure = any(tests[event].get("passed") is False and tests[event].get("exit_code") != 0
+                             and tests[event].get("sandbox_verification_id") for event in cited & visible)
+        if (finding.get("issue_index") == index or " ".join(excerpt.split()) in observed
+                or " ".join(finding["explanation"].split()) == observed or (unique_criterion and shared_failure)):
+            eligible.append(finding)
+    if len(eligible) != 1:
+        return False
+    finding = eligible[0]
+    if finding["code_excerpt"] not in issue.observed:
+        issue.observed += "\nCurrent code: " + finding["code_excerpt"]
+    issue.evidence_event_ids = list(dict.fromkeys([
+        *issue.evidence_event_ids, finding["read_event_id"], *finding.get("test_event_ids", [])]))
+    return True
+
+
+def _release_assertion_rework(task, context, blocked):
+    """Return a failed public release check when the semantic issue packet could not be formatted."""
+    diagnostic = blocked.resume_state.get("review_validation", {}).get("code")
+    if (blocked.kind != "submit" or blocked.payload.verdict != "blocked" or
+            diagnostic not in {"CODE_CRITERIA", "CODE_FINDING"} or
+            context.scenario.get("require_reviewed_code") is not True or human_requirement_control(task, context)):
+        return blocked
+    current = evidence(task, context, snapshot_tests=True)
+    if (current["read_refs"] != current["expected"] or not current["code_reads"] or
+            current["failed"] != current["code_expected"] or current["passed"]):
+        return blocked
+    # A raw process stream can contain arbitrary submitted-program text. Only
+    # structured AssertionErrors from a named, pinned operator test are actionable here.
+    for event, receipt in current["tests"].items():
+        failures, suites = receipt.get("assertion_failures"), receipt.get("suite_hashes")
+        if (receipt.get("passed") is not False or receipt.get("exit_code") != 1 or
+                not isinstance(failures, list) or not 0 < len(failures) <= min(8, receipt["tests_run"])
+                or not isinstance(suites, dict)):
+            continue
+        issues = []
+        for row in failures:
+            if not isinstance(row, dict) or not all(_nonempty(row.get(key)) and len(row[key]) <= limit
+                    for key, limit in (("test", 220), ("assertion", 360), ("check", 280))):
+                break
+            suite, delimiter, case = row["test"].partition("::")
+            digest = suites.get(suite)
+            if not delimiter or not case or not isinstance(digest, str) or not re.fullmatch("[a-f0-9]{64}", digest):
+                break
+            issues.append({"criterion": "The submitted release must pass the independent acceptance tests.",
+                "location": row["test"], "observed": f"{row['check']}\nAssertionError: {row['assertion']}",
+                "expected": f"Use the supplied requirements and this failing check to locate the discrepancy. "
+                            f"Correct the candidate, export the revised files, and rerun {row['test']} and the full suite.",
+                "severity": "error", "evidence_event_ids": [event]})
+        if len(issues) == len(failures):
+            return AgentReply(task_id=task.task_id, kind="submit", payload={"result_type": "review",
+                "verdict": "changes_requested", "summary": "Independent release tests failed on this version. "
+                "The issues reproduce the failed checks; the semantic review remains incomplete.",
+                "issues": issues, "artifact_refs": [], "reviewed_artifacts": task.inputs,
+                "evidence_event_ids": [event, *sorted(current["reads"])]},
+                resume_state={"review_origin": "verified_release_assertions",
+                              "incomplete_semantic_review": diagnostic, "assertion_test_event": event})
+    return blocked
+
+
 class _CodeReviewerCore(ReviewerAgent):
     system_prompt = CODE_PROMPT + "\n" + SEMANTIC_POLICY + """
 Apply the trusted controller date policy to each API source actually used.
@@ -180,13 +261,14 @@ obtain eligible evidence or preserve the unresolved dependency. A date or
 lexical warning does not demonstrate a code bug or factual contradiction.
 """
     system_prompt += VERDICT_INSTRUCTIONS
-    prompt_version = "reviewer-v4-code8-verdict-recovery"
+    prompt_version = "reviewer-v4-code9-issue-binding"
     account_repair_time = True
 
-    def __init__(self, *, semantic_screen=True, temporal_policy=None):
+    def __init__(self, *, semantic_screen=True, temporal_policy=None, snapshot_tests=False):
         self.temporal_policy = resolve_temporal_policy(temporal_policy)
         self.evidence_policy = evidence_policy_binding(semantic_screen, self.temporal_policy)
         self.semantic_screen = semantic_screen
+        self.snapshot_tests = snapshot_tests
 
     def _model_data(self, data):
         from evo_ma.agents.source_context import source_model_view
@@ -218,7 +300,7 @@ lexical warning does not demonstrate a code bug or factual contradiction.
                 validate_human_decisions(candidate, task, context)
             except HumanDecisionError:
                 return None
-        current = evidence(task, context)
+        current = evidence(task, context, snapshot_tests=self.snapshot_tests)
         missing = current["expected"] - current["read_refs"]
         if missing:
             if "files.read" not in services.tool_catalog:
@@ -230,6 +312,17 @@ lexical warning does not demonstrate a code bug or factual contradiction.
         if missing:
             if "code.test" not in services.tool_catalog:
                 return _blocked(task, "Code review needs actual public tests for the current code; code.test is unavailable.")
+            if self.snapshot_tests:
+                previous = [(receipt, events) for receipt, events in _receipts(context)
+                            if receipt.data.get("tool_name") == "code.test"]
+                if previous:
+                    receipt, events = previous[-1]
+                    reason = receipt.error.message if receipt.error else "no verified current snapshot test count/result"
+                    return _blocked(task, "The review suite could not verify the submitted snapshot: " + reason,
+                                    sorted(events))
+                return AgentReply(task_id=task.task_id, kind="tool", payload={"tool_name": "code.test",
+                    "arguments": {"artifact_refs": [ref.model_dump(mode="json") for ref in task.inputs],
+                                  "suite": "public"}})
             ref = next(ref for ref in task.inputs if _ref_key(ref) in missing)
             return AgentReply(task_id=task.task_id, kind="tool", payload={
                 "tool_name": "code.test", "arguments": {"artifact_ref": ref.model_dump(mode="json"), "suite": "public"}})
@@ -245,11 +338,16 @@ lexical warning does not demonstrate a code bug or factual contradiction.
             action = self._preflight(task, context, services)
             if action is not None:
                 return self._guard(action, task, context, services)
-        return super().step(task, context, services)
+        result = super().step(task, context, services)
+        if self.snapshot_tests and result is getattr(self, "_last_format_block", None):
+            return _release_assertion_rework(task, context, result)
+        return result
 
     def _invalid(self, task, code, explanation):
         blocked = _blocked(task, explanation)
         blocked.resume_state = {"review_validation": {"code": code, "check_index": -1, "repairable": True}}
+        if code in {"CODE_CRITERIA", "CODE_FINDING"}:
+            self._last_format_block = blocked
         return blocked
 
     def _guard(self, reply, task, context, services):
@@ -262,7 +360,7 @@ lexical warning does not demonstrate a code bug or factual contradiction.
             return blocked
         if reply.kind != "submit" or reply.payload.result_type != "review":
             return ReviewerAgent._guard(self, reply, task, context, services)
-        current = evidence(task, context)
+        current = evidence(task, context, snapshot_tests=self.snapshot_tests)
         payload = reply.payload
         if payload.reviewed_artifacts != task.inputs or not {_ref_key(r) for r in payload.artifact_refs} <= current["expected"]:
             return self._invalid(task, "CODE_ARTIFACT", "Review must identify exactly the current authorized code versions.")
@@ -339,18 +437,19 @@ lexical warning does not demonstrate a code bug or factual contradiction.
         for finding in findings:
             if (not isinstance(finding, dict) or not isinstance(finding.get("criterion"), str) or finding.get("criterion") not in assessed
                     or assessed[finding["criterion"]]["assessment"] != "contradicted"
+                    or ("issue_index" in finding and (type(finding["issue_index"]) is not int
+                        or not 0 <= finding["issue_index"] < len(payload.issues)
+                        or payload.issues[finding["issue_index"]].criterion != finding["criterion"]))
                     or not isinstance(finding.get("read_event_id"), str) or finding.get("read_event_id") not in current["code_reads"]
                     or not _nonempty(finding.get("code_excerpt"))
                     or finding["code_excerpt"] not in current["code_reads"][finding["read_event_id"]]
                     or not _nonempty(finding.get("explanation"))
                     or not _events(finding.get("test_event_ids", []), set(current["tests"]))):
                 return self._invalid(task, "CODE_FINDING", "Each defect needs a contradicted current criterion, actual code-read event, literal code excerpt and explanation.")
-        for issue in payload.issues:
-            matches = [f for f in findings if f["criterion"] == issue.criterion
-                       and f["read_event_id"] in issue.evidence_event_ids
-                       and f["code_excerpt"] in issue.observed
-                       and set(f.get("test_event_ids", [])) <= set(issue.evidence_event_ids)]
-            if not matches or not _nonempty(issue.location) or not _nonempty(issue.expected):
+        issue_criteria = [issue.criterion for issue in payload.issues]
+        for index, issue in enumerate(payload.issues):
+            if (not _nonempty(issue.location) or not _nonempty(issue.expected) or not _nonempty(issue.observed)
+                    or not _bind_issue(issue, index, findings, current["tests"], issue_criteria.count(issue.criterion) == 1)):
                 return self._invalid(task, "CODE_FINDING", "Each issue must quote its code_finding excerpt, cite its read/test events and state a location and concrete repair.")
         return reply
 
@@ -370,10 +469,12 @@ lexical warning does not demonstrate a code bug or factual contradiction.
                         **diagnostic, "human_decision_contract": self._human_repair_data}))
         view_task = type("Task", (), {"inputs": guarded.payload.reviewed_artifacts,
             "scope_id": context.messages[0].scope_id if context.messages else None})()
-        current = evidence(view_task, context)
+        current = evidence(view_task, context, snapshot_tests=self.snapshot_tests)
         return ("One code-review repair remains within the same two-call total. Preserve real defects and concrete repairs; "
                 "do not change a finding into pass to satisfy formatting. Return a complete valid AgentReply. "
                 "Use literal code anchors in code_findings, natural language facts only in api_checks, and actual events. "
+                "Give each code_finding the zero-based issue_index of its matching payload.issues entry. "
+                "Use the same exact public criterion in both and keep the correction in issue.expected. "
                 "Test-only criteria may cite the test event; code criteria cite read evidence. "
                 "Use supported|contradicted|insufficient for assessment, pass|changes_requested|blocked for verdict. "
                 "Copy exact task.acceptance, or exact task.goal when acceptance is empty. "

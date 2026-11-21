@@ -100,6 +100,34 @@ python -m evo_ma team create --session software-example --profile software \
 
 团队 CLI 的 `live` 模式默认不限制累计模型调用次数。各角色和群共用调用账本，失败和重试也会记入。首次继续使用原 30 次账本时，程序会在同一次写入中更新限额并保留原记录，无需修改 `.env`。模型账户的实际可用额度由供应商管理。
 
+## 四角色软件验收演练
+
+博物馆照片领取题包含教师格式的角色文件、任务、柜台政策和待审 Python 文件。创建团队时可以用 `--researcher-implementation researcher` 让研究槽位使用专业 Researcher。发布代码用 `team post --require-reviewed-code` 要求正式放行和通过独立测试的完整交付版本。每次 `post` 可用 `--timeout-seconds 600` 为整项作业设置十分钟期限，返工、复审和等待时间也计入。
+
+在配备本项目 Python 镜像和 Apptainer 的 WSL 主机上，从仓库根目录启动执行服务。把 `EVO_IMAGE` 设为已安装镜像的绝对路径。在同一 WSL 用户下，分别给 Coder 和 Reviewer 配置可信测试目录。Reviewer 会执行两组测试。
+
+```bash
+export EVO_RUN_DIR=$(mktemp -d)
+export EVO_CODE_RUNNER_SOCKET="$EVO_RUN_DIR/runner.sock"
+PYTHONPATH=src python3 -m evo_ma.integration.code_runner serve \
+  --socket "$EVO_CODE_RUNNER_SOCKET" --image "$EVO_IMAGE" \
+  --public-tests fixtures/dev/team_four_release/public \
+  --review-tests fixtures/dev/team_four_release/review
+```
+
+服务显示 `Verified code runner ready` 后，在终端或团队 CLI 所在容器中设置相同的连接。若 CLI 也在 Apptainer 中运行，把该私有目录只读挂载为 `/run/evo-runner`，并在 CLI 环境设置 `EVO_CODE_RUNNER_SOCKET=/run/evo-runner/runner.sock`。每次执行都从指定版本重新装载文件，启动独立的断网 Python 环境，生成包含文件摘要、测试套件摘要和实际结果的回执。
+
+如果首次验收要求先保留原稿，把整个团队的交付要求写在 `--accept`，把每个版本都应满足的程序行为写在 `--code-accept`。这让 Reviewer 可以检查原稿、指出行为错误，随后用相同的程序标准验收修订稿。对于同一份发布作业，已通过正式审阅的研究交接报告会连同版本记录送进同组 Coder 的工作上下文。
+
+```bash
+python scripts/integration/four_release.py --mode offline --session museum-off \
+  --data-dir /evidence/offline-state --output /evidence/offline
+python scripts/integration/four_release.py --mode live --session museum-live \
+  --data-dir /evidence/live-state --output /evidence/live
+```
+
+离线演练固定角色动作，代码、测试和版本复核实际执行。实测通过标准 `team create`、`team post --review` 发题，使用已配置的 HKGAI 课程账号。每次演练使用新 session 和输出目录。`result.json` 保存发题至返回的墙钟耗时、按角色统计的调用、实际返工意见和两个版本的测试回执，`trace.json` 保存团队 CLI 的公开交付记录。
+
 ## 保存与审阅
 
 在 `EVO_DATA_DIR/sessions/<session_id>/session.json` 中保存成员、模式和任务登记。每个 run 的权威记录保存在 `runs/<run_id>/state.json`。展示与导出时从这些状态重建公开记录，跨轮输入遵循 session 的 group scope 和原交付授权。单次分配会先登记再启动；进程在两步之间中断时，可以用同一 session 的 `resume` 继续。用 `--data-dir` 指定仓库外的独立运行目录。

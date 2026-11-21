@@ -70,6 +70,38 @@ def test_gateway_denies_code_and_unassigned_input_without_executing(tmp_path):
     assert not (tmp_path / "outside").exists()
 
 
+def test_coder_can_stage_an_exact_baseline_by_its_original_filename(tmp_path):
+    gateway = PhaseToolGateway(tmp_path)
+    raw = "# 测试\r\nprint('unchanged')\n"
+    name = "src/sample.py"
+    ref = gateway.supplied_file("round1", "group:equipment", name, raw, "baseline")
+    t = task(refs=[ref])
+    gateway.bind_task(t)
+    args = {"artifact_ref": ref, "destination": "."}
+    for _ in range(2):
+        receipt = call(gateway, t, "artifacts.import", args)
+        assert receipt.ok and receipt.data["paths"] == [name]
+    exported = call(gateway, t, "artifacts.export", {"paths": [name]}).artifact_refs[0]
+    assert exported.sha256 == ref["sha256"] == hashlib.sha256(raw.encode()).hexdigest()
+    assert call(gateway, t, "files.write", {"path": name, "content": "revision", "mode": "update",
+                                            "expected_hash": exported.sha256}).ok
+    assert call(gateway, t, "artifacts.import", args).error.code == "VERSION_CONFLICT"
+    assert call(gateway, t, "files.read", {"path": name}).data["text"] == "revision"
+    workspace = next((gateway.root / "workspaces").iterdir())
+    sentinel = tmp_path / "sentinel"
+    sentinel.write_bytes(b"untouched")
+    (workspace / name).unlink()
+    (workspace / name).symlink_to(sentinel)
+    assert call(gateway, t, "artifacts.import", args).error.code == "PERMISSION_DENIED"
+    assert sentinel.read_bytes() == b"untouched"
+    for bad in ("./", ".internal", "manifest.json", "../escape"):
+        assert not call(gateway, t, "artifacts.import", {**args, "destination": bad}).ok
+    reviewer = task("reviewer", refs=[ref])
+    gateway.bind_task(reviewer)
+    assert not call(gateway, reviewer, "artifacts.import", args).ok
+    assert call(gateway, reviewer, "artifacts.import", {"artifact_ref": ref}).ok
+
+
 def test_memory_retrieval_after_restart_is_bound_to_role_and_group(tmp_path):
     gateway = PhaseToolGateway(tmp_path)
     mem = gateway.memory_for("coordinator", "group:equipment", task_id="one",
@@ -173,6 +205,36 @@ def test_sandbox_injection_requires_verified_backend_and_exact_snapshot(tmp_path
     rejected = call(gateway, qa, "code.test", {"artifact_ref":ref.model_copy(update={"sha256":"0"*64}).model_dump()})
     assert rejected.error.code == "PERMISSION_DENIED"
     assert call(gateway, qa, "code.run", {"entry":"sample.py","artifact_ref":ref.model_dump()}).error.code == "PERMISSION_DENIED"
+
+
+def test_only_completed_snapshot_assertions_reach_the_gateway_receipt(tmp_path):
+    from evo_ma.contracts import ErrorInfo, ToolResult
+
+    suite = "review/test_stock.py"
+    row = {"test": suite + "::Stock.test_count", "assertion": "1 != 2", "check": "self.assertEqual(count(), 2)"}
+    data = {"passed": False, "exit_code": 1, "tests_run": 3, "suite_hashes": {suite: "a"*64},
+            "assertion_failures": [row]}
+
+    class Runner:
+        isolation_verified = True
+        verification_id = "test-verified-snapshot"
+        def run_snapshot(self, request, files):
+            return self.receipt
+
+    runner = Runner()
+    gateway = PhaseToolGateway(tmp_path, code_runner=runner)
+    ref = gateway.supplied_file("round1", "group:equipment", "stock.py", "count = 1", "candidate")
+    qa = task("reviewer", refs=[ref])
+    gateway.bind_task(qa)
+    def observed(**kwargs):
+        runner.receipt = ToolResult(request_id="request", **kwargs)
+        return call(gateway, qa, "code.test", {"artifact_ref":ref}).data.get("assertion_failures")
+
+    assert observed(ok=True, data=data) == [row]
+    assert observed(ok=False, data=data, error=ErrorInfo(code="TIMEOUT", message="deadline")) is None
+    assert observed(ok=True, data=data, truncated=True) is None
+    for updates in ({"suite_hashes": {}}, {"tests_run": 0}, {"passed": True}, {"assertion_failures":[{"test": "text"}]}):
+        assert observed(ok=True, data={**data, **updates}) is None
 
 
 def test_child_delivery_grants_only_its_successfully_returned_version(tmp_path):

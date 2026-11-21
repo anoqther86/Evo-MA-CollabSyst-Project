@@ -35,6 +35,8 @@ def recover_decision(task, context, services, aliases):
         o.status == "success" and o.payload.get("status") == "DONE"
         and ref in o.payload.get("artifact_refs", []) for o in children)}
     visible = {"goal":task.goal[:2500], "acceptance":[s[:250] for s in task.acceptance[:5]],
+               "formal_review_enabled":context.scenario.get("formal_review_enabled", False),
+               "team_tool_access":context.scenario.get("team_tool_access", {}),
                "roster":{a["slot"]:{"actor":a["actor_id"], "role":a.get("name", a["slot"])}
                          for a in context.scenario.get("actors", [])},
                "previous_deliveries":[m.content[:400] for m in context.messages
@@ -47,6 +49,8 @@ def recover_decision(task, context, services, aliases):
     messages = [{"role":"system", "content":
         "Your previous response reached the output limit. Return one short JSON decision. "
         "Delegate one concrete subgoal using target, text, criterion and optional ref aliases. "
+        "For formal QA, delegate the tested candidate submission to its author, which initiates "
+        "the independent review and any return to the author. Use the team's actual tool access. "
         "Ask one material question in text, deliver only completed_child_refs fulfilling the goal, "
         "or stop with the unmet condition in text. Never claim missing work or authorization. "
         "Omit unused fields and explanations."},

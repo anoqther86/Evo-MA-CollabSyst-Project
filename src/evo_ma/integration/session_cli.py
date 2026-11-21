@@ -28,6 +28,8 @@ def add_team_commands(subs, common):
     profiles.add_argument("--profile", default="equipment", choices=("equipment", *TEACHER))
     profiles.add_argument("--profile-file", type=Path, help="Trusted JSON actor definitions")
     create.add_argument("--roster", type=Path, help="Teacher role initialization Markdown or original ZIP")
+    create.add_argument("--researcher-implementation", choices=("researcher", "persona"),
+                        help="Select the source-backed Researcher or the general actor for this session's research slot")
     create.add_argument("--mode", choices=("offline","live"), default="offline",
                         help="live enables the configured provider and counts real requests")
     create.add_argument("--source-mode", choices=("web", "local_only"), default="web",
@@ -39,6 +41,11 @@ def add_team_commands(subs, common):
     goal.add_argument("--goal-file", type=Path)
     post.add_argument("--accept", action="append", help="Public acceptance criterion (repeatable)")
     post.add_argument("--review", action="store_true", help="Require the framework's artifact review workflow")
+    post.add_argument("--require-reviewed-code", action="store_true",
+                      help="Require a delivered executable version with independent tests and formal approval")
+    post.add_argument("--code-accept", action="append",
+                      help="Public requirement for every reviewed code version in this release (repeatable)")
+    post.add_argument("--timeout-seconds", type=int, help="Wall-clock limit for the whole assignment, including revisions")
     post.add_argument("--material", type=Path, action="append", default=[],
                       help="Supply a UTF-8 assignment file in a local_only team (repeatable)")
     target = post.add_mutually_exclusive_group()
@@ -79,7 +86,8 @@ def dispatch_team(args, settings):
     command = args.team_command
     session = args.session
     if command == "create":
-        scenario = build_scenario(session, args.profile, roster=args.roster, profile_file=args.profile_file)
+        scenario = build_scenario(session, args.profile, roster=args.roster, profile_file=args.profile_file,
+                                  researcher_implementation=args.researcher_implementation)
         return store.create(scenario, args.mode, source_mode=args.source_mode), 0
     if command == "post":
         if args.case is not None and store.status(session)["mode"] != "offline":
@@ -89,6 +97,12 @@ def dispatch_team(args, settings):
             options["acceptance"] = args.accept
         if args.review:
             options["review"] = True
+        if args.require_reviewed_code:
+            options.update(require_reviewed_code=True, review=True)
+        if args.code_accept:
+            options["code_acceptance"] = args.code_accept
+        if args.timeout_seconds is not None:
+            options["budget"] = {**options.get("budget", {}), "timeout_s": args.timeout_seconds}
         if args.material:
             materials = {}
             for path in args.material:

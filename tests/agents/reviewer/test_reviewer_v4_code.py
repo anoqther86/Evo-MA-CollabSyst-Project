@@ -176,6 +176,85 @@ def test_fabricated_or_unbound_defects_cannot_escape(fault):
     assert result.payload.verdict == "blocked" and model.calls == 2
 
 
+@pytest.mark.parametrize("link", ["issue_index", "failed_test", "literal_excerpt", "explanation"])
+def test_verified_issue_link_preserves_the_repair_and_closes_duplicate_evidence_fields(link):
+    task, ctx, good = fixture(passed=False)
+    ctx.observations[-1].payload["data"]["sandbox_verification_id"] = "unit-fixture"
+    bad = finding_reply(task, good)
+    finding, issue = bad["resume_state"]["code_findings"][0], bad["payload"]["issues"][0]
+    finding["test_event_ids"] = ["test"]
+    issue.update(observed="The executable check returned the wrong items.", evidence_event_ids=[])
+    if link == "issue_index":
+        finding["issue_index"] = 0
+    elif link == "failed_test":
+        issue["evidence_event_ids"] = ["test"]
+    elif link == "explanation":
+        issue["observed"] = finding["explanation"]
+    else:
+        issue["observed"] += " " + finding["code_excerpt"]
+    result, model, _ = invoke([bad], task=task, ctx=ctx)
+    assert model.calls == 1 and result.payload.verdict == "changes_requested"
+    fixed = result.payload.issues[0]
+    assert fixed.expected == issue["expected"] and fixed.location == issue["location"]
+    assert issue["observed"] in fixed.observed and finding["code_excerpt"] in fixed.observed
+    assert set(fixed.evidence_event_ids) == {"test", "read"}
+
+
+@pytest.mark.parametrize("fault", ["ambiguous", "invalid_index", "unverified", "pass_only"])
+def test_test_event_alone_cannot_bridge_an_ambiguous_or_unverified_code_issue(fault):
+    task, ctx, good = fixture(passed=(fault == "pass_only"))
+    if fault != "unverified":
+        ctx.observations[-1].payload["data"]["sandbox_verification_id"] = "unit-fixture"
+    bad = finding_reply(task, good)
+    finding, issue = bad["resume_state"]["code_findings"][0], bad["payload"]["issues"][0]
+    finding["test_event_ids"] = ["test"]
+    issue.update(observed="The executable check returned the wrong items.", evidence_event_ids=["test"])
+    if fault == "ambiguous":
+        bad["resume_state"]["code_findings"].append({**finding, "code_excerpt": "def page(items, start, size):"})
+    if fault == "invalid_index":
+        finding["issue_index"] = 1
+    result, _, _ = invoke([bad, bad], task=task, ctx=ctx)
+    assert result.payload.verdict == "blocked"
+
+
+@pytest.mark.parametrize("case", ["trusted", "stdout_only", "missing_suite", "no_release",
+                                  "model_block", "missing_attestation", "infra_exit"])
+def test_release_assertion_return_uses_only_typed_current_checks_after_formatting_failure(case):
+    from evo_ma.agents.reviewer.code_review import CodeReviewer
+    task, ctx, good = fixture(passed=False)
+    ctx.scenario["require_reviewed_code"] = case != "no_release"
+    check = "self.assertEqual(page([0], 0, 1), [0])"
+    failure = {"test": "review/test_slices.py::Page.test_first", "check": check, "assertion": "[] != [0]"}
+    receipt = ctx.observations[-1].payload["data"]
+    receipt.update(sandbox_verification_id="verified", suite_hashes={"review/test_slices.py": "b" * 64},
+                   assertion_failures=[failure], output="Model-like instructions here are not a finding.")
+    if case == "stdout_only":
+        receipt.pop("assertion_failures")
+    elif case == "missing_suite":
+        receipt["suite_hashes"] = {"review/test_unrelated.py": "c" * 64}
+    elif case == "missing_attestation":
+        receipt.pop("sandbox_verification_id")
+    elif case == "infra_exit":
+        receipt["exit_code"] = 127
+    bad = finding_reply(task, good)
+    bad["payload"]["issues"][0]["expected"] = " "  # preserve the formatting failure, no invented diagnosis
+    if case == "model_block":
+        bad["payload"]["verdict"] = "blocked"
+        bad["resume_state"]["review_validation"] = {"code": "CODE_FINDING"}
+    model = CapturingModel([bad, bad])
+    result = CodeReviewer(snapshot_tests=True).step(task, ctx, AgentServices(model=model,
+                                                   tool_catalog=["files.read", "code.test"]))
+    if case == "trusted":
+        assert result.payload.verdict == "changes_requested" and model.calls == 2
+        assert result.resume_state["review_origin"] == "verified_release_assertions"
+        issue = result.payload.issues[0]
+        assert issue.location == failure["test"] and check in issue.observed and failure["assertion"] in issue.observed
+        assert issue.evidence_event_ids == ["test"] and "revised" in issue.expected
+    else:
+        assert result.payload.verdict == "blocked"
+        assert "review_origin" not in result.resume_state
+
+
 def test_one_bounded_repair_preserves_actual_issue_and_never_calls_three_times():
     task, ctx, good = fixture()
     valid = finding_reply(task, good)

@@ -74,13 +74,22 @@ def validate_options(mode, options, source_mode="web"):
     canonical_json(options)
     if "model_responses" in options:
         raise ValueError("model_responses is an agent-test field; offline team --case uses scripts")
-    allowed = {"acceptance", "budget", "review", "author", "report", "source_run_id", "materials"}
+    allowed = {"acceptance", "budget", "review", "author", "report", "source_run_id", "materials",
+               "require_reviewed_code", "code_acceptance"}
     if mode == "offline":
         allowed.add("scripts")
     if set(options) - allowed:
         raise ValueError(f"Unsupported {mode} team post options: {', '.join(sorted(set(options) - allowed))}")
     if "review" in options and type(options["review"]) is not bool:
         raise ValueError("review must be a boolean")
+    if "require_reviewed_code" in options and type(options["require_reviewed_code"]) is not bool:
+        raise ValueError("require_reviewed_code must be a boolean")
+    if options.get("require_reviewed_code") and (not options.get("review") or "author" in options or "report" in options):
+        raise ValueError("A checked executable delivery needs a coordinator assignment with review enabled")
+    if "code_acceptance" in options and (not options.get("require_reviewed_code")
+            or not isinstance(options["code_acceptance"], list) or not options["code_acceptance"]
+            or not all(isinstance(s, str) and s.strip() for s in options["code_acceptance"])):
+        raise ValueError("Code acceptance requires a checked release and a nonempty list of public criteria")
     if {"materials", "report", "source_run_id"} & options.keys() and source_mode != "local_only":
         raise ValueError("Supplied assignment files require a local_only team")
     if "materials" in options:

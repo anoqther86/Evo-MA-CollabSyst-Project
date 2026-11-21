@@ -40,6 +40,9 @@ FORMAT_ERRORS = {
 class ReviewerAgentV4(VerdictRecoveryMixin, ReviewerAgentV3):
     """No output caching: every verdict still reviews current complete evidence."""
 
+    # A multi-file team gateway executes the whole submitted program as one versioned unit.
+    snapshot_tests = False
+
     system_prompt = ReviewerAgentV3.system_prompt.replace(
         "Missing\ninputs, required tools or evidence: blocked or request the missing information.",
         "Unavailable or partial inputs, tools or sources: blocked or request them. "
@@ -208,8 +211,8 @@ a mandatory deliverable or a ban on useful optional research advice.
         from .code_review import CodeReviewer, code_task
         registry = report_registry(task, context)
         if code_task(task):
-            result = CodeReviewer(semantic_screen=self.semantic_screen,
-                                  temporal_policy=self.temporal_policy).step(task, context, local_services)
+            result = CodeReviewer(semantic_screen=self.semantic_screen, temporal_policy=self.temporal_policy,
+                                  snapshot_tests=self.snapshot_tests).step(task, context, local_services)
         elif (self.quote_preflight and context.phase == "work" and task.task_kind == "review"
               and registry['status'] != 'not_applicable'):
             from .quote_review import review_current_report

@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from evo_ma.agents.researcher import ResearcherAgentV4
 from evo_ma.agents.researcher.local_release import team_report_paths
 from evo_ma.agents.reviewer import ReviewerAgentV4
+from evo_ma.agents.reviewer.code_review import code_task
 from evo_ma.contracts import (
     AgentReply, AgentServices, ErrorInfo, ModelUsage, RoleExecutionRequest, RoleExecutionResult,
     ToolResult, canonical_json, validate_reply,
@@ -65,6 +66,8 @@ def _contract_feedback(error):
 
 class _ScenarioReviewer(ReviewerAgentV4):
     """Formal version review uses B's reviewer; ordinary assignments use the actor's persona."""
+    snapshot_tests = True
+
     def __init__(self, persona, *, source_mode):
         super().__init__(source_mode=source_mode, quote_preflight=True)
         self.persona = persona
@@ -161,11 +164,13 @@ class _BoundModel:
                 content += ("\nFor a new report use files.write with mode=create. Use the requested "
                             "output filename, or research.md when the task leaves it unspecified. "
                             "To revise an existing report, use mode=update and its last verified expected_sha256.")
+                if task.parent_task_id:
+                    content += (" Your bound task.goal and task.acceptance define this delegated report. "
+                                "The original requester prompt is a source of facts and team context. "
+                                "Leave implementation, execution and formal QA to the assigned specialists. "
+                                "Provide the evidence, interpretation or documented examples your task requests.")
             return [{**first, "content": content}, *rest]
         roster = [{"actor_id": row["actor_id"], "slot": row["slot"], "name": row.get("name", "")} for row in actors]
-        execution_hint = ("Code execution is available only on assigned immutable artifact snapshots."
-                          if "code.test" in self.tools else
-                          "Operating-system code execution is unavailable here; do not claim code tests ran.")
         header = ("You are the assigned member of this group. Teacher role and team mapping: "
                   + canonical_json({"actor_id": actor_id, "slot": task.assigned_agent,
                       "instructions": scenario.get("instructions", actor.get("instructions", "")),
@@ -173,7 +178,7 @@ class _BoundModel:
                   + ". Role IDs in v1 protocol target fields use the listed internal slot. "
                     "Act only on your task and authorized evidence. Available tools: "
                   + ", ".join(self.tools) + ". Read assigned artifacts with files.read({artifact_ref: <exact ref>}). "
-                    "A successful export yields one immutable reference per file. " + execution_hint +
+                    "A successful export yields one immutable reference per file."
                     " Plain data deliverables can be inspected directly and submitted with their receipts.")
         scoped = list(messages)
         if scoped and scoped[0].get("role") == "system" and isinstance(scoped[0].get("content"), str):
@@ -226,6 +231,10 @@ class TeamBackend:
                 model.material_specialist = getattr(agent, "source_mode", None) == "local_only" and (
                     isinstance(agent, ResearcherAgentV4) or isinstance(agent, ReviewerAgentV4) and task.task_kind == "review")
                 role_context = context
+                if task.assigned_agent == "coordinator":
+                    catalogs = {slot: self.gateway.catalog(slot) for slot in ("coordinator", "researcher", "coder", "reviewer")}
+                    role_context = context.model_copy(update={"scenario": {**context.scenario,
+                                                                           "team_tool_access": catalogs}})
                 if model.material_specialist:
                     # Keep authenticated source bindings available to local_material_context.
                     # Other members' assignments and group routing do not belong in the
@@ -234,6 +243,8 @@ class TeamBackend:
                                 ("supplied_assignment", "delivered_source_receipts") if key in context.scenario}
                     if task.assigned_agent == "researcher":
                         bindings["team_report_paths"] = team_report_paths(task, context)
+                    elif task.task_kind == "review" and code_task(task) and context.scenario.get("require_reviewed_code") is True:
+                        bindings["require_reviewed_code"] = True
                     role_context = context.model_copy(update={"scenario": bindings})
                 services = AgentServices(model=model, memories=deepcopy(context.memories), tool_catalog=catalog)
                 reply = validate_reply(agent.step(task, role_context, services), task, context)

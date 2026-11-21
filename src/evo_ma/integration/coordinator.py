@@ -15,6 +15,8 @@ For ask_human: {"question_type":"clarification","question":"one actionable quest
 Ask only when a missing preference materially changes the result. Once answered, continue.
 For delegate: {target_agent,goal,input_refs,acceptance,reason}. Roles use the canonical slot in
 the roster. After a refusal you can reoffer using existing_child_task_id on the declined child.
+When describing a file to another role, use its filename or artifact ID. A short ref alias is
+local to the current step and may refer to another file in a teammate's context.
 For tool: {tool_name,arguments}. Use only listed tools and let the framework run them.
 For ordinary work, submit {"result_type":"answer","summary":"...","artifact_refs":[],
 "evidence_event_ids":[]}. result_type is one of answer, research, code, review. Only a framework
@@ -42,6 +44,26 @@ Specify concrete acceptance checks and dependencies for each child. A parent wai
 the leader. It does not make one worker wait for another. When one child consumes a sibling's
 work, declare that producer in the consumer's depends_on or schedule the producer on its own
 and assign the follow-up after receiving the output. Parallelize only genuinely independent work.
+For a supplied-materials software job, scope any requested policy/release brief to the researcher
+and code delivery to the coder. Preserve the requester's sequence (for example, inspection of an
+unchanged candidate before repairs) and the actual behavioral acceptance criteria. Pass the
+source files needed by each worker. A dependent worker receives the producer's submitted refs.
+When the controller requires formal version review, it automatically routes the submitted
+artifact to the reviewer and returns requested changes to its author. Do not create a second
+ordinary audit child to stand in for that formal decision.
+Read scenario.team_tool_access before assigning execution or suggesting a fallback. These are
+each worker's actual capabilities. Your own available_tools list applies only to your slot.
+When scenario.formal_review_enabled is true, assign the candidate to its author for the
+requested run, tests and submission. A supplied baseline to be audited unchanged follows this
+same path; the author submits the unchanged candidate first. QA independently tests that
+specific version and rechecks a changed version after returning a discrepancy. Plan the
+deliverables and prerequisites; let the controller create those formal review tasks.
+Use the Researcher's sourced policy for required behavior; distinguish it from what the
+starter program actually did. A requester-supplied executable or a static assessment is an
+input, not evidence of acceptance. Deliver the exact candidate returned after formal QA,
+including its current version and observed outcome. If QA or a revised deliverable is missing,
+continue the outstanding step or report the blocker. Do not endorse a source-input ref as a
+tested release on your own authority.
 For plan, payload has items, updates, wait_for. Each item is
 {"local_key":"a","proposed_agent":"<slot>","goal":"...","input_refs":[],"acceptance":["..."],"depends_on":[]}.
 Pass authorized previous-task references when the work extends a prior delivery. If a required prior
@@ -73,20 +95,35 @@ def _available_refs(task: TaskInput, context: AgentContext) -> dict[str, dict]:
     return {f"ref{n}": ref for n, ref in enumerate(refs, 1)}
 
 
+def _bound_ref(value, aliases):
+    """Resolve only a selector that identifies one already-visible immutable version."""
+    if not isinstance(value, str):
+        return value
+    if value in aliases:
+        return aliases[value]
+    matches = [ref for ref in aliases.values() if value in (
+        ref["artifact_id"], f"{ref['artifact_id']}@v{ref['version']}")]
+    if matches and all(ref == matches[0] for ref in matches):
+        return matches[0]
+    return value
+
+
 def _bind_payload(kind: str, payload: dict, aliases: dict, roster: dict) -> dict:
-    """Expand exact known aliases, leaving other values for strict contract validation."""
+    """Expand unambiguous current selectors, leaving unknown/stale values for strict validation."""
     payload = dict(payload)
     for field in ("proposed_agent", "target_agent"):
         if isinstance(payload.get(field), str):
             payload[field] = roster.get(payload[field], payload[field])
     for field in ("artifact_refs", "input_refs", "reviewed_artifacts"):
         if isinstance(payload.get(field), list):
-            payload[field] = [aliases.get(ref, ref) if isinstance(ref, str) else ref for ref in payload[field]]
+            payload[field] = [_bound_ref(ref, aliases) for ref in payload[field]]
     if kind == "tool" and isinstance(payload.get("arguments"), dict):
         arguments = dict(payload["arguments"])
         for field in ("ref", "artifact_ref"):
-            if isinstance(arguments.get(field), str) and arguments[field] in aliases:
-                arguments[field] = aliases[arguments[field]]
+            if field in arguments:
+                arguments[field] = _bound_ref(arguments[field], aliases)
+        if isinstance(arguments.get("artifact_refs"), list):
+            arguments["artifact_refs"] = [_bound_ref(ref, aliases) for ref in arguments["artifact_refs"]]
         payload["arguments"] = arguments
     if kind == "plan":
         for field in ("items", "updates"):

@@ -24,6 +24,10 @@ def test_teacher_import_preserves_id_and_instructions_without_loading_task(tmp_p
     assert team["scope_id"] == "group:test"
     assert [a["actor_id"] for a in team["actors"]] == list(actors)
     assert team["actors"][-1]["implementation"] == "persona"
+    research_team = build_scenario("research-team", "software", roster=archive,
+                                   researcher_implementation="researcher")
+    assert research_team["actors"][-1] == {**team["actors"][-1], "implementation": "researcher"}
+    assert research_team["actors"][:-1] == team["actors"][:-1]
     assert team["actors"][1]["instructions"] == "Exercise role dev."
     assert "unrelated-test-input" not in json.dumps(team)
 

@@ -5,8 +5,9 @@ import fcntl
 import hashlib
 import json
 import mimetypes
+import os
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from types import MappingProxyType
 import time
 
@@ -22,6 +23,7 @@ from evo_ma.memory.store import JsonlBoundMemoryStore
 from evo_ma.runtime.store import atomic_json
 from evo_ma.tools.files import WorkspaceFiles
 from evo_ma.tools.research_search import ResearchSearchTools
+from .code_runner import verified_assertion_failures
 
 
 def _id(*parts):
@@ -296,7 +298,11 @@ class PhaseToolGateway:
             raise ValueError("Mismatched execution receipt.")
         # The fixed runner attests to executing these bytes; independent tests
         # still need a positive test count, exit code and public suite result.
-        data = {k: result.data[k] for k in ("exit_code", "passed", "tests_run", "output") if k in result.data}
+        data = {k: result.data[k] for k in ("exit_code", "passed", "tests_run", "output", "suite_hashes") if k in result.data}
+        if result.ok and not result.truncated and request.tool_name == "code.test":
+            failures = verified_assertion_failures(result.data)
+            if failures:
+                data["assertion_failures"] = failures
         if result.ok and type(data.get("exit_code")) is not int:
             raise ValueError("Execution receipt is missing an exit status.")
         data.update(tool_name=request.tool_name, artifact_refs=[r.model_dump(mode="json") for r in refs],
@@ -335,17 +341,24 @@ class PhaseToolGateway:
                                **({"artifact_ref": rows[0]} if len(rows)==1 else {})}, refs=refs)
             if tool == "artifacts.import":
                 ref, content = self._input(args, key)
-                base = _safe_relative(args.get("destination", "inputs/" + ref.artifact_id + "/v" + str(ref.version)))
+                destination = args.get("destination", "inputs/" + ref.artifact_id + "/v" + str(ref.version))
+                base = Path(".") if request.caller == "coder" and destination == "." else _safe_relative(destination)
                 paths = []
-                for name, text in content.items():
-                    dest = (base / name).as_posix()
-                    target = self._file(workspace, dest)
-                    if target.exists():
-                        if target.read_bytes() != text.encode():
-                            raise ValueError("VERSION_CONFLICT")
-                    else:
-                        files.write(dest, text, "create")
-                    paths.append(dest)
+                with self._locked():
+                    for name, text in content.items():
+                        dest = (base / name).as_posix()
+                        target = self._file(workspace, dest)
+                        raw = text.encode("utf-8")
+                        if target.exists():
+                            if target.read_bytes() != raw:
+                                raise ValueError("VERSION_CONFLICT")
+                        else:
+                            target.parent.mkdir(parents=True, exist_ok=True)
+                            with NamedTemporaryFile(dir=target.parent, prefix=".import-") as staged:
+                                staged.write(raw)
+                                staged.flush()
+                                os.link(staged.name, target)
+                        paths.append(dest)
                 return result({"paths": paths, "artifact_ref": ref.model_dump(mode="json")})
             if tool == "files.read":
                 limit = args.get("limit", args.get("max_bytes", 65536))

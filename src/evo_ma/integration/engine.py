@@ -10,7 +10,8 @@ from uuid import uuid4
 
 from evo_ma.agents.requirements import apply_human_update, requirement_fingerprint
 from evo_ma.agents.local_materials import validate_source_mode
-from evo_ma.contracts import ArtifactRef, ExperienceProposal, Message, TaskInput, canonical_json
+from evo_ma.agents.reviewer.code_review import CODE_MEDIA, evidence as code_evidence
+from evo_ma.contracts import AgentContext, ArtifactRef, ExperienceProposal, Message, TaskInput, canonical_json
 from evo_ma.providers import MockModelClient
 from evo_ma.runtime.dispatcher import Dispatcher
 from evo_ma.runtime.registry import default_registry
@@ -100,7 +101,7 @@ class TeamDispatcher(Dispatcher):
         ref = self.tools.supplied_file(self.state["run_id"], scope, name, text, kind)
         self.state["artifacts"][f"{ref['artifact_id']}:{ref['version']}"] = {
             "ref": ref, "scopes": [scope], "owner_agent": "human", "source_task_id": None,
-            "mode": self.mode, "artifact_io": "requester"}
+            "mode": self.mode, "artifact_io": "requester", "filename": name}
         return ref
 
     def _register_source_events(self, task, rows):
@@ -113,12 +114,19 @@ class TeamDispatcher(Dispatcher):
                     self.state["events"][-1]["event_id"] = event
                     recorded.add(event)
 
+    def _assignment_inputs(self, role, scope, inputs):
+        if (role in {"researcher", "coder"} and self.state["team_options"].get("source_mode") == "local_only"
+                and scope == self.state["scenario"]["scope_id"]):
+            if role == "researcher" and any(ref in self.state["supplied_refs"] for ref in inputs):
+                return inputs
+            return [*inputs, *(ref for ref in self.state["supplied_refs"] if ref not in inputs)]
+        return inputs
+
     def _new_task(self, role, goal, scope, parent, inputs, acceptance, kind="work", dependencies=None):
         opts = self.state["team_options"]
         scoped = opts.get("source_mode") == "local_only" and scope == self.state["scenario"]["scope_id"]
         candidate = scoped and kind == "goal" and "report" in opts
-        if scoped and role == "researcher":
-            inputs = [*inputs, *(ref for ref in self.state["supplied_refs"] if ref not in inputs)]
+        inputs = self._assignment_inputs(role, scope, inputs)
         task = super()._new_task(role, goal, scope, parent, inputs, acceptance,
                                 "review" if candidate else kind, dependencies)
         if not scoped:
@@ -129,19 +137,22 @@ class TeamDispatcher(Dispatcher):
                         if self.state.get("root_task_id") else goal)
             task["supplied_assignment"] = original
             reads = [pinned_read(self.tools, inp, ref).model_dump(mode="json")
-                     for ref in self.state["supplied_refs"]]
+                     for ref in inputs if ref in self.state["supplied_refs"]]
             task["observations"].extend(reads)
             self._register_source_events(inp, sources(inp, reads, original))
         if candidate:
             if opts.get("source_run_id"):
                 packet = prior_sources(self.store, self.tools, opts["source_run_id"], scope, goal, opts)
             else:
-                source = TaskInput(run_id=inp.run_id, scope_id=scope, task_id="requester-sources",
-                    assigned_agent="researcher", goal=goal, inputs=self.state["supplied_refs"])
-                packet = sources(source, [pinned_read(self.tools, source, ref)
-                                         for ref in self.state["supplied_refs"]], goal)
+                packet = self._requester_sources(inp, goal)
             self._prepare_review(task, goal, acceptance, packet)
         return task
+
+    def _requester_sources(self, inp, goal):
+        refs = self.state["supplied_refs"]
+        source = TaskInput(run_id=inp.run_id, scope_id=inp.scope_id, task_id="requester-sources",
+                           assigned_agent="researcher", goal=goal, inputs=refs)
+        return sources(source, [pinned_read(self.tools, source, ref) for ref in refs], goal)
 
     def _prepare_review(self, task, goal, acceptance, packet):
         task["input"].update(goal=goal, acceptance=acceptance)
@@ -172,20 +183,32 @@ class TeamDispatcher(Dispatcher):
                         or any(row["ref"] == ref for row in self.state["imported_artifacts"])
                         or ref["media_type"] not in {"text/plain", "text/markdown"}):
                     raise ValueError("A Researcher report must be exported by this author in this run.")
+        if task["input"]["assigned_agent"] == "coder" and payload.get("artifact_refs"):
+            if {ref["sha256"] for ref in payload["artifact_refs"]} <= _rejected_hashes(task):
+                raise ValueError("The Reviewer requested changes to these exact code bytes.")
         if task["input"]["task_kind"] == "review" and payload.get("reviewed_artifacts") != task["input"]["inputs"]:
-            raise ValueError("Formal review must name every exact assigned report version.")
+            raise ValueError("Formal review must name every exact assigned artifact version.")
         super()._submit(task, payload)
         if task["input"]["task_kind"] == "review":
             task["formal_review"] = {field: deepcopy(payload[field]) for field in
                                      ("verdict", "summary", "reviewed_artifacts", "issues", "evidence_event_ids")}
         if (task["status"] == "WAITING_REVIEW" and task.get("review_task_id")
-                and task["input"]["assigned_agent"] == "researcher"
+                and task["input"]["assigned_agent"] in {"researcher", "coder"}
+                and task["input"]["scope_id"] == self.state["scenario"]["scope_id"]
                 and self.state["team_options"].get("source_mode") == "local_only"):
             inp = TaskInput.model_validate(task["input"])
             original = task.get("supplied_assignment", inp.goal)
-            packet = sources(inp, task["observations"], original)
+            goal, criteria = inp.goal, list(inp.acceptance)
+            if inp.assigned_agent == "researcher":
+                packet = sources(inp, task["observations"], original)
+            else:
+                root_goal = self.state["tasks"][self.state["root_task_id"]]["input"]["goal"]
+                packet = self._requester_sources(inp, root_goal)
+                if self.state["team_options"].get("code_acceptance"):
+                    goal = "Independently assess this submitted executable version against the release requirements."
+                    criteria = self.state["team_options"]["code_acceptance"]
             review = self.state["tasks"][task["review_task_id"]]
-            self._prepare_review(review, inp.goal, list(inp.acceptance), packet)
+            self._prepare_review(review, goal, criteria, packet)
 
     def _save(self):
         # First snapshot must include the attribution of the initiating post.
@@ -194,13 +217,55 @@ class TeamDispatcher(Dispatcher):
             self.state["message_provenance"][first["message_id"]] = self.state["team_options"]["provenance"]
         super()._save()
 
+    def _reconcile(self):
+        changed = super()._reconcile()
+        if not self.state["team_options"].get("require_reviewed_code"):
+            return changed
+        tasks = self.state["tasks"]
+        scope = self.state["scenario"]["scope_id"]
+        if not any(actor["slot"] == "researcher" and actor.get("implementation", "researcher") == "researcher"
+                   for actor in self.state["scenario"]["actors"]):
+            return changed
+        for author in tasks.values():
+            brief = author["input"]
+            if (brief["assigned_agent"] != "researcher" or brief["scope_id"] != scope or author["status"] != "DONE"
+                    or not author.get("review_task_id") or not author["resume_state"].get("handoff")):
+                continue
+            approval = tasks[author["review_task_id"]].get("formal_review", {})
+            if approval.get("verdict") != "pass" or approval.get("reviewed_artifacts") != author["artifact_refs"]:
+                continue
+            for coder in tasks.values():
+                target = coder["input"]
+                if (target["assigned_agent"] != "coder" or target["scope_id"] != scope or coder["status"] != "READY"
+                        or target["parent_task_id"] != brief["parent_task_id"]):
+                    continue
+                seen = {canonical_json((o["payload"].get("data") or {}).get("artifact_ref")) for o in coder["observations"]
+                        if o["payload"].get("ok") and (o["payload"].get("data") or {}).get("tool_name") == "files.read"}
+                for ref in author["artifact_refs"]:
+                    if ref["media_type"] not in {"text/plain", "text/markdown"} or canonical_json(ref) in seen:
+                        continue
+                    self._check_refs([ref], scope)
+                    if ref not in target["inputs"]:
+                        target["inputs"].append(ref)
+                    inp = TaskInput.model_validate(target)
+                    row = pinned_read(self.tools, inp, ref).model_dump(mode="json")
+                    coder["observations"].append(row)
+                    self._register_source_events(inp, [row])
+                    changed = True
+        return changed
+
     def _context(self, task):
         ctx = super()._context(task)
         inp = TaskInput.model_validate(task["input"])
         profile = self.state["scenario"]
         actor = next(a for a in profile["actors"] if a["slot"] == inp.assigned_agent)
         # Private/shared scopes do not inherit the original group's transcript.
-        ctx.scenario = {**profile, **actor}
+        ctx.scenario = {**profile, **actor, "formal_review_enabled": self.state["review"],
+                        "require_reviewed_code": self.state["team_options"].get("require_reviewed_code", False)}
+        if (self.state["team_options"].get("code_acceptance") and inp.scope_id == profile["scope_id"]):
+            ctx.scenario["code_acceptance"] = self.state["team_options"]["code_acceptance"]
+        ctx.scenario["input_filenames"] = {ref.artifact_id: name for ref in inp.inputs
+            if (name := self.state["artifacts"].get(f"{ref.artifact_id}:{ref.version}", {}).get("filename"))}
         for key in ("supplied_assignment", "delivered_source_receipts"):
             if key in task:
                 ctx.scenario[key] = task[key]
@@ -234,12 +299,15 @@ class TeamDispatcher(Dispatcher):
     def _unchanged_failed_assignments(self, parent, kind, payload):
         # Reoffers modify a still-open invitation. This guard concerns creation
         # of a new child after a previous direct assignment has actually failed.
+        scope = parent["input"]["scope_id"]
         if kind == "delegate" and not payload.get("existing_child_task_id"):
+            refs = self._assignment_inputs(payload["target_agent"], scope, payload["input_refs"])
             proposed = {_assignment_key(payload["target_agent"], payload["goal"], payload["acceptance"],
-                                        payload["input_refs"], [])}
+                                        refs, [])}
         elif kind == "plan":
             proposed = {_assignment_key(item["proposed_agent"], item["goal"], item["acceptance"],
-                                        item["input_refs"], [dep["task_id"] for dep in item["depends_on"]])
+                                        self._assignment_inputs(item["proposed_agent"], scope, item["input_refs"]),
+                                        [dep["task_id"] for dep in item["depends_on"]])
                         for item in payload["items"] if all(dep.get("task_id") for dep in item["depends_on"])}
             # Items awaiting a newly proposed local dependency have a new
             # prerequisite. Its own assignment is checked independently.
@@ -266,8 +334,62 @@ class TeamDispatcher(Dispatcher):
                 matches.append(child_id)
         return sorted(set(matches))
 
+    def _verified_release(self, scope, refs):
+        delivered = {canonical_json(r) for r in refs}
+        if len({r["artifact_id"] for r in refs}) != len(delivered):
+            return False
+        required = {canonical_json(r) for r in refs if r["media_type"] in CODE_MEDIA}
+        if not required:
+            return False
+        approved = set()
+        for review in self.state["tasks"].values():
+            payload = review.get("formal_review") or {}
+            if (review["status"] != "DONE" or not review.get("review_of") or payload.get("verdict") != "pass"
+                    or review["input"]["scope_id"] != scope or review["input"]["assigned_agent"] != "reviewer"):
+                continue
+            author = self.state["tasks"][review["review_of"]]
+            versions = review["input"]["inputs"]
+            reviewed_code = {canonical_json(r) for r in versions if r["media_type"] in CODE_MEDIA}
+            if (not reviewed_code or not all(canonical_json(r) in delivered for r in versions)
+                    or author["input"]["assigned_agent"] != "coder" or author["input"]["scope_id"] != scope
+                    or author["review_task_id"] != review["input"]["task_id"]
+                    or author["status"] != "DONE" or author["artifact_refs"] != versions
+                    or versions != payload["reviewed_artifacts"]):
+                continue
+            evidence = code_evidence(TaskInput.model_validate(review["input"]),
+                                     AgentContext(observations=review["observations"]), snapshot_tests=True)
+            if (evidence["passed"] == evidence["code_expected"] and not evidence["failed"]
+                    and set(payload["evidence_event_ids"]).intersection(evidence["tests"])):
+                approved.update(reviewed_code)
+        return required == approved
+
     def _apply(self, task, reply):
         kind, payload = reply["kind"], reply["payload"]
+        opts = self.state["team_options"]
+        if kind == "submit" and opts.get("require_reviewed_code") and task["input"]["assigned_agent"] == "coder":
+            refs = [r for r in payload["artifact_refs"] if r["media_type"] in CODE_MEDIA]
+            records = [self.state["artifacts"].get(f"{r['artifact_id']}:{r['version']}", {}) for r in refs]
+            if any(row.get("artifact_io") != "gateway" or row.get("source_task_id") != task["input"]["task_id"]
+                   for row in records):
+                event = self._event("code_export_missing", task["input"]["task_id"], task["input"]["scope_id"])
+                self._observation(task, event, "error", "error", {"code": "MISSING_CODE_EXPORT",
+                    "message": "Stage the exact candidate bytes in your workspace using files.write, export the file, "
+                               "and test the exported version before submitting it for formal QA."}, [event])
+                task["status"] = "READY"
+                return
+        if (kind == "submit" and self.state["review"] and task["input"]["assigned_agent"] == "coordinator"
+                and task["input"]["task_id"] == self.state["root_task_id"]
+                and (opts.get("require_reviewed_code") or (self.tools.code_runner is not None
+                     and any(r["media_type"] in CODE_MEDIA for r in payload["artifact_refs"])))
+                and not self._verified_release(task["input"]["scope_id"], payload["artifact_refs"])):
+            event = self._event("release_evidence_missing", task["input"]["task_id"], task["input"]["scope_id"])
+            self._observation(task, event, "error", "error", {"code": "MISSING_REVIEWED_CODE",
+                "message": "Release incomplete. Assign the candidate to Coder for execution, tests and submission. "
+                           "The framework routes that version to formal QA and returns issues to Coder. "
+                           "Deliver the exact accepted Coder export after a passing independent test. "
+                           "If the prerequisite is unavailable, report the task blocked."}, [event])
+            task["status"] = "READY"
+            return
         if task["input"]["assigned_agent"] == "coordinator" and kind in {"plan", "delegate"}:
             failed = self._unchanged_failed_assignments(task, kind, payload)
             if failed:
@@ -285,15 +407,18 @@ class TeamDispatcher(Dispatcher):
                 if again:
                     self._finish(task, "BLOCKED", "DEPENDENCY_FAILED: coordinator repeated unchanged failed work")
                 return
-        if (self.mode == "real" and kind == "fail" and payload.get("error_code") == "MODEL_ERROR"
+        coordinator_truncated = (task["input"]["assigned_agent"] == "coordinator"
+            and getattr(getattr(self.sandbox, "model", None), "last_output_truncated", False))
+        if (self.mode == "real" and kind == "fail"
+                and (payload.get("error_code") == "MODEL_ERROR"
+                     or (coordinator_truncated and payload.get("error_code") == "BUDGET_EXCEEDED"))
                 and payload.get("recoverable") and not task.get("model_retry_used")):
             task["model_retry_used"] = True
             task["status"] = "READY"
             event = self._event("model_retry_scheduled", task["input"]["task_id"],
                                 task["input"]["scope_id"], reason=payload["message"])
             retry = {"code": "MODEL_ERROR", "message": "Retry the interrupted decision with one concise JSON action."}
-            if (task["input"]["assigned_agent"] == "coordinator"
-                    and getattr(getattr(self.sandbox, "model", None), "last_output_truncated", False)):
+            if coordinator_truncated:
                 retry["retry_cause"] = "hkgai_output_truncated"
             self._observation(task, event, "error", "error", retry, [event])
             return
@@ -307,7 +432,8 @@ class TeamDispatcher(Dispatcher):
         # Team review checks versioned deliveries. Conversation-only submissions
         # and the final aggregation of previously reviewed children need no duplicate review.
         return (super()._needs_review(task, payload) and bool(payload["artifact_refs"])
-                and task["input"]["assigned_agent"] != "reviewer" and not task["children"])
+                and task["input"]["assigned_agent"] != "reviewer"
+                and (not task["children"] or task["input"]["assigned_agent"] == "coder"))
 
     def _record_human_message(self, task, request, reply, event_id):
         ctx = self._context(task)
@@ -340,12 +466,13 @@ class TeamDispatcher(Dispatcher):
         self.tools.bind_task(TaskInput.model_validate(task["input"]), context=self._context(task))
         super()._process_tool(request)
         response = request.get("result") or {}
-        if (self.state["team_options"].get("source_mode") != "local_only"
-                or task["input"]["assigned_agent"] != "researcher"
-                or request["payload"]["tool_name"] != "files.write" or response.get("ok") is not False):
+        agent = task["input"]["assigned_agent"]
+        tool = request["payload"]["tool_name"]
+        guarded_write = (self.state["team_options"].get("source_mode") == "local_only" and
+                         agent == "researcher" and tool == "files.write")
+        coder_binding = agent == "coder" and tool in {"artifacts.import", "files.read", "code.run", "code.test"}
+        if response.get("ok") is not False or not (guarded_write or coder_binding):
             return
-        # Leave the first actionable receipt with the author. Two consecutive
-        # identical failed writes without another tool operation need intervention.
         completed = [self.state["requests"][ob["request_id"]] for ob in task["observations"]
                      if ob["type"] == "tool" and ob["request_id"] in self.state["requests"]]
         if len(completed) < 2:
@@ -355,7 +482,19 @@ class TeamDispatcher(Dispatcher):
         if (first.get("ok") is False and first.get("error") == response.get("error")
                 and previous["payload"] == request["payload"]):
             reason = response["error"]["message"]
-            self._finish(task, "BLOCKED", "Repeated identical report write failed twice. " + reason)
+            if coder_binding:
+                correction = ("Use the current available_refs alias or the complete exact ArtifactRef from this "
+                              "task. Match filename, media type and version. For a fresh copy, import into '.' "
+                              "or read and stage the exact bytes before exporting.")
+                if not any(o["type"] == "error" and o["payload"].get("repeated_tool") == request["payload"]
+                           for o in task["observations"]):
+                    event = self._event("tool_recovery", task["input"]["task_id"], task["input"]["scope_id"])
+                    self._observation(task, event, "error", "error", {"message": correction,
+                                      "repeated_tool": request["payload"]}, [event])
+                else:
+                    self._finish(task, "BLOCKED", f"{tool} still failed after binding feedback. {reason}")
+            else:
+                self._finish(task, "BLOCKED", "Repeated identical report write failed twice. " + reason)
             self._save()
 
     def _public(self, scope_id=None):
@@ -387,7 +526,11 @@ class TeamEngine:
             required = "researcher" if options.get("author") else "reviewer"
             if any(a["slot"] == required and a.get("implementation", required) != required for a in scenario["actors"]):
                 raise ValueError(f"This profile does not assign the professional {required} to the selected slot.")
-        gateway = PhaseToolGateway(self.settings.data_dir, network=real and source_mode == "web",
+        runner = None
+        if self.settings.code_runner_socket is not None:
+            from .code_runner import VerifiedCodeRunner
+            runner = VerifiedCodeRunner.connect(self.settings.code_runner_socket)
+        gateway = PhaseToolGateway(self.settings.data_dir, code_runner=runner, network=real and source_mode == "web",
             local_policy_hash=getattr(registry.resolve("researcher"), "evidence_policy_hash", None)
             if source_mode == "local_only" else None)
         model = (TrustedModelClient(replace(self.settings, mode="real"), self.ledger)

@@ -29,6 +29,18 @@ class ScriptedAgent:
         self._offer_reply = deepcopy(offer_reply)
 
     @staticmethod
+    def _test_receipt(context: AgentContext):
+        for observation in reversed(context.observations):
+            data = observation.payload.get("data", {})
+            if data.get("tool_name") == "code.test":
+                if (observation.payload.get("ok") and data.get("sandbox_verification_id")
+                        and type(data.get("passed")) is bool and data.get("tests_run", 0) > 0
+                        and observation.evidence_event_ids):
+                    return data["passed"], list(observation.evidence_event_ids)
+                break
+        raise ValueError("No verified executed test is available to the offline fixture.")
+
+    @staticmethod
     def _expand(value: Any, task: TaskInput, context: AgentContext) -> Any:
         if isinstance(value, str):
             if value in {"$TASK_ID", "TASK_ID"}:
@@ -37,6 +49,14 @@ class ScriptedAgent:
                 return task.inputs[0].model_dump(mode="json")
             if value == "$INPUTS":
                 return [item.model_dump(mode="json") for item in task.inputs]
+            if value == "$LAST_EXPORT_ARTIFACTS":
+                for observation in reversed(context.observations):
+                    if (observation.payload.get("ok") and observation.payload.get("artifact_refs")
+                            and observation.payload.get("data", {}).get("tool_name") == "artifacts.export"):
+                        return deepcopy(observation.payload["artifact_refs"])
+                raise ValueError("No successful export is available in observations.")
+            if value == "$LAST_TEST_EVENT_IDS":
+                return ScriptedAgent._test_receipt(context)[1]
             if value == "$OBSERVATION_ARTIFACTS":
                 refs: list[dict[str, Any]] = []
                 for observation in context.observations:
@@ -55,6 +75,9 @@ class ScriptedAgent:
         if isinstance(value, list):
             return [ScriptedAgent._expand(item, task, context) for item in value]
         if isinstance(value, dict):
+            if set(value) == {"$if_tests_pass", "$if_tests_fail"}:
+                passed, _ = ScriptedAgent._test_receipt(context)
+                return ScriptedAgent._expand(value["$if_tests_pass" if passed else "$if_tests_fail"], task, context)
             return {key: ScriptedAgent._expand(item, task, context) for key, item in value.items()}
         return value
 

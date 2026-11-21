@@ -72,7 +72,8 @@ def _teacher_definition(profile: str, source: Path) -> dict:
 
 
 def build_scenario(session_id: str, profile: str = "equipment", *,
-                   roster: Path | None = None, profile_file: Path | None = None) -> dict:
+                   roster: Path | None = None, profile_file: Path | None = None,
+                   researcher_implementation: str | None = None) -> dict:
     """Resolve actor identities once at creation, outside the model/task channel."""
     safe_id(session_id)
     if len(session_id) > 64:
@@ -109,6 +110,8 @@ def build_scenario(session_id: str, profile: str = "equipment", *,
         if actor_id in {"human", "system"} or (actor_id in ROLES and actor_id != slot):
             raise ValueError("Ambiguous or reserved actor ID")
         impl = actor.get("implementation", slot)
+        if slot == "researcher" and researcher_implementation is not None:
+            impl = researcher_implementation
         if slot not in ROLES or (impl != slot and not (slot in {"coder","researcher"} and impl == "persona")):
             raise ValueError("Unsupported implementation for actor slot")
         if not all(isinstance(actor[key], str) and actor[key].strip() for key in ("name", "instructions")):

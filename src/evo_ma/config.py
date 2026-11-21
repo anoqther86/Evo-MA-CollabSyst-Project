@@ -11,7 +11,7 @@ SETTING_NAMES = frozenset(
     {
         "EVO_MODE", "EVO_DATA_DIR", "EVO_LLM_PROVIDER", "EVO_MODEL",
         "EVO_LLM_BASE_URL", "EVO_LLM_API_KEY", "EVO_LLM_TIMEOUT_S",
-        "EVO_LLM_MAX_OUTPUT_TOKENS",
+        "EVO_LLM_MAX_OUTPUT_TOKENS", "EVO_CODE_RUNNER_SOCKET",
     }
 )
 
@@ -59,6 +59,7 @@ class Settings:
     api_key: str = field(default="", repr=False)
     timeout_s: float = 30.0
     max_output_tokens: int = 2048
+    code_runner_socket: Path | None = None
 
 
 def load_settings(
@@ -90,9 +91,12 @@ def load_settings(
         raise ValueError("Invalid numeric model limits") from None
     if not 0 < timeout <= 3600 or not 1 <= tokens <= 131072:
         raise ValueError("Model limits are outside the accepted range")
+    socket_path = values.get("EVO_CODE_RUNNER_SOCKET")
+    if socket_path and not Path(socket_path).is_absolute():
+        raise ValueError("EVO_CODE_RUNNER_SOCKET requires an absolute socket path")
     return Settings(
         data_dir=data_path, mode=mode, provider=provider,
         model=values.get("EVO_MODEL", ""), base_url=values.get("EVO_LLM_BASE_URL", ""),
         api_key=values.get("EVO_LLM_API_KEY", ""), timeout_s=timeout,
-        max_output_tokens=tokens,
+        max_output_tokens=tokens, code_runner_socket=Path(socket_path) if socket_path else None,
     )
