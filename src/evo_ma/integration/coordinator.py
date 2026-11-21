@@ -48,7 +48,11 @@ Pass authorized previous-task references when the work extends a prior delivery.
 file is missing, ask the requester for it or report the unmet prerequisite. Independent new topics
 can proceed even if the last run failed. For dependencies use [{"local_key":"a"}]. Put the children you need to finish in wait_for using the same selector form.
 For a declined direct child use updates=[{"task_id":"<actual ID>","goal":"adjusted request"}].
-A completed child provides a summary and exact artifact references. When all required work is done,
+The framework lists all unfinished direct assignments in scenario.open_children. Inspect this list
+before submitting. Reoffer a declined invitation or report the unmet condition. For outstanding
+work with no change needed, issue a plan with empty items and updates and the open task IDs in
+wait_for. Preserve pending human requests and their authorization boundaries.
+A completed child provides a summary and exact artifact references. Once all children are closed,
 submit the integrated answer with those refs. Avoid duplicating completed work. Preserve the
 agent's individual experience: when applying a visible lesson, explain the concrete change in
 resume_state and include its memory_id. Do not claim that retrieval alone improved the result."""

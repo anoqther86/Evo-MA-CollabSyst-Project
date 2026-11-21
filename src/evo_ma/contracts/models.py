@@ -6,7 +6,7 @@ import hashlib
 import json
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, SerializerFunctionWrapHandler, field_validator, model_serializer, model_validator
 
 RoleId = Literal["coordinator", "researcher", "coder", "reviewer"]
 ROLES: tuple[RoleId, ...] = ("coordinator", "researcher", "coder", "reviewer")
@@ -123,6 +123,15 @@ class AgentContext(Contract):
     remaining_budget: Budget = Field(default_factory=Budget)
 
     _resume_limit = field_validator("resume_state")(validate_resume)
+
+    @model_serializer(mode="wrap")
+    def _serialize_context(self, handler: SerializerFunctionWrapHandler):
+        # v1 archives predate team metadata. Keep their exact wire shape when
+        # there is no roster, while preserving a real scenario in every packet.
+        packet = handler(self)
+        if not self.scenario:
+            packet.pop("scenario", None)
+        return packet
 
 
 class ErrorInfo(Contract):

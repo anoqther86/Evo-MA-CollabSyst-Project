@@ -648,8 +648,9 @@ class Dispatcher:
                     self._observation(parent, request_id, "child", "success" if task["status"] == "DONE" else "error",
                         {"task_id": task["input"]["task_id"], "status": task["status"], "summary": task["summary"],
                          "artifact_refs": task["artifact_refs"], "error": task.get("error")})
-                    if request_id in self.state["requests"]:
-                        self.state["requests"][request_id]["status"] = "DONE"
+                    request = self.state["requests"].get(request_id)
+                    if request is not None and request["status"] != "DECLINED":
+                        request["status"] = "DONE"
                     if task["status"] != "DONE" and parent["status"] == "WAITING_CHILD":
                         parent["status"] = "READY"
                 task["notified"] = True

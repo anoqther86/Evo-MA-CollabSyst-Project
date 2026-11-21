@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
 from evo_ma.agents.requirements import apply_human_update, requirement_fingerprint
-from evo_ma.contracts import ArtifactRef, ExperienceProposal, Message, TaskInput, canonical_json
+from evo_ma.contracts import TERMINAL_STATUSES, ArtifactRef, ExperienceProposal, Message, TaskInput, canonical_json
 from evo_ma.providers import MockModelClient
 from evo_ma.runtime.dispatcher import Dispatcher
 from evo_ma.runtime.registry import default_registry
@@ -91,6 +92,8 @@ class TeamDispatcher(Dispatcher):
         actor = next(a for a in profile["actors"] if a["slot"] == inp.assigned_agent)
         # Private/shared scopes do not inherit the original group's transcript.
         ctx.scenario = {**profile, **actor}
+        if inp.assigned_agent == "coordinator":
+            ctx.scenario["open_children"] = self._open_children(task)
         ctx.messages = [m for m in ctx.messages if _prompt_message(m)]
         ctx.memories = self.tools.memory_for(inp.assigned_agent, inp.scope_id).retrieve(inp.goal, 3)
         return ctx
@@ -137,8 +140,79 @@ class TeamDispatcher(Dispatcher):
                 matches.append(child_id)
         return sorted(set(matches))
 
+    def _schedule_model_retry(self, task, failure):
+        if self.mode != "real" or not failure["recoverable"] or task.get("model_retry_used"):
+            return False
+        code = failure["error_code"]
+        coordinator = task["input"]["assigned_agent"] == "coordinator"
+        model = getattr(self.sandbox, "model", None)
+        retry = {"code": code, "message": "Retry the interrupted decision with one concise JSON action."}
+        if code == "TIMEOUT":
+            # A worker deadline never yields an AgentReply. A role may itself
+            # return fail, so require confirmation from this step's model transport.
+            if not coordinator or getattr(model, "last_transport_error", None) != "timeout":
+                return False
+            if task["step_seq"] >= self.state["budget"]["max_steps"] or time.time() >= self.state["deadline_epoch"]:
+                return False
+            retry.update(retry_cause="model_request_timeout",
+                         message="Your last model decision timed out before it produced an action. "
+                                 "Use the current task and receipts to choose one concise next step. "
+                                 "Keep existing invitations, completed work and outstanding approvals in view.")
+        elif code != "MODEL_ERROR":
+            return False
+        elif coordinator and getattr(model, "last_output_truncated", False):
+            retry["retry_cause"] = "hkgai_output_truncated"
+
+        task["model_retry_used"] = True
+        task["status"] = "READY"
+        event = self._event("model_retry_scheduled", task["input"]["task_id"],
+                            task["input"]["scope_id"], reason=failure["message"], error_code=code)
+        self._observation(task, event, "error", "error", retry, [event])
+        return True
+
+    def _open_children(self, parent):
+        opened = []
+        for child_id in parent["children"]:
+            child = self.state["tasks"][child_id]
+            if child["status"] not in TERMINAL_STATUSES:
+                opened.append({"task_id": child_id, "status": child["status"],
+                               "declined": child["status"] == "OFFERED" and child["offer_answered"]})
+        return opened
+
+    def _defer_submission(self, task, reply, opened):
+        # Discard the proposed delivery. Only a fresh decision can submit after
+        # the children have actually closed and their observations are available.
+        declined = [c["task_id"] for c in opened if c["declined"]]
+        task["resume_state"] = reply["resume_state"]
+        event = self._event("coordinator_submit_deferred", task["input"]["task_id"], task["input"]["scope_id"],
+                            open_child_ids=[c["task_id"] for c in opened], declined_child_ids=declined)
+        self._observation(task, event, "error", "error",
+                          {"code": "DEPENDENCY_FAILED", "message": "The proposed answer was not delivered. "
+                           "Check the final child receipts and report any unmet requirements."}, [event])
+        if declined:
+            # Finalizing instead of reoffering ends negotiation on declined
+            # invitations only. Preserve accepted work and pending human replies.
+            for child_id in declined:
+                self._finish(self.state["tasks"][child_id], "BLOCKED",
+                             "DEPENDENCY_FAILED: invitation declined and not reoffered before finalization")
+            while self._reconcile():
+                pass
+            opened = self._open_children(task)
+        task["wait_for"] = [c["task_id"] for c in opened]
+        if opened:
+            task["status"] = "WAITING_CHILD"
+        elif any(self.state["tasks"][c]["status"] == "DONE" for c in task["children"]):
+            task["status"] = "READY"
+        else:
+            self._finish(task, "BLOCKED", "DEPENDENCY_FAILED: declined work has no completed child delivery")
+
     def _apply(self, task, reply):
         kind, payload = reply["kind"], reply["payload"]
+        if task["input"]["assigned_agent"] == "coordinator" and kind == "submit":
+            opened = self._open_children(task)
+            if opened:
+                self._defer_submission(task, reply, opened)
+                return
         if task["input"]["assigned_agent"] == "coordinator" and kind in {"plan", "delegate"}:
             failed = self._unchanged_failed_assignments(task, kind, payload)
             if failed:
@@ -156,17 +230,7 @@ class TeamDispatcher(Dispatcher):
                 if again:
                     self._finish(task, "BLOCKED", "DEPENDENCY_FAILED: coordinator repeated unchanged failed work")
                 return
-        if (self.mode == "real" and kind == "fail" and payload.get("error_code") == "MODEL_ERROR"
-                and payload.get("recoverable") and not task.get("model_retry_used")):
-            task["model_retry_used"] = True
-            task["status"] = "READY"
-            event = self._event("model_retry_scheduled", task["input"]["task_id"],
-                                task["input"]["scope_id"], reason=payload["message"])
-            retry = {"code": "MODEL_ERROR", "message": "Retry the interrupted decision with one concise JSON action."}
-            if (task["input"]["assigned_agent"] == "coordinator"
-                    and getattr(getattr(self.sandbox, "model", None), "last_output_truncated", False)):
-                retry["retry_cause"] = "hkgai_output_truncated"
-            self._observation(task, event, "error", "error", retry, [event])
+        if kind == "fail" and self._schedule_model_retry(task, payload):
             return
         super()._apply(task, reply)
         # Public actions are part of the conversation; hidden step state is not.
@@ -234,7 +298,7 @@ class TeamEngine:
         if mode not in {"offline", "live"}:
             raise ValueError("Unknown team mode")
         real = mode == "live"
-        gateway = PhaseToolGateway(self.settings.data_dir, network=real)
+        gateway = PhaseToolGateway(self.settings.data_dir, network=real and options.get("web_search", True))
         model = (TrustedModelClient(replace(self.settings, mode="real"), self.ledger)
                  if real else MockModelClient([]))
         registry = build_team_registry(ModelCoordinator(), ModelPersona(), actors=scenario["actors"])

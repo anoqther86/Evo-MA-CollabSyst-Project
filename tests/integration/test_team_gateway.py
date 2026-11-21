@@ -27,6 +27,25 @@ def call(gateway, task_input, tool, args):
         tool_name=tool, arguments=args))
 
 
+def test_single_file_export_recovers_the_same_scoped_version(tmp_path):
+    gateway = PhaseToolGateway(tmp_path)
+    author = task()
+    gateway.bind_task(author)
+    name = "draft.md"
+    assert call(gateway, author, "files.write", {"path": name, "content": "Draft"}).ok
+    single = call(gateway, author, "artifacts.export", {"path": name, "media_type": "text/html"})
+    canonical = call(gateway, author, "artifacts.export", {"paths": [name]})
+    assert single.ok and canonical.ok
+    assert single.data == canonical.data and single.artifact_refs == canonical.artifact_refs
+    assert single.artifact_refs[0].media_type == "text/markdown"
+    reviewer = task("reviewer")
+    gateway.bind_task(reviewer)
+    assert call(gateway, reviewer, "artifacts.export", {"path": name}).error.code == "PERMISSION_DENIED"
+    assert not call(gateway, author, "artifacts.export", {"path": "../draft.md"}).ok
+    malformed = call(gateway, author, "artifacts.export", {"paths": [name, {}]})
+    assert not malformed.ok and malformed.error.recoverable and '"paths"' in malformed.error.message
+
+
 def test_artifact_versions_survive_new_process_and_require_assignment(tmp_path):
     gateway = PhaseToolGateway(tmp_path)
     producer = task()

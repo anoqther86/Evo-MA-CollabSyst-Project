@@ -11,6 +11,26 @@ from evo_ma.integration.scenarios import build_scenario
 from evo_ma.integration.session import Sessions
 
 
+def test_search_policy_survives_team_engine_restart(tmp_path):
+    from evo_ma.config import Settings
+    from evo_ma.integration.case_options import validate_options
+    from evo_ma.integration.engine import TeamEngine
+
+    settings = Settings(tmp_path, provider="hkgai", model="fixture",
+                        base_url="https://api1.hkgai.net", api_key="fixture")
+    scenario = build_scenario("packing")
+    for run_id, options, expected in (("records", {"web_search": False}, False), ("default", {}, True)):
+        validate_options("live", options)
+        TeamEngine(settings).create(run_id=run_id, goal="Read the records.", scenario=scenario,
+                                    messages=[], prior_artifacts=[], mode="live", options=options)
+        gateway = TeamEngine(settings)._for_run(run_id).tools
+        for role in ("researcher", "reviewer"):
+            assert ("search.query" in gateway.catalog(role)) == expected
+            assert ("search.fetch" in gateway.catalog(role)) == expected
+    with pytest.raises(ValueError, match="web_search must be a boolean"):
+        validate_options("live", {"web_search": "false"})
+
+
 def test_teacher_import_preserves_id_and_instructions_without_loading_task(tmp_path):
     archive = tmp_path / "teacher.zip"
     actors = {"lead": "Lead", "dev":"Developer", "qa":"Tester", "release":"Release manager"}

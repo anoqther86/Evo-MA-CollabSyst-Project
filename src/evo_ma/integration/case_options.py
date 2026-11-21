@@ -64,13 +64,15 @@ def validate_options(mode, options):
     canonical_json(options)
     if "model_responses" in options:
         raise ValueError("model_responses is an agent-test field; offline team --case uses scripts")
-    allowed = {"acceptance", "budget", "review"}
+    allowed = {"acceptance", "budget", "review", "web_search"}
     if mode == "offline":
         allowed.add("scripts")
     if set(options) - allowed:
         raise ValueError(f"Unsupported {mode} team post options: {', '.join(sorted(set(options) - allowed))}")
     if "review" in options and type(options["review"]) is not bool:
         raise ValueError("review must be a boolean")
+    if "web_search" in options and type(options["web_search"]) is not bool:
+        raise ValueError("web_search must be a boolean")
     acceptance = options.get("acceptance", [])
     if not isinstance(acceptance, list) or not all(isinstance(s, str) and s.strip() for s in acceptance):
         raise ValueError("acceptance must be an array of nonempty strings")

@@ -69,7 +69,7 @@ python -m evo_ma team create --session software-example --profile software \
   --roster /home/ffengad/projects/NLP_Project/Mid_Test.zip --mode offline
 ```
 
-`--mode live` 在群创建时选择真实模型传输，运行时从项目专用环境读取模型配置。`--case` 只用于离线验收脚本。session 一经创建，成员和模式保持固定。各场景身份与底层协作接口的对应关系如下。
+`--mode live` 在群创建时选择真实模型传输，运行时从项目专用环境读取模型配置。`--case` 只用于离线验收脚本。B 的展示 CLI 可通过 `Sessions.post(..., options={"web_search": False})` 发送不需联网搜索的任务。该设置按任务保存，恢复后仍然生效；真实 HKGAI 调用照常运行。session 一经创建，成员和模式保持固定。各场景身份与底层协作接口的对应关系如下。
 
 |场景|协调槽位|研究槽位|编码槽位|审查槽位|
 |---|---|---|---|---|

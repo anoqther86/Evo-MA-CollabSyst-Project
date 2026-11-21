@@ -152,8 +152,6 @@ class PhaseToolGateway:
             return {name: raw.decode("utf-8")}
 
     def _export(self, request, workspace, names):
-        if not isinstance(names, list) or not 1 <= len(names) <= 16 or len(set(names)) != len(names):
-            raise ValueError("Export requires 1 to 16 distinct paths.")
         for name in names:
             self._file(workspace, name, require=True)
         refs = []
@@ -291,9 +289,18 @@ class PhaseToolGateway:
             workspace = self._workspace(request)
             files = WorkspaceFiles(workspace)
             if tool == "artifacts.export":
-                refs = self._export(request, workspace, args["paths"])
+                # Some scenario personas use the single-file form from files.read/write.
+                # Normalize it only when the canonical list is absent.
+                names = args["paths"] if "paths" in args else [args.get("path")]
+                if (not isinstance(names, list) or not 1 <= len(names) <= 16
+                        or not all(isinstance(name, str) and name.strip() for name in names)
+                        or len(set(names)) != len(names)):
+                    return result(err=ErrorInfo(code="TOOL_ERROR", recoverable=True,
+                        message='Use artifacts.export with {"paths":["relative/name.md"]}; '
+                                'provide 1 to 16 distinct workspace file names.'))
+                refs = self._export(request, workspace, names)
                 rows = [r.model_dump(mode="json") for r in refs]
-                return result({"paths": args["paths"], "file_sha256": dict(zip(args["paths"], [r.sha256 for r in refs])),
+                return result({"paths": names, "file_sha256": dict(zip(names, [r.sha256 for r in refs])),
                                "artifact_refs": rows,
                                **({"artifact_ref": rows[0]} if len(rows)==1 else {})}, refs=refs)
             if tool == "artifacts.import":
