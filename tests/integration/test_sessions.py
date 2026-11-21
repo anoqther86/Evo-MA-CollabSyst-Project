@@ -105,8 +105,11 @@ def test_recover_registered_run_then_continue_same_group_only(tmp_path):
     store.post("desk", "Summarize registers", run_id="a2", options=OFFLINE_POST)
     current = engine.snapshot("a2")
     assert current["tasks"]["t1"]["input"]["inputs"][0]["sha256"] == "0"*64
-    inherited = [m["content"] for m in current["messages"] if m["message_id"].startswith("history-")]
-    assert inherited == ["[human; proxy-rehearsal] Register device", "[builder; coder] reported to group"]
+    inherited = [m for m in current["messages"] if m["message_id"].startswith("history-")]
+    assert [m["content"] for m in inherited] == [
+        "[human; proxy-rehearsal] Register device", "[builder; coder] reported to group",
+        "Prior run a1 ended DONE. This group received 1 artifact (artifact-7@v1)."]
+    assert inherited[-1]["sender"] == "system" and inherited[-1]["scope_id"] == "group:desk"
     exported = store.export("desk")
     assert [len(run["messages"]) for run in exported["runs"]] == [2, 2]
     assert "PRIVATE" not in json.dumps(exported)
@@ -118,6 +121,32 @@ def test_recover_registered_run_then_continue_same_group_only(tmp_path):
         store.artifact("other", "artifact-7", 1)
     store.post("other", "Unrelated assignment", run_id="b1", options=OFFLINE_POST)
     assert not engine.snapshot("b1")["tasks"]["t1"]["input"]["inputs"]
+
+
+def test_failed_and_undelivered_work_remain_visible_as_status_only(tmp_path):
+    engine = InterruptedController()
+    groups = Sessions(tmp_path, engine)
+    groups.create(build_scenario("records"), "offline")
+    groups.post("records", "Prepare a release", run_id="draft", options=OFFLINE_POST)
+    # An older snapshot may contain staged artifacts even when the root never delivered.
+    engine.runs["draft"]["status"] = engine.runs["draft"]["tasks"]["t1"]["status"] = "FAILED"
+    groups.post("records", "Extend the release", run_id="extend", options=OFFLINE_POST)
+    second = engine.snapshot("extend")
+    assert second["tasks"]["t1"]["input"]["inputs"] == []
+    outcome, = [m for m in second["messages"] if m["sender"] == "system"]
+    assert outcome == {"message_id": "history-outcome-draft", "sender": "system", "scope_id": "group:records",
+                       "content": "Prior run draft ended FAILED. This group received 0 artifacts."}
+    # An otherwise successful task may not publish an artifact to this group.
+    engine.runs["extend"]["artifacts"]["artifact-7:1"]["scopes"] = ["private:a"]
+    groups.post("records", "New independent topic", run_id="fresh", options=OFFLINE_POST)
+    third = engine.snapshot("fresh")
+    assert not third["tasks"]["t1"]["input"]["inputs"]
+    outcomes = [m for m in third["messages"] if m["sender"] == "system"]
+    assert outcomes == [outcome, {"message_id": "history-outcome-extend", "sender": "system",
+                                 "scope_id": "group:records", "content": "Prior run extend ended DONE. This group received 0 artifacts."}]
+    groups.create(build_scenario("elsewhere"), "offline")
+    groups.post("elsewhere", "Separate work", run_id="isolated", options=OFFLINE_POST)
+    assert not any(m["sender"] == "system" for m in engine.snapshot("isolated")["messages"])
 
 
 def test_group_export_carries_scoped_receipts_without_file_bytes_or_memory_text(tmp_path):

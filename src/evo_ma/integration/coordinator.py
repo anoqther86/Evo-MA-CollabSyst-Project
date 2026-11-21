@@ -5,6 +5,8 @@ from evo_ma.contracts import (
     AgentContext, AgentReply, AgentServices, ArtifactRef, TaskInput, canonical_json, validate_reply,
 )
 
+from .decision_recovery import is_truncation_retry, recover_decision
+
 
 _ACTION_GUIDE = """Return one JSON AgentReply with task_id, kind, payload, and optional resume_state.
 Use the current goal and the latest applicable human answer. Team history can belong to an older task.
@@ -31,12 +33,20 @@ assign yourself a child. For a file delivery, give the writing specialist the ex
 acceptance criteria together. Make additional reviews optional unless the requester or the workflow
 requires one. A failed optional child must not trigger repeated identical delegations. If the main
 deliverable exists, use its evidence and state any incomplete check when submitting. If a required
-check failed, recover by a different feasible action or report the unmet condition.
-Specify concrete acceptance checks and dependencies for each child.
+check failed, recover by a different feasible action or report the unmet condition. If required
+research did not reach you, separate assumptions from checked facts; omit unsupported empirical
+numbers. Do not present a partial or unverified answer as a fully checked delivery. If an observation
+contains unchanged_failed_children, the proposed plan was not applied. Use the cited child failures
+to choose a materially different next action; changing a local_key does not resolve a blocker.
+Specify concrete acceptance checks and dependencies for each child. A parent wait_for only pauses
+the leader. It does not make one worker wait for another. When one child consumes a sibling's
+work, declare that producer in the consumer's depends_on or schedule the producer on its own
+and assign the follow-up after receiving the output. Parallelize only genuinely independent work.
 For plan, payload has items, updates, wait_for. Each item is
 {"local_key":"a","proposed_agent":"<slot>","goal":"...","input_refs":[],"acceptance":["..."],"depends_on":[]}.
-Pass authorized previous-task references when the work extends a prior delivery. For dependencies
-use [{"local_key":"a"}]. Put the children you need to finish in wait_for using the same selector form.
+Pass authorized previous-task references when the work extends a prior delivery. If a required prior
+file is missing, ask the requester for it or report the unmet prerequisite. Independent new topics
+can proceed even if the last run failed. For dependencies use [{"local_key":"a"}]. Put the children you need to finish in wait_for using the same selector form.
 For a declined direct child use updates=[{"task_id":"<actual ID>","goal":"adjusted request"}].
 A completed child provides a summary and exact artifact references. When all required work is done,
 submit the integrated answer with those refs. Avoid duplicating completed work. Preserve the
@@ -86,6 +96,14 @@ def _bind_payload(kind: str, payload: dict, aliases: dict, roster: dict) -> dict
     return payload
 
 
+def _check_model_scope(task, context):
+    # The controller filters the context before the call, including role-local memory.
+    if any(m.scope_id != task.scope_id for m in context.messages) or any(
+        m.owner_agent != task.assigned_agent or m.scope_id != task.scope_id for m in context.memories
+    ):
+        raise ValueError("Cross-scope context cannot be sent to a model.")
+
+
 class ModelPersona:
     """A trusted actor makes at most one model decision per work step."""
 
@@ -96,11 +114,7 @@ class ModelPersona:
             return validate_reply({"task_id": task.task_id, "kind": "accept",
                                    "payload": {"reason": "Received assignment for my scenario role."},
                                    "resume_state": context.resume_state}, task, context)
-        # The controller filters the context before the call, including role-local memory.
-        if any(m.scope_id != task.scope_id for m in context.messages) or any(
-            m.owner_agent != task.assigned_agent or m.scope_id != task.scope_id for m in context.memories
-        ):
-            raise ValueError("Cross-scope context cannot be sent to a model.")
+        _check_model_scope(task, context)
         scenario = getattr(context, "scenario", {}) or {}
         actors = scenario.get("actors", [])
         slots = {a["actor_id"]: a["slot"] for a in actors}
@@ -137,4 +151,7 @@ class ModelCoordinator(ModelPersona):
     def step(self, task: TaskInput, context: AgentContext, services: AgentServices) -> AgentReply:
         if task.assigned_agent != "coordinator":
             raise ValueError("Coordinator requires the group's coordinating slot.")
+        if is_truncation_retry(context):
+            _check_model_scope(task, context)
+            return recover_decision(task, context, services, _available_refs(task, context))
         return super().step(task, context, services)

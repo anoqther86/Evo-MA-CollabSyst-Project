@@ -58,6 +58,12 @@ def _prompt_message(message):
                 {"plan", "delegate", "accept", "tool", "ask_human"} and "payload" in past)
 
 
+def _assignment_key(role, goal, acceptance, refs, dependencies):
+    # Compare concrete work, ignoring local plan labels and order of criteria/references.
+    return (role, " ".join(goal.split()), tuple(sorted(" ".join(x.split()) for x in acceptance)),
+            tuple(sorted(canonical_json(ref) for ref in refs)), tuple(sorted(dependencies)))
+
+
 class TeamDispatcher(Dispatcher):
     """Each team run retains the common workflow and its own accounting boundary."""
     team_session = True
@@ -225,16 +231,71 @@ class TeamDispatcher(Dispatcher):
         self.state["messages"].append(message.model_dump())
         self.state["message_provenance"][message.message_id] = provenance
 
+    def _unchanged_failed_assignments(self, parent, kind, payload):
+        # Reoffers modify a still-open invitation. This guard concerns creation
+        # of a new child after a previous direct assignment has actually failed.
+        if kind == "delegate" and not payload.get("existing_child_task_id"):
+            proposed = {_assignment_key(payload["target_agent"], payload["goal"], payload["acceptance"],
+                                        payload["input_refs"], [])}
+        elif kind == "plan":
+            proposed = {_assignment_key(item["proposed_agent"], item["goal"], item["acceptance"],
+                                        item["input_refs"], [dep["task_id"] for dep in item["depends_on"]])
+                        for item in payload["items"] if all(dep.get("task_id") for dep in item["depends_on"])}
+            # Items awaiting a newly proposed local dependency have a new
+            # prerequisite. Its own assignment is checked independently.
+        else:
+            return []
+        matches = []
+        for obs in reversed(parent["observations"]):
+            # An authenticated clarification lets the same role try again under
+            # newly communicated conditions. The next failure starts a new check.
+            if obs["type"] == "human" and obs["status"] == "success" and obs["payload"].get("answer"):
+                break
+            if obs["type"] != "child" or obs["status"] != "error":
+                continue
+            child_id = obs["payload"]["task_id"]
+            if child_id not in parent["children"]:
+                continue
+            child = self.state["tasks"][child_id]
+            inp = child["input"]
+            if inp["scope_id"] != parent["input"]["scope_id"] or inp["task_kind"] != "work":
+                continue
+            key = _assignment_key(inp["assigned_agent"], inp["goal"], inp["acceptance"], inp["inputs"],
+                                  child["dependencies"])
+            if key in proposed and child["status"] in {"FAILED", "BLOCKED", "TIMED_OUT"}:
+                matches.append(child_id)
+        return sorted(set(matches))
+
     def _apply(self, task, reply):
         kind, payload = reply["kind"], reply["payload"]
+        if task["input"]["assigned_agent"] == "coordinator" and kind in {"plan", "delegate"}:
+            failed = self._unchanged_failed_assignments(task, kind, payload)
+            if failed:
+                again = any(o["type"] == "error" and o["payload"].get("unchanged_failed_children") == failed
+                            for o in task["observations"])
+                warning = {"code": "DEPENDENCY_FAILED", "unchanged_failed_children": failed,
+                           "message": "These assignments already failed. No new children were created. Change the "
+                           "scope, role, input version or prerequisite, obtain a relevant clarification, or report "
+                           "what is blocked. A new local key alone does not change the work."}
+                event = self._event("repeated_assignment_rejected", task["input"]["task_id"], task["input"]["scope_id"],
+                                    proposed_kind=kind, failed_child_ids=failed)
+                self._observation(task, event, "error", "error", warning, [event])
+                task["resume_state"] = reply["resume_state"]
+                task["status"] = "READY"
+                if again:
+                    self._finish(task, "BLOCKED", "DEPENDENCY_FAILED: coordinator repeated unchanged failed work")
+                return
         if (self.mode == "real" and kind == "fail" and payload.get("error_code") == "MODEL_ERROR"
                 and payload.get("recoverable") and not task.get("model_retry_used")):
             task["model_retry_used"] = True
             task["status"] = "READY"
             event = self._event("model_retry_scheduled", task["input"]["task_id"],
                                 task["input"]["scope_id"], reason=payload["message"])
-            self._observation(task, event, "error", "error", {"code": "MODEL_ERROR",
-                "message": "Retry the interrupted decision with one concise JSON action."}, [event])
+            retry = {"code": "MODEL_ERROR", "message": "Retry the interrupted decision with one concise JSON action."}
+            if (task["input"]["assigned_agent"] == "coordinator"
+                    and getattr(getattr(self.sandbox, "model", None), "last_output_truncated", False)):
+                retry["retry_cause"] = "hkgai_output_truncated"
+            self._observation(task, event, "error", "error", retry, [event])
             return
         super()._apply(task, reply)
         # Public actions are part of the conversation; hidden step state is not.
