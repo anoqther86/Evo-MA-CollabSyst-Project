@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from evo_ma.contracts import ROLES
 from .scenarios import TEACHER, build_scenario
 from .session import Sessions
 
@@ -34,6 +35,8 @@ def add_team_commands(subs, common):
     question.add_argument("--message-file", type=Path)
     private.add_argument("--include-status", action="store_true",
                          help="Include only this actor's public task IDs, kinds and current statuses")
+    create.add_argument("--private-agent", choices=ROLES,
+                        help="Open a private conversation between the requester and this role")
     profiles = create.add_mutually_exclusive_group()
     profiles.add_argument("--profile", default="equipment", choices=("equipment", *TEACHER))
     profiles.add_argument("--profile-file", type=Path, help="Trusted JSON actor definitions")
@@ -72,6 +75,11 @@ def add_team_commands(subs, common):
     target.add_argument("--author", choices=("researcher",), help="Assign the report directly to the Researcher")
     target.add_argument("--report", type=Path, help="Send these exact report bytes to the formal Reviewer")
     post.add_argument("--source-run", help="Reuse the source evidence from a completed report in this team")
+    post.add_argument("--no-web-search", action="store_true", help="Disable both web search and page fetching for this run")
+    memory = post.add_mutually_exclusive_group()
+    memory.add_argument("--learn-memory", dest="learn_memory", action="store_true", help="Allow evidence-backed Coordinator lessons")
+    memory.add_argument("--frozen-memory", dest="learn_memory", action="store_false", help="Retrieve existing experience without writing new entries")
+    post.set_defaults(learn_memory=None)
     post.add_argument("--case", type=Path, help="Required offline: JSON with scripts keyed by internal role; optional acceptance, review, budget")
     reply = actions["reply"]
     reply.add_argument("--run-id", help="Require the question to belong to this current assignment")
@@ -113,12 +121,16 @@ def dispatch_team(args, settings):
     if command == "create":
         scenario = build_scenario(session, args.profile, roster=args.roster, profile_file=args.profile_file,
                                   researcher_implementation=args.researcher_implementation)
-        return store.create(scenario, args.mode, source_mode=args.source_mode), 0
+        return store.create(scenario, args.mode, source_mode=args.source_mode, private_agent=args.private_agent), 0
     if command == "post":
         if args.case is not None and store.status(session)["mode"] != "offline":
             raise ValueError("--case is available only for an offline session")
         options = load_json(args.case) if args.case is not None else {}
         options["on_stall"] = args.on_stall or options.get("on_stall", "ask")
+        if args.no_web_search:
+            options["web_search"] = False
+        if args.learn_memory is not None:
+            options["learn_memory"] = args.learn_memory
         if args.accept:
             options["acceptance"] = args.accept
         if args.review:

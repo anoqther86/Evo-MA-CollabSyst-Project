@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
@@ -16,11 +17,14 @@ from evo_ma.providers import MockModelClient
 from evo_ma.runtime.dispatcher import Dispatcher
 from evo_ma.runtime.registry import default_registry
 from evo_ma.runtime.store import StateStore
+from .child_progress import add_child_progress
 from .coordinator import ModelCoordinator, ModelPersona
 from .gateway import PhaseToolGateway
 from .group_updates import apply_updates, distribute_amendment, enqueue_answer, has_pending, update_lock
 from .model import TrustedModelClient
 from .supplied import pinned_read, prior_sources, receipt_digest, sources
+from .planning_memory import LESSON_KEY, finish_lessons, pending_learning
+from .role_process import FixedRoleBackend
 from .team import TeamBackend, build_team_registry
 
 
@@ -75,6 +79,10 @@ class TeamDispatcher(Dispatcher):
         self.state.update(scenario=seed["scenario"], imported_artifacts=seed["prior"],
                           team_options=seed["options"], creation_digest=seed["digest"],
                           message_provenance={}, model_mode=self.mode)
+        if isinstance(self.sandbox, FixedRoleBackend):
+            self.state["role_launcher_sha256"] = self.sandbox.deployment_id
+        if getattr(self.tools, "publication_target", None) is not None:
+            self.state["git_target_sha256"] = self.tools.publication_target.binding_hash()
         self.state["messages"] = [Message.model_validate(m).model_dump() for m in seed["messages"]]
         if any(m["scope_id"] != scope for m in self.state["messages"]):
             raise ValueError("Group history includes an unrelated scope")
@@ -217,6 +225,9 @@ class TeamDispatcher(Dispatcher):
             first = self.state["messages"][-1]
             self.state["message_provenance"][first["message_id"]] = self.state["team_options"]["provenance"]
         super()._save()
+        if pending_learning(self.state):
+            finish_lessons(self)
+            super()._save()
 
     def _reconcile(self):
         with update_lock(self.store, self.state["run_id"]) as path:
@@ -224,6 +235,9 @@ class TeamDispatcher(Dispatcher):
             if apply_updates(self, path) or answered:
                 self._save()
                 return True
+        return self._reconcile_children()
+
+    def _reconcile_children(self):
         waiting = [t for t in self.state["tasks"].values() if t["status"] == "WAITING_CHILD"
                    and t["input"]["assigned_agent"] == "coordinator"]
         changed = super()._reconcile()
@@ -290,6 +304,25 @@ class TeamDispatcher(Dispatcher):
         for key in ("supplied_assignment", "delivered_source_receipts"):
             if key in task:
                 ctx.scenario[key] = task[key]
+        ctx.scenario["source_mode"] = self.state["team_options"].get("source_mode", "web")
+        if profile.get("private_agent"):
+            ctx.scenario["scope_id"] = inp.scope_id
+            ctx.scenario["participants"] = list(self.state["scopes"][inp.scope_id])
+            ctx.scenario["actors"] = [
+                {key: value for key, value in member.items() if key != "instructions" or member["slot"] == inp.assigned_agent}
+                for member in profile["actors"]
+            ]
+            ctx.scenario["instructions"] += (
+                " This is a private conversation. Answer the requester directly within your expertise."
+                " To involve someone outside this conversation, propose a delegate action with"
+                " only the specific goal and inputs for human approval.")
+        if inp.assigned_agent == "coordinator":
+            members = self.state["scopes"][inp.scope_id]
+            ctx.scenario["team_tool_access"] = {row["slot"]: self.tools.catalog(row["slot"])
+                                                for row in profile["actors"] if row["slot"] in members}
+            ctx.scenario["open_children"] = self._open_children(task)
+            if self.state["team_options"].get("learn_memory") is True:
+                ctx.scenario["learn_memory"] = True
         ctx.messages = [m for m in ctx.messages if _prompt_message(m)]
         if self.state["team_options"].get("source_mode") == "local_only" and inp.assigned_agent in {"researcher", "reviewer"}:
             # The current assignment is already in TaskInput. Include later
@@ -423,6 +456,105 @@ class TeamDispatcher(Dispatcher):
         with update_lock(self.store, run_id) as path:
             return self._supersede_if_updated(task, path, result.reply.kind if result.ok else "failed_step", result)
 
+    def _model_failure(self, task):
+        failure = getattr(self.sandbox, "last_model_failure", None)
+        if not failure or not self.state["events"]:
+            return None
+        step = self.state["events"][-1]
+        if (step["type"] == "role_step" and step["task_id"] == task["input"]["task_id"]
+                and step["data"]["execution_id"] == failure["execution_id"]):
+            return failure
+        return None
+
+    def _schedule_model_retry(self, task, failure, feedback):
+        if self.mode != "real" or not failure["recoverable"] or task.get("model_retry_used"):
+            return False
+        code = failure["error_code"]
+        coordinator = task["input"]["assigned_agent"] == "coordinator"
+        cause = feedback.get("cause")
+        coordinator_retry = coordinator and (code, cause) in {
+            ("TIMEOUT", "timeout"), ("BUDGET_EXCEEDED", "output_truncated")}
+        if code != "MODEL_ERROR" and not coordinator_retry:
+            return False
+        if task["step_seq"] >= self.state["budget"]["max_steps"] or time.time() >= self.state["deadline_epoch"]:
+            return False
+        retry = {"code": code, "failure_context": feedback,
+                 "message": "Retry the interrupted decision with one concise JSON action."}
+        if cause == "timeout":
+            retry.update(retry_cause="model_request_timeout",
+                         message="The model request for this decision timed out. Check the remaining budget, "
+                                 "assigned versions and receipts. Choose one small verifiable next action; "
+                                 "reuse completed work and export a useful checkpoint before attempting "
+                                 "a large revision. Preserve existing invitations and approvals.")
+        elif coordinator and cause == "output_truncated":
+            retry["retry_cause"] = "hkgai_output_truncated"
+
+        task["model_retry_used"] = True
+        task["status"] = "READY"
+        event = self._event("model_retry_scheduled", task["input"]["task_id"],
+                            task["input"]["scope_id"], reason=failure["message"], error_code=code,
+                            failure_context=feedback)
+        self._observation(task, event, "error", "error", retry, [event])
+        return True
+
+    def _finish(self, task, status, reason=None):
+        if self.mode == "real" and status == "TIMED_OUT":
+            # A worker finishing the final step may observe its lease expiring
+            # before the scheduling loop gets to check the same absolute deadline.
+            deadline = self.state.get("deadline_epoch")
+            run_expired = reason == "Global deadline includes human waiting" or (
+                deadline is not None and time.time() >= deadline)
+            source = "run_deadline" if run_expired else "role_step_deadline"
+            task["failure_context"] = {"source": source, "error_code": "TIMEOUT"}
+        super()._finish(task, status, reason)
+
+    def _observation(self, task, request_id, typ, status, payload, evidence=None):
+        if typ == "child" and status in {"error", "declined"}:
+            child = self.state["tasks"].get(payload.get("task_id"))
+            if child and child["input"]["scope_id"] == task["input"]["scope_id"]:
+                key = "decline_model_failure" if status == "declined" else "failure_context"
+                if child.get(key):
+                    payload = {**payload, "failure_context": child[key]}
+        payload = add_child_progress(self.state, task, typ, status, payload)
+        super()._observation(task, request_id, typ, status, payload, evidence)
+
+    def _open_children(self, parent):
+        opened = []
+        for child_id in parent["children"]:
+            child = self.state["tasks"][child_id]
+            if child["status"] not in TERMINAL_STATUSES:
+                opened.append({"task_id": child_id, "status": child["status"],
+                               "declined": child["status"] == "OFFERED" and child["offer_answered"]})
+        return opened
+
+    def _defer_submission(self, task, reply, opened):
+        # Discard the proposed delivery. Only a fresh decision can submit after
+        # the children have actually closed and their observations are available.
+        declined = [c["task_id"] for c in opened if c["declined"]]
+        task["resume_state"] = reply["resume_state"]
+        event = self._event("coordinator_submit_deferred", task["input"]["task_id"], task["input"]["scope_id"],
+                            open_child_ids=[c["task_id"] for c in opened], declined_child_ids=declined)
+        self._observation(task, event, "error", "error",
+                          {"code": "DEPENDENCY_FAILED", "message": "The proposed answer was not delivered. "
+                           "Check the final child receipts and report any unmet requirements."}, [event])
+        if declined:
+            # Finalizing instead of reoffering ends negotiation on declined
+            # invitations only. Preserve accepted work and pending human replies.
+            for child_id in declined:
+                self._finish(self.state["tasks"][child_id], "BLOCKED",
+                             "DEPENDENCY_FAILED: invitation declined and not reoffered before finalization")
+            # Submission already owns the update lock. Only advance child dependencies here.
+            while self._reconcile_children():
+                pass
+            opened = self._open_children(task)
+        task["wait_for"] = [c["task_id"] for c in opened]
+        if opened:
+            task["status"] = "WAITING_CHILD"
+        elif any(self.state["tasks"][c]["status"] == "DONE" for c in task["children"]):
+            task["status"] = "READY"
+        else:
+            self._finish(task, "BLOCKED", "DEPENDENCY_FAILED: declined work has no completed child delivery")
+
     def _apply(self, task, reply):
         # Admission and committing a terminal decision share this short lock.
         # No model or execution-service call occurs while it is held.
@@ -436,13 +568,14 @@ class TeamDispatcher(Dispatcher):
     def _apply_team_action(self, task, reply):
         kind, payload = reply["kind"], reply["payload"]
         opts = self.state["team_options"]
-        if (opts.get("require_reviewed_code") and kind == "submit" and task["input"]["assigned_agent"] == "coordinator"):
-            active = [key for key in task["children"] if self.state["tasks"][key]["status"] not in TERMINAL_STATUSES]
-            if active and not any(self.state["tasks"][key]["status"] == "OFFERED"
-                                  and self.state["tasks"][key]["offer_answered"] for key in active):
-                task.update(status="WAITING_CHILD", wait_for=active)
-                self._event("delivery_waits_for_children", task["input"]["task_id"], task["input"]["scope_id"],
-                            active_children=active)
+        lesson = reply["resume_state"].pop(LESSON_KEY, None)
+        if task["input"]["assigned_agent"] == "coordinator" and kind == "submit":
+            opened = self._open_children(task)
+            if opened:
+                self._defer_submission(task, reply, opened)
+                if opts.get("require_reviewed_code") and task["status"] == "WAITING_CHILD":
+                    self._event("delivery_waits_for_children", task["input"]["task_id"], task["input"]["scope_id"],
+                                active_children=task["wait_for"])
                 return
         if kind == "submit" and opts.get("require_reviewed_code") and task["input"]["assigned_agent"] == "coder":
             refs = [r for r in payload["artifact_refs"] if r["media_type"] in CODE_MEDIA]
@@ -505,25 +638,29 @@ class TeamDispatcher(Dispatcher):
                     if not self._ask_on_stall(task, detail):
                         self._finish(task, "BLOCKED", "DEPENDENCY_FAILED: coordinator repeated unchanged failed work")
                 return
-        coordinator_truncated = (task["input"]["assigned_agent"] == "coordinator"
-            and getattr(getattr(self.sandbox, "model", None), "last_output_truncated", False))
-        if (self.mode == "real" and kind == "fail"
-                and (payload.get("error_code") == "MODEL_ERROR"
-                     or (coordinator_truncated and payload.get("error_code") == "BUDGET_EXCEEDED"))
-                and payload.get("recoverable") and not task.get("model_retry_used")):
-            task["model_retry_used"] = True
-            task["status"] = "READY"
-            event = self._event("model_retry_scheduled", task["input"]["task_id"],
-                                task["input"]["scope_id"], reason=payload["message"])
-            retry = {"code": "MODEL_ERROR", "message": "Retry the interrupted decision with one concise JSON action."}
-            if coordinator_truncated:
-                retry["retry_cause"] = "hkgai_output_truncated"
-            self._observation(task, event, "error", "error", retry, [event])
-            return
+        if self.mode == "real" and kind == "decline":
+            task.pop("decline_model_failure", None)
+            decline_cause = self._model_failure(task)
+            if decline_cause:
+                task["decline_model_failure"] = decline_cause
+        if self.mode == "real" and kind == "fail":
+            transport = self._model_failure(task)
+            code = payload["error_code"]
+            feedback = {"source": "role_report", "error_code": code}
+            if transport and code in {"MODEL_ERROR", transport["error_code"]}:
+                feedback = transport
+            if self._schedule_model_retry(task, payload, feedback):
+                return
+            task["failure_context"] = feedback
         if (kind == "fail" and payload["error_code"] in {"DEPENDENCY_FAILED", "NOT_FOUND"}
                 and self._ask_on_stall(task, payload["message"])):
             return
         super()._apply(task, reply)
+        if kind == "submit" and task["input"]["assigned_agent"] == "coordinator":
+            task.pop("planning_lesson_candidate", None)
+            if (lesson is not None and self.state["team_options"].get("learn_memory") is True
+                    and task["status"] in {"DONE", "WAITING_REVIEW"}):
+                task["planning_lesson_candidate"] = lesson
         # Public actions are part of the conversation; hidden step state is not.
         if kind == "tool":
             payload = {"tool_name": payload["tool_name"]}
@@ -543,13 +680,30 @@ class TeamDispatcher(Dispatcher):
         return True
 
     def _needs_review(self, task, payload):
-        # Team review checks versioned deliveries. Conversation-only submissions
-        # and the final aggregation of previously reviewed children need no duplicate review.
         if self.state["team_options"].get("code_review_only") and task["input"]["assigned_agent"] != "coder":
             return False
-        return (super()._needs_review(task, payload) and bool(payload["artifact_refs"])
-                and task["input"]["assigned_agent"] != "reviewer"
-                and (not task["children"] or task["input"]["assigned_agent"] == "coder"))
+        refs = payload["artifact_refs"]
+        if not refs or task["input"]["assigned_agent"] == "reviewer" or not super()._needs_review(task, payload):
+            return False
+        if (not task["children"] or task["review_task_id"]
+                or self.state["team_options"].get("require_reviewed_code") and task["input"]["assigned_agent"] == "coder"):
+            return True
+        # A child completing text work cannot approve the parent's own files.
+        # Reuse a completed formal verdict only on the same complete version set
+        # and criteria, in this scope. Preserve the original review on rework.
+        versions = {canonical_json(ref) for ref in refs}
+        criteria = set(task["input"]["acceptance"])
+        for review in self.state["tasks"].values():
+            if not review["review_of"] or review["status"] != "DONE":
+                continue
+            checked = review["input"]
+            verdict = review.get("formal_review") or {}
+            if (verdict.get("verdict") == "pass" and verdict.get("reviewed_artifacts") == checked["inputs"]
+                    and checked["scope_id"] == task["input"]["scope_id"]
+                    and criteria.issubset(checked["acceptance"])
+                    and {canonical_json(ref) for ref in checked["inputs"]} == versions):
+                return False
+        return True
 
     def _record_human_message(self, task, request, reply, event_id):
         ctx = self._context(task)
@@ -568,14 +722,14 @@ class TeamDispatcher(Dispatcher):
         record = amended.observations[-1].model_dump()
         record["evidence_event_ids"] = [event_id]
         task["observations"].append(record)
-        if reply.answer:
-            if inp.scope_id == self.state["scenario"]["scope_id"]:
-                root = self.state["tasks"][self.state["root_task_id"]]
-                if root is not task and annotated not in root["input"]["acceptance"]:
-                    root["input"]["acceptance"].append(annotated)
-                distribute_amendment(self, root, inp.scope_id,
-                    {"update_id": reply.reply_id, "content": annotated, "provenance": reply.provenance},
-                    amended.messages[-1], event_id, already_observed=task)
+        if reply.answer and inp.scope_id == self.state["scenario"]["scope_id"]:
+            root = self.state["tasks"][self.state["root_task_id"]]
+            if root is not task and annotated not in root["input"]["acceptance"]:
+                root["input"]["acceptance"].append(annotated)
+            distribute_amendment(self, root, inp.scope_id,
+                {"update_id": reply.reply_id, "content": annotated, "provenance": reply.provenance},
+                amended.messages[-1], event_id, already_observed=task)
+        if reply.answer and "learn_memory" not in self.state["team_options"]:
             bound = self.tools.memory_for(inp.assigned_agent, inp.scope_id, task_id=inp.task_id,
                                           evidence_event_ids=[event_id], read_only=False)
             entry = bound.add_verified(ExperienceProposal(trigger=inp.goal,
@@ -587,6 +741,12 @@ class TeamDispatcher(Dispatcher):
     def _process_tool(self, request):
         task = self.state["tasks"][request["task_id"]]
         self.tools.bind_task(TaskInput.model_validate(task["input"]), context=self._context(task))
+        if request["payload"]["tool_name"] == "git.publish":
+            self.tools.claim_publication = self._claim_publication
+            if request["status"] == "RUNNING":
+                for record in self.state["actions"].values():
+                    if record.get("publish_request") == request["request_id"]:
+                        record["status"] = "UNKNOWN"
         super()._process_tool(request)
         response = request.get("result") or {}
         agent = task["input"]["assigned_agent"]
@@ -620,6 +780,43 @@ class TeamDispatcher(Dispatcher):
                 self._finish(task, "BLOCKED", "Repeated identical report write failed twice. " + reason)
             self._save()
 
+    def _claim_publication(self, request, action_ref):
+        if action_ref is None:
+            matches = [key for key, r in self.state["actions"].items() if r["status"] == "APPROVED"
+                       and r["action"]["kind"] == "publish" and r["action"]["task_id"] == request.task_id
+                       and r["action"]["scope_id"] == request.scope_id]
+            if len(matches) != 1:
+                raise PermissionError("Choose exactly one approved publication")
+            action_ref = matches[0]
+        record = self.state["actions"].get(action_ref)
+        if not record or record["status"] != "APPROVED":
+            raise PermissionError("Publication is not pending human-approved execution")
+        action = record["action"]
+        if (action["kind"] != "publish" or action["run_id"] != request.run_id
+                or action["task_id"] != request.task_id or action["scope_id"] != request.scope_id):
+            raise PermissionError("Publication belongs to another assignment")
+        approval = self.state["requests"][record["approval_request"]]
+        reply = approval.get("answer") or {}
+        if (approval["status"] != "ANSWERED" or reply.get("decision") != "approve"
+                or reply.get("provenance") != "human" or reply.get("action_hash") != action["action_hash"]):
+            raise PermissionError("Publication lacks a matching human approval")
+        record.update(status="PUBLISHING", publish_request=request.request_id)
+        self._save()
+        return action
+
+    def _after_tool(self, task, request, result):
+        name = request["payload"]["tool_name"]
+        if name == "git.prepare" and result.ok:
+            action = self.tools.prepared_publications.pop(request["request_id"])
+            self.state["actions"][action.action_ref] = {"action": action.model_dump(mode="json"), "status": "PREPARED"}
+            self._ask(task, {"question_type": "approval", "question": "Publish the displayed diff to this Git target?",
+                             "options": ["approve", "deny"], "action_ref": action.action_ref})
+            self.state["actions"][action.action_ref]["approval_request"] = task["pending_request_id"]
+        elif name == "git.publish":
+            for record in self.state["actions"].values():
+                if record.get("publish_request") == request["request_id"]:
+                    record["status"] = "VERIFIED" if result.ok and result.data.get("status") == "VERIFIED" else "UNKNOWN"
+
     def _public(self, scope_id=None):
         view = super()._public(scope_id)
         actors = {a["slot"]: a["actor_id"] for a in self.state["scenario"]["actors"]}
@@ -633,8 +830,10 @@ class TeamDispatcher(Dispatcher):
 
 
 class TeamEngine:
-    def __init__(self, settings):
+    def __init__(self, settings, *, code_runner=None, publication_target=None):
         self.settings = settings
+        self.code_runner = code_runner
+        self.publication_target = publication_target
         self.store = StateStore(settings.data_dir)
         # Keep one usage history across data directories and team sessions.
         self.ledger = Path.home() / ".local/state/evo_ma/feng-phase2-model-calls.json"
@@ -649,11 +848,13 @@ class TeamEngine:
             required = "researcher" if options.get("author") else "reviewer"
             if any(a["slot"] == required and a.get("implementation", required) != required for a in scenario["actors"]):
                 raise ValueError(f"This profile does not assign the professional {required} to the selected slot.")
-        runner = None
-        if self.settings.code_runner_socket is not None:
+        runner = self.code_runner if real else None
+        if runner is None and self.settings.code_runner_socket is not None:
             from .code_runner import VerifiedCodeRunner
             runner = VerifiedCodeRunner.connect(self.settings.code_runner_socket)
-        gateway = PhaseToolGateway(self.settings.data_dir, code_runner=runner, network=real and source_mode == "web",
+        gateway = PhaseToolGateway(self.settings.data_dir, code_runner=runner,
+            network=real and source_mode == "web" and options.get("web_search", True),
+            publication_target=self.publication_target if real else None,
             local_policy_hash=getattr(registry.resolve("researcher"), "evidence_policy_hash", None)
             if source_mode == "local_only" else None)
         model = (TrustedModelClient(replace(self.settings, mode="real"), self.ledger)
@@ -665,8 +866,10 @@ class TeamEngine:
             for slot in options["scripts"]:
                 registry.register(slot, fixed.resolve(slot), replace=True)
         transport = "real" if real else "mock"
-        return TeamDispatcher(self.settings.data_dir, registry=registry, tools=gateway,
-                              sandbox=TeamBackend(registry, model, gateway, mode=transport), mode=transport)
+        backend = (FixedRoleBackend(self.settings.team_role_launcher, model, gateway)
+                   if real and self.settings.team_role_launcher is not None
+                   else TeamBackend(registry, model, gateway, mode=transport))
+        return TeamDispatcher(self.settings.data_dir, registry=registry, tools=gateway, sandbox=backend, mode=transport)
 
     def create(self, *, run_id, goal, scenario, messages, prior_artifacts, mode, options):
         options = {"provenance": "human", **options}
@@ -688,6 +891,11 @@ class TeamEngine:
                 "assigned_agent": "reviewer" if options.get("report") else options.get("author", "coordinator"),
                 "acceptance": options.get("acceptance", []), "review": options.get("review",False),
                 "budget": options.get("budget", {})}
+        if "private_agent" in scenario:
+            recipient = scenario["private_agent"]
+            if scenario["scope_id"] != f"private:{recipient}:{scenario['session_id']}":
+                raise ValueError("Private scope must match the selected role and session")
+            case.update(assigned_agent=recipient, participants=["human", recipient])
         runtime.create_run(case, run_id)
 
     def snapshot(self, run_id):
@@ -695,11 +903,25 @@ class TeamEngine:
 
     def _for_run(self, run_id):
         state = self.snapshot(run_id)
-        return self._dispatcher(state["scenario"], "live" if state["mode"] == "real" else "offline",
-                                state["team_options"])
+        runtime = self._dispatcher(state["scenario"], "live" if state["mode"] == "real" else "offline",
+                                   state["team_options"])
+        if state.get("role_launcher_sha256") != getattr(runtime.sandbox, "deployment_id", None):
+            raise ValueError("Resume requires the same role launcher used to start this run.")
+        target = getattr(runtime.tools, "publication_target", None)
+        if state.get("git_target_sha256") != (target.binding_hash() if target is not None else None):
+            raise ValueError("Resume requires the original Git publication target")
+        return runtime
 
     def advance(self, run_id):
         return self._for_run(run_id).advance(run_id)
+
+    def finish_learning(self, run_id):
+        with self.store.lock(run_id):
+            state = self.store.load(run_id)
+            if pending_learning(state):
+                runtime = self._for_run(run_id)
+                runtime.state = state
+                runtime._save()
 
     def reply(self, run_id, *, request_id, answer=None, decision=None, action_hash=None, provenance="human"):
         state = self.snapshot(run_id)

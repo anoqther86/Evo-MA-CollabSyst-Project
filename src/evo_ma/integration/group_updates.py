@@ -27,12 +27,20 @@ def has_pending(state, path):
     return any(item["update_id"] not in state.get("applied_updates", []) for item in _items(path))
 
 
+def requester_is_in_share(snapshot, scope):
+    return bool(scope and scope.startswith("share:") and "human" in snapshot.get("scopes", {}).get(scope, []))
+
+
 def enqueue_answer(store, run_id, scope, request_id, *, answer, decision, action_hash, provenance):
     """One admitted answer per bound request, through the existing human-reply inbox."""
     with update_lock(store, run_id):
         state = store.load(run_id)
         request = state["requests"].get(request_id)
-        if not request or request["type"] != "human" or request["scope_id"] != scope:
+        if not request or request["type"] != "human":
+            raise ValueError("Request is not pending in this group")
+        if scope == state["scenario"]["scope_id"] and requester_is_in_share(state, request["scope_id"]):
+            scope = request["scope_id"]
+        if request["scope_id"] != scope:
             raise ValueError("Request is not pending in this group")
         previous = request.get("answer")
         reply_id = previous["reply_id"] if previous else "answer-" + safe_id(request_id)

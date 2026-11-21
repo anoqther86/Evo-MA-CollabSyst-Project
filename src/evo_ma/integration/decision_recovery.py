@@ -19,7 +19,7 @@ def is_truncation_retry(context):
     if context.phase != "work" or not context.observations:
         return False
     last = context.observations[-1]
-    return (last.type == "error" and last.status == "error" and last.payload.get("code") == "MODEL_ERROR"
+    return (last.type == "error" and last.status == "error" and last.payload.get("code") in {"MODEL_ERROR", "BUDGET_EXCEEDED"}
             and last.payload.get("retry_cause") == "hkgai_output_truncated"
             and last.request_id in last.evidence_event_ids)
 
@@ -51,6 +51,8 @@ def recover_decision(task, context, services, aliases):
         "Delegate one concrete subgoal using target, text, criterion and optional ref aliases. "
         "For formal QA, delegate the tested candidate submission to its author, which initiates "
         "the independent review and any return to the author. Use the team's actual tool access. "
+        "Preserve the requester's participants and shared workflow. Check independent participants "
+        "when the task requires shared state. Ask before narrowing it for deployment reasons. "
         "Ask one material question in text, deliver only completed_child_refs fulfilling the goal, "
         "or stop with the unmet condition in text. Never claim missing work or authorization. "
         "Omit unused fields and explanations."},

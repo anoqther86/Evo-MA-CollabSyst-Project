@@ -71,6 +71,8 @@ def ask_private(sessions, session_id, agent, thread, question, *, include_status
     if not isinstance(question, str) or not question.strip() or len(question.encode()) > 65536:
         raise ValueError("Supply a nonempty private question of at most 64 KiB.")
     group = sessions._load(session_id)
+    if group["scenario"].get("private_agent"):
+        raise ValueError("Use team post to speak to the recipient of this private session.")
     actor = _actor(group["scenario"], agent)
     identity = {"session_id": session_id, "actor_id": actor["actor_id"], "slot": actor["slot"], "thread": thread}
     token = sha256(canonical_json(identity).encode()).hexdigest()

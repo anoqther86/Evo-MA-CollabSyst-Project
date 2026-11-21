@@ -357,6 +357,20 @@ A0–A6 的交付范围：可安装包、公共 Schema/Protocol、四角色替�
 
 `AgentContext.scenario` 可选，默认空对象。团队控制器根据群的可信角色表注入 actor 身份、内部槽位与指令，普通任务继续采用原有输入。人类答复的 `provenance` 默认为 `human`；代答开发案例使用 `proxy-rehearsal`，并在历史记录中保留真实问题与对应的 reply ID。代答可以澄清需求，不能批准受控外部动作。已完成的同群交付以来源 run ID、产物 ID、版本和 SHA256 传给后续任务。详细 CLI 与运行证据见[场景接入说明](../modules/FENG_TEAM_CLI.md)和[阶段报告](../reports/FENG_PHASE2_REPORT.md)。
 
+### 正式角色与工具的接入
+
+父任务可从失败子任务的 observation 读取 `failure_context`。传输错误绑定本步的 `execution_id`，另外记录角色自报、角色步骤到期或整题到期。对同一范围的直接子任务，`child_search_activity` 给出已完成的查询数和实际取得非空正文的次数。父任务取得可引用的材料仍需专员正式提交简报或授权版本。
+
+文件读取允许以短产物 ID 定位当前任务中唯一获授权的版本。同时分配多个版本时使用完整引用。基于已有文件改一处文字时，`files.write` 的 `edit` 接收唯一匹配的 `old` 和替换文本 `new`。跨任务用已分配的完整 `base_ref` 创建新文件，同一工作区更新则提供当前文件的 `expected_hash`。具体调用和回执见[场景接入说明](../modules/FENG_TEAM_CLI.md)。
+
+部署方可在可信配置的 `EVO_TEAM_ROLE_LAUNCHER` 中指定绝对可执行路径。控制器只传一个规范角色名，启动器在该角色的运行环境里调用 `python -I -m evo_ma.role_worker --team-role SLOT`。固定 worker 收到已过滤的任务和本角色的工具目录，每步至多向控制器请求一次模型生成。凭据、模型路由和账本保留在控制器。权威状态记录启动器文件摘要，恢复时核对同一部署。未配置启动器的旧部署沿用进程内角色。操作系统隔离是否成立以该节点、绑定和部署的实际探针为准。
+
+生成代码有独立的接入点。部署方将实现 `run_snapshot` 且附平台验证标识的代码后端交给 `TeamEngine(settings, code_runner=...)`。代码执行只接收获准的固定文件版本。普通角色的回复、任务 options 和环境中的模型配置都无权安装这两个后端。
+
+私聊由 `team create --private-agent <slot>` 选定用户和接收人。跨角色委派另建受批准的分享范围。需要正式审查时，结论绑定完整文件版本和验收条件。开发学习可在单题设置 `learn_memory=True`，由 Coordinator 在同一次提交动作中提出有事件依据的规划经验，控制器在成功交付后核验并去重写入。冻结评测使用 `learn_memory=False`。旧任务未配置学习选项时沿用原有澄清记录。
+
+受控发布由部署方提供固定目的仓库、分支、基线、路径和提交身份。模型可提议发布本任务已授权的版本，人的批准须绑定具体准备动作。组员 B 的演示接入、命令和各项实测结果见[本次交接文档](../handoffs/FENG_COORDINATOR_HANDOFF.md)。
+
 ### 6.2 模型适配
 
 用 httpx 实现统一适配器，配置至少包含 `EVO_LLM_PROVIDER`、`EVO_MODEL`、`EVO_LLM_BASE_URL`、凭据来源、超时和输出上限。真实 key 只放环境或未入库的本地配置；启动即检查是否缺失，日志不打印 key。
@@ -378,7 +392,9 @@ HKGAI 的 endpoint、认证头、模型名和兼容能力等待课程资料或�
 5. 整合真实授权产物，安排最终审查及必要发布。没有工具证据时不得声称测试/搜索/提交已经完成。
 6. 从自己的可见反馈提炼规划经验。B 提供存取机制，FENG 维护 Coordinator 的反思提示词和样例。
 
-模型负责提出计划；程序负责状态、权限、预算、死锁和成功判定。不要让 Coordinator 的自然语言覆盖这些规则。
+模型负责提出计划，程序负责状态、权限、预算、死锁和成功判定。不要让 Coordinator 的自然语言覆盖这些规则。正式团队入口可用 `Sessions.post(..., options={"web_search": False})` 关闭本题的搜索与网页抓取，该设置随状态保存。模型连接仍使用课程供应商。
+
+真实 HKGAI 传输确认 Coordinator 的单次请求可恢复地超时时，团队调度器只在仍有时间和步数时使用本任务现有的一次模型恢复机会。再次决策沿用原任务、邀请、回执和授权，工具不会因这次恢复而自动重放。上下文中的 `scenario.open_children` 来自权威任务状态。若 Coordinator 有未结束的直属任务便提交，调度器丢弃这次提交，继续等待可执行任务或其人类回复。若 Coordinator 在邀请被拒后选择收尾，则被拒任务以阻塞结束，其依赖由调度器结算；已有成功子任务的情况须重新核验交付，没有完成的子任务则记录阻塞。
 
 ### 6.4 CLI 目标命令
 
@@ -502,7 +518,7 @@ Coder 的基本行为：接受任务 → 读取授权资料 → 缺资料时委�
 | `files.delete` | 相对文件路径、预期 hash | 删除结果；首版不提供递归目录删除 |
 | `code.run` | 入口相对路径、参数列表、执行预算 | 退出码、超时、耗时、截断标记、日志/产物引用 |
 | `code.test` | 固定测试入口、允许的 pytest 参数 | 真实测试结果与证据；错误/超时单独标记 |
-| `artifacts.export` | 允许导出的文件列表 | 不可变 manifest、版本、hash、来源任务 |
+| `artifacts.export` | `{"paths":["notes.md"]}`，限当前角色工作区内 1–16 个不同文件。团队网关也将单个 `path` 归一为文件列表 | 不可变 manifest、版本、hash、来源任务 |
 | `artifacts.import` | 已授权的 ArtifactRef | 验证后复制到接收方输入目录 |
 | `git.prepare` | 固定产物、目标仓库/分支/base SHA、提交说明 | 可审阅的发布动作与 diff/hash |
 | `git.publish` | publication_id、绑定该动作的批准记录 | commit SHA、push/远端核验状态，或 UNKNOWN |

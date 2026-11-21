@@ -68,14 +68,15 @@ def _check_file(name, content):
         raise ValueError("A supplied file needs nonempty UTF-8 text of at most 64 KiB")
 
 
-def validate_options(mode, options, source_mode="web"):
+def validate_options(mode, options, source_mode="web", *, root_agent="coordinator"):
     if not isinstance(options, dict):
         raise ValueError("Team post options must be a JSON object")
     canonical_json(options)
     if "model_responses" in options:
         raise ValueError("model_responses is an agent-test field; offline team --case uses scripts")
     allowed = {"acceptance", "budget", "review", "author", "report", "source_run_id", "materials",
-               "require_reviewed_code", "code_acceptance", "on_stall", "run_entry", "code_review_only"}
+               "require_reviewed_code", "code_acceptance", "on_stall", "run_entry", "code_review_only",
+               "web_search", "learn_memory"}
     if mode == "offline":
         allowed.add("scripts")
     if set(options) - allowed:
@@ -119,12 +120,16 @@ def validate_options(mode, options, source_mode="web"):
         if "report" not in options or not isinstance(options["source_run_id"], str):
             raise ValueError("A source run must accompany a report submitted for formal review")
         safe_id(options["source_run_id"])
+    if "web_search" in options and type(options["web_search"]) is not bool:
+        raise ValueError("web_search must be a boolean")
+    if "learn_memory" in options and type(options["learn_memory"]) is not bool:
+        raise ValueError("learn_memory must be a boolean")
     acceptance = options.get("acceptance", [])
     if not isinstance(acceptance, list) or not all(isinstance(s, str) and s.strip() for s in acceptance):
         raise ValueError("acceptance must be an array of nonempty strings")
     _check_budget(options.get("budget", {}))
     if mode == "offline":
-        root_slot = "reviewer" if "report" in options else options.get("author", "coordinator")
+        root_slot = "reviewer" if "report" in options else options.get("author", root_agent)
         _check_scripts(options.get("scripts"), root_slot)
         if options.get("review") and "reviewer" not in options["scripts"]:
             raise ValueError("Add a reviewer script for offline --review")

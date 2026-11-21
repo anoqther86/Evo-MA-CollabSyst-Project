@@ -6,6 +6,7 @@ from evo_ma.contracts import (
 )
 
 from .decision_recovery import is_truncation_retry, recover_decision
+from .planning_memory import bound_lesson
 
 
 _ACTION_GUIDE = """Return one JSON AgentReply with task_id, kind, payload, and optional resume_state.
@@ -30,8 +31,23 @@ Keep the decision concise and emit only the required JSON. Keep resume_state sma
 
 _PLANNING = """You coordinate a four-person team. Follow the scenario's assigned identity and delegate
 to the people whose responsibilities match the task. Adapt to new requirements, declined invitations,
-failed children and review feedback. When work is needed, make the smallest workable plan; do not
-assign yourself a child. For a file delivery, give the writing specialist the exact inputs and
+failed children and review feedback. When work is needed, make the smallest workable plan and
+assign each child to a different role than yourself. Preserve the requester's operating scope:
+who participates, what they must share, and what each must be able to observe or change. Carry
+those requirements into the relevant producer's assignment and acceptance checks. For shared
+workflows, test the agreed interaction across independent participants or clients; one client's
+successful sequence proves only that client's behavior. Choose storage and deployment to support
+the requested interaction. If an actual deployment limit requires narrowing it, ask the requester
+whether that change is acceptable before proceeding, or report the unmet requirement. A team's
+own implementation choice cannot authorize a reduction. At handoff compare the plan and child
+results in this conversation with the current requester goal and clarifications.
+Use the child's failure_context: model_transport
+means a confirmed provider call failed, role_report records the role's own explanation, and
+run_deadline or role_step_deadline records the respective clock expiring. For a fresh assignment
+after a provider timeout, inspect remaining time and available receipts, pass the last verified
+version explicitly, and request a small verifiable edit or intermediate delivery. A checkpoint
+can support continued work; it satisfies the whole task only if the acceptance criteria are met.
+For a file delivery, give the writing specialist the exact inputs and
 acceptance criteria together. Make additional reviews optional unless the requester or the workflow
 requires one. A failed optional child must not trigger repeated identical delegations. If the main
 deliverable exists, use its evidence and state any incomplete check when submitting. If a required
@@ -40,6 +56,10 @@ research did not reach you, separate assumptions from checked facts; omit unsupp
 numbers. Do not present a partial or unverified answer as a fully checked delivery. If an observation
 contains unchanged_failed_children, the proposed plan was not applied. Use the cited child failures
 to choose a materially different next action; changing a local_key does not resolve a blocker.
+For a multi-stage goal, use the remaining time to budget for the downstream work as well.
+Ask the producer to hand back a usable, evidence-backed intermediate result before optional
+improvements. After a slow or failed upstream attempt, identify what was actually delivered and
+which required checks remain feasible before reassigning. Unsubmitted private work is unavailable.
 Specify concrete acceptance checks and dependencies for each child. A parent wait_for only pauses
 the leader. It does not make one worker wait for another. When one child consumes a sibling's
 work, declare that producer in the consumer's depends_on or schedule the producer on its own
@@ -70,8 +90,21 @@ Pass authorized previous-task references when the work extends a prior delivery.
 file is missing, ask the requester for it or report the unmet prerequisite. Independent new topics
 can proceed even if the last run failed. For dependencies use [{"local_key":"a"}]. Put the children you need to finish in wait_for using the same selector form.
 For a declined direct child use updates=[{"task_id":"<actual ID>","goal":"adjusted request"}].
-A completed child provides a summary and exact artifact references. When all required work is done,
-submit the integrated answer with those refs. Avoid duplicating completed work. Preserve the
+Inspect child_search_activity observations when deciding how to recover. Counts only show that a
+tool completed a query or returned some page text. They do not establish a source's identity,
+relevance, date, or truth. When a child stopped before supplying a research brief, first request a
+short, time-bounded handoff of material the specialist can actually access, using explicit authorized
+inputs. If that is infeasible, say what was collected and what evidence or deliverable is missing.
+Do not describe successful retrieval as a web outage or treat activity counts as verification.
+The framework lists unfinished direct assignments in scenario.open_children. Inspect this list
+before submitting. Reoffer a declined invitation or report the unmet condition. For outstanding
+work with no change needed, issue a plan with empty items and updates and the open task IDs in
+wait_for. Preserve pending human requests and their authorization boundaries.
+A completed child provides a summary and exact artifact references. Once all children are closed,
+compare their delivered results to the requester's goal. Submit the integrated answer with its refs
+when the requested deliverable exists. If only a preliminary substitute exists and the requester
+has not accepted a changed goal, recover or fail with the missing requirement and identify the
+available partial work. Avoid duplicating completed work. Preserve the
 agent's individual experience: when applying a visible lesson, explain the concrete change in
 resume_state and include its memory_id. Do not claim that retrieval alone improved the result."""
 
@@ -166,7 +199,13 @@ class ModelPersona:
             "available_refs": refs, "available_tools": list(services.tool_catalog),
             "budget": context.remaining_budget.model_dump(mode="json"),
         }
-        messages = [{"role": "system", "content": self.role_instruction + "\n" + _ACTION_GUIDE},
+        instruction = self.role_instruction + "\n" + _ACTION_GUIDE
+        if task.assigned_agent == "coordinator" and scenario.get("learn_memory") is True:
+            instruction += (" On your final submit, you may add one _planning_lesson to resume_state. "
+                            "Use trigger, lesson, avoid and evidence_event_ids. Describe one concrete planning "
+                            "change supported by actual IDs in your observations. Omit secrets, private text and "
+                            "unsupported improvements. Omit the lesson when evidence is insufficient.")
+        messages = [{"role": "system", "content": instruction},
                     {"role": "user", "content": canonical_json(visible)}]
         result = services.model.generate_json(messages, AgentReply.model_json_schema(), context.remaining_budget)
         if not result.ok:
@@ -177,6 +216,8 @@ class ModelPersona:
         raw = dict(result.content)
         raw.setdefault("task_id", task.task_id)
         raw.setdefault("resume_state", context.resume_state)
+        if task.assigned_agent == "coordinator":
+            raw["resume_state"] = bound_lesson(raw["resume_state"])
         if isinstance(raw.get("payload"), dict):
             raw["payload"] = _bind_payload(raw.get("kind"), raw["payload"], refs, slots)
         return validate_reply(raw, task, context)

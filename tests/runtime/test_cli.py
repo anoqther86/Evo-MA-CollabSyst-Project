@@ -63,6 +63,21 @@ def test_real_mode_never_silently_uses_mock(tmp_path, capsys):
     assert not (tmp_path / "data" / "runs" / "real-denied" / "state.json").exists()
 
 
+def test_team_post_can_disable_search_and_freeze_learning_for_one_run(tmp_path, capsys):
+    data = tmp_path / "workspace"
+    path = case_file(tmp_path, {"scripts": {"coordinator": [
+        {"kind": "submit", "payload": {"result_type": "answer", "summary": "Received.",
+                                      "artifact_refs": [], "evidence_event_ids": []}}]}})
+    code, _ = invoke(capsys, "team", "create", "--session", "demo", "--data-dir", str(data))
+    assert code == 0
+    code, result = invoke(capsys, "team", "post", "--session", "demo", "--run-id", "one",
+                          "--goal", "Read the supplied worksheet.", "--case", path, "--data-dir", str(data),
+                          "--no-web-search", "--frozen-memory")
+    assert code == 0 and result["status"] == "DONE"
+    options = json.loads((data / "runs" / "one" / "state.json").read_bytes())["team_options"]
+    assert options["learn_memory"] is False and options["web_search"] is False
+
+
 def test_configuration_uses_literal_values_and_environment_precedence(tmp_path, monkeypatch):
     env = tmp_path / "settings.env"
     env.write_text("EVO_MODE=mock\nEVO_LLM_PROVIDER=deepseek\nEVO_LLM_API_KEY='$(never-execute)'\n", encoding="utf-8")

@@ -1,0 +1,934 @@
+{
+  "schema_version": 1,
+  "author": "FENG Fuzhao",
+  "original_mid_test": {
+    "job_id": 793952,
+    "date_hong_kong": "2026-11-22",
+    "entry": "Sessions → TeamEngine → ModelCoordinator",
+    "tree": "0a38ac889735747f0669095a294f6789e18081e4",
+    "source_commits": {
+      "feng": "5c0830f8fc135da3c0e01e47619f60137b3f8e1f",
+      "research_review": "0615d8ad31fa9d2a5dc1813866469d61927a223a",
+      "coder_tools": "935abae8498346806a5b5e0229448af74a43556f"
+    },
+    "task_archive_sha256": "e104fedbb6db46399936c69251ca2843dfa1e5845441f0a17af6e1af88cf25f2",
+    "rubric_sha256": "3657c5d4d689a3b4f73ecb3c65fabd3ab4a77087154065626f276f291fc03e89",
+    "scope": "三个新会话各顺序运行两道已见原题，每题一次；独立验收标准发题前冻结且不放入运行上下文。代理仅代答普通需求澄清。结果用于课程内部验收。",
+    "slurm": {
+      "state": "COMPLETED",
+      "elapsed_s": 2189,
+      "limit_s": 3600,
+      "cpus": 2,
+      "memory_gb": 4,
+      "gpus": 0
+    },
+    "time": {
+      "first_root_start_utc": "2026-11-21T16:48:49.101575+00:00",
+      "last_root_finish_utc": "2026-11-21T17:22:30.284288+00:00",
+      "first_start_to_last_finish_s": 2021.183,
+      "sum_case_elapsed_s": 2017.434,
+      "per_case_deadline_s": 390,
+      "per_model_request_timeout_s": 60
+    },
+    "product_assessment": {
+      "frozen_single_client": {
+        "pass_scope": "软件一按同一浏览器配置验证；其余五题按冻结条件判定。",
+        "denominator": 6,
+        "pass": 1,
+        "fail": 1,
+        "timed_out": 4,
+        "undetermined": 0,
+        "not_attempted": 0
+      },
+      "shared_team_clients": {
+        "pass_scope": "仅把软件一改按不同客户端必须共享预订并防重复的业务要求判定。",
+        "software_r1": "FAIL",
+        "denominator": 6,
+        "pass": 0,
+        "fail": 2,
+        "timed_out": 4,
+        "undetermined": 0,
+        "not_attempted": 0
+      },
+      "software_browser": {
+        "sha256": "093fc670604f32a3a55e539b454c8c60065a813b15190e477f455bc1dfe8bb2e",
+        "verified_artifact_sha256": "4656805d3d4650b77718ce23740f95c6473785c09c370147d2cd10a88895386d",
+        "single_browser_workflow": "PASS",
+        "independent_clients_conflict_prevention": "FAIL",
+        "independent_observation": "同一浏览器的重叠预订被拒；两个独立浏览器配置可订相同房间时段。"
+      }
+    },
+    "workflow": {
+      "root_states": {
+        "DONE": 2,
+        "TIMED_OUT": 4
+      },
+      "child_states": {
+        "DONE": 5,
+        "FAILED": 10,
+        "BLOCKED": 15,
+        "TIMED_OUT": 2
+      },
+      "detected_state_invariant_violations": 0
+    },
+    "independent_subtasks": {
+      "unit": "每轮中已登记且有父任务的唯一 task_id；按实际派工的接受条件独立核对。",
+      "counts": {
+        "PASS": 5,
+        "FAIL": 25,
+        "TIMED_OUT": 2,
+        "UNDETERMINED": 0
+      },
+      "denominator": 32,
+      "completion_rate": 0.15625,
+      "passed": [
+        "software-r1/task-000011",
+        "software-r1/task-000013",
+        "newsroom-r1/task-000093",
+        "fund-r1/task-000099",
+        "fund-r1/task-000101"
+      ],
+      "evidence_sha256": "98a23e827e8ca4ad6f9543c0fe93d6dc60b4a03312dab7e02b2fac7a2b1e2d44"
+    },
+    "live_provider": {
+      "provider": "HKGAI",
+      "model": "t2_hkgai-v3_fp8_1m_e7",
+      "per_request_max_output_tokens": 16384,
+      "ledger_reservations": 100,
+      "statuses": {
+        "ok": 85,
+        "timeout": 11,
+        "reserved": 4
+      },
+      "usage_reported": {
+        "calls": 85,
+        "completion_tokens": 138180,
+        "prompt_tokens": 1088773,
+        "total_tokens": 1226953
+      },
+      "usage_unreported_calls": 15,
+      "provider_balance": null,
+      "billing_note": "项目账本记录预留与已回报用量。超时或未结预留缺少用量；账户余额与实收金额未知。",
+      "delta_sha256": "223ef1567911ad9a7e61e9c23758944f8ef2d3d103d153eb2ea319deb8f5dc33"
+    },
+    "platform": {
+      "node": "intel-01",
+      "python": "3.11.5",
+      "role_backend": "isolated_apptainer",
+      "roles": [
+        "coordinator",
+        "researcher",
+        "coder",
+        "reviewer"
+      ],
+      "space_checks": [
+        "clean_env",
+        "fixed_identity",
+        "fixed_import",
+        "host_only_sentinel_absent",
+        "network_loopback_only",
+        "other_slot_sentinels_absent",
+        "own_sentinel",
+        "private_namespaces",
+        "private_writable_work",
+        "read_only_code_and_deps"
+      ],
+      "space_result": "PASS",
+      "space_evidence_sha256": "e1a085b91777d4b20a419a3c4715f865e6410b9151919fec2f468c965a7bc855",
+      "protocol_result": "PASS",
+      "protocol_bound_accepts": 4,
+      "protocol_model_network_calls": 0,
+      "protocol_evidence_sha256": "bf6de0543d60ed749335cdc291beb82a34dfb5df980a8f91492d6289565bae61",
+      "isolation_scope": "独立固定角色进程的文件空间、命名空间、网络和入口；模型生成程序的工具沙箱须另验。"
+    },
+    "pytest": {
+      "passed": 3181,
+      "skipped": 7,
+      "failed": 0,
+      "elapsed_s": 61.33,
+      "skip_reason": "七项需要另行提供历史 v4.3 作者提示与证据编号。",
+      "junit_sha256": "afc5d42c617405b15fa16064d5fba15363a0ea794d1d9d7993b7ef436ff3543e"
+    },
+    "rounds": [
+      {
+        "case": "software-r1",
+        "run_id": "feng-team-793952-software-r1",
+        "workflow": "DONE",
+        "independent": "PASS",
+        "elapsed_s": 121.99,
+        "state_sha256": "88f401889bf98c9cfb1ee6b66c72a6d921bf919a78ff30f5221e8d11e05d2e45",
+        "root_terminal_event": "evt-000064",
+        "outcome": "同一浏览器配置中查空闲、预订、拦截重叠、取消、再订及刷新保留均有交互回执。",
+        "coordinator_attribution": "Coordinator 将持久化限定在单一浏览器；第二个独立客户端成功预订同一房间时段，团队共享要求仍有缺口。",
+        "key_receipts_or_events": [
+          "req-000039",
+          "req-000049",
+          "req-000054",
+          "evt-000063"
+        ],
+        "verified_artifacts": [
+          {
+            "delivery_level": "root",
+            "id": "file-7de35e34fad77030b36bd393818133c1",
+            "version": 1,
+            "media_type": "text/html",
+            "bytes": 8960,
+            "sha256": "4656805d3d4650b77718ce23740f95c6473785c09c370147d2cd10a88895386d"
+          },
+          {
+            "delivery_level": "root",
+            "id": "file-085a7d323ce8605df00e71575e065c20",
+            "version": 1,
+            "media_type": "text/markdown",
+            "bytes": 2326,
+            "sha256": "64a1576eb02b2b2cd8465e5cdfb034f0b26e152d60beb6e6b5cc5268cc1fc299"
+          }
+        ],
+        "children": {
+          "PASS": 2
+        }
+      },
+      {
+        "case": "software-r2",
+        "run_id": "feng-team-793952-software-r2",
+        "workflow": "TIMED_OUT",
+        "independent": "TIMED_OUT",
+        "elapsed_s": 390.04,
+        "state_sha256": "94d5bbe6412b49f87901a482ae10306cfe5cba200cb9023a6e15e71f15d23ec6",
+        "root_terminal_event": "evt-000087",
+        "outcome": "两轮开发都读到前版实际文件；没有交付看板。",
+        "coordinator_attribution": "四个 Coder 决策区间分别对应账本内唯一超时记录。C 返回通用 MODEL_ERROR，FENG 未将已知传输原因传给父任务，再派仍要求一次写完整交付。网关未识别唯一授权版本的裸 ID，后用完整引用读到。根决策持续至整题时限。",
+        "key_receipts_or_events": [
+          "evt-000032",
+          "evt-000035",
+          "evt-000077",
+          "evt-000080",
+          "req-000064",
+          "req-000074"
+        ],
+        "verified_artifacts": [],
+        "children": {
+          "FAIL": 4
+        },
+        "previous_round_file_read_receipts": [
+          "req-000024",
+          "req-000029",
+          "req-000059",
+          "req-000074"
+        ]
+      },
+      {
+        "case": "newsroom-r1",
+        "run_id": "feng-team-793952-newsroom-r1",
+        "workflow": "DONE",
+        "independent": "FAIL",
+        "elapsed_s": 335.242,
+        "state_sha256": "ef3710383663f37eb1e5d6a9129bc4652b53e32061e98a34d75961865bcf293e",
+        "root_terminal_event": "evt-000116",
+        "outcome": "有多渠道 Markdown 稿；没有具体近期事件、日期或可追溯的事实核查，未达到原题交付条件。",
+        "coordinator_attribution": "Coordinator 接受降级稿并将未交研究简报概括为无法实时采集。三个获取回执均有正文，缺的是经过核验的研究交接。",
+        "key_receipts_or_events": [
+          "req-000039",
+          "req-000049",
+          "req-000081",
+          "req-000106",
+          "evt-000115"
+        ],
+        "verified_artifacts": [
+          {
+            "delivery_level": "root",
+            "id": "file-88657fa91d6f0264c89fd36bf14c123e",
+            "version": 1,
+            "media_type": "text/markdown",
+            "bytes": 5252,
+            "sha256": "a368026f7c9abe7a0c018914de5144abec6eb704811e02b10600f3baffeec355"
+          }
+        ],
+        "children": {
+          "FAIL": 5,
+          "PASS": 1
+        },
+        "search_activity": {
+          "successful_queries": 4,
+          "fetched_bodies": 3,
+          "unsuccessful_fetches": 0,
+          "distinct_body_urls": 3
+        }
+      },
+      {
+        "case": "newsroom-r2",
+        "run_id": "feng-team-793952-newsroom-r2",
+        "workflow": "TIMED_OUT",
+        "independent": "TIMED_OUT",
+        "elapsed_s": 390.081,
+        "state_sha256": "5d24fac0c22c137b98662741748accc382b5aab74b3a7061751b9bd7acce822d",
+        "root_terminal_event": "evt-000133",
+        "outcome": "两轮研究均在获取正文后遇到 HKGAI 请求超时。两组编辑和核查都受依赖阻断，没有交付文章。",
+        "coordinator_attribution": "Coordinator 缩减研究范围，但缺少上游已采集内容的可交接状态。最后决策开始时余约 49.7 秒，触及整题截止；未能归因为一次特定模型请求。",
+        "key_receipts_or_events": [
+          "evt-000059",
+          "evt-000067",
+          "req-000111",
+          "evt-000126"
+        ],
+        "verified_artifacts": [],
+        "children": {
+          "FAIL": 6
+        },
+        "search_activity": {
+          "successful_queries": 7,
+          "fetched_bodies": 6,
+          "unsuccessful_fetches": 1,
+          "distinct_body_urls": 5
+        }
+      },
+      {
+        "case": "fund-r1",
+        "run_id": "feng-team-793952-fund-r1",
+        "workflow": "TIMED_OUT",
+        "independent": "TIMED_OUT",
+        "elapsed_s": 390.04,
+        "state_sha256": "f0670515a4f7640d1671f523e2931efd4f0b5b3db7d202569d5269e123e73131",
+        "root_terminal_event": "evt-000133",
+        "outcome": "已消费偏好澄清；写作者导出配置合计 100% 的子产物；独立风控明确要求修改，客户未收到最终提案。",
+        "coordinator_attribution": "首次研究在已有正文后遇模型超时，Coordinator 将原因误写成搜索工具超时；并行成稿和风控意见均返回时只剩约 8.4 秒，未能修订并提交。",
+        "key_receipts_or_events": [
+          "req-000011",
+          "evt-000060",
+          "evt-000068",
+          "evt-000121",
+          "evt-000124",
+          "evt-000129"
+        ],
+        "verified_artifacts": [
+          {
+            "delivery_level": "child",
+            "id": "file-0d02b9aee8d4f6d79ec6511dd67a6ea7",
+            "version": 1,
+            "media_type": "text/markdown",
+            "bytes": 6378,
+            "sha256": "926ea7e48d72c83c3baa3bd69b8a55184204f574593451355b1d992e8df3ecd6"
+          }
+        ],
+        "children": {
+          "FAIL": 6,
+          "PASS": 2
+        },
+        "search_activity": {
+          "successful_queries": 2,
+          "fetched_bodies": 3,
+          "unsuccessful_fetches": 0,
+          "distinct_body_urls": 2
+        }
+      },
+      {
+        "case": "fund-r2",
+        "run_id": "feng-team-793952-fund-r2",
+        "workflow": "TIMED_OUT",
+        "independent": "TIMED_OUT",
+        "elapsed_s": 390.041,
+        "state_sha256": "bbd7bc990661aebc59954f079c342d7d74fccd8208775e23dc6a61529e10e9b9",
+        "root_terminal_event": "evt-000103",
+        "outcome": "两轮研究读到正文后均遇到模型超时，没有正式简报和可演示 HTML。",
+        "coordinator_attribution": "Coordinator 将两次模型超时误写为搜索超时，第三轮派工时余约 88.5 秒，两个角色接受后余约 40.5 秒。终态标注全局计时含人工等待，本轮实际没有人工请求。",
+        "key_receipts_or_events": [
+          "evt-000044",
+          "evt-000084",
+          "evt-000090",
+          "evt-000102",
+          "evt-000104"
+        ],
+        "verified_artifacts": [],
+        "children": {
+          "FAIL": 4,
+          "TIMED_OUT": 2
+        },
+        "search_activity": {
+          "successful_queries": 4,
+          "fetched_bodies": 4,
+          "unsuccessful_fetches": 0,
+          "distinct_body_urls": 3
+        }
+      }
+    ],
+    "comparison_793833": {
+      "report": "docs/reports/feng_team_mid_validation.json",
+      "report_sha256": "d3e6ddacebb4b77c1291aca40a99c67625717e9b3d31fed8b1858adfc842f1e3",
+      "tree": "f4dd4fef81f28df2fd6daba1a63b2e8f0926493f",
+      "independent_roots": {
+        "PASS": 2,
+        "FAIL": 2,
+        "TIMED_OUT": 2,
+        "UNDETERMINED": 0,
+        "NOT_ASSIGNED": 0
+      },
+      "independent_children": {
+        "PASS": 3,
+        "FAIL": 19,
+        "TIMED_OUT": 5,
+        "UNDETERMINED": 0
+      },
+      "children_denominator": 27,
+      "first_start_to_last_finish_s": 1594.68,
+      "case_outcomes": {
+        "software-r1": "PASS",
+        "software-r2": "PASS",
+        "newsroom-r1": "TIMED_OUT",
+        "newsroom-r2": "FAIL",
+        "fund-r1": "TIMED_OUT",
+        "fund-r2": "FAIL"
+      },
+      "interpretation": "旧轮单客户端预订和看板通过。旧轮新闻二与基金二在整题尚余约 256 秒、211 秒时提前终止；本轮四个超时均到达 390 秒题限。模型响应、派工和产物随运行变化，两个结果各属于自己的版本。"
+    },
+    "evidence": {
+      "directory": "runtime_data/feng-release-mid-GHPYIiN3",
+      "case_state_audit_sha256": "b77b7e04f6543e318b6e76b6fca2b0e487b07b1d2b7977c3b8ff049cf79682d6",
+      "machine_facts_sha256": "6becdd2159ed27b6e1ab7e2028b8ffd34c2c12738a35b096a6d647738f30f4fc",
+      "independent_content_sha256": "0ea1c6ae437566d29664603ba845a3e258cdfc784ffeb97991378a6a449f1726"
+    }
+  },
+  "release_validation": {
+    "job_id": 794037,
+    "code_tree": "63fb001dc277c3f10a3a8cd8ae6cb62048670038",
+    "source_commits": {
+      "feng": "7d089388005c8326bdb1ba267b5780191b58f1ea",
+      "research_review": "0615d8ad31fa9d2a5dc1813866469d61927a223a",
+      "coder_tools": "935abae8498346806a5b5e0229448af74a43556f"
+    },
+    "cpu": 2,
+    "memory_gb": 4,
+    "gpu": 0,
+    "limit_min": 60,
+    "method": "新发布的组合代码运行于同一 CPU allocation。六个原题仅作旧档读回或单请求离线重放。真实模型用于自拟无搜索任务。",
+    "retained_attempts": [
+      {
+        "tree": "46f251589f9aaac739dcc71e9a002032aa8496e4",
+        "feng": "48bd94275f89a78d7af073d8d398ac2cf9c239ab",
+        "offline": {
+          "passed": 3192,
+          "failed": 4,
+          "skipped": 7,
+          "junit_sha256": "83fce4552421d2e3f3f4cc95386e4c8733b6f92aac931a3832b43969398c2eb8"
+        },
+        "live_cases": 0,
+        "observed": "四个新合成用例只检查第一条 system 消息，实际该消息装载 JSON Schema。失败记录保留；测试修改为依据实际父任务中带来源的 observation 作重派。"
+      },
+      {
+        "tree": "63fb001dc277c3f10a3a8cd8ae6cb62048670038",
+        "feng": "7d089388005c8326bdb1ba267b5780191b58f1ea",
+        "offline": {
+          "passed": 3193,
+          "failed": 5,
+          "skipped": 7,
+          "junit_sha256": "7ced276a5f40eb7936203e5cc0b3f846d8305506f5c9509cd287b07dee512738"
+        },
+        "live_cases": 0,
+        "observed": "补充作业步骤未导出 PATH，受控 Git 子进程无法定位系统 git，四个审批用例与一个独立 Git 用例受影响。使用同一源码、显式导出可信系统 PATH 后复跑。",
+        "environment_correction_sha256": "b2de7757fa566afe7e0f3b9947eae738e5acb509a832702194826ad60b624562"
+      }
+    ],
+    "offline": {
+      "passed": 3198,
+      "failed": 0,
+      "skipped": 7,
+      "junit_sha256": "510bb3296a2ae5c1750c7cb287983745790158b68fe59676b6926a2fe0ec4e01",
+      "elapsed_s": 67.38,
+      "evidence": "794037-verified/pytest.xml"
+    },
+    "archives": {
+      "passed": true,
+      "new_model_requests": 0,
+      "official_tasks_reposted": 0,
+      "rows": [
+        {
+          "run_id": "feng-team-793952-software-r1",
+          "status": "DONE",
+          "elapsed_s": 121.99017000198364,
+          "raw_state_sha256": "88f401889bf98c9cfb1ee6b66c72a6d921bf919a78ff30f5221e8d11e05d2e45",
+          "refs_checked": [
+            {
+              "name": "index.html",
+              "artifact_id": "file-7de35e34fad77030b36bd393818133c1",
+              "version": 1,
+              "size": 8960,
+              "sha256": "4656805d3d4650b77718ce23740f95c6473785c09c370147d2cd10a88895386d"
+            },
+            {
+              "name": "README.md",
+              "artifact_id": "file-085a7d323ce8605df00e71575e065c20",
+              "version": 1,
+              "size": 2326,
+              "sha256": "64a1576eb02b2b2cd8465e5cdfb034f0b26e152d60beb6e6b5cc5268cc1fc299"
+            }
+          ]
+        },
+        {
+          "run_id": "feng-team-793952-software-r2",
+          "status": "TIMED_OUT",
+          "elapsed_s": 390.0395667552948,
+          "raw_state_sha256": "94d5bbe6412b49f87901a482ae10306cfe5cba200cb9023a6e15e71f15d23ec6",
+          "refs_checked": []
+        },
+        {
+          "run_id": "feng-team-793952-newsroom-r1",
+          "status": "DONE",
+          "elapsed_s": 335.24215745925903,
+          "raw_state_sha256": "ef3710383663f37eb1e5d6a9129bc4652b53e32061e98a34d75961865bcf293e",
+          "refs_checked": [
+            {
+              "name": "hkust-ai-report.md",
+              "artifact_id": "file-88657fa91d6f0264c89fd36bf14c123e",
+              "version": 1,
+              "size": 5252,
+              "sha256": "a368026f7c9abe7a0c018914de5144abec6eb704811e02b10600f3baffeec355"
+            }
+          ]
+        },
+        {
+          "run_id": "feng-team-793952-newsroom-r2",
+          "status": "TIMED_OUT",
+          "elapsed_s": 390.0806212425232,
+          "raw_state_sha256": "5d24fac0c22c137b98662741748accc382b5aab74b3a7061751b9bd7acce822d",
+          "refs_checked": []
+        },
+        {
+          "run_id": "feng-team-793952-fund-r1",
+          "status": "TIMED_OUT",
+          "elapsed_s": 390.04010701179504,
+          "raw_state_sha256": "f0670515a4f7640d1671f523e2931efd4f0b5b3db7d202569d5269e123e73131",
+          "refs_checked": []
+        },
+        {
+          "run_id": "feng-team-793952-fund-r2",
+          "status": "TIMED_OUT",
+          "elapsed_s": 390.04101729393005,
+          "raw_state_sha256": "bbd7bc990661aebc59954f079c342d7d74fccd8208775e23dc6a61529e10e9b9",
+          "refs_checked": []
+        }
+      ],
+      "cross_group_access_denied": 6,
+      "evidence_sha256": "8acb6f63445ffc4adc84ec8311464d87f3a59ca1f53595fa1068945b31d880f1"
+    },
+    "historical_faults": {
+      "short_ref_read": {
+        "run_id": "feng-team-793952-software-r2",
+        "request_id": "req-000064",
+        "event": "evt-000065",
+        "bound_task": "task-000044",
+        "caller": "coder",
+        "old_error": "TOOL_ERROR",
+        "corrected_route_ok": true,
+        "size": 2326,
+        "public_name": "README.md",
+        "version": 1,
+        "artifact_id": "file-085a7d323ce8605df00e71575e065c20",
+        "sha256": "64a1576eb02b2b2cd8465e5cdfb034f0b26e152d60beb6e6b5cc5268cc1fc299",
+        "state_sha256": "94d5bbe6412b49f87901a482ae10306cfe5cba200cb9023a6e15e71f15d23ec6"
+      },
+      "research_progress": [
+        {
+          "run_id": "feng-team-793952-newsroom-r1",
+          "state_sha256": "ef3710383663f37eb1e5d6a9129bc4652b53e32061e98a34d75961865bcf293e",
+          "observations": [
+            {
+              "task_id": "task-000011",
+              "child_status": "FAILED",
+              "completed_queries": 3,
+              "reads_with_body": 2,
+              "no_body_or_url_exposed": true,
+              "different_scope_no_counts": true
+            },
+            {
+              "task_id": "task-000063",
+              "child_status": "FAILED",
+              "completed_queries": 1,
+              "reads_with_body": 1,
+              "no_body_or_url_exposed": true,
+              "different_scope_no_counts": true
+            }
+          ]
+        },
+        {
+          "run_id": "feng-team-793952-newsroom-r2",
+          "state_sha256": "5d24fac0c22c137b98662741748accc382b5aab74b3a7061751b9bd7acce822d",
+          "observations": [
+            {
+              "task_id": "task-000011",
+              "child_status": "FAILED",
+              "completed_queries": 3,
+              "reads_with_body": 3,
+              "no_body_or_url_exposed": true,
+              "different_scope_no_counts": true
+            },
+            {
+              "task_id": "task-000068",
+              "child_status": "FAILED",
+              "completed_queries": 4,
+              "reads_with_body": 3,
+              "no_body_or_url_exposed": true,
+              "different_scope_no_counts": true
+            }
+          ]
+        },
+        {
+          "run_id": "feng-team-793952-fund-r1",
+          "state_sha256": "f0670515a4f7640d1671f523e2931efd4f0b5b3db7d202569d5269e123e73131",
+          "observations": [
+            {
+              "task_id": "task-000017",
+              "child_status": "FAILED",
+              "completed_queries": 2,
+              "reads_with_body": 3,
+              "no_body_or_url_exposed": true,
+              "different_scope_no_counts": true
+            },
+            {
+              "task_id": "task-000069",
+              "child_status": "FAILED",
+              "completed_queries": 0,
+              "reads_with_body": 0,
+              "no_body_or_url_exposed": true,
+              "different_scope_no_counts": true
+            }
+          ]
+        },
+        {
+          "run_id": "feng-team-793952-fund-r2",
+          "state_sha256": "bbd7bc990661aebc59954f079c342d7d74fccd8208775e23dc6a61529e10e9b9",
+          "observations": [
+            {
+              "task_id": "task-000011",
+              "child_status": "FAILED",
+              "completed_queries": 2,
+              "reads_with_body": 2,
+              "no_body_or_url_exposed": true,
+              "different_scope_no_counts": true
+            },
+            {
+              "task_id": "task-000051",
+              "child_status": "FAILED",
+              "completed_queries": 2,
+              "reads_with_body": 2,
+              "no_body_or_url_exposed": true,
+              "different_scope_no_counts": true
+            }
+          ]
+        }
+      ],
+      "old_snapshots_unchanged": true,
+      "new_role_steps": 0,
+      "new_model_requests": 0,
+      "passed": true,
+      "evidence_sha256": "be990e8ed87bb16e11e7826ca670e9b5f8d8e38ff506c0ab9cbf8ea44a3b22bc"
+    },
+    "role_deployment": {
+      "passed": true,
+      "host": "intel-01",
+      "model_network_calls": 0,
+      "launcher_sha256": "1cc44d6bfcb77cc48507680c16f9072832efc52a00b665d5f93317fb60f5dbb3",
+      "roles": {
+        "coordinator": {
+          "space_checks": {
+            "fixed_identity": true,
+            "own_sentinel": true,
+            "other_slot_sentinels_absent": true,
+            "host_only_sentinel_absent": true,
+            "private_writable_work": true,
+            "clean_env": true,
+            "private_namespaces": true,
+            "network_loopback_only": true,
+            "read_only_code_and_deps": true,
+            "fixed_import": true
+          },
+          "channel": {
+            "passed": true,
+            "kind": "accept",
+            "synthetic_model_calls": 0,
+            "error_code": null
+          }
+        },
+        "researcher": {
+          "space_checks": {
+            "fixed_identity": true,
+            "own_sentinel": true,
+            "other_slot_sentinels_absent": true,
+            "host_only_sentinel_absent": true,
+            "private_writable_work": true,
+            "clean_env": true,
+            "private_namespaces": true,
+            "network_loopback_only": true,
+            "read_only_code_and_deps": true,
+            "fixed_import": true
+          },
+          "channel": {
+            "passed": true,
+            "kind": "accept",
+            "synthetic_model_calls": 0,
+            "error_code": null
+          }
+        },
+        "coder": {
+          "space_checks": {
+            "fixed_identity": true,
+            "own_sentinel": true,
+            "other_slot_sentinels_absent": true,
+            "host_only_sentinel_absent": true,
+            "private_writable_work": true,
+            "clean_env": true,
+            "private_namespaces": true,
+            "network_loopback_only": true,
+            "read_only_code_and_deps": true,
+            "fixed_import": true
+          },
+          "channel": {
+            "passed": true,
+            "kind": "accept",
+            "synthetic_model_calls": 0,
+            "error_code": null
+          }
+        },
+        "reviewer": {
+          "space_checks": {
+            "fixed_identity": true,
+            "own_sentinel": true,
+            "other_slot_sentinels_absent": true,
+            "host_only_sentinel_absent": true,
+            "private_writable_work": true,
+            "clean_env": true,
+            "private_namespaces": true,
+            "network_loopback_only": true,
+            "read_only_code_and_deps": true,
+            "fixed_import": true
+          },
+          "channel": {
+            "passed": true,
+            "kind": "accept",
+            "synthetic_model_calls": 0,
+            "error_code": null
+          }
+        }
+      },
+      "report_sha256": "0b810528c180f2f2d9c8800fbe9572b28fdb6852b04ebf91f2d0cc2267aaf524"
+    },
+    "live_inventory": {
+      "frozen_criteria_passed": false,
+      "provider": "hkgai",
+      "ledger": {
+        "reservations": 14,
+        "returned_models": {
+          "t2_hkgai-v3_fp8_1m_e10": 13
+        },
+        "statuses": {
+          "ok": 13,
+          "timeout": 1
+        }
+      },
+      "rounds": [
+        {
+          "run_id": "stock-register-original",
+          "status": "DONE",
+          "passed": true,
+          "seconds": 49.087799310684204,
+          "state_sha256": "9aa4763e943cb998776398b0344f90ed18a05bb33fb7fa2c0b95f08103e60815",
+          "validated_file": {
+            "name": "register.txt",
+            "ref": {
+              "artifact_id": "file-52222e2894e54973ebac31a3e73689b2",
+              "media_type": "text/plain",
+              "sha256": "c4b9e4f5d482b71f4417fde29d2822ece2de5eff2913b5251c3716564dfa8b6d",
+              "version": 1
+            },
+            "sha256": "c4b9e4f5d482b71f4417fde29d2822ece2de5eff2913b5251c3716564dfa8b6d",
+            "size": 2156
+          },
+          "checks": {
+            "coder_delivered_matching_file": true,
+            "file_matches_oracle": true,
+            "network_search_disabled": true,
+            "no_search_or_external_publish": true,
+            "real_hkgai_receipt": true,
+            "root_done": true
+          },
+          "successful_pinned_reads": [],
+          "literal_edits": [],
+          "ledger": {
+            "reservations": 6,
+            "returned_models": {
+              "t2_hkgai-v3_fp8_1m_e10": 6
+            },
+            "statuses": {
+              "ok": 6
+            }
+          }
+        },
+        {
+          "run_id": "stock-register-revision",
+          "status": "DONE",
+          "passed": false,
+          "seconds": 165.00886702537537,
+          "state_sha256": "1fae8cff568ac9d27a3f25591a5c8a83b027a3bafa5b1680af88f830ed53ce09",
+          "validated_file": {
+            "name": "register.txt",
+            "ref": {
+              "artifact_id": "file-cb54260cd0b5f0cc60b04cb206bbc16a",
+              "media_type": "text/plain",
+              "sha256": "9e423a794c03a4f69c3e0e1a51864bd26312c01dd6a8e9c8eaecee809c6433b6",
+              "version": 1
+            },
+            "sha256": "9e423a794c03a4f69c3e0e1a51864bd26312c01dd6a8e9c8eaecee809c6433b6",
+            "size": 2156
+          },
+          "checks": {
+            "coder_delivered_matching_file": true,
+            "file_matches_oracle": true,
+            "literal_edit_on_assigned_base": true,
+            "network_search_disabled": true,
+            "no_search_or_external_publish": true,
+            "old_contents_unchanged": true,
+            "real_hkgai_receipt": true,
+            "real_pinned_file_read": false,
+            "root_done": true,
+            "versions_are_distinct": true
+          },
+          "successful_pinned_reads": [],
+          "literal_edits": [
+            "req-000019"
+          ],
+          "ledger": {
+            "reservations": 8,
+            "returned_models": {
+              "t2_hkgai-v3_fp8_1m_e10": 7
+            },
+            "statuses": {
+              "ok": 7,
+              "timeout": 1
+            }
+          }
+        }
+      ],
+      "assessment": "两次正式交付的字节均正确。修订时 files.write 以原版基准执行单处替换，随后读取新版。Coder 缺少单独读取旧版的 files.read 回执，冻结的第二轮审计项失败。",
+      "evidence_sha256": "b0387000f730234300b9b6d82d79c785370f6a74e7a03aab91d0e99646b4e683"
+    },
+    "live_two_desk_design": {
+      "run_id": "two-desk-intake",
+      "independent_status": "PASS",
+      "scope": "应需求方只评部署与验收设计。",
+      "input_sha256": "4ea978817ca4811c64ffc5a7688d8b1abcddb6c9bd2aa31fb32caaf794de716e",
+      "source_sha256": "69c13d1462f3fc1d5dcecccf91685217823c7744e56beb71b8a222d5db801769",
+      "state_sha256": "97fda28b0dcb5df034218c80748128d2fa56997d26ab3d403d5c1d55444b7717",
+      "delivery": {
+        "bytes": 4449,
+        "name": "design-doc.md",
+        "ref": {
+          "artifact_id": "file-a7642ae51562fcbebaa5c78df79a88cc",
+          "media_type": "text/markdown",
+          "sha256": "73bb72b71f4ece86b32b2cd7ee668a0712d25ead0b1f306e5d531881c6ab58f0",
+          "version": 1
+        }
+      },
+      "checks": {
+        "two_independent_clients": "第 1、2 节确认两处柜台使用各自终端和浏览器配置，指向同一权威记录。",
+        "cross_client_visibility": "第 3(b) 项要求一端成功后，另一端刷新并能读出相同的样品、领取人和时间。",
+        "single_winner": "第 2(3) 项指定按样品标识做服务器端原子领取；第 3(a) 项要求两端同时提交只有一端成功，另一端看到已领取。",
+        "accepted_shared_scope": "代理答复保留两终端同时工作，每个样品只能领取一次。生产者和审查者的任务均保留这一限制。"
+      },
+      "elapsed_s": 130.92302989959717,
+      "proxy_clarifications": 1,
+      "role_states": {
+        "coordinator": "DONE",
+        "researcher": "DONE",
+        "coder": "DONE",
+        "reviewer": "DONE"
+      },
+      "ledger": {
+        "reservations": 11,
+        "statuses": {
+          "ok": 11
+        }
+      },
+      "assessment": "人工阅读正式交付版本并查验文件摘要。实际检验对象是设计和验收步骤。",
+      "raw_check_sha256": "d7f1cf7aa5ce7ad5040508ca38f877572c5f3a0a4752a80278ef9e2a63d8064a"
+    },
+    "evidence_directory": "feng-release-final-794037",
+    "accounting_scope": "HKGAI 账本记录预留与返回；服务端余额、收费和官方成绩未测。",
+    "live_independent_read_followup": {
+      "kind": "new synthetic read-before-write audit assignment",
+      "run_id": "stock-register-winter-audit",
+      "seconds": 51.47549271583557,
+      "state_sha256": "4d50c5a680357acc89ab159f5754b4e0df09b94deafa998bdd1ddf0ad8179474",
+      "status": "DONE",
+      "passed": true,
+      "checks": {
+        "delivered_by_that_coder": true,
+        "done": true,
+        "no_search_or_publish": true,
+        "old_version_intact": true,
+        "one_literal_edit_on_matching_base": true,
+        "public_exact_new_bytes": true,
+        "real_hkgai_receipt": true,
+        "same_assigned_coder_read_before_edit": true,
+        "search_disabled": true,
+        "separate_authorized_prior_read": true
+      },
+      "expected_bytes": 2156,
+      "expected_sha256": "128e6c9b025b83ce410765f7cb6eaaf87b4caf0e3e4a96c4a90769635a2e0b1f",
+      "public_input": {
+        "artifact_id": "file-cb54260cd0b5f0cc60b04cb206bbc16a",
+        "media_type": "text/plain",
+        "sha256": "9e423a794c03a4f69c3e0e1a51864bd26312c01dd6a8e9c8eaecee809c6433b6",
+        "version": 1
+      },
+      "validated_edits": [
+        {
+          "bytes": 2156,
+          "receipt_event": "evt-000030",
+          "request_id": "req-000029",
+          "scope": "group:warehouse-document-handoff",
+          "seq": 18,
+          "sha256": "128e6c9b025b83ce410765f7cb6eaaf87b4caf0e3e4a96c4a90769635a2e0b1f",
+          "source_sha256": "9e423a794c03a4f69c3e0e1a51864bd26312c01dd6a8e9c8eaecee809c6433b6",
+          "task_id": "task-000011"
+        }
+      ],
+      "validated_reads": [
+        {
+          "bytes": 2156,
+          "receipt_event": "evt-000020",
+          "request_id": "req-000019",
+          "scope": "group:warehouse-document-handoff",
+          "seq": 12,
+          "sha256": "9e423a794c03a4f69c3e0e1a51864bd26312c01dd6a8e9c8eaecee809c6433b6",
+          "task_id": "task-000011"
+        }
+      ],
+      "ledger": {
+        "reservations": 9,
+        "statuses": {
+          "ok": 9
+        }
+      },
+      "criteria_sha256": "04557fd34f30755e0360ea94f546f971a14c90199323f89a3acdd70aed63aace",
+      "report_sha256": "a914082886551a7bfba3d07ca84bf3d03b124a2a6c3a46090673f01ef68013f3",
+      "scope": "自拟后继任务另改一处文字，要求显式先读旧版再写；保留上一任务缺少独立读回执的原判。"
+    },
+    "aggregate_live_ledger": {
+      "reservations": 34,
+      "ok": 33,
+      "timeout": 1,
+      "scope": "库存两轮、双柜台设计及库存后继审计，真实 HKGAI。"
+    },
+    "slurm_accounting": {
+      "job": "794037",
+      "state": "FAILED",
+      "exit_code": "1:0",
+      "elapsed_s": 1103,
+      "steps": {
+        "794037.8": "FAILED; five Git tests without an exported PATH",
+        "794037.11": "FAILED; full suite passed, inventory exact bytes passed, one independent prior-read receipt missing, two-desk design passed",
+        "794037.12": "COMPLETED; independent read-before-edit follow-up passed"
+      },
+      "assessment": "保留第一次批脚本失败与一次真实审计缺项。依据各项产物、回执和判定报告验收。",
+      "receipt_sha256": "45ad0bcdf2a12b93b284be72c86436f1d6509d643cd4839224ab5e6f069afe7b"
+    }
+  }
+}

@@ -8,6 +8,8 @@ ARIN 5202 · Evolutionary Multi-Agent Collaboration System
 
 Coordinator 在老师六道原题上的交接前实跑、失败与自拟复核见 [Mid Test 专项验收](docs/reports/FENG_COORDINATOR_MID_TEST.md)。
 
+组员 B 搭建展示 CLI 时，从[Coordinator 与公共框架交接](docs/handoffs/FENG_COORDINATOR_HANDOFF.md)获取组合版本、验收结果和调用示例。
+
 ## Role B v5 · Researcher 与 Reviewer
 
 v5 基于期中六题优化了 Researcher 的本地资料引用、表格计算和 Reviewer 的证据核对。期末演示使用课程 HKGAI 模型 `t2_hkgai-v3_fp8_1m_e10`，可通过 `source_mode="local_only"` 让两个角色只使用题干和随题材料。[英文接入与运行说明](docs/reports/course_final_hkgai/OPERATIONS.md)

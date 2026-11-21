@@ -48,7 +48,8 @@ class PhaseToolGateway:
     real_artifacts = True
     isolation_verified = False
 
-    def __init__(self, data_dir, *, network=False, search=None, code_runner=None, local_policy_hash=None):
+    def __init__(self, data_dir, *, network=False, search=None, code_runner=None,
+                 local_policy_hash=None, publication_target=None):
         self.data_dir = Path(data_dir).resolve()
         self.root = self.data_dir / "integration-tools"
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -58,6 +59,9 @@ class PhaseToolGateway:
             and isinstance(getattr(code_runner, "verification_id", None), str)
             and code_runner.verification_id.strip() and callable(getattr(code_runner, "run_snapshot", None))) else None
         self.bound = {}
+        self.publication_target = publication_target
+        self.prepared_publications = {}
+        self.claim_publication = None
         self.contexts = {}
         self.search = (search or ResearchSearchTools()) if network and local_policy_hash is None else None
         self.local_policy_hash = local_policy_hash
@@ -68,6 +72,8 @@ class PhaseToolGateway:
             tools += ["files.write", "files.delete", "artifacts.export"]
         if self.search is not None and role in {"researcher", "reviewer"}:
             tools += ["search.query", "search.fetch"]
+        if self.publication_target is not None and role == "coder":
+            tools += ["git.prepare", "git.publish"]
         if self.code_runner is not None and role in {"coder", "reviewer"}:
             tools.append("code.test")
             if role == "coder":
@@ -177,8 +183,6 @@ class PhaseToolGateway:
         return ref.model_dump()
 
     def _export(self, request, workspace, names):
-        if not isinstance(names, list) or not 1 <= len(names) <= 16 or len(set(names)) != len(names):
-            raise ValueError("Export requires 1 to 16 distinct paths.")
         for name in names:
             self._file(workspace, name, require=True)
         refs = []
@@ -267,6 +271,47 @@ class PhaseToolGateway:
             raise PermissionError("Exact artifact version was not assigned to this task.")
         return ref, self.inspect(ref, key[2])
 
+    def _read_input(self, args, key):
+        raw = args.get("artifact_ref", args.get("ref"))
+        if isinstance(raw, str):
+            # Only inspect the references already granted to this exact task.
+            pinned = (json.loads(value) for value in self.bound[key])
+            matches = [ref for ref in pinned if ref["artifact_id"] == raw]
+            if not matches:
+                raise PermissionError("The requested artifact was not assigned")
+            if len(matches) != 1:
+                raise ValueError("VERSION_CONFLICT")
+            raw = matches[0]
+        return self._input({"artifact_ref": raw}, key)
+
+    def _edit_content(self, args, key, files):
+        edit = args["edit"]
+        if ("content" in args or not isinstance(edit, dict) or set(edit) != {"old", "new"}
+                or not isinstance(edit["old"], str) or not edit["old"] or not isinstance(edit["new"], str)):
+            raise ValueError("Invalid literal edit")
+        base = args.get("base_ref")
+        if base is not None:
+            if args.get("mode", "create") != "create":
+                raise ValueError("An assigned base is only valid when creating a new file")
+            pinned, existing = self._input({"artifact_ref": base}, key)
+            supplied_hash = args.get("expected_hash", args.get("expected_sha256"))
+            if supplied_hash is not None and supplied_hash != pinned.sha256:
+                raise ValueError("VERSION_CONFLICT")
+            original = next(iter(existing.values()))
+        else:
+            if args.get("mode") != "update":
+                raise ValueError("An existing workspace file requires update mode")
+            prior = files.read(args["path"])
+            if prior["truncated"] or args.get("expected_hash", args.get("expected_sha256")) != prior["sha256"]:
+                raise ValueError("VERSION_CONFLICT")
+            original = prior["text"]
+            if hashlib.sha256(original.encode()).hexdigest() != prior["sha256"]:
+                raise ValueError("Literal edits require UTF-8 text")
+        location = original.find(edit["old"])
+        if location < 0 or original.rfind(edit["old"]) != location:
+            raise ValueError("Edit must match one literal location")
+        return original.replace(edit["old"], edit["new"], 1)
+
     def _code(self, request, key):
         args = request.arguments
         proposed = args.get("artifact_refs", [])
@@ -327,6 +372,25 @@ class PhaseToolGateway:
                 return result(err=ErrorInfo(code="SANDBOX_UNAVAILABLE", message="A verified execution sandbox is required."))
             if tool not in self.catalog(request.caller):
                 raise PermissionError("Tool is not enabled for this role.")
+            if tool == "git.prepare":
+                refs = args.get("artifact_refs")
+                if set(args) != {"artifact_refs"} or not isinstance(refs, list) or not 1 <= len(refs) <= 16:
+                    raise ValueError("Select 1 to 16 authorized artifact versions")
+                inputs = [self._input({"ref": ref}, key) for ref in refs]
+                seconds = self.contexts[key][1].remaining_budget.remaining_seconds
+                action = self.publication_target.prepare(request, inputs, seconds=seconds)
+                self.prepared_publications[request.request_id] = action
+                return result({"action_ref": action.action_ref, "status": "PREPARED"})
+            if tool == "git.publish":
+                if (set(args) - {"action_ref"} or ("action_ref" in args and not isinstance(args["action_ref"], str))
+                        or self.claim_publication is None):
+                    raise PermissionError("Publication requires a controller-approved action")
+                authorized = self.claim_publication(request, args.get("action_ref"))
+                seconds = self.contexts[key][1].remaining_budget.remaining_seconds
+                published = self.publication_target.publish(authorized, seconds=seconds)
+                error = (None if published["status"] == "VERIFIED" else ErrorInfo(
+                    code="PUBLICATION_UNKNOWN", message="Remote outcome unknown; reconcile before further publication."))
+                return result(published, err=error)
             if tool in {"code.test", "code.run"}:
                 return self._code(request, key)
             if tool.startswith("search."):
@@ -334,9 +398,18 @@ class PhaseToolGateway:
             workspace = self._workspace(request)
             files = WorkspaceFiles(workspace)
             if tool == "artifacts.export":
-                refs = self._export(request, workspace, args["paths"])
+                # Some scenario personas use the single-file form from files.read/write.
+                # Normalize it only when the canonical list is absent.
+                names = args["paths"] if "paths" in args else [args.get("path")]
+                if (not isinstance(names, list) or not 1 <= len(names) <= 16
+                        or not all(isinstance(name, str) and name.strip() for name in names)
+                        or len(set(names)) != len(names)):
+                    return result(err=ErrorInfo(code="TOOL_ERROR", recoverable=True,
+                        message='Use artifacts.export with {"paths":["relative/name.md"]}; '
+                                'provide 1 to 16 distinct workspace file names.'))
+                refs = self._export(request, workspace, names)
                 rows = [r.model_dump(mode="json") for r in refs]
-                return result({"paths": args["paths"], "file_sha256": dict(zip(args["paths"], [r.sha256 for r in refs])),
+                return result({"paths": names, "file_sha256": dict(zip(names, [r.sha256 for r in refs])),
                                "artifact_refs": rows,
                                **({"artifact_ref": rows[0]} if len(rows)==1 else {})}, refs=refs)
             if tool == "artifacts.import":
@@ -365,7 +438,12 @@ class PhaseToolGateway:
                 if type(limit) is not int or not 1 <= limit <= 262144:
                     raise ValueError("Read limit must be between 1 and 262144 bytes.")
                 if args.get("artifact_ref") is not None or args.get("ref") is not None:
-                    ref, content = self._input(args, key)
+                    try:
+                        ref, content = self._read_input(args, key)
+                    except ValueError as error:
+                        code = "VERSION_CONFLICT" if str(error) == "VERSION_CONFLICT" else "TOOL_ERROR"
+                        return result(err=ErrorInfo(code=code, recoverable=True,
+                            message="Use the exact assigned artifact_ref with artifact_id, version, sha256 and media_type."))
                     name, text = next(iter(content.items()))
                     if "path" in args and args["path"] != name:
                         raise PermissionError("Requested path is not the bound artifact file.")
@@ -381,7 +459,16 @@ class PhaseToolGateway:
             self._file(workspace, name)
             expected = args.get("expected_hash", args.get("expected_sha256"))
             if tool == "files.write":
-                text = args["content"]
+                if "edit" in args:
+                    try:
+                        text = self._edit_content(args, key, files)
+                    except ValueError as error:
+                        code = "VERSION_CONFLICT" if str(error) == "VERSION_CONFLICT" else "TOOL_ERROR"
+                        return result(err=ErrorInfo(code=code, recoverable=True,
+                            message="Use one unique literal edit {old,new}. Create from an assigned base_ref "
+                                    "or update a workspace file using its current expected_hash."))
+                else:
+                    text = args["content"]
                 if not isinstance(text, str) or len(text.encode()) > 1024*1024:
                     raise ValueError("File writes require at most one MiB of UTF-8 text.")
                 mode = args.get("mode", "create")

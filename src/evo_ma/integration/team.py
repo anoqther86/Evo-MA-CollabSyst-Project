@@ -1,6 +1,7 @@
 """Run registered teammate implementations against one authenticated, bounded task."""
 
 from copy import deepcopy
+import re
 import time
 
 from pydantic import ValidationError
@@ -10,7 +11,7 @@ from evo_ma.agents.researcher.local_release import team_report_paths
 from evo_ma.agents.reviewer import ReviewerAgentV4
 from evo_ma.agents.reviewer.code_review import code_task
 from evo_ma.contracts import (
-    AgentReply, AgentServices, ErrorInfo, ModelUsage, RoleExecutionRequest, RoleExecutionResult,
+    ROLES, AgentReply, AgentServices, ErrorInfo, ModelUsage, RoleExecutionRequest, RoleExecutionResult,
     ToolResult, canonical_json, validate_reply,
 )
 from evo_ma.runtime.fakes import _RoleDeadline, _RoleStepTimeout, _TimerUnavailable
@@ -101,6 +102,23 @@ def build_team_registry(coordinator, persona, *, actors=None, source_mode="web")
     return registry
 
 
+def model_transport_failure(model, result, execution_id):
+    """Capture the controller transport marker while handling this exact call's response."""
+    if result.ok or result.provider != "hkgai" or result.usage.calls < 1 or result.error is None:
+        return None
+    marker = getattr(model, "last_transport_error", None)
+    if not isinstance(marker, str):
+        return None
+    expected = {"TIMEOUT"} if marker == "timeout" else {"MODEL_ERROR"}
+    if marker == "output_truncated":
+        expected.add("BUDGET_EXCEEDED")
+    known = {"timeout", "output_truncated", "transport_error", "protocol_error", "invalid_json"}
+    if result.error.code not in expected or (marker not in known and not re.fullmatch(r"http_[1-5][0-9]{2}", marker)):
+        return None
+    return {"source": "model_transport", "provider": result.provider, "error_code": result.error.code,
+            "cause": marker, "execution_id": execution_id}
+
+
 class _BoundModel:
     """Decorate specialist prompts with the selected scenario and meter this step only."""
     def __init__(self, model, request, tools):
@@ -109,6 +127,7 @@ class _BoundModel:
         self.tools = tools
         self.usage = ModelUsage()
         self.material_specialist = False
+        self.failure = None
 
     def generate_json(self, messages, schema, budget):
         # The author's critic and the reviewer's evidence checks have their own
@@ -136,6 +155,7 @@ class _BoundModel:
             else:
                 messages = self._actor_messages(messages)
         response = self.model.generate_json(messages, schema, budget)
+        self.failure = model_transport_failure(self.model, response, self.request.execution_id)
         if (schema is _OFFER_SCHEMA and response.ok and isinstance(response.content, dict)
                 and set(response.content) == {"kind", "payload"}):
             response = response.model_copy(update={"content": {**response.content,
@@ -180,6 +200,14 @@ class _BoundModel:
                   + ", ".join(self.tools) + ". Read assigned artifacts with files.read({artifact_ref: <exact ref>}). "
                     "A successful export yields one immutable reference per file."
                     " Plain data deliverables can be inspected directly and submitted with their receipts.")
+        if "artifacts.export" in self.tools:
+            header += ' Export workspace files with artifacts.export({"paths":["relative/name.md"]}).'
+        if task.assigned_agent in {"coder", "reviewer"}:
+            header += (" Code execution applies only to authorized immutable snapshots." if "code.test" in self.tools
+                       else " This actor has no execution receipt; label inspection-only findings accordingly.")
+        if "git.prepare" in self.tools:
+            header += (' Prepare a publication with git.prepare({"artifact_refs":[<exact ref>]}). The controller '
+                       'will request human approval. Only after it is granted, call git.publish with its action_ref.')
         scoped = list(messages)
         if scoped and scoped[0].get("role") == "system" and isinstance(scoped[0].get("content"), str):
             scoped[0] = {**scoped[0], "content": header + "\n\n" + scoped[0]["content"]}
@@ -198,13 +226,16 @@ class TeamBackend:
     """Execute fixed team Python in the controller process; this grants no OS isolation."""
     isolation_verified = False
 
-    def __init__(self, registry, model, gateway, *, mode):
+    def __init__(self, registry, model, gateway, *, mode, coordinator_catalogs=None):
         if mode not in {"mock", "real"}:
             raise ValueError("Unknown model transport mode.")
         self.registry, self.model, self.gateway, self.mode = registry, model, gateway, mode
+        self.coordinator_catalogs = coordinator_catalogs
         self.cancelled = set()
+        self.last_model_failure = None
 
     def run_role(self, request):
+        self.last_model_failure = None
         started = time.monotonic()
         request = RoleExecutionRequest.model_validate(request)
         task, context = request.task, request.context
@@ -232,7 +263,10 @@ class TeamBackend:
                     isinstance(agent, ResearcherAgentV4) or isinstance(agent, ReviewerAgentV4) and task.task_kind == "review")
                 role_context = context
                 if task.assigned_agent == "coordinator":
-                    catalogs = {slot: self.gateway.catalog(slot) for slot in ("coordinator", "researcher", "coder", "reviewer")}
+                    slots = context.scenario.get("participants", ROLES)
+                    catalogs = self.coordinator_catalogs
+                    if catalogs is None:
+                        catalogs = {slot: self.gateway.catalog(slot) for slot in ROLES if slot in slots}
                     role_context = context.model_copy(update={"scenario": {**context.scenario,
                                                                            "team_tool_access": catalogs}})
                 if model.material_specialist:
@@ -250,6 +284,7 @@ class TeamBackend:
                 reply = validate_reply(agent.step(task, role_context, services), task, context)
             if time.monotonic()-started > remaining:
                 return outcome(code="TIMEOUT", message="Role step exceeded its deadline.")
+            self.last_model_failure = model.failure
             return outcome(reply=reply)
         except (_RoleStepTimeout, TimeoutError):
             return outcome(code="TIMEOUT", message="Role step exceeded its deadline.")

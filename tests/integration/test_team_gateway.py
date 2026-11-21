@@ -27,6 +27,25 @@ def call(gateway, task_input, tool, args):
         tool_name=tool, arguments=args))
 
 
+def test_single_file_export_recovers_the_same_scoped_version(tmp_path):
+    gateway = PhaseToolGateway(tmp_path)
+    author = task()
+    gateway.bind_task(author)
+    name = "draft.md"
+    assert call(gateway, author, "files.write", {"path": name, "content": "Draft"}).ok
+    single = call(gateway, author, "artifacts.export", {"path": name, "media_type": "text/html"})
+    canonical = call(gateway, author, "artifacts.export", {"paths": [name]})
+    assert single.ok and canonical.ok
+    assert single.data == canonical.data and single.artifact_refs == canonical.artifact_refs
+    assert single.artifact_refs[0].media_type == "text/markdown"
+    reviewer = task("reviewer")
+    gateway.bind_task(reviewer)
+    assert call(gateway, reviewer, "artifacts.export", {"path": name}).error.code == "PERMISSION_DENIED"
+    assert not call(gateway, author, "artifacts.export", {"path": "../draft.md"}).ok
+    malformed = call(gateway, author, "artifacts.export", {"paths": [name, {}]})
+    assert not malformed.ok and malformed.error.recoverable and '"paths"' in malformed.error.message
+
+
 def test_artifact_versions_survive_new_process_and_require_assignment(tmp_path):
     gateway = PhaseToolGateway(tmp_path)
     producer = task()
@@ -287,3 +306,52 @@ def test_contract_diagnostic_excludes_model_payload_values_and_arbitrary_field_n
     assert outcome.error.code == "INVALID_REPLY"
     assert "tool_name" in outcome.error.message
     assert "secret-field" not in outcome.error.message and "private-model-content" not in outcome.error.message
+
+
+def test_short_read_ids_resolve_only_one_assigned_version_and_never_authorize_writes(tmp_path):
+    gateway = PhaseToolGateway(tmp_path)
+    author = task()
+    gateway.bind_task(author)
+    name = "sequence.md"
+    assert call(gateway, author, "files.write", {"path": name, "content": "first"}).ok
+    first = call(gateway, author, "artifacts.export", {"paths": [name]}).artifact_refs[0]
+    assert call(gateway, author, "files.write", {"path": name, "content": "second", "mode": "update",
+                                                "expected_hash": first.sha256}).ok
+    second = call(gateway, author, "artifacts.export", {"paths": [name]}).artifact_refs[0]
+    reader = task("coder", run="following", refs=[first])
+    gateway.bind_task(reader)
+    assert call(gateway, reader, "files.read", {"artifact_ref": first.artifact_id}).data["text"] == "first"
+    assert not call(gateway, reader, "artifacts.import", {"artifact_ref": first.artifact_id}).ok
+    assert call(gateway, reader, "files.read", {"artifact_ref": "not-assigned"}).error.code == "PERMISSION_DENIED"
+    reader = task("coder", run="following", refs=[first, second])
+    gateway.bind_task(reader)
+    ambiguous = call(gateway, reader, "files.read", {"artifact_ref": second.artifact_id})
+    assert not ambiguous.ok and ambiguous.error.code == "VERSION_CONFLICT" and ambiguous.error.recoverable
+    assert call(gateway, reader, "files.read", {"artifact_ref": second.model_dump()}).data["text"] == "second"
+
+
+def test_literal_changes_use_assigned_base_and_exact_workspace_version(tmp_path):
+    gateway = PhaseToolGateway(tmp_path)
+    author = task()
+    gateway.bind_task(author)
+    name = "release.txt"
+    initial = "heading\r\nmode=alpha\r\nfooter\r\n"
+    assert call(gateway, author, "files.write", {"path": name, "content": initial}).ok
+    base = call(gateway, author, "artifacts.export", {"paths": [name]}).artifact_refs[0]
+    editor = task("coder", run="edits", refs=[base])
+    gateway.bind_task(editor)
+    create = {"base_ref": base.model_dump(), "path": name, "edit": {"old": "alpha", "new": "beta"}}
+    first = call(gateway, editor, "files.write", create)
+    assert first.ok and not call(gateway, editor, "files.write", create).ok
+    bad_hash = {"path": name, "mode": "update", "expected_hash": base.sha256,
+                "edit": {"old": "heading", "new": "title"}}
+    assert call(gateway, editor, "files.write", bad_hash).error.code == "VERSION_CONFLICT"
+    pinned = {**bad_hash, "expected_hash": first.data["sha256"]}
+    for bad_edit in ({"old": "", "new": "x"}, {"old": "\r\n", "new": "x"}, {"old": "missing", "new": "x"}):
+        assert not call(gateway, editor, "files.write", {**pinned, "edit": bad_edit}).ok
+    assert call(gateway, editor, "files.write", pinned).ok
+    assert call(gateway, editor, "files.read", {"path": name}).data["text"] == initial.replace("alpha", "beta").replace("heading", "title")
+    assert call(gateway, editor, "files.read", {"artifact_ref": base.model_dump()}).data["text"] == initial
+    stranger = task("coder", run="other", scope="group:elsewhere")
+    gateway.bind_task(stranger)
+    assert call(gateway, stranger, "files.write", create).error.code == "PERMISSION_DENIED"

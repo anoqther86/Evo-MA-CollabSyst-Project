@@ -20,7 +20,7 @@ from langsmith import tracing_context
 
 from evo_ma.contracts import (
     AgentContext, ArtifactRef, BoundToolRequest, Budget, HumanReply,
-    PreparedAction, RoleExecutionRequest, TaskInput, validate_reply,
+    PreparedAction, RoleExecutionRequest, TaskInput, canonical_json, validate_reply,
 )
 from evo_ma.runtime.store import StateStore, safe_id
 
@@ -146,6 +146,15 @@ class Dispatcher:
                 raise ValueError("NOT_FOUND or VERSION_CONFLICT: artifact")
             if scope not in stored["scopes"]:
                 raise ValueError("PERMISSION_DENIED: artifact scope")
+
+    def _grant_ref(self, ref, source_scope, target_scope):
+        """Mirror each authorized immutable version into the target scope."""
+        self._check_refs([ref], source_scope)
+        manifest = self.state["artifacts"][f"{ref['artifact_id']}:{ref['version']}"]
+        if source_scope != target_scope and manifest.get("artifact_io") == "gateway":
+            self._active_tools.authorize_scope(ref, source_scope, target_scope)
+        if target_scope not in manifest["scopes"]:
+            manifest["scopes"].append(target_scope)
 
     def _observation(self, task, request_id, typ, status, payload, evidence=None):
         task["observations"].append({"request_id": request_id, "type": typ, "status": status,
@@ -528,12 +537,16 @@ class Dispatcher:
             self._observation(task, request["request_id"], "tool", "success" if result.ok else "error", request["result"], [event])
             task["pending_request_id"] = None
             task["status"] = "READY"
+            self._after_tool(task, request, result)
         except Exception as exc:
             request["status"] = "FAILED"
             self._observation(task, request["request_id"], "tool", "error", {"code": "TOOL_ERROR", "message": str(exc)})
             task["pending_request_id"] = None
             task["status"] = "READY"
         self._save()
+
+    def _after_tool(self, task, request, result):
+        """Team tools can bind a prepared external action before the receipt is saved."""
 
     @staticmethod
     def _validate_human(reply, state):
@@ -546,7 +559,7 @@ class Dispatcher:
             raise ValueError("Human request expired")
         if request["payload"]["question_type"] == "approval":
             if reply.decision == "approve" and reply.provenance == "proxy-rehearsal":
-                raise ValueError("Rehearsal proxies cannot authorize a prepared action")
+                raise ValueError("Rehearsal proxy replies cannot authorize a prepared action")
             if reply.decision is None or reply.answer is not None:
                 raise ValueError("Approval requires a decision")
             action = state["actions"][request["payload"]["action_ref"]]
@@ -593,10 +606,12 @@ class Dispatcher:
                     action = self.state["actions"][request["payload"]["action_ref"]]
                     action["status"] = "APPROVED" if reply.decision == "approve" else "DENIED"
                     if reply.decision == "approve" and action["action"]["kind"] == "share":
-                        scope = "share:" + request["request_id"]
+                        # Request IDs repeat across runs; role memory is indexed by scope.
+                        binding = canonical_json([self.state["run_id"], request["request_id"]])
+                        scope = "share:" + hashlib.sha256(binding.encode()).hexdigest()
                         self.state["scopes"][scope] = ["human", task["input"]["assigned_agent"], action["action"]["recipient"]]
                         for ref in action["action"]["artifact_refs"]:
-                            self.state["artifacts"][f"{ref['artifact_id']}:{ref['version']}"]["scopes"].append(scope)
+                            self._grant_ref(ref, request["scope_id"], scope)
                         self._delegate(task, action["action"]["details"]["delegate"], approved_scope=scope)
                 event_id = self._event("human_reply", request["task_id"], request["scope_id"], request_id=reply.request_id,
                                        decision=reply.decision, provenance=reply.provenance)
@@ -648,15 +663,17 @@ class Dispatcher:
                 if parent_id:
                     parent = self.state["tasks"][parent_id]
                     request_id = task["parent_request_id"] or self._id("req")
-                    for ref in task["artifact_refs"]:
-                        manifest = self.state["artifacts"][f"{ref['artifact_id']}:{ref['version']}"]
-                        if parent["input"]["scope_id"] not in manifest["scopes"]:
-                            manifest["scopes"].append(parent["input"]["scope_id"])
+                    child_scope, parent_scope = task["input"]["scope_id"], parent["input"]["scope_id"]
+                    returned_refs = task["artifact_refs"] if task["status"] == "DONE" or child_scope == parent_scope else []
+                    if child_scope != parent_scope:
+                        for ref in returned_refs:
+                            self._grant_ref(ref, child_scope, parent_scope)
                     self._observation(parent, request_id, "child", "success" if task["status"] == "DONE" else "error",
                         {"task_id": task["input"]["task_id"], "status": task["status"], "summary": task["summary"],
-                         "artifact_refs": task["artifact_refs"], "error": task.get("error")})
-                    if request_id in self.state["requests"]:
-                        self.state["requests"][request_id]["status"] = "DONE"
+                         "artifact_refs": returned_refs, "error": task.get("error")})
+                    request = self.state["requests"].get(request_id)
+                    if request is not None and request["status"] != "DECLINED":
+                        request["status"] = "DONE"
                     if task["status"] != "DONE" and parent["status"] == "WAITING_CHILD":
                         parent["status"] = "READY"
                 task["notified"] = True
