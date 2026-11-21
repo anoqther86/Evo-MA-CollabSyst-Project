@@ -45,6 +45,8 @@ class ScriptedAgent:
         if isinstance(value, str):
             if value in {"$TASK_ID", "TASK_ID"}:
                 return task.task_id
+            if value == "$CURRENT_ACCEPTANCE_TEXT":
+                return "\n".join(task.acceptance)
             if value == "$FIRST_INPUT" and task.inputs:
                 return task.inputs[0].model_dump(mode="json")
             if value == "$INPUTS":

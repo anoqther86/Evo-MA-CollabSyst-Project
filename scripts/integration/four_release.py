@@ -280,7 +280,7 @@ def main():
         start = time.monotonic()
         try:
             run = run_cli(args, args.data_dir, "post", "--goal", load_goal(), "--run-id", run_id,
-                          "--require-reviewed-code", "--review", "--timeout-seconds", 600,
+                          "--require-reviewed-code", "--run-entry", STARTER.name, "--timeout-seconds", 600,
                           "--provenance", "proxy-rehearsal", *options)
         finally:
             result["wall_seconds"] = round(time.monotonic() - start, 3)

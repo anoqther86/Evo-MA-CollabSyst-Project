@@ -173,6 +173,9 @@ class Dispatcher:
                             remaining_budget=Budget(steps_remaining=max(0, self.state["budget"]["max_steps"] - task["step_seq"]),
                                                     remaining_seconds=max(0., self.state["deadline_epoch"] - time.time())))
 
+    def _supersedes_role_receipt(self, task, result):
+        return False
+
     def _graph_step(self, graph_state: StepState):
         task = self.state["tasks"][graph_state["task_id"]]
         if task["step_seq"] >= self.state["budget"]["max_steps"]:
@@ -193,6 +196,8 @@ class Dispatcher:
                 raise ValueError("Role response execution_id mismatch")
             if result.mode != self.mode:
                 raise ValueError("Role receipt mode does not match the run")
+            if self._supersedes_role_receipt(task, result):
+                return graph_state
             if not result.ok:
                 if result.error and result.error.code != "INVALID_REPLY":
                     self._finish(task, "TIMED_OUT" if result.error.code == "TIMEOUT" else "FAILED",
@@ -530,7 +535,8 @@ class Dispatcher:
             task["status"] = "READY"
         self._save()
 
-    def _validate_human(self, reply, state):
+    @staticmethod
+    def _validate_human(reply, state):
         request = state["requests"].get(reply.request_id)
         if not request or request["type"] != "human" or request["status"] != "PENDING":
             raise ValueError("No pending human request with this ID")
@@ -596,7 +602,8 @@ class Dispatcher:
                                        decision=reply.decision, provenance=reply.provenance)
                 self._record_human_message(task, request, reply, event_id)
                 self._observation(task, reply.request_id, "human", "success" if reply.decision != "deny" else "denied",
-                                  {"answer": reply.answer, "decision": reply.decision}, [event_id])
+                                  {"answer": reply.answer, "decision": reply.decision,
+                                   **({"message_id": reply.reply_id} if self.team_session else {})}, [event_id])
             except Exception as exc:
                 self.state = before
                 self._event("inbox_rejected", message=str(exc), reply_file=path.name)

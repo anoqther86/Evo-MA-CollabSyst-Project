@@ -11,13 +11,14 @@ from uuid import uuid4
 from evo_ma.agents.requirements import apply_human_update, requirement_fingerprint
 from evo_ma.agents.local_materials import validate_source_mode
 from evo_ma.agents.reviewer.code_review import CODE_MEDIA, evidence as code_evidence
-from evo_ma.contracts import AgentContext, ArtifactRef, ExperienceProposal, Message, TaskInput, canonical_json
+from evo_ma.contracts import AgentContext, ArtifactRef, ExperienceProposal, Message, TaskInput, TERMINAL_STATUSES, canonical_json
 from evo_ma.providers import MockModelClient
 from evo_ma.runtime.dispatcher import Dispatcher
 from evo_ma.runtime.registry import default_registry
 from evo_ma.runtime.store import StateStore
 from .coordinator import ModelCoordinator, ModelPersona
 from .gateway import PhaseToolGateway
+from .group_updates import apply_updates, distribute_amendment, enqueue_answer, has_pending, update_lock
 from .model import TrustedModelClient
 from .supplied import pinned_read, prior_sources, receipt_digest, sources
 from .team import TeamBackend, build_team_registry
@@ -118,7 +119,7 @@ class TeamDispatcher(Dispatcher):
         if (role in {"researcher", "coder"} and self.state["team_options"].get("source_mode") == "local_only"
                 and scope == self.state["scenario"]["scope_id"]):
             if role == "researcher" and any(ref in self.state["supplied_refs"] for ref in inputs):
-                return inputs
+                return [*inputs, *(ref for ref in self.state.get("update_sources", []) if ref not in inputs)]
             return [*inputs, *(ref for ref in self.state["supplied_refs"] if ref not in inputs)]
         return inputs
 
@@ -218,10 +219,25 @@ class TeamDispatcher(Dispatcher):
         super()._save()
 
     def _reconcile(self):
+        with update_lock(self.store, self.state["run_id"]) as path:
+            answered = self._receive_answers()
+            if apply_updates(self, path) or answered:
+                self._save()
+                return True
+        waiting = [t for t in self.state["tasks"].values() if t["status"] == "WAITING_CHILD"
+                   and t["input"]["assigned_agent"] == "coordinator"]
         changed = super()._reconcile()
         if not self.state["team_options"].get("require_reviewed_code"):
             return changed
         tasks = self.state["tasks"]
+        # Let an independently progressing author finish QA before scheduling it again after a sibling fails.
+        for parent in waiting:
+            if parent["status"] != "READY":
+                continue
+            active = [key for key in parent["wait_for"] if tasks[key]["status"] not in TERMINAL_STATUSES]
+            if active and not any(tasks[key]["status"] == "OFFERED" and tasks[key]["offer_answered"] for key in active):
+                parent.update(status="WAITING_CHILD", wait_for=active)
+                changed = True
         scope = self.state["scenario"]["scope_id"]
         if not any(actor["slot"] == "researcher" and actor.get("implementation", "researcher") == "researcher"
                    for actor in self.state["scenario"]["actors"]):
@@ -229,10 +245,15 @@ class TeamDispatcher(Dispatcher):
         for author in tasks.values():
             brief = author["input"]
             if (brief["assigned_agent"] != "researcher" or brief["scope_id"] != scope or author["status"] != "DONE"
-                    or not author.get("review_task_id") or not author["resume_state"].get("handoff")):
+                    or not author["resume_state"].get("handoff")):
                 continue
-            approval = tasks[author["review_task_id"]].get("formal_review", {})
-            if approval.get("verdict") != "pass" or approval.get("reviewed_artifacts") != author["artifact_refs"]:
+            approval = tasks.get(author.get("review_task_id"), {}).get("formal_review", {})
+            passed = approval.get("verdict") == "pass" and approval.get("reviewed_artifacts") == author["artifact_refs"]
+            internal = {((o["payload"].get("data") or {}).get("validated_proposal_audit") or {}).get("report_sha256")
+                        for o in author["observations"] if o["type"] == "tool" and o["payload"].get("ok")
+                        and (o["payload"].get("data") or {}).get("tool_name") == "files.write"}
+            if not passed and not (self.state["team_options"].get("code_review_only") and not author.get("review_task_id")
+                                   and all(r["sha256"] in internal for r in author["artifact_refs"])):
                 continue
             for coder in tasks.values():
                 target = coder["input"]
@@ -363,9 +384,66 @@ class TeamDispatcher(Dispatcher):
                 approved.update(reviewed_code)
         return required == approved
 
+    def _pending_answers(self):
+        consumed = set(self.state["consumed_replies"])
+        return any(path.stem not in consumed for path in self.store.inbox_dir(self.state["run_id"]).glob("*.json"))
+
+    def _receive_answers(self):
+        if not self._pending_answers():
+            return []
+        start = len(self.state["events"])
+        self._consume_inbox()
+        return [event for event in self.state["events"][start:] if event["type"] == "human_reply"]
+
+    def _supersede_if_updated(self, task, path, kind, result=None):
+        answered = self._receive_answers()
+        updated = apply_updates(self, path)
+        if not updated and not answered:
+            return False
+        scope = task["input"]["scope_id"]
+        clarifications = [e for e in answered if e["scope_id"] == scope and e["data"]["decision"] is None]
+        group_action = bool(clarifications) or (updated and scope == self.state["scenario"]["scope_id"])
+        if group_action:
+            if result:
+                self._event("role_step", task["input"]["task_id"], task["input"]["scope_id"],
+                            execution_id=result.execution_id, usage=result.usage.model_dump(),
+                            elapsed_ms=result.elapsed_ms, superseded=True,
+                            error_code=result.error.code if result.error else None)
+            self._event("in_flight_action_superseded", task["input"]["task_id"], scope, kind=kind,
+                        **({"update_id":self.state["applied_updates"][-1]} if updated else {}),
+                        **({"reply_request_ids":[e["data"]["request_id"] for e in clarifications]} if clarifications else {}))
+            task["status"] = "READY" if task["accepted"] else "OFFERED"
+        self._save()
+        return group_action
+
+    def _supersedes_role_receipt(self, task, result):
+        run_id = self.state["run_id"]
+        if not has_pending(self.state, self.store.run_dir(run_id) / "updates.json") and not self._pending_answers():
+            return False
+        with update_lock(self.store, run_id) as path:
+            return self._supersede_if_updated(task, path, result.reply.kind if result.ok else "failed_step", result)
+
     def _apply(self, task, reply):
+        # Admission and committing a terminal decision share this short lock.
+        # No model or execution-service call occurs while it is held.
+        with update_lock(self.store, self.state["run_id"]) as path:
+            if self._supersede_if_updated(task, path, reply["kind"]):
+                return
+            self._apply_team_action(task, reply)
+            if task["input"]["task_id"] == self.state["root_task_id"] and task["finished_at"] is not None:
+                self._save()
+
+    def _apply_team_action(self, task, reply):
         kind, payload = reply["kind"], reply["payload"]
         opts = self.state["team_options"]
+        if (opts.get("require_reviewed_code") and kind == "submit" and task["input"]["assigned_agent"] == "coordinator"):
+            active = [key for key in task["children"] if self.state["tasks"][key]["status"] not in TERMINAL_STATUSES]
+            if active and not any(self.state["tasks"][key]["status"] == "OFFERED"
+                                  and self.state["tasks"][key]["offer_answered"] for key in active):
+                task.update(status="WAITING_CHILD", wait_for=active)
+                self._event("delivery_waits_for_children", task["input"]["task_id"], task["input"]["scope_id"],
+                            active_children=active)
+                return
         if kind == "submit" and opts.get("require_reviewed_code") and task["input"]["assigned_agent"] == "coder":
             refs = [r for r in payload["artifact_refs"] if r["media_type"] in CODE_MEDIA]
             records = [self.state["artifacts"].get(f"{r['artifact_id']}:{r['version']}", {}) for r in refs]
@@ -377,6 +455,22 @@ class TeamDispatcher(Dispatcher):
                                "and test the exported version before submitting it for formal QA."}, [event])
                 task["status"] = "READY"
                 return
+            if refs and opts.get("run_entry"):
+                attempts = [r for r in self.state["requests"].values() if r["type"] == "tool"
+                            and r["task_id"] == task["input"]["task_id"] and r["payload"]["tool_name"] == "code.run"
+                            and r["payload"]["arguments"].get("entry") == opts["run_entry"]
+                            and (r.get("result") or {}).get("data", {}).get("artifact_refs") == payload["artifact_refs"]]
+                if not attempts:
+                    super()._apply(task, {"kind": "tool", "resume_state": reply["resume_state"],
+                        "payload": {"tool_name": "code.run",
+                                    "arguments": {"entry": opts["run_entry"], "artifact_refs": payload["artifact_refs"]}}})
+                    self._event("release_entry_requested", task["input"]["task_id"], task["input"]["scope_id"],
+                                request_id=task["pending_request_id"])
+                    return
+                result = attempts[-1]["result"]
+                if not result.get("ok") or result.get("truncated") or result["data"].get("exit_code") != 0:
+                    self._finish(task, "BLOCKED", "The requested entry point did not run successfully on this candidate.")
+                    return
         if (kind == "submit" and self.state["review"] and task["input"]["assigned_agent"] == "coordinator"
                 and task["input"]["task_id"] == self.state["root_task_id"]
                 and (opts.get("require_reviewed_code") or (self.tools.code_runner is not None
@@ -405,7 +499,11 @@ class TeamDispatcher(Dispatcher):
                 task["resume_state"] = reply["resume_state"]
                 task["status"] = "READY"
                 if again:
-                    self._finish(task, "BLOCKED", "DEPENDENCY_FAILED: coordinator repeated unchanged failed work")
+                    reasons = [self.state["tasks"][key] for key in failed]
+                    detail = " ".join(f"{row['input']['assigned_agent']}: {row.get('error') or row['status']}"
+                                      for row in reasons)[:500]
+                    if not self._ask_on_stall(task, detail):
+                        self._finish(task, "BLOCKED", "DEPENDENCY_FAILED: coordinator repeated unchanged failed work")
                 return
         coordinator_truncated = (task["input"]["assigned_agent"] == "coordinator"
             and getattr(getattr(self.sandbox, "model", None), "last_output_truncated", False))
@@ -422,15 +520,33 @@ class TeamDispatcher(Dispatcher):
                 retry["retry_cause"] = "hkgai_output_truncated"
             self._observation(task, event, "error", "error", retry, [event])
             return
+        if (kind == "fail" and payload["error_code"] in {"DEPENDENCY_FAILED", "NOT_FOUND"}
+                and self._ask_on_stall(task, payload["message"])):
+            return
         super()._apply(task, reply)
         # Public actions are part of the conversation; hidden step state is not.
         if kind == "tool":
             payload = {"tool_name": payload["tool_name"]}
         self._say(task, canonical_json({"kind": kind, "payload": payload}), "agent")
 
+    def _ask_on_stall(self, task, reason):
+        if (self.state["team_options"].get("on_stall") != "ask" or task["input"]["assigned_agent"] != "coordinator"
+                or task["input"]["task_id"] != self.state["root_task_id"] or task.get("stall_help_requested")
+                or task["step_seq"] >= self.state["budget"]["max_steps"]):
+            return False
+        question = (f"Work on “{task['input']['goal'][:140]}” needs your input. The team reported: {reason[:500]}. "
+                    "What additional information, corrected input, or change of scope should the team use?")
+        self._ask(task, {"question_type": "clarification", "question": question, "options": []})
+        task["stall_help_requested"] = True
+        self._event("human_help_requested", task["input"]["task_id"], task["input"]["scope_id"],
+                    request_id=task["pending_request_id"], reason=reason[:500])
+        return True
+
     def _needs_review(self, task, payload):
         # Team review checks versioned deliveries. Conversation-only submissions
         # and the final aggregation of previously reviewed children need no duplicate review.
+        if self.state["team_options"].get("code_review_only") and task["input"]["assigned_agent"] != "coder":
+            return False
         return (super()._needs_review(task, payload) and bool(payload["artifact_refs"])
                 and task["input"]["assigned_agent"] != "reviewer"
                 and (not task["children"] or task["input"]["assigned_agent"] == "coder"))
@@ -453,6 +569,13 @@ class TeamDispatcher(Dispatcher):
         record["evidence_event_ids"] = [event_id]
         task["observations"].append(record)
         if reply.answer:
+            if inp.scope_id == self.state["scenario"]["scope_id"]:
+                root = self.state["tasks"][self.state["root_task_id"]]
+                if root is not task and annotated not in root["input"]["acceptance"]:
+                    root["input"]["acceptance"].append(annotated)
+                distribute_amendment(self, root, inp.scope_id,
+                    {"update_id": reply.reply_id, "content": annotated, "provenance": reply.provenance},
+                    amended.messages[-1], event_id, already_observed=task)
             bound = self.tools.memory_for(inp.assigned_agent, inp.scope_id, task_id=inp.task_id,
                                           evidence_event_ids=[event_id], read_only=False)
             entry = bound.add_verified(ExperienceProposal(trigger=inp.goal,
@@ -579,8 +702,11 @@ class TeamEngine:
         return self._for_run(run_id).advance(run_id)
 
     def reply(self, run_id, *, request_id, answer=None, decision=None, action_hash=None, provenance="human"):
-        return self._for_run(run_id).enqueue_reply(run_id, request_id, answer=answer, decision=decision,
-                                                   action_hash=action_hash, provenance=provenance)
+        state = self.snapshot(run_id)
+        if not state.get("scenario"):
+            raise ValueError("A team assignment is required.")
+        return enqueue_answer(self.store, run_id, state["scenario"]["scope_id"], request_id, answer=answer,
+                              decision=decision, action_hash=action_hash, provenance=provenance)
 
     def artifact(self, source_run_id, ref, scope_id):
         ref = ArtifactRef.model_validate(ref).model_dump()

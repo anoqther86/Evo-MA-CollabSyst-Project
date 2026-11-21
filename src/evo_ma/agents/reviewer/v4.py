@@ -212,7 +212,7 @@ a mandatory deliverable or a ban on useful optional research advice.
         registry = report_registry(task, context)
         if code_task(task):
             result = CodeReviewer(semantic_screen=self.semantic_screen, temporal_policy=self.temporal_policy,
-                                  snapshot_tests=self.snapshot_tests).step(task, context, local_services)
+                                  snapshot_tests=self.snapshot_tests, release_model=services.model).step(task, context, local_services)
         elif (self.quote_preflight and context.phase == "work" and task.task_kind == "review"
               and registry['status'] != 'not_applicable'):
             from .quote_review import review_current_report

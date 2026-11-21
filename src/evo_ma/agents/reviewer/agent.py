@@ -127,6 +127,9 @@ class ReviewerAgent:
     def _repair_started(self, guarded, services, attempt):
         pass
 
+    def _remember_invalid_reply(self, raw):
+        pass
+
     def _repair_finished(self, guarded, services, attempt, code=None):
         pass
 
@@ -181,6 +184,7 @@ class ReviewerAgent:
             try:
                 reply = validate_reply(response.content, task, context)
             except (ValidationError, ValueError, TypeError) as error:
+                self._remember_invalid_reply(response.content)
                 messages.append({"role": "user", "content": self._json_repair_feedback(error, task, context, services)})
                 continue
             guarded = self._guard(reply, task, context, services)

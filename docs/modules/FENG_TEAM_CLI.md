@@ -128,7 +128,34 @@ python scripts/integration/four_release.py --mode live --session museum-live \
 
 离线演练固定角色动作，代码、测试和版本复核实际执行。实测通过标准 `team create`、`team post --review` 发题，使用已配置的 HKGAI 课程账号。每次演练使用新 session 和输出目录。`result.json` 保存发题至返回的墙钟耗时、按角色统计的调用、实际返工意见和两个版本的测试回执，`trace.json` 保存团队 CLI 的公开交付记录。
 
+## 第二个窗口与指定成员私聊
+
+在另一个终端使用相同的 `EVO_DATA_DIR` 和 session。软件组的 `--agent` 可填课堂角色 `lead`、`dev`、`qa`、`release`，也可填对应的 `coordinator`、`coder`、`reviewer`、`researcher`。其他场景使用各自名单中的角色 ID。
+
+```sh
+python -m evo_ma team private --session demo --agent qa --thread statistics --message "How does a median differ from a mean?"
+python -m evo_ma team private --session demo --agent qa --thread statistics --message "Give me an example with five values."
+python -m evo_ma team private --session demo --agent dev --thread progress --include-status --message "What is the state of your assigned work?"
+```
+
+同一 session、成员与 `--thread` 共享该私聊的问答历史。省略 `--thread` 时使用 `main`。答复沿用该成员的课堂身份与职责，采用普通问答模式。实时模式使用当前配置的课程模型和共用的调用账本，离线模式返回带标记的演练确认。私聊单独存储，不占用组任务的写锁，也不会把提问或回答写入组内任务、产物或导出记录。`--include-status` 仅额外提供当前组任务的 run ID、状态，以及所问成员本人在其中的公开任务 ID、类型和状态。要补充组内任务指令，使用 `team update`。
+
 ## 保存与审阅
+
+### 演示途中补充要求或回答提问
+
+运行中的组任务可以从第二个终端接收新要求。先用 `team status` 找到正确的 run ID。追加要求会进入这次作业的输入记录，调度器在下一次可控步骤将它交给同组成员。已经开始的模型请求仍计入用量。旧标准下的验收记录保留作追溯，当前版本需要按新要求重新验收。
+
+```bash
+python -m evo_ma team update --session demo --run-id release-1 \
+  --update-id footer-1 --message "Add the dispatch desk email to the notice."
+python -m evo_ma team status --session demo
+python -m evo_ma team reply --session demo --request-id REQUEST_ID \
+  --answer "The dispatch label is BLUE-17."
+python -m evo_ma team resume --session demo
+```
+
+如果 `post` 已因等候答复返回，使用 `resume` 继续同一次作业。相同更新 ID 可用于重试。缺少关键材料时，成员可直接请求澄清。交互式发布也可在 Coordinator 多次重复失败派单后向用户索取一次提示，`--on-stall stop` 可用于无人值守的失败对照。任务的总时间和执行预算继续生效。
 
 在 `EVO_DATA_DIR/sessions/<session_id>/session.json` 中保存成员、模式和任务登记。每个 run 的权威记录保存在 `runs/<run_id>/state.json`。展示与导出时从这些状态重建公开记录，跨轮输入遵循 session 的 group scope 和原交付授权。单次分配会先登记再启动；进程在两步之间中断时，可以用同一 session 的 `resume` 继续。用 `--data-dir` 指定仓库外的独立运行目录。
 

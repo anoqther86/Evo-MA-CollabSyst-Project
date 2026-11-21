@@ -165,6 +165,7 @@ class Sessions:
         result.update({key:snapshot.get(key) for key in ("status","started_at","finished_at","execution_time_s","grading")})
         result["real_isolation_verified"] = snapshot.get("real_isolation_verified", False)
         result["audit_gaps"] = snapshot.get("audit_gaps", 0)
+        result["applied_updates"] = list(snapshot.get("applied_updates", []))
         slot_by_task = {}
         staged = {}
         for task in snapshot["tasks"].values():
@@ -350,17 +351,16 @@ class Sessions:
                 raise ValueError("No assignment to resume")
             return self._advance(state, state["runs"][-1])
 
-    def reply(self, session_id, request_id, *, answer=None, decision=None, action_hash=None, provenance="human"):
-        path = self._path(session_id)
-        with _locked(path.parent):
-            state = self._load(session_id)
-            if not state["runs"]:
-                raise ValueError("No active assignment")
-            current = self._status(state)
-            if request_id not in {r["request_id"] for r in current["pending_requests"]}:
-                raise ValueError("Request is not pending in this group")
-            provenance = _provenance(provenance)
-            if provenance == "proxy-rehearsal" and decision == "approve":
-                raise ValueError("A rehearsal proxy can clarify requirements; an approval requires a human")
-            return self.engine.reply(current["run_id"], request_id=request_id, answer=answer,
-                                     decision=decision, action_hash=action_hash, provenance=provenance)
+    def update(self, session_id, run_id, message, *, update_id=None, provenance="human"):
+        from .group_updates import enqueue
+        return enqueue(self, session_id, run_id, message, update_id=update_id, provenance=provenance)
+
+    def reply(self, session_id, request_id, *, run_id=None, answer=None, decision=None, action_hash=None, provenance="human"):
+        from .group_updates import enqueue_answer
+        state = self._load(session_id)
+        if not state["runs"] or (run_id is not None and state["runs"][-1]["run_id"] != run_id):
+            raise ValueError("This group has no matching current assignment")
+        entry = state["runs"][-1]
+        self._snapshot(state, entry)
+        return enqueue_answer(self.engine.store, entry["run_id"], state["scenario"]["scope_id"], request_id,
+                              answer=answer, decision=decision, action_hash=action_hash, provenance=_provenance(provenance))

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import time
 
 from pydantic import ValidationError
 
@@ -264,7 +265,8 @@ lexical warning does not demonstrate a code bug or factual contradiction.
     prompt_version = "reviewer-v4-code9-issue-binding"
     account_repair_time = True
 
-    def __init__(self, *, semantic_screen=True, temporal_policy=None, snapshot_tests=False):
+    def __init__(self, *, semantic_screen=True, temporal_policy=None, snapshot_tests=False, release_model=None):
+        self.release_model = release_model
         self.temporal_policy = resolve_temporal_policy(temporal_policy)
         self.evidence_policy = evidence_policy_binding(semantic_screen, self.temporal_policy)
         self.semantic_screen = semantic_screen
@@ -338,10 +340,38 @@ lexical warning does not demonstrate a code bug or factual contradiction.
             action = self._preflight(task, context, services)
             if action is not None:
                 return self._guard(action, task, context, services)
+        started = time.monotonic()
         result = super().step(task, context, services)
         if self.snapshot_tests and result is getattr(self, "_last_format_block", None):
             return _release_assertion_rework(task, context, result)
+        if (self.snapshot_tests and context.phase == "work" and task.task_kind == "review"
+                and context.scenario.get("require_reviewed_code") is True and 0 < len(task.acceptance) <= 16
+                and result.kind == "fail" and result.payload.error_code == "INVALID_REPLY"
+                and result.payload.message == "Reviewer model output failed validation after one repair."
+                and not getattr(self, "_invalid_adverse", False) and not getattr(self, "_held", [])
+                and not getattr(self, "_held_overflow", False) and not human_requirement_control(task, context)):
+            current = evidence(task, context, snapshot_tests=True)
+            remaining = context.remaining_budget.remaining_seconds - (time.monotonic() - started)
+            if (remaining > 0 and current["read_refs"] == current["expected"] and current["code_reads"]
+                    and not current["failed"] and current["passed"] == current["code_expected"]):
+                from .compact_code_review import compact_decision
+                budget = context.remaining_budget.model_copy(update={"remaining_seconds": remaining})
+                return compact_decision(self, task, context, services, current, self.release_model or services.model, budget)
         return result
+
+    def _remember_invalid_reply(self, raw):
+        if not isinstance(raw, dict):
+            return
+        # A malformed envelope can still contain an explicit adverse judgment.
+        # Never reinterpret it as a clean release by discarding its issue list.
+        for value in (raw, raw.get("payload"), raw.get("resume_state")):
+            if not isinstance(value, dict):
+                continue
+            checks = value.get("review_checks")
+            if (value.get("verdict") in ("blocked", "changes_requested") or value.get("issues")
+                    or value.get("code_findings") or (isinstance(checks, list) and any(isinstance(c, dict)
+                        and c.get("assessment") in ("contradicted", "insufficient") for c in checks))):
+                self._invalid_adverse = True
 
     def _invalid(self, task, code, explanation):
         blocked = _blocked(task, explanation)

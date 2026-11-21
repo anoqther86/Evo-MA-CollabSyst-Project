@@ -75,11 +75,21 @@ def validate_options(mode, options, source_mode="web"):
     if "model_responses" in options:
         raise ValueError("model_responses is an agent-test field; offline team --case uses scripts")
     allowed = {"acceptance", "budget", "review", "author", "report", "source_run_id", "materials",
-               "require_reviewed_code", "code_acceptance"}
+               "require_reviewed_code", "code_acceptance", "on_stall", "run_entry", "code_review_only"}
     if mode == "offline":
         allowed.add("scripts")
     if set(options) - allowed:
         raise ValueError(f"Unsupported {mode} team post options: {', '.join(sorted(set(options) - allowed))}")
+    if options.get("on_stall", "stop") not in ("ask", "stop"):
+        raise ValueError("on_stall must be ask or stop")
+    if "code_review_only" in options and (type(options["code_review_only"]) is not bool or not options.get("require_reviewed_code")):
+        raise ValueError("Code-specific review applies to checked software releases")
+    if "run_entry" in options:
+        entry = options["run_entry"]
+        if not isinstance(entry, str) or not options.get("require_reviewed_code") or not entry.endswith(".py"):
+            raise ValueError("A checked Python release requires a relative Python entry path")
+        for component in entry.split("/"):
+            _check_file(component, "entry")
     if "review" in options and type(options["review"]) is not bool:
         raise ValueError("review must be a boolean")
     if "require_reviewed_code" in options and type(options["require_reviewed_code"]) is not bool:
