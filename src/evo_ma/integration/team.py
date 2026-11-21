@@ -1,6 +1,7 @@
 """Run registered teammate implementations against one authenticated, bounded task."""
 
 from copy import deepcopy
+import re
 import time
 
 from pydantic import ValidationError
@@ -89,6 +90,21 @@ def build_team_registry(coordinator, persona, *, actors=None):
     return registry
 
 
+def model_transport_failure(model, result, execution_id):
+    """Capture the controller transport marker while handling this exact call's response."""
+    if result.ok or result.provider != "hkgai" or result.usage.calls < 1 or result.error is None:
+        return None
+    marker = getattr(model, "last_transport_error", None)
+    if not isinstance(marker, str):
+        return None
+    expected = "TIMEOUT" if marker == "timeout" else "MODEL_ERROR"
+    known = {"timeout", "output_truncated", "transport_error", "protocol_error", "invalid_json"}
+    if result.error.code != expected or (marker not in known and not re.fullmatch(r"http_[1-5][0-9]{2}", marker)):
+        return None
+    return {"source": "model_transport", "provider": result.provider, "error_code": result.error.code,
+            "cause": marker, "execution_id": execution_id}
+
+
 class _BoundModel:
     """Decorate specialist prompts with the selected scenario and meter this step only."""
     def __init__(self, model, request, tools):
@@ -96,6 +112,7 @@ class _BoundModel:
         self.request = request
         self.tools = tools
         self.usage = ModelUsage()
+        self.failure = None
 
     def generate_json(self, messages, schema, budget):
         task, context = self.request.task, self.request.context
@@ -135,6 +152,7 @@ class _BoundModel:
                 scoped[index] = {**msg, "content": {**msg["content"],
                     "group_messages": [m.model_dump(mode="json") for m in context.messages]}}
         response = self.model.generate_json(scoped, schema, budget)
+        self.failure = model_transport_failure(self.model, response, self.request.execution_id)
         self.usage = ModelUsage(**{name: getattr(self.usage, name) + value
                                    for name, value in response.usage.model_dump().items()})
         return response
@@ -149,8 +167,10 @@ class TeamBackend:
             raise ValueError("Unknown model transport mode.")
         self.registry, self.model, self.gateway, self.mode = registry, model, gateway, mode
         self.cancelled = set()
+        self.last_model_failure = None
 
     def run_role(self, request):
+        self.last_model_failure = None
         started = time.monotonic()
         request = RoleExecutionRequest.model_validate(request)
         task, context = request.task, request.context
@@ -178,6 +198,7 @@ class TeamBackend:
                 reply = validate_reply(agent.step(task, context, services), task, context)
             if time.monotonic()-started > remaining:
                 return outcome(code="TIMEOUT", message="Role step exceeded its deadline.")
+            self.last_model_failure = model.failure
             return outcome(reply=reply)
         except (_RoleStepTimeout, TimeoutError):
             return outcome(code="TIMEOUT", message="Role step exceeded its deadline.")

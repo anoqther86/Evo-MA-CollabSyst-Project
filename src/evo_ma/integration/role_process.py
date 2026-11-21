@@ -17,6 +17,7 @@ from evo_ma.contracts import (
 from evo_ma.runtime.fakes import _RoleDeadline, _RoleStepTimeout, _TimerUnavailable
 
 from .role_stdio import MAX_FRAME_BYTES, _reject_constant, _unique_keys
+from .team import model_transport_failure
 
 
 def _remaining(deadline):
@@ -79,8 +80,11 @@ class FixedRoleBackend:
         self.model = model
         self.gateway = gateway
         self.active = {}
+        self.last_model_failure = None
 
     def run_role(self, request):
+        self.last_model_failure = None
+        model_failure = None
         request = RoleExecutionRequest.model_validate(request)
         start = time.monotonic()
         budget = request.context.remaining_budget
@@ -123,6 +127,7 @@ class FixedRoleBackend:
                                 return failure("SANDBOX_UNAVAILABLE", "A hard provider deadline is unavailable.")
                             response = self.model.generate_json(frame["messages"], frame["schema"], limited)
                         usage = response.usage
+                        model_failure = model_transport_failure(self.model, response, request.execution_id)
                         frames.write({"kind": "model_result", "result": response.model_dump(mode="json")})
                         frame = frames.read()
                     if set(frame) != {"kind", "result"} or frame["kind"] != "result":
@@ -138,6 +143,7 @@ class FixedRoleBackend:
                         raise ValueError("Worker exit status and result disagree")
                     if frames.buffer or os.read(frames.reader, 1):
                         raise ValueError("Unexpected trailing worker output")
+                    self.last_model_failure = model_failure
                     return result.model_copy(update={"usage": usage, "elapsed_ms": (time.monotonic()-start)*1000})
                 finally:
                     self.cancel(request.execution_id)

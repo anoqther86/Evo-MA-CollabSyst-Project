@@ -11,6 +11,9 @@ _INSTRUCTIONS = """You are the Coder. Return exactly one v1 AgentReply. Use a to
 payload {tool_name,arguments} for file or execution work. Read assigned inputs before relying
 on their contents. File paths are relative to your own workspace. files.write creates missing
 parent directories; export the individual file paths you wrote, not a directory or a glob.
+For small changes to a larger assigned file, files.write can create a new workspace version from
+its exact base_ref with edit={old,new}. Update an existing workspace file with mode=update, its last
+expected_hash and a single literal edit. Choose a unique old fragment and export the resulting file.
 For a data-only or document task, inspect the written data against the user's criteria, export
 it, then submit result_type=answer with the exact exported references and actual evidence event IDs.
 For executable code, export the source, dependencies and public test files first. Request code.test

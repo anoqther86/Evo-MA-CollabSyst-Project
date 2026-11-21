@@ -86,6 +86,8 @@ python -m evo_ma team create --session notes-dm --profile equipment \
 
 ## 角色进程、代码执行、版本审查与发布
 
+B 可在自己的计算作业内用已安装的 Python 3.11 运行 `scripts/integration/prepare_team_roles.py --repo "$PWD" --runtime-dir "$role_parent/runtime"`。`role_parent` 为该批次新建的节点临时目录。使用成功输出的绝对路径设置 `EVO_TEAM_ROLE_LAUNCHER`，保存生成的 `verification.json`，再启动 live 会话。准备与检查均可在展示开始前完成。可复制的完整命令见[计算节点部署步骤](../modules/FENG_TEAM_CLI.md#在-superpod-部署固定角色进程)。
+
 | 接入项 | B 在展示与整合时使用的接口 |
 | --- | --- |
 | 固定角色进程 | 部署方把受信启动器的绝对可执行路径填入 `EVO_TEAM_ROLE_LAUNCHER`。控制器以内部槽位名作为唯一参数调用该程序。启动器在该槽位的环境内执行已安装包的 `python -I -m evo_ma.role_worker --team-role SLOT`。它通过标准输入输出收取一次有界角色步骤，模型请求由父进程使用项目凭据代理。run 固定启动器 SHA-256，恢复时检查同一版本。未配置时四个固定角色运行在控制进程中。实际隔离结论以该计算节点对启动器、挂载和权限的验证记录为准。[父进程适配](../../src/evo_ma/integration/role_process.py) · [worker 协议](../../src/evo_ma/integration/role_stdio.py) |

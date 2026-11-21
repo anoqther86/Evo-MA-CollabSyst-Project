@@ -103,8 +103,44 @@ python -m evo_ma team create --session software-example --profile software \
 
 只在配置该目标的 live 会话中，Coder 才能通过 `git.prepare` 提交它已获授权的产物版本列表。控制器暂停，供人核对仓库、分支、文件、完整 diff、作者、基线和动作摘要。人通过 `team reply` 批准该摘要并执行 `resume` 后，Coder 可以用 `git.publish` 执行这一个发布。成功回执中的 `commit_sha` 必须与远端分支核验一致。结果为 `UNKNOWN` 时由部署者核查远端和暂存记录，同一仓库、分支及基线的再发布受到持久锁定。当前 C 的 diff 生成支持修改基线中已有的常规文件，因此新增文件会在审批前返回工具错误。
 
+## 在 SuperPOD 部署固定角色进程
+
+在获准的 Linux CPU 作业内，使用自己冻结的项目 checkout、已安装依赖的 Python 3.11 环境，以及节点本地临时目录。以下 Bash 命令在仓库根目录执行；若项目解释器位于别处，修改 `project_python`。节点须支持 Apptainer 的用户、挂载、PID 和无外部网络命名空间。工具从 PATH 或 SuperPOD 安装位置找到 Apptainer，也可用 `--apptainer` 指定其绝对路径。
+
+```bash
+set -eu
+project_python="$PWD/.venv/bin/python"
+role_parent=$(mktemp -d "${SLURM_TMPDIR:-/tmp}/evo-ma-roles.XXXXXXXX")
+role_launcher=$("$project_python" -IB scripts/integration/prepare_team_roles.py \
+  --repo "$PWD" --runtime-dir "$role_parent/runtime")
+export EVO_TEAM_ROLE_LAUNCHER="$role_launcher"
+"$project_python" -m json.tool "$role_parent/runtime/verification.json"
+```
+
+`--runtime-dir` 应为尚未创建的目录，且位于仓库外。部署工具为四个角色分别创建可写工作区，以只读方式挂载项目的 `src/`、Python 运行时和依赖。每个角色在容器内核对私有哨兵、其他角色和控制器哨兵的不可见性、环境变量、隔离命名空间、网络接口与只读挂载，再通过真实启动器收取一次合成邀请。凭据检查使用人工生成的标记值，探针不访问外部模型服务。所有检查成功才输出启动器的绝对路径；按角色的证据保存在 `verification.json`。失败时查看该目录中对应角色的 `probe-*.stderr`。[部署入口](../../scripts/integration/prepare_team_roles.py) · [容器内检查](../../scripts/integration/check_role_space.py)
+
+在同一作业内，用该配置运行后续 `team create --mode live`、`team post`、`team resume`。为可复核性，保留部署报告、checkout 的提交号以及每次 run 的启动器摘要。批次临时目录随作业结束可能被清理；恢复原 run 需要同一受信部署。固定角色的进程隔离和 C 的生成代码执行是两个独立入口，后者的证据应包含所执行文件的版本和实际测试回执。
+
 ## 保存与审阅
 
 在 `EVO_DATA_DIR/sessions/<session_id>/session.json` 中保存成员、模式和任务登记。每个 run 的权威记录保存在 `runs/<run_id>/state.json`。展示与导出时从这些状态重建公开记录，跨轮输入遵循 session 的 group scope 和原交付授权。单次分配会先登记再启动；进程在两步之间中断时，可以用同一 session 的 `resume` 继续。用 `--data-dir` 指定仓库外的独立运行目录。
 
 `grading` 表示评测状态。彩排的正确性需对照真正读到的产物、用户答复和独立检查记录。导出的 `memory_events` 标识本群角色在哪个步骤形成或检索到哪些经验 ID，`tool_receipts` 给出同群实际工具回执的事件 ID、状态与已打开的产物引用。来源 run 和版本见 `imported_artifacts`。这些元数据可以回溯至原始状态，不包含私有记忆正文或文件内容。新一轮能读到群聊历史只证明会话延续；判断经验是否改变后续行为还需核对具体动作。
+
+### 文件读取和局部修改
+
+在群聊或私聊中，`files.read` 的 `artifact_ref`（别名 `ref`）优先传本任务获授的完整引用，包含 `artifact_id`、`version`、`sha256` 和 `media_type`。如果角色只给出一个 ID，网关仅在本任务已获授的引用中匹配。恰好一个版本时可读；同 ID 有多个版本时返回 `VERSION_CONFLICT`，需要从任务输入选择具体版本。未获授的 ID 返回 `PERMISSION_DENIED`。指定 `path` 时还须与引用的文件名相符。
+
+局部更新现有工作区文件时，先读取当前版本，再将读取回执的哈希原样填入 `expected_hash`。例如把 `notes.md` 中唯一的标题改名，可以发送以下工具参数。
+
+```json
+{"path":"notes.md","mode":"update","expected_hash":"<本次读取回执中的 sha256>","edit":{"old":"## Draft","new":"## Findings"}}
+```
+
+从已获授的交付物派生新文件时，使用 `mode: "create"`、新的 `path`、完整 `base_ref` 和 `edit`。网关读取指定版本的授权内容，将修改写入调用方的工作区；交付新文件还需通过 `artifacts.export` 取得新引用。两种模式都要求 `old` 是非空、在原文中恰好出现一次的字面文本，`new` 可以为空。一次调用可选择 `content` 或 `edit`；哈希冲突时应先重新读取并核对版本。
+
+### 从失败回执判断已完成的工作
+
+查看父任务的 child observation 及子任务的 `failure_context`。当 `source=model_transport`、`provider=hkgai`、`cause=timeout` 时，控制器已把该步真实模型传输的失败与执行 ID 对齐。`source=role_report` 记录角色回报的错误；`role_step_deadline` 表示单步执行租期用尽；`run_deadline` 表示整题绝对时限已到。旧档可能没有该字段，此时要同时核对原始角色、模型用量、时间和终态回执，保留无法确定的归因。
+
+同一会话范围内的直接子任务以 `FAILED` 或 `TIMED_OUT` 结束后，如果存在成功回执，父任务可收到 `child_search_activity`。其中 `completed_queries` 统计完成的 `search.query` 调用；`reads_with_body` 统计实际读到非空正文的 `search.fetch`，重复读取同一网址也按调用次数计。控制器逐一核对任务、scope、请求和回执。计数随 `formal_delivery: false` 传给父任务；其中没有网页内容、URL、源 ID 或私聊消息。认定事实得到核查或正文已交给编辑，还需查到具体交付物、可见引用及其来源。下游的 `DEPENDENCY_FAILED` 应追溯到第一个未完成的前置任务。

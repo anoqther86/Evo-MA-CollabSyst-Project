@@ -15,6 +15,7 @@ from evo_ma.providers import MockModelClient
 from evo_ma.runtime.dispatcher import Dispatcher
 from evo_ma.runtime.registry import default_registry
 from evo_ma.runtime.store import StateStore
+from .child_progress import add_child_progress
 from .coordinator import ModelCoordinator, ModelPersona
 from .gateway import PhaseToolGateway
 from .model import TrustedModelClient
@@ -162,35 +163,65 @@ class TeamDispatcher(Dispatcher):
                 matches.append(child_id)
         return sorted(set(matches))
 
-    def _schedule_model_retry(self, task, failure):
+    def _model_failure(self, task):
+        failure = getattr(self.sandbox, "last_model_failure", None)
+        if not failure or not self.state["events"]:
+            return None
+        step = self.state["events"][-1]
+        if (step["type"] == "role_step" and step["task_id"] == task["input"]["task_id"]
+                and step["data"]["execution_id"] == failure["execution_id"]):
+            return failure
+        return None
+
+    def _schedule_model_retry(self, task, failure, feedback):
         if self.mode != "real" or not failure["recoverable"] or task.get("model_retry_used"):
             return False
         code = failure["error_code"]
         coordinator = task["input"]["assigned_agent"] == "coordinator"
-        model = getattr(self.sandbox, "model", None)
-        retry = {"code": code, "message": "Retry the interrupted decision with one concise JSON action."}
-        if code == "TIMEOUT":
-            # A worker deadline never yields an AgentReply. A role may itself
-            # return fail, so require confirmation from this step's model transport.
-            if not coordinator or getattr(model, "last_transport_error", None) != "timeout":
-                return False
-            if task["step_seq"] >= self.state["budget"]["max_steps"] or time.time() >= self.state["deadline_epoch"]:
-                return False
-            retry.update(retry_cause="model_request_timeout",
-                         message="Your last model decision timed out before it produced an action. "
-                                 "Use the current task and receipts to choose one concise next step. "
-                                 "Keep existing invitations, completed work and outstanding approvals in view.")
-        elif code != "MODEL_ERROR":
+        cause = feedback.get("cause")
+        if code != "MODEL_ERROR" and not (code == "TIMEOUT" and coordinator and cause == "timeout"):
             return False
-        elif coordinator and getattr(model, "last_output_truncated", False):
+        if task["step_seq"] >= self.state["budget"]["max_steps"] or time.time() >= self.state["deadline_epoch"]:
+            return False
+        retry = {"code": code, "failure_context": feedback,
+                 "message": "Retry the interrupted decision with one concise JSON action."}
+        if cause == "timeout":
+            retry.update(retry_cause="model_request_timeout",
+                         message="The model request for this decision timed out. Check the remaining budget, "
+                                 "assigned versions and receipts. Choose one small verifiable next action; "
+                                 "reuse completed work and export a useful checkpoint before attempting "
+                                 "a large revision. Preserve existing invitations and approvals.")
+        elif coordinator and cause == "output_truncated":
             retry["retry_cause"] = "hkgai_output_truncated"
 
         task["model_retry_used"] = True
         task["status"] = "READY"
         event = self._event("model_retry_scheduled", task["input"]["task_id"],
-                            task["input"]["scope_id"], reason=failure["message"], error_code=code)
+                            task["input"]["scope_id"], reason=failure["message"], error_code=code,
+                            failure_context=feedback)
         self._observation(task, event, "error", "error", retry, [event])
         return True
+
+    def _finish(self, task, status, reason=None):
+        if self.mode == "real" and status == "TIMED_OUT":
+            # A worker finishing the final step may observe its lease expiring
+            # before the scheduling loop gets to check the same absolute deadline.
+            deadline = self.state.get("deadline_epoch")
+            run_expired = reason == "Global deadline includes human waiting" or (
+                deadline is not None and time.time() >= deadline)
+            source = "run_deadline" if run_expired else "role_step_deadline"
+            task["failure_context"] = {"source": source, "error_code": "TIMEOUT"}
+        super()._finish(task, status, reason)
+
+    def _observation(self, task, request_id, typ, status, payload, evidence=None):
+        if typ == "child" and status in {"error", "declined"}:
+            child = self.state["tasks"].get(payload.get("task_id"))
+            if child and child["input"]["scope_id"] == task["input"]["scope_id"]:
+                key = "decline_model_failure" if status == "declined" else "failure_context"
+                if child.get(key):
+                    payload = {**payload, "failure_context": child[key]}
+        payload = add_child_progress(self.state, task, typ, status, payload)
+        super()._observation(task, request_id, typ, status, payload, evidence)
 
     def _open_children(self, parent):
         opened = []
@@ -253,8 +284,20 @@ class TeamDispatcher(Dispatcher):
                 if again:
                     self._finish(task, "BLOCKED", "DEPENDENCY_FAILED: coordinator repeated unchanged failed work")
                 return
-        if kind == "fail" and self._schedule_model_retry(task, payload):
-            return
+        if self.mode == "real" and kind == "decline":
+            task.pop("decline_model_failure", None)
+            decline_cause = self._model_failure(task)
+            if decline_cause:
+                task["decline_model_failure"] = decline_cause
+        if self.mode == "real" and kind == "fail":
+            transport = self._model_failure(task)
+            code = payload["error_code"]
+            feedback = {"source": "role_report", "error_code": code}
+            if transport and code in {"MODEL_ERROR", transport["error_code"]}:
+                feedback = transport
+            if self._schedule_model_retry(task, payload, feedback):
+                return
+            task["failure_context"] = feedback
         super()._apply(task, reply)
         if kind == "submit" and task["input"]["assigned_agent"] == "coordinator":
             task.pop("planning_lesson_candidate", None)

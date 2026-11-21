@@ -231,6 +231,47 @@ class PhaseToolGateway:
             raise PermissionError("Exact artifact version was not assigned to this task.")
         return ref, self.inspect(ref, key[2])
 
+    def _read_input(self, args, key):
+        raw = args.get("artifact_ref", args.get("ref"))
+        if isinstance(raw, str):
+            # Only inspect the references already granted to this exact task.
+            pinned = (json.loads(value) for value in self.bound[key])
+            matches = [ref for ref in pinned if ref["artifact_id"] == raw]
+            if not matches:
+                raise PermissionError("The requested artifact was not assigned")
+            if len(matches) != 1:
+                raise ValueError("VERSION_CONFLICT")
+            raw = matches[0]
+        return self._input({"artifact_ref": raw}, key)
+
+    def _edit_content(self, args, key, files):
+        edit = args["edit"]
+        if ("content" in args or not isinstance(edit, dict) or set(edit) != {"old", "new"}
+                or not isinstance(edit["old"], str) or not edit["old"] or not isinstance(edit["new"], str)):
+            raise ValueError("Invalid literal edit")
+        base = args.get("base_ref")
+        if base is not None:
+            if args.get("mode", "create") != "create":
+                raise ValueError("An assigned base is only valid when creating a new file")
+            pinned, existing = self._input({"artifact_ref": base}, key)
+            supplied_hash = args.get("expected_hash", args.get("expected_sha256"))
+            if supplied_hash is not None and supplied_hash != pinned.sha256:
+                raise ValueError("VERSION_CONFLICT")
+            original = next(iter(existing.values()))
+        else:
+            if args.get("mode") != "update":
+                raise ValueError("An existing workspace file requires update mode")
+            prior = files.read(args["path"])
+            if prior["truncated"] or args.get("expected_hash", args.get("expected_sha256")) != prior["sha256"]:
+                raise ValueError("VERSION_CONFLICT")
+            original = prior["text"]
+            if hashlib.sha256(original.encode()).hexdigest() != prior["sha256"]:
+                raise ValueError("Literal edits require UTF-8 text")
+        location = original.find(edit["old"])
+        if location < 0 or original.rfind(edit["old"]) != location:
+            raise ValueError("Edit must match one literal location")
+        return original.replace(edit["old"], edit["new"], 1)
+
     def _code(self, request, key):
         args = request.arguments
         proposed = args.get("artifact_refs", [])
@@ -346,7 +387,12 @@ class PhaseToolGateway:
                 if type(limit) is not int or not 1 <= limit <= 262144:
                     raise ValueError("Read limit must be between 1 and 262144 bytes.")
                 if args.get("artifact_ref") is not None or args.get("ref") is not None:
-                    ref, content = self._input(args, key)
+                    try:
+                        ref, content = self._read_input(args, key)
+                    except ValueError as error:
+                        code = "VERSION_CONFLICT" if str(error) == "VERSION_CONFLICT" else "TOOL_ERROR"
+                        return result(err=ErrorInfo(code=code, recoverable=True,
+                            message="Use the exact assigned artifact_ref with artifact_id, version, sha256 and media_type."))
                     name, text = next(iter(content.items()))
                     if "path" in args and args["path"] != name:
                         raise PermissionError("Requested path is not the bound artifact file.")
@@ -362,7 +408,16 @@ class PhaseToolGateway:
             self._file(workspace, name)
             expected = args.get("expected_hash", args.get("expected_sha256"))
             if tool == "files.write":
-                text = args["content"]
+                if "edit" in args:
+                    try:
+                        text = self._edit_content(args, key, files)
+                    except ValueError as error:
+                        code = "VERSION_CONFLICT" if str(error) == "VERSION_CONFLICT" else "TOOL_ERROR"
+                        return result(err=ErrorInfo(code=code, recoverable=True,
+                            message="Use one unique literal edit {old,new}. Create from an assigned base_ref "
+                                    "or update a workspace file using its current expected_hash."))
+                else:
+                    text = args["content"]
                 if not isinstance(text, str) or len(text.encode()) > 1024*1024:
                     raise ValueError("File writes require at most one MiB of UTF-8 text.")
                 evidence = self._research_write_evidence(key, text)
