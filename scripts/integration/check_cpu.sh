@@ -5,7 +5,7 @@ umask 077
 : "${SLURM_JOB_ID:?requires a CPU batch job}"
 : "${PHASE_SOURCE:?full tested Git revision}"
 : "${PHASE_EVIDENCE:?external evidence directory}"
-: "${PHASE_CHECK:?offline or live}"
+: "${PHASE_CHECK:?offline, live or coordinator-mid}"
 repo=$(git rev-parse --show-toplevel)
 run_dir="$PHASE_EVIDENCE/$SLURM_JOB_ID"
 mkdir -p "$run_dir"
@@ -71,6 +71,17 @@ PY
         if (( test_rc )); then exit "$test_rc"; fi
     fi
     exit "$live_rc"
+    ;;
+  coordinator-mid)
+    : "${MID_PROFILE:?teacher scenario profile}" "${MID_SESSION:?fixed session ID}" "${MID_ARCHIVE:?path to Mid_Test.zip}"
+    driver_rc=0
+    "$python_test" scripts/integration/check_coordinator_mid.py \
+      --archive "$MID_ARCHIVE" --profile "$MID_PROFILE" --session "$MID_SESSION" \
+      --data-dir "$EVO_DATA_DIR" --env-file "$repo/.env" --round-seconds 390 \
+      --reply-wait-seconds 390 || driver_rc=$?
+    "$python_test" scripts/integration/summarize_coordinator_mid.py \
+      --data-dir "$EVO_DATA_DIR" --session "$MID_SESSION" --output "$run_dir/coordinator.json"
+    exit "$driver_rc"
     ;;
   *) exit 2 ;;
 esac
