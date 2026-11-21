@@ -6,6 +6,8 @@ ARIN 5202 · Evolutionary Multi-Agent Collaboration System
 
 在 `feat/feng-integration` 上使用 `python -m evo_ma team` 建立四人场景群、逐项分配任务、回答澄清问题和取回指定版本的交付物。群内每项任务单独记录其状态和耗时。运行说明和本阶段实际观测分别见 [团队 CLI](docs/modules/FENG_TEAM_CLI.md) 和 [集成彩排报告](docs/reports/FENG_PHASE2_REPORT.md)。
 
+Coordinator 在老师六道原题上的交接前实跑、失败与自拟复核见 [Mid Test 专项验收](docs/reports/FENG_COORDINATOR_MID_TEST.md)。
+
 ## 队友交付与历史实验
 
 **Role B v4.3 交付**，日期 **2026-11-20**，分支 **`feat/research-review`**。本版汇集 v4.2 之后的审查格式、文档验收、引用语义、日期检查及报告返工恢复改动。运行时继续选择 `agent_version="v4"`，沿用公共接口。
