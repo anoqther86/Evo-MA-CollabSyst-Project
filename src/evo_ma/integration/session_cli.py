@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from evo_ma.contracts import ROLES
 from .scenarios import TEACHER, build_scenario
 from .session import Sessions
 
@@ -24,6 +25,8 @@ def add_team_commands(subs, common):
         parser.add_argument("--session", required=True)
         actions[command] = parser
     create = actions["create"]
+    create.add_argument("--private-agent", choices=ROLES,
+                        help="Open a private conversation between the requester and this role")
     profiles = create.add_mutually_exclusive_group()
     profiles.add_argument("--profile", default="equipment", choices=("equipment", *TEACHER))
     profiles.add_argument("--profile-file", type=Path, help="Trusted JSON actor definitions")
@@ -37,6 +40,11 @@ def add_team_commands(subs, common):
     goal.add_argument("--goal-file", type=Path)
     post.add_argument("--accept", action="append", help="Public acceptance criterion (repeatable)")
     post.add_argument("--review", action="store_true", help="Require the framework's artifact review workflow")
+    post.add_argument("--no-web-search", action="store_true", help="Disable both web search and page fetching for this run")
+    memory = post.add_mutually_exclusive_group()
+    memory.add_argument("--learn-memory", dest="learn_memory", action="store_true", help="Allow evidence-backed Coordinator lessons")
+    memory.add_argument("--frozen-memory", dest="learn_memory", action="store_false", help="Retrieve existing experience without writing new entries")
+    post.set_defaults(learn_memory=None)
     post.add_argument("--case", type=Path, help="Required offline: JSON with scripts keyed by internal role; optional acceptance, review, budget")
     reply = actions["reply"]
     reply.add_argument("--request-id", required=True)
@@ -66,11 +74,15 @@ def dispatch_team(args, settings):
     session = args.session
     if command == "create":
         scenario = build_scenario(session, args.profile, roster=args.roster, profile_file=args.profile_file)
-        return store.create(scenario, args.mode), 0
+        return store.create(scenario, args.mode, private_agent=args.private_agent), 0
     if command == "post":
         if args.case is not None and store.status(session)["mode"] != "offline":
             raise ValueError("--case is available only for an offline session")
         options = load_json(args.case) if args.case is not None else {}
+        if args.no_web_search:
+            options["web_search"] = False
+        if args.learn_memory is not None:
+            options["learn_memory"] = args.learn_memory
         if args.accept:
             options["acceptance"] = args.accept
         if args.review:

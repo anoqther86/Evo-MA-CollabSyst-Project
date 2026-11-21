@@ -41,7 +41,7 @@ class PhaseToolGateway:
     real_artifacts = True
     isolation_verified = False
 
-    def __init__(self, data_dir, *, network=False, search=None, code_runner=None):
+    def __init__(self, data_dir, *, network=False, search=None, code_runner=None, publication_target=None):
         self.data_dir = Path(data_dir).resolve()
         self.root = self.data_dir / "integration-tools"
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -51,6 +51,9 @@ class PhaseToolGateway:
             and isinstance(getattr(code_runner, "verification_id", None), str)
             and code_runner.verification_id.strip() and callable(getattr(code_runner, "run_snapshot", None))) else None
         self.bound = {}
+        self.publication_target = publication_target
+        self.prepared_publications = {}
+        self.claim_publication = None
         self.contexts = {}
         self.search = (search or ResearchSearchTools()) if network else None
 
@@ -60,6 +63,8 @@ class PhaseToolGateway:
             tools += ["files.write", "files.delete", "artifacts.export"]
         if self.search is not None and role in {"researcher", "reviewer"}:
             tools += ["search.query", "search.fetch"]
+        if self.publication_target is not None and role == "coder":
+            tools += ["git.prepare", "git.publish"]
         if self.code_runner is not None and role in {"coder", "reviewer"}:
             tools.append("code.test")
             if role == "coder":
@@ -282,6 +287,25 @@ class PhaseToolGateway:
                 return result(err=ErrorInfo(code="SANDBOX_UNAVAILABLE", message="A verified execution sandbox is required."))
             if tool not in self.catalog(request.caller):
                 raise PermissionError("Tool is not enabled for this role.")
+            if tool == "git.prepare":
+                refs = args.get("artifact_refs")
+                if set(args) != {"artifact_refs"} or not isinstance(refs, list) or not 1 <= len(refs) <= 16:
+                    raise ValueError("Select 1 to 16 authorized artifact versions")
+                inputs = [self._input({"ref": ref}, key) for ref in refs]
+                seconds = self.contexts[key][1].remaining_budget.remaining_seconds
+                action = self.publication_target.prepare(request, inputs, seconds=seconds)
+                self.prepared_publications[request.request_id] = action
+                return result({"action_ref": action.action_ref, "status": "PREPARED"})
+            if tool == "git.publish":
+                if (set(args) - {"action_ref"} or ("action_ref" in args and not isinstance(args["action_ref"], str))
+                        or self.claim_publication is None):
+                    raise PermissionError("Publication requires a controller-approved action")
+                authorized = self.claim_publication(request, args.get("action_ref"))
+                seconds = self.contexts[key][1].remaining_budget.remaining_seconds
+                published = self.publication_target.publish(authorized, seconds=seconds)
+                error = (None if published["status"] == "VERIFIED" else ErrorInfo(
+                    code="PUBLICATION_UNKNOWN", message="Remote outcome unknown; reconcile before further publication."))
+                return result(published, err=error)
             if tool in {"code.test", "code.run"}:
                 return self._code(request, key)
             if tool.startswith("search."):

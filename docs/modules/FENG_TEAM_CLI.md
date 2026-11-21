@@ -34,6 +34,21 @@ python -m evo_ma team artifact --session desk-demo --artifact-id ARTIFACT_ID --v
 
 读取时再次校验该群已完成顶层任务的交付引用、来源 run、版本和内容摘要，输出 `ref` 和 `files`。相同 session 的新任务自动接收之前各轮已交付的引用和群内可见的对话；其他群与私聊的内容保持各自可见范围。恢复同一次任务使用 `resume`，向同一群分配新任务使用 `post`。分配和回复可分别从 `--goal-file`、`--answer-file` 读取，也可重复使用 `--accept` 指定公开验收条件，使用 `--review` 请求框架安排版本审查。
 
+## 与一个角色私聊
+
+私聊和群聊都通过 `team` 的同一套持久化入口运行。在创建会话时用 `--private-agent` 指定唯一接收者。成员参数可选 `coordinator`、`researcher`、`coder`、`reviewer`。B 的展示 CLI 可以调用 `Sessions.create(build_scenario(session_id), "live", private_agent="coder")`，再调用 `Sessions.post`。
+
+```bash
+python -m evo_ma team create --session inventory-dm --mode live --private-agent coder
+python -m evo_ma team post --session inventory-dm --goal '给我的设备登记表建议三个字段。'
+python -m evo_ma team post --session inventory-dm --goal '把刚才的字段名翻译成英文。'
+python -m evo_ma team export --session inventory-dm
+```
+
+只有该次私聊继承它的消息、记忆和交付物。跨角色委派会先暂停。用 `team status` 核对接收者、具体子目标、选定文件版本和动作摘要后，由人用 `team reply --decision approve --action-hash ...` 或 `--decision deny` 回复，再执行 `team resume`。获批的子任务只接收授权内容，公开群和其他私聊仍各用各自的记录。离线私聊样例的 `scripts` 应以所选角色为根。私聊中若需他人审查，通过受授权的委派发出请求。
+
+单题可加 `--no-web-search` 禁用查询与网页抓取。展示时可同时使用 `--frozen-memory` 读取本角色此前的经验并冻结新写入。自拟学习案例可改用 `--learn-memory`，让 Coordinator 在最终提交时提炼有可见事件支持的经验。每个选项只影响本题，恢复时从原状态读取。
+
 ## 离线分配的脚本格式
 
 离线群每次 `team post` 都需要通过 `--case` 指定 UTF-8 JSON 文件。一次由协调者直接给出固定答复的最小文件如下。
@@ -81,6 +96,12 @@ python -m evo_ma team create --session software-example --profile software \
 实现自己的场景时，将可信 JSON 传给 `team create --profile-file profile.json`。外层对象包含 `profile` 和长度为四的 `actors`，每个成员声明唯一 `actor_id`、`slot`、`name`、`instructions`。四个 `slot` 分别为 `coordinator`、`researcher`、`coder`、`reviewer`。默认采用对应角色实现；研究或编码槽位可以显式指定 `"implementation": "persona"` 以对应其他职业职责。启动配置决定可用实现和能力，任务文本只提供工作要求。
 
 团队 CLI 的 `live` 模式默认不限制累计模型调用次数。各角色和群共用调用账本，失败和重试也会记入。首次继续使用原 30 次账本时，程序会在同一次写入中更新限额并保留原记录，无需修改 `.env`。模型账户的实际可用额度由供应商管理。
+
+## 接入受控的 Git 发布
+
+部署者可以在构造 `TeamEngine(settings, publication_target=target)` 时提供 `evo_ma.integration.publication.GitReleaseTarget`。它接收 C 的 `GitPublisher` 实例、无凭据的仓库地址、分支、完整基线 SHA、持有该提交的本地 Git 镜像、从产物文件名到指定目标文件的映射，以及固定提交说明。提交身份由部署者在 `GitPublisher` 初始化时配置。发布暂存目录应由控制进程独占，位于角色工作区之外。
+
+只在配置该目标的 live 会话中，Coder 才能通过 `git.prepare` 提交它已获授权的产物版本列表。控制器暂停，供人核对仓库、分支、文件、完整 diff、作者、基线和动作摘要。人通过 `team reply` 批准该摘要并执行 `resume` 后，Coder 可以用 `git.publish` 执行这一个发布。成功回执中的 `commit_sha` 必须与远端分支核验一致。结果为 `UNKNOWN` 时由部署者核查远端和暂存记录，同一仓库、分支及基线的再发布受到持久锁定。当前 C 的 diff 生成支持修改基线中已有的常规文件，因此新增文件会在审批前返回工具错误。
 
 ## 保存与审阅
 

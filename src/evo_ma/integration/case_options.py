@@ -22,9 +22,9 @@ def _check_target(target, scripts):
         raise ValueError("Add an offline script for every explicitly assigned or delegated role")
 
 
-def _check_scripts(scripts):
-    if not isinstance(scripts, dict) or not scripts.get("coordinator"):
-        raise ValueError("An offline team post requires --case with a nonempty scripts.coordinator")
+def _check_scripts(scripts, root_agent):
+    if not isinstance(scripts, dict) or not scripts.get(root_agent):
+        raise ValueError(f"An offline team post requires --case with a nonempty scripts.{root_agent}")
     if set(scripts) - set(ROLES):
         raise ValueError("Use canonical coordinator, researcher, coder, reviewer slots in scripts")
     for slot, spec in scripts.items():
@@ -58,13 +58,13 @@ def _check_scripts(scripts):
                             _check_target(row.get("proposed_agent"), scripts)
 
 
-def validate_options(mode, options):
+def validate_options(mode, options, *, root_agent="coordinator"):
     if not isinstance(options, dict):
         raise ValueError("Team post options must be a JSON object")
     canonical_json(options)
     if "model_responses" in options:
         raise ValueError("model_responses is an agent-test field; offline team --case uses scripts")
-    allowed = {"acceptance", "budget", "review", "web_search"}
+    allowed = {"acceptance", "budget", "review", "web_search", "learn_memory"}
     if mode == "offline":
         allowed.add("scripts")
     if set(options) - allowed:
@@ -73,11 +73,13 @@ def validate_options(mode, options):
         raise ValueError("review must be a boolean")
     if "web_search" in options and type(options["web_search"]) is not bool:
         raise ValueError("web_search must be a boolean")
+    if "learn_memory" in options and type(options["learn_memory"]) is not bool:
+        raise ValueError("learn_memory must be a boolean")
     acceptance = options.get("acceptance", [])
     if not isinstance(acceptance, list) or not all(isinstance(s, str) and s.strip() for s in acceptance):
         raise ValueError("acceptance must be an array of nonempty strings")
     _check_budget(options.get("budget", {}))
     if mode == "offline":
-        _check_scripts(options.get("scripts"))
+        _check_scripts(options.get("scripts"), root_agent)
         if options.get("review") and "reviewer" not in options["scripts"]:
             raise ValueError("Add a reviewer script for offline --review")

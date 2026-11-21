@@ -18,6 +18,8 @@ from evo_ma.runtime.store import StateStore
 from .coordinator import ModelCoordinator, ModelPersona
 from .gateway import PhaseToolGateway
 from .model import TrustedModelClient
+from .planning_memory import LESSON_KEY, finish_lessons, pending_learning
+from .role_process import FixedRoleBackend
 from .team import TeamBackend, build_team_registry
 
 
@@ -66,6 +68,10 @@ class TeamDispatcher(Dispatcher):
         self.state.update(scenario=seed["scenario"], imported_artifacts=seed["prior"],
                           team_options=seed["options"], creation_digest=seed["digest"],
                           message_provenance={}, model_mode=self.mode)
+        if isinstance(self.sandbox, FixedRoleBackend):
+            self.state["role_launcher_sha256"] = self.sandbox.deployment_id
+        if getattr(self.tools, "publication_target", None) is not None:
+            self.state["git_target_sha256"] = self.tools.publication_target.binding_hash()
         self.state["messages"] = [Message.model_validate(m).model_dump() for m in seed["messages"]]
         if any(m["scope_id"] != scope for m in self.state["messages"]):
             raise ValueError("Group history includes an unrelated scope")
@@ -84,6 +90,9 @@ class TeamDispatcher(Dispatcher):
             first = self.state["messages"][-1]
             self.state["message_provenance"][first["message_id"]] = self.state["team_options"]["provenance"]
         super()._save()
+        if pending_learning(self.state):
+            finish_lessons(self)
+            super()._save()
 
     def _context(self, task):
         ctx = super()._context(task)
@@ -92,8 +101,21 @@ class TeamDispatcher(Dispatcher):
         actor = next(a for a in profile["actors"] if a["slot"] == inp.assigned_agent)
         # Private/shared scopes do not inherit the original group's transcript.
         ctx.scenario = {**profile, **actor}
+        if profile.get("private_agent"):
+            ctx.scenario["scope_id"] = inp.scope_id
+            ctx.scenario["participants"] = list(self.state["scopes"][inp.scope_id])
+            ctx.scenario["actors"] = [
+                {key: value for key, value in member.items() if key != "instructions" or member["slot"] == inp.assigned_agent}
+                for member in profile["actors"]
+            ]
+            ctx.scenario["instructions"] += (
+                " This is a private conversation. Answer the requester directly within your expertise."
+                " To involve someone outside this conversation, propose a delegate action with"
+                " only the specific goal and inputs for human approval.")
         if inp.assigned_agent == "coordinator":
             ctx.scenario["open_children"] = self._open_children(task)
+            if self.state["team_options"].get("learn_memory") is True:
+                ctx.scenario["learn_memory"] = True
         ctx.messages = [m for m in ctx.messages if _prompt_message(m)]
         ctx.memories = self.tools.memory_for(inp.assigned_agent, inp.scope_id).retrieve(inp.goal, 3)
         return ctx
@@ -208,6 +230,7 @@ class TeamDispatcher(Dispatcher):
 
     def _apply(self, task, reply):
         kind, payload = reply["kind"], reply["payload"]
+        lesson = reply["resume_state"].pop(LESSON_KEY, None)
         if task["input"]["assigned_agent"] == "coordinator" and kind == "submit":
             opened = self._open_children(task)
             if opened:
@@ -233,16 +256,36 @@ class TeamDispatcher(Dispatcher):
         if kind == "fail" and self._schedule_model_retry(task, payload):
             return
         super()._apply(task, reply)
+        if kind == "submit" and task["input"]["assigned_agent"] == "coordinator":
+            task.pop("planning_lesson_candidate", None)
+            if (lesson is not None and self.state["team_options"].get("learn_memory") is True
+                    and task["status"] in {"DONE", "WAITING_REVIEW"}):
+                task["planning_lesson_candidate"] = lesson
         # Public actions are part of the conversation; hidden step state is not.
         if kind == "tool":
             payload = {"tool_name": payload["tool_name"]}
         self._say(task, canonical_json({"kind": kind, "payload": payload}), "agent")
 
     def _needs_review(self, task, payload):
-        # Team review checks versioned deliveries. Conversation-only submissions
-        # and the final aggregation of previously reviewed children need no duplicate review.
-        return (super()._needs_review(task, payload) and bool(payload["artifact_refs"])
-                and task["input"]["assigned_agent"] != "reviewer" and not task["children"])
+        refs = payload["artifact_refs"]
+        if not refs or task["input"]["assigned_agent"] == "reviewer" or not super()._needs_review(task, payload):
+            return False
+        if not task["children"] or task["review_task_id"]:
+            return True
+        # A child completing text work cannot approve the parent's own files.
+        # Reuse a completed formal verdict only on the same complete version set
+        # and criteria, in this scope. Preserve the original review on rework.
+        versions = {canonical_json(ref) for ref in refs}
+        criteria = set(task["input"]["acceptance"])
+        for review in self.state["tasks"].values():
+            if not review["review_of"] or review["status"] != "DONE":
+                continue
+            checked = review["input"]
+            if (checked["scope_id"] == task["input"]["scope_id"]
+                    and criteria.issubset(checked["acceptance"])
+                    and {canonical_json(ref) for ref in checked["inputs"]} == versions):
+                return False
+        return True
 
     def _record_human_message(self, task, request, reply, event_id):
         ctx = self._context(task)
@@ -261,7 +304,7 @@ class TeamDispatcher(Dispatcher):
         record = amended.observations[-1].model_dump()
         record["evidence_event_ids"] = [event_id]
         task["observations"].append(record)
-        if reply.answer:
+        if reply.answer and "learn_memory" not in self.state["team_options"]:
             bound = self.tools.memory_for(inp.assigned_agent, inp.scope_id, task_id=inp.task_id,
                                           evidence_event_ids=[event_id], read_only=False)
             entry = bound.add_verified(ExperienceProposal(trigger=inp.goal,
@@ -273,7 +316,50 @@ class TeamDispatcher(Dispatcher):
     def _process_tool(self, request):
         task = self.state["tasks"][request["task_id"]]
         self.tools.bind_task(TaskInput.model_validate(task["input"]), context=self._context(task))
+        if request["payload"]["tool_name"] == "git.publish":
+            self.tools.claim_publication = self._claim_publication
+            if request["status"] == "RUNNING":
+                for record in self.state["actions"].values():
+                    if record.get("publish_request") == request["request_id"]:
+                        record["status"] = "UNKNOWN"
         super()._process_tool(request)
+
+    def _claim_publication(self, request, action_ref):
+        if action_ref is None:
+            matches = [key for key, r in self.state["actions"].items() if r["status"] == "APPROVED"
+                       and r["action"]["kind"] == "publish" and r["action"]["task_id"] == request.task_id
+                       and r["action"]["scope_id"] == request.scope_id]
+            if len(matches) != 1:
+                raise PermissionError("Choose exactly one approved publication")
+            action_ref = matches[0]
+        record = self.state["actions"].get(action_ref)
+        if not record or record["status"] != "APPROVED":
+            raise PermissionError("Publication is not pending human-approved execution")
+        action = record["action"]
+        if (action["kind"] != "publish" or action["run_id"] != request.run_id
+                or action["task_id"] != request.task_id or action["scope_id"] != request.scope_id):
+            raise PermissionError("Publication belongs to another assignment")
+        approval = self.state["requests"][record["approval_request"]]
+        reply = approval.get("answer") or {}
+        if (approval["status"] != "ANSWERED" or reply.get("decision") != "approve"
+                or reply.get("provenance") != "human" or reply.get("action_hash") != action["action_hash"]):
+            raise PermissionError("Publication lacks a matching human approval")
+        record.update(status="PUBLISHING", publish_request=request.request_id)
+        self._save()
+        return action
+
+    def _after_tool(self, task, request, result):
+        name = request["payload"]["tool_name"]
+        if name == "git.prepare" and result.ok:
+            action = self.tools.prepared_publications.pop(request["request_id"])
+            self.state["actions"][action.action_ref] = {"action": action.model_dump(mode="json"), "status": "PREPARED"}
+            self._ask(task, {"question_type": "approval", "question": "Publish the displayed diff to this Git target?",
+                             "options": ["approve", "deny"], "action_ref": action.action_ref})
+            self.state["actions"][action.action_ref]["approval_request"] = task["pending_request_id"]
+        elif name == "git.publish":
+            for record in self.state["actions"].values():
+                if record.get("publish_request") == request["request_id"]:
+                    record["status"] = "VERIFIED" if result.ok and result.data.get("status") == "VERIFIED" else "UNKNOWN"
 
     def _public(self, scope_id=None):
         view = super()._public(scope_id)
@@ -288,8 +374,10 @@ class TeamDispatcher(Dispatcher):
 
 
 class TeamEngine:
-    def __init__(self, settings):
+    def __init__(self, settings, *, code_runner=None, publication_target=None):
         self.settings = settings
+        self.code_runner = code_runner
+        self.publication_target = publication_target
         self.store = StateStore(settings.data_dir)
         # Keep one usage history across data directories and team sessions.
         self.ledger = Path.home() / ".local/state/evo_ma/feng-phase2-model-calls.json"
@@ -298,7 +386,9 @@ class TeamEngine:
         if mode not in {"offline", "live"}:
             raise ValueError("Unknown team mode")
         real = mode == "live"
-        gateway = PhaseToolGateway(self.settings.data_dir, network=real and options.get("web_search", True))
+        gateway = PhaseToolGateway(self.settings.data_dir, network=real and options.get("web_search", True),
+                                   code_runner=self.code_runner if real else None,
+                                   publication_target=self.publication_target if real else None)
         model = (TrustedModelClient(replace(self.settings, mode="real"), self.ledger)
                  if real else MockModelClient([]))
         registry = build_team_registry(ModelCoordinator(), ModelPersona(), actors=scenario["actors"])
@@ -309,8 +399,10 @@ class TeamEngine:
             for slot in options["scripts"]:
                 registry.register(slot, fixed.resolve(slot), replace=True)
         transport = "real" if real else "mock"
-        return TeamDispatcher(self.settings.data_dir, registry=registry, tools=gateway,
-                              sandbox=TeamBackend(registry, model, gateway, mode=transport), mode=transport)
+        backend = (FixedRoleBackend(self.settings.team_role_launcher, model, gateway)
+                   if real and self.settings.team_role_launcher is not None
+                   else TeamBackend(registry, model, gateway, mode=transport))
+        return TeamDispatcher(self.settings.data_dir, registry=registry, tools=gateway, sandbox=backend, mode=transport)
 
     def create(self, *, run_id, goal, scenario, messages, prior_artifacts, mode, options):
         options = {"provenance": "human", **options}
@@ -331,6 +423,11 @@ class TeamEngine:
         case = {"goal": goal, "scope_id": scenario["scope_id"], "mode": runtime.mode,
                 "acceptance": options.get("acceptance", []), "review": options.get("review",False),
                 "budget": options.get("budget", {})}
+        if "private_agent" in scenario:
+            recipient = scenario["private_agent"]
+            if scenario["scope_id"] != f"private:{recipient}:{scenario['session_id']}":
+                raise ValueError("Private scope must match the selected role and session")
+            case.update(assigned_agent=recipient, participants=["human", recipient])
         runtime.create_run(case, run_id)
 
     def snapshot(self, run_id):
@@ -338,11 +435,25 @@ class TeamEngine:
 
     def _for_run(self, run_id):
         state = self.snapshot(run_id)
-        return self._dispatcher(state["scenario"], "live" if state["mode"] == "real" else "offline",
-                                state["team_options"])
+        runtime = self._dispatcher(state["scenario"], "live" if state["mode"] == "real" else "offline",
+                                   state["team_options"])
+        if state.get("role_launcher_sha256") != getattr(runtime.sandbox, "deployment_id", None):
+            raise ValueError("Resume requires the same role launcher used to start this run.")
+        target = getattr(runtime.tools, "publication_target", None)
+        if state.get("git_target_sha256") != (target.binding_hash() if target is not None else None):
+            raise ValueError("Resume requires the original Git publication target")
+        return runtime
 
     def advance(self, run_id):
         return self._for_run(run_id).advance(run_id)
+
+    def finish_learning(self, run_id):
+        with self.store.lock(run_id):
+            state = self.store.load(run_id)
+            if pending_learning(state):
+                runtime = self._for_run(run_id)
+                runtime.state = state
+                runtime._save()
 
     def reply(self, run_id, *, request_id, answer=None, decision=None, action_hash=None, provenance="human"):
         return self._for_run(run_id).enqueue_reply(run_id, request_id, answer=answer, decision=decision,

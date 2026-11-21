@@ -120,6 +120,9 @@ class _BoundModel:
                     " Plain data deliverables can be inspected directly and submitted with their receipts.")
         if "artifacts.export" in self.tools:
             header += ' Export workspace files with artifacts.export({"paths":["relative/name.md"]}).'
+        if "git.prepare" in self.tools:
+            header += (' Prepare a publication with git.prepare({"artifact_refs":[<exact ref>]}). The controller '
+                       'will request human approval. Only after it is granted, call git.publish with its action_ref.')
         scoped = list(messages)
         if scoped and scoped[0].get("role") == "system" and isinstance(scoped[0].get("content"), str):
             scoped[0] = {**scoped[0], "content": header + "\n\n" + scoped[0]["content"]}

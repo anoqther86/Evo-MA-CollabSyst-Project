@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from evo_ma.contracts import Message, TERMINAL_STATUSES, canonical_json
+from evo_ma.contracts import Message, ROLES, TERMINAL_STATUSES, canonical_json
 from evo_ma.runtime.store import atomic_json, safe_id
 from .case_options import validate_options
 
@@ -123,10 +123,14 @@ class Sessions:
             raise ValueError("Inconsistent session file")
         return state
 
-    def create(self, scenario, mode):
+    def create(self, scenario, mode, *, private_agent=None):
         session_id = scenario["session_id"]
-        if scenario["scope_id"] != "group:" + session_id:
+        if scenario["scope_id"] != "group:" + session_id or "private_agent" in scenario:
             raise ValueError("Session ID and group scope must match")
+        if private_agent is not None:
+            if private_agent not in ROLES or not any(a["slot"] == private_agent for a in scenario["actors"]):
+                raise ValueError("Select a registered role for a private conversation")
+            scenario = {**scenario, "scope_id": f"private:{private_agent}:{session_id}", "private_agent": private_agent}
         if mode not in {"offline","live"}:
             raise ValueError("Unknown team mode")
         path = self._path(session_id)
@@ -204,9 +208,13 @@ class Sessions:
                              or (entry["provenance"] if slot == "human" and message["content"] == entry["goal"] else slot),
             })
         for request in snapshot["requests"].values():
-            if request["type"] == "human" and request["status"] == "PENDING" and request["scope_id"] == scope:
+            request_scope = request["scope_id"]
+            approved_share = request_scope.startswith("share:") and "human" in snapshot["scopes"].get(request_scope, [])
+            if request["type"] == "human" and request["status"] == "PENDING" and (request_scope == scope or approved_share):
                 item = {k:request.get(k) for k in ("request_id","task_id","payload","deadline_epoch")}
-                item["actor_id"] = actors[slot_by_task[request["task_id"]]]
+                item["actor_id"] = actors[snapshot["tasks"][request["task_id"]]["input"]["assigned_agent"]]
+                if approved_share:
+                    item["scope_id"] = request_scope
                 ref = request["payload"].get("action_ref")
                 if ref:
                     item["prepared_action"] = snapshot["actions"][ref]["action"]
@@ -283,6 +291,9 @@ class Sessions:
                                options={**entry["options"], "provenance":entry["provenance"]})
         else:
             if snapshot["status"] in TERMINAL_STATUSES:
+                from .planning_memory import pending_learning
+                if pending_learning(snapshot):
+                    self.engine.finish_learning(entry["run_id"])
                 return self._status(state)
         self.engine.advance(entry["run_id"])
         return self._status(state)
@@ -297,7 +308,10 @@ class Sessions:
             if state["runs"] and self._status(state)["status"] not in TERMINAL_STATUSES:
                 raise ValueError("Finish the active assignment with reply/resume before posting the next")
             options = {} if options is None else options
-            validate_options(state["mode"], options)
+            root_agent = state["scenario"].get("private_agent", "coordinator")
+            validate_options(state["mode"], options, root_agent=root_agent)
+            if state["scenario"].get("private_agent") and options.get("review"):
+                raise ValueError("A private conversation requires an approved delegation to share work with a reviewer")
             entry = {"run_id":run_id, "goal":goal.strip(), "provenance":_provenance(provenance),
                      "assigned_at":_now(), "options":options}
             # Coordinate run-id reservations between groups. The group lock

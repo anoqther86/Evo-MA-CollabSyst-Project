@@ -357,6 +357,16 @@ A0–A6 的交付范围：可安装包、公共 Schema/Protocol、四角色替�
 
 `AgentContext.scenario` 可选，默认空对象。团队控制器根据群的可信角色表注入 actor 身份、内部槽位与指令，普通任务继续采用原有输入。人类答复的 `provenance` 默认为 `human`；代答开发案例使用 `proxy-rehearsal`，并在历史记录中保留真实问题与对应的 reply ID。代答可以澄清需求，不能批准受控外部动作。已完成的同群交付以来源 run ID、产物 ID、版本和 SHA256 传给后续任务。详细 CLI 与运行证据见[场景接入说明](../modules/FENG_TEAM_CLI.md)和[阶段报告](../reports/FENG_PHASE2_REPORT.md)。
 
+### 正式角色与工具的接入
+
+部署方可在可信配置的 `EVO_TEAM_ROLE_LAUNCHER` 中指定绝对可执行路径。控制器只传一个规范角色名，启动器在该角色的运行环境里调用 `python -I -m evo_ma.role_worker --team-role SLOT`。固定 worker 收到已过滤的任务和本角色的工具目录，每步至多向控制器请求一次模型生成。凭据、模型路由和账本保留在控制器。权威状态记录启动器文件摘要，恢复时核对同一部署。未配置启动器的旧部署沿用进程内角色。操作系统隔离是否成立以该节点、绑定和部署的实际探针为准。
+
+生成代码有独立的接入点。部署方将实现 `run_snapshot` 且附平台验证标识的代码后端交给 `TeamEngine(settings, code_runner=...)`。代码执行只接收获准的固定文件版本。普通角色的回复、任务 options 和环境中的模型配置都无权安装这两个后端。
+
+私聊由 `team create --private-agent <slot>` 选定用户和接收人。跨角色委派另建受批准的分享范围。需要正式审查时，结论绑定完整文件版本和验收条件。开发学习可在单题设置 `learn_memory=True`，由 Coordinator 在同一次提交动作中提出有事件依据的规划经验，控制器在成功交付后核验并去重写入。冻结评测使用 `learn_memory=False`。旧任务未配置学习选项时沿用原有澄清记录。
+
+受控发布由部署方提供固定目的仓库、分支、基线、路径和提交身份。模型可提议发布本任务已授权的版本，人的批准须绑定具体准备动作。组员 B 的演示接入、命令和各项实测结果见[本次交接文档](../handoffs/FENG_COORDINATOR_HANDOFF.md)。
+
 ### 6.2 模型适配
 
 用 httpx 实现统一适配器，配置至少包含 `EVO_LLM_PROVIDER`、`EVO_MODEL`、`EVO_LLM_BASE_URL`、凭据来源、超时和输出上限。真实 key 只放环境或未入库的本地配置；启动即检查是否缺失，日志不打印 key。

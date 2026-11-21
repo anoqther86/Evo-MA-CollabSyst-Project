@@ -1,8 +1,8 @@
-"""Fixed JSON worker entry point for the mock role execution contract.
+"""Fixed worker entry points for mock and isolated team roles.
 
 Invoke the installed package with ``python -I -m evo_ma.role_worker``. The
 request cannot name import paths, commands, model endpoints or credentials.
-Real role containers must be supplied and validated by the sandbox owner.
+Pass --team-role to run a real installed role with a controller-owned model broker.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from evo_ma.contracts import ErrorInfo, RoleExecutionRequest, RoleExecutionResult
+from evo_ma.contracts import ROLES, ErrorInfo, RoleExecutionRequest, RoleExecutionResult
 from evo_ma.runtime.fakes import FakeSandboxBackend
 from evo_ma.runtime.registry import default_registry
 
@@ -31,9 +31,14 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run one fixed role step with mock services; JSON stdin/stdout.")
-    parser.add_argument("--mock-replies", type=Path, help="Trusted startup fixture: list for this role, or role-to-list mapping.")
+    parser = argparse.ArgumentParser(description="Run one fixed role step using JSON over stdin/stdout.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--team-role", choices=ROLES, help="Installed team role with a JSONL model broker")
+    mode.add_argument("--mock-replies", type=Path, help="Trusted startup fixture: list for this role, or role-to-list mapping.")
     args = parser.parse_args(argv)
+    if args.team_role:
+        from evo_ma.integration.role_stdio import run_worker
+        return run_worker(args.team_role, sys.stdin.buffer, sys.stdout.buffer)
     execution_id = "invalid-request"
     try:
         encoded = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)

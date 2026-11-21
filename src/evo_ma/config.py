@@ -11,7 +11,7 @@ SETTING_NAMES = frozenset(
     {
         "EVO_MODE", "EVO_DATA_DIR", "EVO_LLM_PROVIDER", "EVO_MODEL",
         "EVO_LLM_BASE_URL", "EVO_LLM_API_KEY", "EVO_LLM_TIMEOUT_S",
-        "EVO_LLM_MAX_OUTPUT_TOKENS",
+        "EVO_LLM_MAX_OUTPUT_TOKENS", "EVO_TEAM_ROLE_LAUNCHER",
     }
 )
 
@@ -59,6 +59,7 @@ class Settings:
     api_key: str = field(default="", repr=False)
     timeout_s: float = 30.0
     max_output_tokens: int = 2048
+    team_role_launcher: Path | None = None
 
 
 def load_settings(
@@ -95,4 +96,5 @@ def load_settings(
         model=values.get("EVO_MODEL", ""), base_url=values.get("EVO_LLM_BASE_URL", ""),
         api_key=values.get("EVO_LLM_API_KEY", ""), timeout_s=timeout,
         max_output_tokens=tokens,
+        team_role_launcher=Path(values["EVO_TEAM_ROLE_LAUNCHER"]) if values.get("EVO_TEAM_ROLE_LAUNCHER") else None,
     )

@@ -6,6 +6,7 @@ from evo_ma.contracts import (
 )
 
 from .decision_recovery import is_truncation_retry, recover_decision
+from .planning_memory import bound_lesson
 
 
 _ACTION_GUIDE = """Return one JSON AgentReply with task_id, kind, payload, and optional resume_state.
@@ -38,6 +39,10 @@ research did not reach you, separate assumptions from checked facts; omit unsupp
 numbers. Do not present a partial or unverified answer as a fully checked delivery. If an observation
 contains unchanged_failed_children, the proposed plan was not applied. Use the cited child failures
 to choose a materially different next action; changing a local_key does not resolve a blocker.
+For a multi-stage goal, use the remaining time to budget for the downstream work as well.
+Ask the producer to hand back a usable, evidence-backed intermediate result before optional
+improvements. After a slow or failed upstream attempt, identify what was actually delivered and
+which required checks remain feasible before reassigning. Unsubmitted private work is unavailable.
 Specify concrete acceptance checks and dependencies for each child. A parent wait_for only pauses
 the leader. It does not make one worker wait for another. When one child consumes a sibling's
 work, declare that producer in the consumer's depends_on or schedule the producer on its own
@@ -133,7 +138,13 @@ class ModelPersona:
             "available_refs": refs, "available_tools": list(services.tool_catalog),
             "budget": context.remaining_budget.model_dump(mode="json"),
         }
-        messages = [{"role": "system", "content": self.role_instruction + "\n" + _ACTION_GUIDE},
+        instruction = self.role_instruction + "\n" + _ACTION_GUIDE
+        if task.assigned_agent == "coordinator" and scenario.get("learn_memory") is True:
+            instruction += (" On your final submit, you may add one _planning_lesson to resume_state. "
+                            "Use trigger, lesson, avoid and evidence_event_ids. Describe one concrete planning "
+                            "change supported by actual IDs in your observations. Omit secrets, private text and "
+                            "unsupported improvements. Omit the lesson when evidence is insufficient.")
+        messages = [{"role": "system", "content": instruction},
                     {"role": "user", "content": canonical_json(visible)}]
         result = services.model.generate_json(messages, AgentReply.model_json_schema(), context.remaining_budget)
         if not result.ok:
@@ -144,6 +155,8 @@ class ModelPersona:
         raw = dict(result.content)
         raw.setdefault("task_id", task.task_id)
         raw.setdefault("resume_state", context.resume_state)
+        if task.assigned_agent == "coordinator":
+            raw["resume_state"] = bound_lesson(raw["resume_state"])
         if isinstance(raw.get("payload"), dict):
             raw["payload"] = _bind_payload(raw.get("kind"), raw["payload"], refs, slots)
         return validate_reply(raw, task, context)
