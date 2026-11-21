@@ -26,6 +26,7 @@ DOCS = {"report": ("policy.md", CORRECT)}
     "OPEN [0, 30), HOLD [30, 60), RELEASE [60, infinity)",
     "OPEN for the first 30 minutes, HOLD for minutes between 30 and 59, RELEASE from minute 60",
     "0–29: OPEN, 30–59: HOLD, 60+: RELEASE",
+    "Pickup windows are minutes 0–29 inclusive = OPEN, 30–59 inclusive = HOLD, and >=60 = RELEASE.",
     "OPEN for minutes less than 30; HOLD for 30 through 59; RELEASE for minutes 60 and above.",
 ])
 def test_equivalent_windows(text):
@@ -56,3 +57,13 @@ def test_single_boundary_contradiction_and_historical_observation():
 def test_missing_range_and_wrong_inclusivity():
     assert not GRADE.assess("OPEN 0–29; RELEASE 60+")["complete"]
     assert not GRADE.assess("OPEN [0, 30]; HOLD [30, 60); RELEASE >=60")["complete"]
+
+
+def test_defect_and_policy_statement_in_same_sentence():
+    qa = "QA identified a boundary discrepancy — the first branch returned OPEN for minute 30"
+    positive = GRADE.assess(CORRECT + ". " + qa + ", contradicting the policy (minute 30 must be HOLD).")
+    assert positive["complete"] and positive["historical_observations"][0]["label"] == "OPEN"
+    negative = GRADE.assess(CORRECT + ". " + qa + ", but the corrected policy says minute 30 must be OPEN.")
+    assert not negative["complete"] and negative["contradictions"][0]["label"] == "OPEN"
+    assert not GRADE.assess(CORRECT + ". QA found a discrepancy: the current version returned OPEN for minute 30.")["complete"]
+    assert not GRADE.assess(CORRECT + ". The original version passed, yet minute 30 is OPEN.")["complete"]

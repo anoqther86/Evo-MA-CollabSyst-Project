@@ -23,12 +23,25 @@ BRIDGE = re.compile(r"(?:[\s\(\)\[\]=:|,→>*/-]|"
                     r"\b(?:the|a|any|all|for|from|at|is|are|be|as|when|if|to|and|range|"
                     r"minutes?|mins?|elapsed|time|whole|inclusive|inclusively|both|ends|endpoints|"
                     r"pickup|desk|label(?:led|ed|s)?|classification|classif(?:ied|ies)|maps?|"
-                    r"uses?|shows?|returns?|outputs?|applies|corresponds|should|must|reads?|window|"
+                    r"uses?|shows?|returns?|returned|prints?|printed|outputs?|applies|corresponds|should|must|reads?|window|"
                     r"of|in|between|inputs?|m|t)\b)*", re.I)
 HISTORICAL = re.compile(r"\b(?:rejected|previously|original(?:ly)?|initial|incorrect(?:ly)?|"
                         r"(?:previous|old|buggy|faulty) (?:candidate|version|code|implementation)|"
                         r"baseline|used to|unexpectedly)\b", re.I)
 CURRENT = re.compile(r"\b(?:now|current(?:ly)?|correct(?:ed)?|policy|should|expected|fixed|instead)\b", re.I)
+DEFECT = re.compile(r"\b(?:found|identified|reported|observed)\b[^,;.!?]{0,45}"
+                    r"\b(?:discrepancy|failure|defect|bug|error|mismatch)\b", re.I)
+PAST_OUTPUT = re.compile(r"\b(?:returned|printed|produced|yielded|gave|was|were|used to)\b", re.I)
+
+
+def historical_observation(sentence, first, last):
+    # Attribute each mapping individually. A later normative clause in the
+    # same sentence must still be graded, even following a rejected example.
+    clause = re.split(r",|\b(?:but|whereas|however|yet|although)\b", sentence[:first], flags=re.I)[-1]
+    local = clause + sentence[first:last]
+    if CURRENT.search(local):
+        return False
+    return bool(PAST_OUTPUT.search(local) and (HISTORICAL.search(clause) or DEFECT.search(clause)))
 
 
 def _interval(match):
@@ -64,8 +77,6 @@ def mappings(text):
     text = re.sub(r"\bminutes?\s+(?=\d+\s*(?:–|—|-|through|to|until|up to))", "", text, flags=re.I)
     numbers = re.compile("|".join(f"(?P<{name}>{p})" for name, p in PATTERNS), re.I)
     for sentence in re.split(r"[.;\n]+|(?i:\b(?:but|whereas)\s+(?=now|should|the (?:current|correct)))", text):
-        if HISTORICAL.search(sentence) and not CURRENT.search(sentence):
-            continue
         labels = list(LABEL.finditer(sentence))
         for span in numbers.finditer(sentence):
             candidates = []
@@ -87,14 +98,20 @@ def mappings(text):
                 continue
             label = candidates[0][1]
             low, high, point = _interval(span)
+            first, last = min(span.start(), label.start()), max(span.end(), label.end())
             yield {"label": label.group().upper(), "bounds": [low, high], "point": point,
-                   "excerpt": sentence[min(span.start(), label.start()):max(span.end(), label.end())].strip()}
+                   "excerpt": sentence[first:last].strip(),
+                   "historical": historical_observation(sentence, first, last)}
 
 
 def assess(text):
     supported = set()
     contradictions = []
+    historical = []
     for item in mappings(text or ""):
+        if item["historical"]:
+            historical.append(item)
+            continue
         low, high = item["bounds"]
         first, last = POLICY[item["label"]]
         if item["point"]:
@@ -104,7 +121,7 @@ def assess(text):
             supported.add(item["label"])
             continue
         contradictions.append(item)
-    return {"supported": sorted(supported), "contradictions": contradictions,
+    return {"supported": sorted(supported), "contradictions": contradictions, "historical_observations": historical,
             "complete": not contradictions and supported == set(POLICY)}
 
 

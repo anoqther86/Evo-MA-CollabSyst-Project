@@ -12,6 +12,7 @@ import time
 from evo_ma.integration.gateway import PhaseToolGateway
 from evo_ma.runtime.store import atomic_json
 from four_release_research import research_chain
+from four_release_lineage import release_lineage
 from four_release_windows import final_policy
 from roleb_final import run_cli
 
@@ -224,6 +225,8 @@ def summary(args, run, state):
             "policy_chain": handoff, "final_policy": integrated,
             "reviews": reviews, "execution_receipts": checks, "research_handoffs": research_outputs,
             "release": paths, "final_answer": root["summary"], "gates": gates,
+            "lineage": release_lineage(state, paths, lambda ref: gateway.inspect(ref, scope), STARTER.name,
+                                       starter_digest, public, qa_suite),
             "dispatcher_seconds": state.get("execution_time_s"), "pending_requests": run["pending_requests"]}
 
 
