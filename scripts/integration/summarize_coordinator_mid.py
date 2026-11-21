@@ -1,7 +1,7 @@
 """Extract scoped, first-attempt Coordinator evidence from two saved Mid Test runs."""
 
 import argparse
-from collections import Counter, defaultdict
+from collections import defaultdict
 import hashlib
 import json
 import os
@@ -42,12 +42,14 @@ def visible_ref(state, scope, ref):
 
 def assignments(tasks, root_id, events):
     direct = {k:v for k,v in tasks.items() if v["input"]["parent_task_id"] == root_id}
+    initial_slots = {e["task_id"]:e["data"]["agent"] for e in events if e["type"] == "task_registered"}
     rows, identical, declined = [], defaultdict(list), set()
     for task_id, task in direct.items():
         inp = task["input"]
         fingerprint = sha(" ".join(inp["goal"].casefold().split()))
         identical[(inp["assigned_agent"], fingerprint)].append(task_id)
-        rows.append({"task_id":task_id, "slot":inp["assigned_agent"], "kind":inp["task_kind"],
+        rows.append({"task_id":task_id, "initial_slot":initial_slots.get(task_id),
+                     "slot":inp["assigned_agent"], "kind":inp["task_kind"],
                      "normalized_goal_sha256":fingerprint, "acceptance_count":len(inp["acceptance"]),
                      "dependencies":[k for k in task["dependencies"] if k in tasks],
                      "status":task["status"], "error_code":error_code(task.get("error"))})
@@ -155,6 +157,15 @@ def round_evidence(state, session, entry, previous, state_hash):
     coord_reads = [r for r in reads if r["task_id"] == root_id]
     observed_decline = any(e["type"] == "action" and e["data"]["kind"] == "decline"
                            and tasks[e["task_id"]]["input"]["parent_task_id"] == root_id for e in events)
+    after_failures = []
+    direct_ids = {r["task_id"] for r in delegated}
+    for e in events:
+        if (e["task_id"] in direct_ids and e["type"] == "task_terminal"
+                and e["data"]["status"] in TERMINAL - {"DONE"}):
+            next_action = next((a for a in root_events if a["seq"] > e["seq"] and a["type"] == "action"), None)
+            after_failures.append({"child_task_id":e["task_id"], "failure_event":e["event_id"],
+                "next_coordinator_action":next_action["data"]["kind"] if next_action else None,
+                "next_coordinator_event":next_action["event_id"] if next_action else None})
     checks = {
         "distribution_observed":bool(delegated), "coordinator_clarification_observed":
             any(r["task_id"] == root_id and r["kind"] == "clarification" for r in human),
@@ -173,7 +184,7 @@ def round_evidence(state, session, entry, previous, state_hash):
                   sum(e["data"]["usage"]["calls"] for e in steps),
               "invalid_coordinator_reply_events":[e["event_id"] for e in root_events if e["type"]=="invalid_reply"],
               "direct_assignments":delegated, "same_slot_and_normalized_goal_groups":duplicates,
-              "reoffers":reoffers, "scoped_terminal_failures":terminal_faults, "tool_error_receipts":errors,
+              "reoffers":reoffers, "after_child_failures":after_failures, "scoped_terminal_failures":terminal_faults, "tool_error_receipts":errors,
               "human_requests":human, "previous_run_id":prior_run,
               "restored_message_id_count":len(inherited_ids), "exact_prior_inputs":imported,
               "prior_file_read_receipts":reads, "root_delivered_refs":outputs, "code_test_receipts":tested,

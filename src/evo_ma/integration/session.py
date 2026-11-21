@@ -255,11 +255,22 @@ class Sessions:
                 content = f"[{m['actor_id']}; {m['provenance']}] {m['content']}"
                 messages.append(Message(message_id=m["message_id"], sender=m["slot"],
                                         scope_id=m["scope_id"], content=content).model_dump(mode="json"))
-            if projected["status"] == "DONE":
-                for record in projected["artifacts"]:
-                    ref = record["ref"]
-                    key = (ref["artifact_id"], ref["version"], ref["sha256"])
-                    artifacts.setdefault(key, record)
+            # A request in an earlier transcript is not proof that its artifact exists.
+            # Use the same scope-checked root deliveries as the actual input handoff.
+            deliveries = projected["artifacts"] if projected["status"] == "DONE" else []
+            versions = [f"{row['ref']['artifact_id']}@v{row['ref']['version']}" for row in deliveries[:3]]
+            if len(deliveries) > len(versions):
+                versions.append("…")
+            detail = " (" + ", ".join(versions) + ")" if versions else ""
+            status = f"Prior run {projected['run_id']} ended {projected['status']}."
+            noun = "artifact" if len(deliveries) == 1 else "artifacts"
+            outcome = f"{status} This group received {len(deliveries)} {noun}{detail}."
+            messages.append(Message(message_id="history-outcome-" + projected["run_id"], sender="system",
+                                    scope_id=state["scenario"]["scope_id"], content=outcome).model_dump(mode="json"))
+            for record in deliveries:
+                ref = record["ref"]
+                key = (ref["artifact_id"], ref["version"], ref["sha256"])
+                artifacts.setdefault(key, record)
         return messages, list(artifacts.values())
 
     def _advance(self, state, entry):

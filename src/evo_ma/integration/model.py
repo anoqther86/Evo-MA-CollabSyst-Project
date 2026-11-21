@@ -53,6 +53,7 @@ class TrustedModelClient:
             raise ValueError("Real mode, a configured model and its project credential are required.")
         self.settings = settings
         self._transport = transport
+        self.last_output_truncated = False
         self.usage = ModelUsage()
         base = settings.base_url.rstrip("/")
         limits = CallLimits(max_calls=max_calls, max_input_bytes=256 * 1024,
@@ -80,6 +81,7 @@ class TrustedModelClient:
                            usage=ModelUsage(calls=calls), error=ErrorInfo(code=code, message=message))
 
     def generate_json(self, messages: list[dict], schema: dict, budget: Budget) -> ModelResult:
+        self.last_output_truncated = False
         if budget.steps_remaining <= 0 or budget.remaining_seconds <= 0:
             return self._failure("BUDGET_EXCEEDED", "Role budget exhausted.")
         normalized = [{"role": item["role"], "content": item["content"] if isinstance(item["content"], str)
@@ -112,6 +114,7 @@ class TrustedModelClient:
                 result = self._failure("MODEL_ERROR", "Malformed provider response.", calls=1)
         self.usage = ModelUsage(**{key: getattr(self.usage, key) + amount
                                    for key, amount in result.usage.model_dump().items()})
+        self.last_output_truncated = client.last_error == "output_truncated"
         status = "ok" if result.ok else (client.last_error or result.error.code)
         # A reserved, uncompleted entry remains charged if the process is interrupted.
         self.ledger.finish(reservation, status, result.usage if result.usage.total_tokens else None,
