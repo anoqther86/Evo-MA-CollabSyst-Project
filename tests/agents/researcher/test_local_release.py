@@ -114,3 +114,28 @@ def test_partial_write_uses_its_receipt_handoff_instead_of_model_completion_stat
     submission, calls = step(agent, task, ctx)
     assert calls == 0 and submission.kind == "submit"
     assert "Partial" in submission.payload.summary and submission.resume_state["handoff"] == handoff
+
+
+def test_team_report_destination_excludes_inputs_and_never_overwrites_from_write_alias():
+    from evo_ma.agents.researcher.local_release import TeamWriteError, prepare_team_write, team_report_paths
+
+    _, task, context, _ = saved("local-files")
+    ref = task.inputs[0].model_dump()
+    context.observations.append(Observation(request_id="source", type="tool", status="success",
+        payload={"data":{"tool_name": "files.read", "path": "notes.txt", "artifact_ref": ref}}))
+    task.goal = "Use notes.txt to prepare a notice."
+    task.acceptance = []
+    assert team_report_paths(task, context) == []
+    task.goal += " Deliver the result to notice.md."
+    assert team_report_paths(task, context) == ["notice.md"]
+    context.scenario["team_report_paths"] = ["notice.md"]
+    args = {"mode":"write"}
+    prepare_team_write(args, context)
+    assert args == {"path":"notice.md","mode":"create"}
+    context.scenario["team_report_paths"] = []
+    existing = {"path":"research.md","mode":"write"}
+    with pytest.raises(TeamWriteError, match="latest verified"):
+        prepare_team_write(existing, context)
+    assert existing["mode"] == "write"
+    with pytest.raises(TeamWriteError):
+        prepare_team_write({"path":"fresh.md","mode":"update"}, context)

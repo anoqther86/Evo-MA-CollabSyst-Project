@@ -120,6 +120,33 @@ def test_real_teammate_workers_consume_the_bound_model_in_mock_transport(tmp_pat
             assert "data-only" in model.prompts[0][0]["content"]
 
 
+def test_materials_only_registry_keeps_the_audited_author_and_formal_review():
+    registry = build_team_registry(ModelCoordinator(), ModelPersona(), source_mode="local_only")
+    author, reviewer = registry.resolve("researcher"), registry.resolve("reviewer")
+    assert author.source_mode == reviewer.source_mode == "local_only"
+    assert author.proposal_audit and reviewer.quote_preflight
+    web_registry = build_team_registry(ModelCoordinator(), ModelPersona())
+    assert web_registry.resolve("researcher").source_mode == "web"
+
+
+def test_specialist_judgment_prompt_stays_separate_from_the_actor_and_is_metered():
+    from evo_ma.contracts import Budget
+    from evo_ma.integration.team import _BoundModel
+
+    class Capture(MockModelClient):
+        def generate_json(self, messages, schema, budget):
+            self.messages = messages
+            return super().generate_json(messages, schema, budget)
+
+    source = Capture([{"verdict": "pass"}])
+    request = RoleExecutionRequest(execution_id="critic", step_seq=1, revision=0,
+                                   task=task("researcher"), context=AgentContext(phase="work"))
+    model = _BoundModel(source, request, ["files.write"])
+    messages = [{"role": "system", "content": "Judge the report against its supplied excerpts."}]
+    result = model.generate_json(messages, {"title": "IndependentReportCheck"}, Budget())
+    assert result.ok and model.usage.calls == 1 and source.messages == messages
+
+
 def test_sandbox_injection_requires_verified_backend_and_exact_snapshot(tmp_path):
     from evo_ma.contracts import ToolResult
     from evo_ma.sandbox import LocalSandboxBackend

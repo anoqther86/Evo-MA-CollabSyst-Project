@@ -115,5 +115,5 @@ class TrustedModelClient:
         status = "ok" if result.ok else (client.last_error or result.error.code)
         # A reserved, uncompleted entry remains charged if the process is interrupted.
         self.ledger.finish(reservation, status, result.usage if result.usage.total_tokens else None,
-                           result.model if result.ok else None)
+                           result.model if result.ok else None, cache_usage=client.last_cache_usage)
         return result

@@ -34,6 +34,24 @@ python -m evo_ma team artifact --session desk-demo --artifact-id ARTIFACT_ID --v
 
 读取时再次校验该群已完成顶层任务的交付引用、来源 run、版本和内容摘要，输出 `ref` 和 `files`。相同 session 的新任务自动接收之前各轮已交付的引用和群内可见的对话；其他群与私聊的内容保持各自可见范围。恢复同一次任务使用 `resume`，向同一群分配新任务使用 `post`。分配和回复可分别从 `--goal-file`、`--answer-file` 读取，也可重复使用 `--accept` 指定公开验收条件，使用 `--review` 请求框架安排版本审查。
 
+## Final-test supplied-materials mode
+
+Create a newsroom team with `--source-mode local_only` and either `--mode live` (the configured model) or `--mode offline` (fixed actions). The source policy persists through replies, resumes and subsequent posts in that session. Existing sessions default to `web`. Use the trusted HKGAI startup settings for live course runs.
+
+```bash
+python -m evo_ma team create --session arts --profile newsroom --mode live \
+  --source-mode local_only --roster fixtures/dev/team_roleb_final/01_role_initialization.md
+python -m evo_ma team post --session arts --run-id notice-1 --author researcher --review \
+  --goal 'Write a sourced reader notice with the venue, film start time and step-free entry contact.' \
+  --accept 'Give all three details and attribute them to the desk notices.' \
+  --material fixtures/dev/team_roleb_final/programme-bulletin.md \
+  --material fixtures/dev/team_roleb_final/access-notice.md
+```
+
+The current assignment and the UTF-8 attachments are the research inputs. Repeat `--material` for additional files with distinct names. The dispatcher records the exact source bytes and hands the original goal, acceptance criteria, source receipts and versioned report to the formal Reviewer. Explicit author selection requires a profile with a specialist Researcher. Omitting `--author` keeps normal Coordinator dispatch.
+
+For an editor-supplied revision, post the same goal, criteria and materials in the **same session**, replace `--author researcher --review` with `--report path/to/edited.md --source-run notice-1`, and choose a new run ID. This lets the Reviewer independently check the new file while retaining the original citations. Read the review task's `formal_review.verdict`, `reviewed_artifacts` and `issues` in `team status` or `team export`. For an external file, a completed review can return `changes_requested`. Only `pass` accepts the candidate.
+
 ## 离线分配的脚本格式
 
 离线群每次 `team post` 都需要通过 `--case` 指定 UTF-8 JSON 文件。一次由协调者直接给出固定答复的最小文件如下。

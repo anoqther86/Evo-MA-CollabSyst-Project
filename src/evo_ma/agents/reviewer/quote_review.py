@@ -30,7 +30,7 @@ from evo_ma.agents.source_context import source_model_view, MODEL_VIEW_POLICY
 from evo_ma.contracts import AgentReply, canonical_json, validate_reply
 from . import document_coverage
 from .authored_lines import authored_lines
-from .coverage_sources import extra_coverage_sources
+from .coverage_sources import coverage_source_catalog, extra_coverage_sources, resolve_coverage_id
 from .agent import _blocked, _failure, _receipts, _ref_key
 from .evidence_screen import source_time_risk
 from .source_occurrences import occurrence_envelope, scope_mismatch_is_grounded
@@ -1484,7 +1484,7 @@ def _reconcile_document_units(judgment, coverage, audit, context, services, star
     rows = judgment.unit_checks
     receipt_units = {u['id'] for u in units if u.get('review_basis') == 'assigned_sources'}
     mirrored = [issue for issue in judgment.issues if document_coverage.duplicated_coverage_issue(issue, rows, units)]
-    disputed = document_coverage.disputed_units(rows, units, lines, bindings)
+    disputed = document_coverage.disputed_units(rows, units, lines, bindings, extra)
     for issue in judgment.issues:
         if (issue.kind != 'task_coverage' or issue.claim_id is not None or issue.coverage_gap is not None
                 or issue.criterion_index >= len(judgment.criteria)):
@@ -1688,6 +1688,7 @@ Apply that requirement even when the record names a publisher or source kind.
     if tables:
         data['calculation_tables'] = {key: table.quoted for key, table in tables.items()}
     coverage = None
+    source_aliases = {}
     local_report = agent.source_mode == 'local_only' and not tables and len(report_texts) == 1
     extra_sources = extra_coverage_sources(task, context, sources, bindings, agent.temporal_policy) if local_report else {}
     if local_report and ('coverage_index' in data or extra_sources) and not audit['unsupported_claim_ids']:
@@ -1700,6 +1701,10 @@ Apply that requirement even when the record names a publisher or source kind.
                          for key, source in extra_sources.items()}
         if extra_sources:
             data['uncited_sources'] = {key:source.request_id for key, source in extra_sources.items()}
+        catalog, source_aliases = coverage_source_catalog(task, context, bindings, extra_sources, report_texts,
+                                                         agent.temporal_policy)
+        if catalog:
+            data['assigned_source_catalog'] = catalog
         coverage = (units, lines, extra_sources, extra_origins)
         data.update(coverage_units=units, authored_lines=lines)
         schema = WholeReportJudgment
@@ -1707,9 +1712,11 @@ Apply that requirement even when the record names a publisher or source kind.
     data = source_model_view(data, system_prompt=prompt, schema=schema.model_json_schema())
     if data.get('source_context_view', {}).get('budget_exceeded'):
         return _block(task, 'Complete report/source review exceeds the bounded context; split the authorized review.', audit=audit)
-    if coverage and coverage[2] and data.get('source_context_view', {}).get('projected'):
+    if coverage and data.get('source_context_view', {}).get('projected'):
         coverage = (*coverage[:2], {}, {})
         data.pop('uncited_sources', None)
+        data.pop('assigned_source_catalog', None)
+        source_aliases = {}
     raw_judgment = None
     verified_calculations = set()
     verified_source_edits = set()
@@ -1728,6 +1735,19 @@ Apply that requirement even when the record names a publisher or source kind.
             raise ValueError('Full-report judgment unavailable; independent quote findings remain unresolved.')
         raw_judgment = response.content
         judgment = schema.model_validate(raw_judgment)
+        if coverage and source_aliases:
+            def canonical_source(record):
+                source_id = resolve_coverage_id(record.source_claim_id, record.source_excerpt, bindings,
+                                                coverage[2], source_aliases)
+                if source_id is None and not record.source_excerpt:
+                    return record  # Keep a supplied-but-unverified ID visible to the validation guard.
+                return record.model_copy(update={'source_claim_id':source_id})
+            judgment = judgment.model_copy(update={
+                'unit_checks':[canonical_source(row) if row.assessment == 'missing' else row
+                               for row in judgment.unit_checks],
+                'issues':[issue.model_copy(update={'coverage_gap':canonical_source(issue.coverage_gap)})
+                          if issue.coverage_gap and issue.coverage_gap.basis == 'source_detail' else issue
+                          for issue in judgment.issues]})
         audit = _reconcile_witnesses(judgment, registry['pairs'], audit, bindings)
         judgment, audit = _same_quote_reinspection(judgment, registry['pairs'], audit)
         if audit.get('same_quote_reinspection'):

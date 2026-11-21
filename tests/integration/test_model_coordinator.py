@@ -57,6 +57,29 @@ def test_hkgai_does_not_follow_redirect_or_retry(tmp_path):
     assert urls == ["https://api1.hkgai.net/v1/chat/completions"]
 
 
+def test_course_team_keeps_cache_receipt_and_recognizes_output_limit(tmp_path):
+    from evo_ma.providers.course import MODEL
+
+    def truncated(request):
+        payload = json.loads(request.content)
+        assert payload["chat_template_kwargs"] == {"enable_thinking": False}
+        assert payload["max_tokens"] == 8192
+        return httpx.Response(200, json={
+            "model": MODEL, "choices": [{"finish_reason": "length", "message": {"content": "{}"}}],
+            "usage": {"prompt_tokens": 25, "completion_tokens": 3, "total_tokens": 28,
+                      "prompt_tokens_details": {"cached_tokens": 16}},
+        })
+
+    ledger = tmp_path / "ledger"
+    model = TrustedModelClient(_settings(tmp_path, model=MODEL, max_output_tokens=8192), ledger,
+                               transport=httpx.MockTransport(truncated))
+    response = model.generate_json([], {}, Budget())
+    assert response.output_truncated and response.content is None
+    entry, = json.loads(ledger.read_text())["calls"]
+    assert entry["status"] == "output_truncated" and entry["usage"]["calls"] == 1
+    assert entry["cache_usage"]["cached_tokens"] == 16
+
+
 @pytest.mark.parametrize(("provider", "url", "model_id"), [
     ("deepseek", "https://api.deepseek.com/v1", "deepseek-v4-pro"),
     ("hkgai", "https://api1.hkgai.net/v1", "course-deployment"),

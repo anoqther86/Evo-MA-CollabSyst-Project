@@ -3,8 +3,10 @@
 Script payloads containing runtime placeholders are resolved by ScriptedAgent.
 """
 import math
+from pathlib import PureWindowsPath
 
 from evo_ma.contracts import PAYLOAD_TYPES, ROLES, canonical_json
+from evo_ma.runtime.store import safe_id
 
 
 def _check_budget(budget):
@@ -22,9 +24,9 @@ def _check_target(target, scripts):
         raise ValueError("Add an offline script for every explicitly assigned or delegated role")
 
 
-def _check_scripts(scripts):
-    if not isinstance(scripts, dict) or not scripts.get("coordinator"):
-        raise ValueError("An offline team post requires --case with a nonempty scripts.coordinator")
+def _check_scripts(scripts, root_slot):
+    if not isinstance(scripts, dict) or not scripts.get(root_slot):
+        raise ValueError(f"An offline team post requires --case with a nonempty scripts.{root_slot}")
     if set(scripts) - set(ROLES):
         raise ValueError("Use canonical coordinator, researcher, coder, reviewer slots in scripts")
     for slot, spec in scripts.items():
@@ -58,24 +60,52 @@ def _check_scripts(scripts):
                             _check_target(row.get("proposed_agent"), scripts)
 
 
-def validate_options(mode, options):
+def _check_file(name, content):
+    if (not isinstance(name, str) or not name.strip() or name.startswith(".") or name == "manifest.json"
+            or PureWindowsPath(name).name != name or any(ord(c) < 32 or c in ":/" for c in name)):
+        raise ValueError("A supplied file needs a plain filename")
+    if not isinstance(content, str) or not content.strip() or "\x00" in content or len(content.encode("utf-8")) > 65536:
+        raise ValueError("A supplied file needs nonempty UTF-8 text of at most 64 KiB")
+
+
+def validate_options(mode, options, source_mode="web"):
     if not isinstance(options, dict):
         raise ValueError("Team post options must be a JSON object")
     canonical_json(options)
     if "model_responses" in options:
         raise ValueError("model_responses is an agent-test field; offline team --case uses scripts")
-    allowed = {"acceptance", "budget", "review"}
+    allowed = {"acceptance", "budget", "review", "author", "report", "source_run_id", "materials"}
     if mode == "offline":
         allowed.add("scripts")
     if set(options) - allowed:
         raise ValueError(f"Unsupported {mode} team post options: {', '.join(sorted(set(options) - allowed))}")
     if "review" in options and type(options["review"]) is not bool:
         raise ValueError("review must be a boolean")
+    if {"materials", "report", "source_run_id"} & options.keys() and source_mode != "local_only":
+        raise ValueError("Supplied assignment files require a local_only team")
+    if "materials" in options:
+        materials = options["materials"]
+        if not isinstance(materials, dict) or not 1 <= len(materials) <= 16:
+            raise ValueError("Supply between 1 and 16 named materials")
+        for name, content in materials.items():
+            _check_file(name, content)
+    if "author" in options and options["author"] != "researcher":
+        raise ValueError("Only a Researcher can be selected as the report author")
+    if "report" in options:
+        report = options["report"]
+        if not isinstance(report, dict) or set(report) != {"name", "text"} or "author" in options:
+            raise ValueError("A formal review needs one supplied report and no selected author")
+        _check_file(report["name"], report["text"])
+    if "source_run_id" in options:
+        if "report" not in options or not isinstance(options["source_run_id"], str):
+            raise ValueError("A source run must accompany a report submitted for formal review")
+        safe_id(options["source_run_id"])
     acceptance = options.get("acceptance", [])
     if not isinstance(acceptance, list) or not all(isinstance(s, str) and s.strip() for s in acceptance):
         raise ValueError("acceptance must be an array of nonempty strings")
     _check_budget(options.get("budget", {}))
     if mode == "offline":
-        _check_scripts(options.get("scripts"))
+        root_slot = "reviewer" if "report" in options else options.get("author", "coordinator")
+        _check_scripts(options.get("scripts"), root_slot)
         if options.get("review") and "reviewer" not in options["scripts"]:
             raise ValueError("Add a reviewer script for offline --review")

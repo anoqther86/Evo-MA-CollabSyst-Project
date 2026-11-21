@@ -11,7 +11,7 @@ def test_hkgai_json_and_actual_model_usage_are_recorded():
         assert request.headers["Authorization"] == "Bearer secret"
         payload = json.loads(request.content)
         assert payload["response_format"] == {"type": "json_object"}
-        return httpx.Response(200, json={"model": "actual-model", "choices": [{"message": {"content": '{"kind":"ok"}'}}],
+        return httpx.Response(200, json={"model": "actual-model", "choices": [{"finish_reason": "stop", "message": {"content": '{"kind":"ok"}'}}],
                                          "usage": {"prompt_tokens": 10, "completion_tokens": 2, "total_tokens": 12}})
     client = httpx.Client(transport=httpx.MockTransport(handler), headers={"Authorization": "Bearer secret"})
     model = HKGAIModelClient(base_url="https://example.test", api_key="secret", model="requested-model", client=client)
@@ -23,7 +23,7 @@ def test_hkgai_json_and_actual_model_usage_are_recorded():
 
 def test_hkgai_invalid_json_and_budget_fail_closed():
     client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(
-        200, json={"model": "m", "choices": [{"message": {"content": "not-json"}}]}
+        200, json={"model": "m", "choices": [{"finish_reason": "stop", "message": {"content": "not-json"}}]}
     )))
     model = HKGAIModelClient(base_url="https://example.test", api_key="secret", model="m", client=client)
     result = model.generate_json([{"role": "user", "content": "json"}], {}, Budget())
@@ -38,6 +38,8 @@ def test_hkgai_retains_reported_tokens_when_completion_is_unusable():
         ([{"finish_reason": "stop", "message": {"content": private_content}}], "invalid_json"),
         ([{"finish_reason": "length", "message": {"content": private_content}}], "output_truncated"),
         ([{"finish_reason": "length", "message": {"content": "{}"}}], "output_truncated"),
+        ([{"finish_reason": "content_filter", "message": {"content": "{}"}}], "unfinished"),
+        ([{"message": {"content": "{}"}}], "unfinished"),
         ([], "protocol_error"),
     ]
     envelopes = iter(choices for choices, _ in cases)
@@ -51,7 +53,11 @@ def test_hkgai_retains_reported_tokens_when_completion_is_unusable():
         for number, (_, expected) in enumerate(cases, 1):
             result = model.generate_json([], {}, Budget())
             assert not result.ok and result.content is None and model.last_content is None
-            assert result.error.code == "MODEL_ERROR" and model.last_error == expected
+            assert model.last_error == expected
+            if expected == "output_truncated":
+                assert result.output_truncated
+            else:
+                assert result.error.code == "MODEL_ERROR" and not result.output_truncated
             assert result.model == "reported-model" and private_content not in result.error.message
             assert result.usage.model_dump() == {"calls": 1, "prompt_tokens": 10,
                                                  "completion_tokens": 2, "total_tokens": 12}

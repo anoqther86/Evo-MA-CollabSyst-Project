@@ -123,19 +123,22 @@ class Sessions:
             raise ValueError("Inconsistent session file")
         return state
 
-    def create(self, scenario, mode):
+    def create(self, scenario, mode, *, source_mode="web"):
         session_id = scenario["session_id"]
         if scenario["scope_id"] != "group:" + session_id:
             raise ValueError("Session ID and group scope must match")
         if mode not in {"offline","live"}:
             raise ValueError("Unknown team mode")
+        if source_mode not in {"web", "local_only"}:
+            raise ValueError("Unknown team source mode")
         path = self._path(session_id)
         with _locked(path.parent):
             if path.exists():
                 raise ValueError("Session already exists")
-            state = {"version":1, "scenario":scenario, "mode":mode, "created_at":_now(), "runs":[]}
+            state = {"version":1, "scenario":scenario, "mode":mode, "source_mode":source_mode,
+                     "created_at":_now(), "runs":[]}
             atomic_json(path, state)
-        return {"session_id":session_id, "mode":mode, "status":"CREATED", "scenario":scenario}
+        return {"session_id":session_id, "mode":mode, "source_mode":source_mode, "status":"CREATED", "scenario":scenario}
 
     def _snapshot(self, state, entry):
         snapshot = self.engine.snapshot(entry["run_id"])
@@ -177,12 +180,14 @@ class Sessions:
                 "acceptance":data.get("acceptance", []), "status":task["status"],
                 "summary":task.get("summary"), "error":task.get("error"), "inputs":data.get("inputs", []),
                 "artifact_refs":refs,
+                **({"formal_review": task["formal_review"]} if "formal_review" in task else {}),
             })
             if task["status"] == "DONE" and data["task_id"] == snapshot["root_task_id"]:
                 for ref in refs:
                     key = f"{ref['artifact_id']}:{ref['version']}"
                     manifest = snapshot["artifacts"].get(key)
-                    if manifest and manifest["ref"] == ref and scope in manifest["scopes"]:
+                    if (manifest and manifest["ref"] == ref and scope in manifest["scopes"]
+                            and manifest.get("artifact_io") != "requester"):
                         staged[key] = {"source_run_id":run_id, "ref":ref}
         result["artifacts"] = list(staged.values())
         result["imported_artifacts"] = [item for item in snapshot.get("imported_artifacts", [])
@@ -215,7 +220,7 @@ class Sessions:
 
     def export(self, session_id):
         state = self._load(session_id)
-        return {"version":1, "session_id":session_id, "mode":state["mode"], "scenario":state["scenario"],
+        return {"version":1, "session_id":session_id, "mode":state["mode"], "source_mode":state.get("source_mode", "web"), "scenario":state["scenario"],
                 "created_at":state["created_at"],
                 "runs":[self._project_run(state, r) for r in state["runs"]]}
 
@@ -235,11 +240,12 @@ class Sessions:
     def status(self, session_id):
         state = self._load(session_id)
         if not state["runs"]:
-            return {"session_id":session_id, "mode":state["mode"], "status":"CREATED", "pending_requests":[]}
+            return {"session_id":session_id, "mode":state["mode"], "source_mode":state.get("source_mode", "web"),
+                    "status":"CREATED", "pending_requests":[]}
         return self._status(state)
 
     def _status(self, state):
-        return {"session_id":state["scenario"]["session_id"], "mode":state["mode"],
+        return {"session_id":state["scenario"]["session_id"], "mode":state["mode"], "source_mode":state.get("source_mode", "web"),
                 **self._project_run(state, state["runs"][-1])}
 
     def _prior(self, state, entry):
@@ -269,7 +275,8 @@ class Sessions:
             messages, refs = self._prior(state, entry)
             self.engine.create(run_id=entry["run_id"], goal=entry["goal"], scenario=state["scenario"],
                                messages=messages, prior_artifacts=refs, mode=state["mode"],
-                               options={**entry["options"], "provenance":entry["provenance"]})
+                               options={**entry["options"], "source_mode":state.get("source_mode", "web"),
+                                        "provenance":entry["provenance"]})
         else:
             if snapshot["status"] in TERMINAL_STATUSES:
                 return self._status(state)
@@ -286,7 +293,20 @@ class Sessions:
             if state["runs"] and self._status(state)["status"] not in TERMINAL_STATUSES:
                 raise ValueError("Finish the active assignment with reply/resume before posting the next")
             options = {} if options is None else options
-            validate_options(state["mode"], options)
+            source_mode = state.get("source_mode", "web")
+            validate_options(state["mode"], options, source_mode)
+            slots = {row["slot"]:row.get("implementation", row["slot"]) for row in state["scenario"]["actors"]}
+            if options.get("author") and slots.get("researcher") != "researcher":
+                raise ValueError("The selected team profile must provide a specialist Researcher")
+            if ("report" in options or options.get("author") and options.get("review")) and slots.get("reviewer") != "reviewer":
+                raise ValueError("The selected team profile must provide a specialist Reviewer")
+            if "source_run_id" in options:
+                original = next((r for r in state["runs"] if r["run_id"] == options["source_run_id"]), None)
+                if (original is None or self._project_run(state, original)["status"] != "DONE"
+                        or original["goal"] != goal.strip()
+                        or any(original["options"].get(key, default) != options.get(key, default)
+                               for key, default in (("materials", {}), ("acceptance", [])))):
+                    raise ValueError("The source run must be completed in this team with the same goal, criteria and materials")
             entry = {"run_id":run_id, "goal":goal.strip(), "provenance":_provenance(provenance),
                      "assigned_at":_now(), "options":options}
             # Coordinate run-id reservations between groups. The group lock

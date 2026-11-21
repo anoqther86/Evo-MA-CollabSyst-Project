@@ -81,8 +81,11 @@ def researcher_packet(case, as_of, history):
         event = f"mid-{case_id}-source-{i}"
         context.observations.append(run.observation(event + "-read", event, f))
     context = local_material_context(task, context)
+    # Historical standalone assignments carry no team roster on the wire.
+    # Preserve their exact replay packet while retaining any assigned scenario.
     return {"phase": "generate", "as_of": as_of, "source_mode": "local_only",
-            "task": task.model_dump(mode="json"), "context": context.model_dump(mode="json")}
+            "task": task.model_dump(mode="json"),
+            "context": context.model_dump(mode="json", exclude=set() if context.scenario else {"scenario"})}
 
 
 def review_packet(case, base, stage, artifact):

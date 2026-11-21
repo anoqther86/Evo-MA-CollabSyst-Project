@@ -13,6 +13,41 @@ from .v3 import _latest_mutable_hash, compact_evidence
 _REPORT_PATH = re.compile(r"(?<![\w./\\:-])[\w-]+(?:/[\w-]+)*\.(?:md|txt)(?![\w/\\-])", re.I)
 
 
+def team_report_paths(task, context):
+    """Separate filenames in the assignment from the names of its supplied files."""
+    assigned_refs = [ref.model_dump() for ref in task.inputs]
+    inputs = {ob.payload.get("data", {}).get("path") for ob in context.observations
+              if ob.type == "tool" and ob.status in {"success", "ok"}
+              and ob.payload.get("data", {}).get("tool_name") == "files.read"
+              and ob.payload["data"].get("artifact_ref") in assigned_refs}
+    return sorted(set(_REPORT_PATH.findall("\n".join([task.goal, *task.acceptance]))) - inputs)
+
+
+class TeamWriteError(ValueError):
+    """Only fixed, public tool-contract guidance is carried in this error."""
+
+
+def prepare_team_write(arguments, context):
+    """Canonicalize a first write before spending an independent audit call."""
+    destinations = context.scenario["team_report_paths"]
+    default = destinations[0] if len(destinations) == 1 else "research.md"
+    path = _path(arguments.get("path", default))
+    if destinations and path not in destinations:
+        raise TeamWriteError("Use the requested report filename. Read the assigned materials as inputs.")
+    arguments["path"] = path
+    previous = _latest_mutable_hash(path, context)
+    mode = arguments.get("mode", "create")
+    if mode == "write" and previous is None and "expected_sha256" not in arguments:
+        mode = "create"
+    if mode == "create" and previous is None and "expected_sha256" not in arguments:
+        arguments["mode"] = mode
+        return
+    if mode == "update" and previous is not None and arguments.get("expected_sha256") == previous:
+        return
+    raise TeamWriteError("Use create for a new report. For an existing report, use update with its "
+                         "latest verified expected_sha256. Read the current path if that hash is unknown.")
+
+
 def release_candidate(task, context, gap_char_limit):
     """Select only one current audited file explicitly named by the assignment.
 
@@ -29,6 +64,10 @@ def release_candidate(task, context, gap_char_limit):
     index, data, write_events = writes[-1]
     path = _path(data.get("path"))
     requested = set(_REPORT_PATH.findall("\n".join([task.goal, *task.acceptance])))
+    if "team_report_paths" in context.scenario:
+        # With no requested filename the single audited output is authoritative.
+        # Its exact digest, current requirements and evidence still need verification.
+        requested = set(context.scenario["team_report_paths"]) or {path}
     if (requested != {path} or any(previous["path"] != path for _, previous, _ in writes)
             or not isinstance(data.get("validated_proposal_audit"), dict)
             or data.get("sha256") != _latest_mutable_hash(path, context)):

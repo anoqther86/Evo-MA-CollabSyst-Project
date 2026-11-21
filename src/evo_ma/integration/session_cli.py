@@ -30,6 +30,8 @@ def add_team_commands(subs, common):
     create.add_argument("--roster", type=Path, help="Teacher role initialization Markdown or original ZIP")
     create.add_argument("--mode", choices=("offline","live"), default="offline",
                         help="live enables the configured provider and counts real requests")
+    create.add_argument("--source-mode", choices=("web", "local_only"), default="web",
+                        help="local_only allows the model to use only the task and supplied materials")
     post = actions["post"]
     post.add_argument("--run-id", help="Unique assignment ID (generated if omitted)")
     goal = post.add_mutually_exclusive_group(required=True)
@@ -37,6 +39,12 @@ def add_team_commands(subs, common):
     goal.add_argument("--goal-file", type=Path)
     post.add_argument("--accept", action="append", help="Public acceptance criterion (repeatable)")
     post.add_argument("--review", action="store_true", help="Require the framework's artifact review workflow")
+    post.add_argument("--material", type=Path, action="append", default=[],
+                      help="Supply a UTF-8 assignment file in a local_only team (repeatable)")
+    target = post.add_mutually_exclusive_group()
+    target.add_argument("--author", choices=("researcher",), help="Assign the report directly to the Researcher")
+    target.add_argument("--report", type=Path, help="Send these exact report bytes to the formal Reviewer")
+    post.add_argument("--source-run", help="Reuse the source evidence from a completed report in this team")
     post.add_argument("--case", type=Path, help="Required offline: JSON with scripts keyed by internal role; optional acceptance, review, budget")
     reply = actions["reply"]
     reply.add_argument("--request-id", required=True)
@@ -57,6 +65,12 @@ def _read(path):
     return path.read_text(encoding="utf-8").strip()
 
 
+def _read_attachment(path):
+    if not path.is_file() or path.stat().st_size > 65536:
+        raise ValueError("Expected a regular UTF-8 assignment file of at most 64 KiB")
+    return path.read_bytes().decode("utf-8")
+
+
 def dispatch_team(args, settings):
     from evo_ma.cli import load_json, run_exit_code
     from .engine import TeamEngine
@@ -66,7 +80,7 @@ def dispatch_team(args, settings):
     session = args.session
     if command == "create":
         scenario = build_scenario(session, args.profile, roster=args.roster, profile_file=args.profile_file)
-        return store.create(scenario, args.mode), 0
+        return store.create(scenario, args.mode, source_mode=args.source_mode), 0
     if command == "post":
         if args.case is not None and store.status(session)["mode"] != "offline":
             raise ValueError("--case is available only for an offline session")
@@ -75,6 +89,19 @@ def dispatch_team(args, settings):
             options["acceptance"] = args.accept
         if args.review:
             options["review"] = True
+        if args.material:
+            materials = {}
+            for path in args.material:
+                if path.name in materials:
+                    raise ValueError("Supplied materials must have distinct filenames")
+                materials[path.name] = _read_attachment(path)
+            options["materials"] = materials
+        if args.author:
+            options["author"] = args.author
+        if args.report:
+            options["report"] = {"name": args.report.name, "text": _read_attachment(args.report)}
+        if args.source_run:
+            options["source_run_id"] = args.source_run
         goal = _read(args.goal_file) if args.goal_file else args.goal
         result = store.post(session, goal, run_id=args.run_id, options=options, provenance=args.provenance)
         return result, run_exit_code(result)

@@ -6,10 +6,15 @@ import hashlib
 import json
 import mimetypes
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import MappingProxyType
 import time
 
-from evo_ma.agents.researcher.handoff import validate_handoff
+from evo_ma.agents.local_materials import local_material_context
+from evo_ma.agents.requirements import requirement_fingerprint
+from evo_ma.agents.researcher.handoff import LOCAL_GAP_CHAR_LIMIT, DEFAULT_GAP_CHAR_LIMIT, validate_handoff
+from evo_ma.agents.researcher.proposal_audit import AUDIT_VERSION, audit_source_fingerprint
+from evo_ma.agents.researcher.v3 import _latest_mutable_hash
 from evo_ma.agents.researcher.v2 import validate_claims
 from evo_ma.artifacts.store import FileArtifactStore
 from evo_ma.contracts import ArtifactRef, BoundToolRequest, ErrorInfo, TaskInput, ToolResult
@@ -41,7 +46,7 @@ class PhaseToolGateway:
     real_artifacts = True
     isolation_verified = False
 
-    def __init__(self, data_dir, *, network=False, search=None, code_runner=None):
+    def __init__(self, data_dir, *, network=False, search=None, code_runner=None, local_policy_hash=None):
         self.data_dir = Path(data_dir).resolve()
         self.root = self.data_dir / "integration-tools"
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -52,7 +57,8 @@ class PhaseToolGateway:
             and code_runner.verification_id.strip() and callable(getattr(code_runner, "run_snapshot", None))) else None
         self.bound = {}
         self.contexts = {}
-        self.search = (search or ResearchSearchTools()) if network else None
+        self.search = (search or ResearchSearchTools()) if network and local_policy_hash is None else None
+        self.local_policy_hash = local_policy_hash
 
     def catalog(self, role):
         tools = ["files.read", "artifacts.import"]
@@ -151,6 +157,23 @@ class PhaseToolGateway:
                 raise ValueError("VERSION_CONFLICT")
             return {name: raw.decode("utf-8")}
 
+    def supplied_file(self, run_id, scope, name, text, kind):
+        """Publish exact requester bytes separately from every agent's writable files."""
+        rel = _safe_relative(name)
+        raw = text.encode("utf-8")
+        digest = hashlib.sha256(raw).hexdigest()
+        ref = ArtifactRef(artifact_id="input-" + _id(run_id, scope, kind, name, digest)[:32],
+                          version=1, sha256=digest, media_type=_media(name))
+        with self._locked(), TemporaryDirectory(dir=self.root) as temp:
+            path = Path(temp) / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+            bundle = FileArtifactStore(self.root, Path(temp), "human", scope).export([name])
+            row = {"ref": ref.model_dump(), "bundle": bundle.model_dump(), "scopes": [scope]}
+            atomic_json(self._index(ref.artifact_id), {"owner": "human", "origin_scope": scope,
+                        "path": name, "versions": [row]})
+        return ref.model_dump()
+
     def _export(self, request, workspace, names):
         if not isinstance(names, list) or not 1 <= len(names) <= 16 or len(set(names)) != len(names):
             raise ValueError("Export requires 1 to 16 distinct paths.")
@@ -215,11 +238,25 @@ class PhaseToolGateway:
         actor = next((r for r in context.scenario.get("actors", []) if r["slot"] == "researcher"), {})
         if actor.get("implementation", "researcher") != "researcher":
             return {}
+        local = self.local_policy_hash is not None
+        if local:
+            context = local_material_context(task, context)
         claims = validate_claims(context.resume_state.get("claims"), text, context)
         evidence = {"validated_claims": claims}
-        handoff = validate_handoff(context.resume_state.get("handoff"), task)
+        handoff = validate_handoff(context.resume_state.get("handoff"), task,
+                                   gap_char_limit=LOCAL_GAP_CHAR_LIMIT if local else DEFAULT_GAP_CHAR_LIMIT)
         if handoff is not None:
             evidence["validated_handoff"] = handoff
+        if local:
+            stamp = context.resume_state.get("proposal_audit")
+            expected = {"verdict": "pass", "critic_version": AUDIT_VERSION,
+                        "evidence_policy_fingerprint": self.local_policy_hash,
+                        "requirements_fingerprint": requirement_fingerprint(task, context),
+                        "source_fingerprint": audit_source_fingerprint(context),
+                        "report_sha256": hashlib.sha256(text.encode()).hexdigest()}
+            if not isinstance(stamp, dict) or any(stamp.get(k) != v for k, v in expected.items()):
+                raise ValueError("The audited write does not match its sources, requirements or bytes.")
+            evidence["validated_proposal_audit"] = expected
         return evidence
 
     def _input(self, args, key):
@@ -334,16 +371,40 @@ class PhaseToolGateway:
                 text = args["content"]
                 if not isinstance(text, str) or len(text.encode()) > 1024*1024:
                     raise ValueError("File writes require at most one MiB of UTF-8 text.")
-                evidence = self._research_write_evidence(key, text)
-                data = files.write(name, text, args.get("mode", "create"), expected)
+                mode = args.get("mode", "create")
+                local_author = self.local_policy_hash is not None and request.caller == "researcher"
+                if local_author:
+                    if mode == "write" and expected is None:
+                        mode = "create"
+                    if mode not in ("create", "update") or (mode == "create" and expected is not None):
+                        return result(err=ErrorInfo(code="TOOL_ERROR", message=
+                            "Use create for a new report. To change an existing report, read it and use update with its expected_hash."))
+                    context = self.contexts[key][1]
+                    if mode == "update" and (not expected or context is None or
+                            _latest_mutable_hash(name, context) != expected):
+                        return result(err=ErrorInfo(code="VERSION_CONFLICT", message=
+                            "Read the current workspace path and use its returned sha256 as expected_hash in update mode."))
+                try:
+                    evidence = self._research_write_evidence(key, text)
+                except ValueError:
+                    return result(err=ErrorInfo(code="TOOL_ERROR", message=
+                        "Write rejected: reconcile the report, cited source receipts, handoff and current audit before resubmitting."))
+                with self._locked():
+                    data = files.write(name, text, mode, expected)
                 return result({"path": name, **data, **evidence})
             if tool == "files.delete":
                 return result({"path": name, **files.delete(name, expected)})
         except PermissionError:
             return result(err=ErrorInfo(code="PERMISSION_DENIED", message="Tool or artifact permission denied."))
+        except FileExistsError:
+            return result(err=ErrorInfo(code="VERSION_CONFLICT", message=
+                "The destination already exists. Read its workspace path, then use update with the returned sha256."))
         except (KeyError, ValueError, TypeError, OSError) as error:
             code = ("VERSION_CONFLICT" if str(error) == "VERSION_CONFLICT" else
                     "NOT_FOUND" if isinstance(error, FileNotFoundError) else "TOOL_ERROR")
             # Never reflect untrusted argument contents into a receipt.
+            if tool == "files.write" and code == "VERSION_CONFLICT":
+                return result(err=ErrorInfo(code=code, message=
+                    "Workspace bytes changed. Read the current path before proposing a new guarded update."))
             return result(err=ErrorInfo(code=code, message=f"{tool} failed ({type(error).__name__})."))
         return result(err=ErrorInfo(code="NOT_FOUND", message="Unknown tool."))

@@ -9,6 +9,8 @@ from urllib.parse import urlparse
 import httpx
 
 from evo_ma.contracts import Budget, ErrorInfo, ModelResult, ModelUsage, canonical_json
+from .budgeted import validated_cache_usage
+from .course import MODEL as COURSE_MODEL
 
 
 class HKGAIModelClient:
@@ -24,6 +26,7 @@ class HKGAIModelClient:
         self.last_model = model
         self.last_error = None
         self.last_content = None
+        self.last_cache_usage = None
         self.max_output_tokens = max_output_tokens
         self._client = client or httpx.Client(
             timeout=timeout_s, headers={"Authorization": f"Bearer {api_key}"}
@@ -46,18 +49,22 @@ class HKGAIModelClient:
         self.last_model = self.model
         self.last_error = None
         self.last_content = None
+        self.last_cache_usage = None
         try:
+            payload = {"model": self.model, "messages": normalized, "response_format": {"type": "json_object"},
+                       "max_tokens": self.max_output_tokens, "temperature": 0}
+            if self.model == COURSE_MODEL:
+                payload["chat_template_kwargs"] = {"enable_thinking": False}
             response = self._client.post(
                 f"{self.base_url}/v1/chat/completions",
-                json={"model": self.model, "messages": normalized,
-                      "response_format": {"type": "json_object"},
-                      "max_tokens": self.max_output_tokens, "temperature": 0},
+                json=payload,
             )
             response.raise_for_status()
             envelope = response.json()
             if not isinstance(envelope, dict):
                 raise TypeError("Expected a response envelope.")
             reported = envelope.get("usage")
+            _, self.last_cache_usage = validated_cache_usage(reported)
             if reported is not None:
                 if not isinstance(reported, dict):
                     raise TypeError("Expected a usage object.")
@@ -78,8 +85,11 @@ class HKGAIModelClient:
             choice = choices[0]
             if choice.get("finish_reason") == "length":
                 self.last_error = "output_truncated"
-                error = ErrorInfo(code="MODEL_ERROR", message="HKGAI output reached its token limit.",
+                error = ErrorInfo(code="BUDGET_EXCEEDED", message=ModelResult.OUTPUT_LIMIT_MESSAGE,
                                   recoverable=True)
+            elif choice.get("finish_reason") != "stop":
+                self.last_error = "unfinished"
+                error = ErrorInfo(code="MODEL_ERROR", message="HKGAI did not return a finished completion.")
             else:
                 raw = choice["message"]["content"]
                 content = json.loads(raw) if isinstance(raw, str) else raw

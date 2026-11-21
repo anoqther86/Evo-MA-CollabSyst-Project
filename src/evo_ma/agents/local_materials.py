@@ -189,6 +189,17 @@ def _assigned_ref(task, result):
     return None
 
 
+def material_assigned_here(task, context, observation):
+    """Bind current evidence or an explicitly pinned prior delivery to this reviewer."""
+    data = observation.payload.get("data", {})
+    if not valid_material(data) or data["scope_id"] != task.scope_id:
+        return False
+    return data["run_id"] == task.run_id or (
+        task.assigned_agent == "reviewer" and task.task_kind == "review"
+        and _hash(canonical_json(observation.model_dump(mode="json"))) in
+        context.scenario.get("delivered_source_receipts", []))
+
+
 def local_material_context(task, context):
     """Prepare the role's current inputs; send its task.material records with the exported report.
 
@@ -200,20 +211,23 @@ def local_material_context(task, context):
     rows = []
     reviewed_hashes = {ref.sha256 for ref in task.inputs} if not research else set()
     if research:
-        rows.append(_material(task, task.goal))
+        rows.append(_material(task, context.scenario.get("supplied_assignment", task.goal)))
     for ob in context.observations:
         data = ob.payload.get("data", {})
         name = data.get("tool_name") if isinstance(data, dict) else None
         if name in {"search.query", "search.fetch"}:
             continue
         if name == "task.material":
-            if (_complete_read(ob) is None or not valid_material(data)
-                    or (data["run_id"], data["scope_id"]) != (task.run_id, task.scope_id)):
+            # A team reviewer can receive exact source receipts from a previous
+            # delivery in its group. The controller pins the complete receipts
+            # after rechecking the delivered version and the matching assignment.
+            if _complete_read(ob) is None or not material_assigned_here(task, context, ob):
                 continue
             if research and (data["source_task_id"] != task.task_id or data["material_kind"] == "prompt" or
                              ArtifactRef.model_validate(data["material_ref"]) not in task.inputs):
                 continue
-            if not research and (data["source_task_id"] == task.task_id or data["sha256"] in reviewed_hashes):
+            if not research and ((data["run_id"], data["source_task_id"]) == (task.run_id, task.task_id)
+                                 or data["sha256"] in reviewed_hashes):
                 continue
         if name == "files.read":
             result = _complete_read(ob)

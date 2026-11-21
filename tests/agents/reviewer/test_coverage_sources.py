@@ -4,9 +4,9 @@ import pytest
 
 from evo_ma.agents.evidence import source_evidence
 from evo_ma.agents.local_materials import local_material_context
-from evo_ma.agents.reviewer.coverage_sources import extra_coverage_sources
+from evo_ma.agents.reviewer.coverage_sources import coverage_source_catalog, extra_coverage_sources, resolve_coverage_id
 from evo_ma.agents.temporal_evidence import TemporalPolicy
-from evo_ma.contracts import AgentContext, ArtifactRef, Observation, TaskInput, ToolResult
+from evo_ma.contracts import AgentContext, ArtifactRef, Observation, TaskInput, ToolResult, canonical_json
 
 
 def packet():
@@ -63,3 +63,37 @@ def test_foreign_partial_or_ambiguous_material_never_becomes_a_source(fault):
         data["text"] += " altered"
     extras = extra_coverage_sources(task, ctx, source_evidence(ctx), {}, TemporalPolicy("2026-11-21"))
     assert all(s.request_id != "read-1" for s in extras.values())
+
+
+def test_report_alias_must_bind_both_receipt_fields_and_exact_candidate():
+    task, ctx, _ = packet()
+    policy = TemporalPolicy("2026-11-21")
+    task.task_kind = "review"
+    task.run_id = "another"
+    # Only the controller's pin of the complete prior receipt crosses runs.
+    pin = lambda ob: hashlib.sha256(canonical_json(ob.model_dump(mode="json")).encode()).hexdigest()
+    ctx.scenario = {"delivered_source_receipts": [pin(ob) for ob in ctx.observations]}
+    receipts = source_evidence(ctx)
+    bound = {"C1": next(s for s in receipts if s.request_id == "read-0")}
+    other = next(s for s in receipts if s.request_id == "read-1")
+    text = f"## Evidence\n- S7: <{other.url}>; event: `event-1`; origin: `assigned local artifact`"
+    def catalog(candidate, pinned):
+        task.inputs = [ArtifactRef(artifact_id="report", version=1, media_type="text/markdown",
+                                   sha256=hashlib.sha256(pinned.encode()).hexdigest())]
+        extra = extra_coverage_sources(task, ctx, receipts, bound, policy)
+        rows, aliases = coverage_source_catalog(task, ctx, bound, extra, [candidate], policy)
+        return rows, lambda label, quote: resolve_coverage_id(label, quote, bound, extra, aliases)
+    rows, resolve = catalog(text, text)
+    stable = next(key for key, row in rows.items() if row["report_labels"] == ["S7"])
+    assert other.text[:30] in rows[stable]["excerpt"]
+    for label in (stable, "material/1", "S7", None):
+        assert resolve(label, "spare key") == "material/1"
+    assert resolve("C1", "spare key") is None
+    assert resolve("S200", "spare key") is None
+    assert resolve(None, "the") is None  # occurs in both independent files
+    for changed in (text.replace("event-1", "event-0"), text + "\n" + text.split("\n")[-1]):
+        assert catalog(changed, changed)[1]("S7", "spare key") is None
+    assert catalog(text, text + "changed bytes")[1]("S7", "spare key") is None
+    ob = next(x for x in ctx.observations if x.request_id == "read-1")
+    ob.payload["data"]["title"] = "Unpinned new metadata"
+    assert catalog(text, text)[1]("S7", "spare key") is None

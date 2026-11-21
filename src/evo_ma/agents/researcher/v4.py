@@ -24,6 +24,7 @@ from evo_ma.contracts import AgentReply, ToolResult, canonical_json, validate_re
 
 from .agent import ResearcherAgent, _evidence, _url
 from . import audit_retry
+from .local_release import TeamWriteError, prepare_team_write
 from .v2 import ClaimEvidence, _claims, _receipts
 from .v3 import ResearcherAgentV3, execution_state
 from .example_comments import omitted_example_comment
@@ -905,6 +906,8 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
                 raise _RepeatedQuery("Repeated unproductive query")
         if reply.kind == "tool" and reply.payload.tool_name == "files.write":
             reply = reply.model_copy(deep=True)
+            if self.source_mode == "local_only" and "team_report_paths" in context.scenario:
+                prepare_team_write(reply.payload.arguments, context)
             used_report_template = reply.payload.arguments.get("content") == REPORT_SENTINEL
             reply.resume_state["claims"] = expand_evidence_choices(
                 reply.resume_state.get("claims"), getattr(self, "_evidence_choice_registry", {}))
@@ -1125,6 +1128,9 @@ issues and safe findings, then produce a fresh complete action for fresh audit.
 
     def _validation_diagnostic(self, error):
         channel = getattr(self, "_repair_channel", None)
+        if isinstance(error, TeamWriteError):
+            return {"code": "TEAM_REPORT_WRITE_INVALID", "field": "arguments", "violation": "guard_check",
+                    "repair_hint": str(error)}
         if type(error) is CaseCoverageError:
             hint = ("For each listed case and event, state its receipt-supported outcome or documented boundary in "
                     "the claim or its limitations. Use the case/event names so the association is unambiguous. "

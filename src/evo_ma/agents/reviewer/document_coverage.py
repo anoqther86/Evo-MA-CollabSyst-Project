@@ -134,17 +134,48 @@ def _overlaps_authored(text, lines):
     return any(any(part in ' ' + ' '.join(_words(line['text'])) + ' ' for part in windows) for line in lines)
 
 
-def disputed_units(rows, units, lines, bindings):
+_IDENTIFIER_TYPES = (
+    (re.compile(r'\be-?mail address\b|\bcontact e-?mail\b|邮箱|电邮地址', re.I),
+     re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")),
+    (re.compile(r'\b(?:url|web address|uri)\b|网址', re.I), re.compile(r'https?://[^\s<>\[\]()]+')),
+    (re.compile(r'\b(?:code|identifier|id|reference number)\b|编号', re.I),
+     re.compile(r'\b(?=[\w-]*[A-Za-z])(?=[\w-]*\d)[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*\b')),
+)
+
+
+def _absent_assigned_identifier(row, unit, lines, sources):
+    """Shared topical words do not supply a requested literal identifier."""
+    source = sources.get(row.source_claim_id)
+    if not source or not row.source_excerpt or not row.correction or not quote_matches(row.source_excerpt, source.text):
+        return False
+    for requirement, pattern in _IDENTIFIER_TYPES:
+        if not requirement.search(unit['text']):
+            continue
+        values = {m.group().rstrip('.,;:').casefold() for m in pattern.finditer(row.source_excerpt)}
+        if len(values) != 1:
+            continue
+        value, = values
+        proposed = {m.group().rstrip('.,;:').casefold() for m in pattern.finditer(row.correction)}
+        if (proposed == {value} and
+                not any(value in line['text'].casefold() for line in lines)):
+            return True
+    return False
+
+
+def disputed_units(rows, units, lines, bindings, extra_sources=None):
     by_line = {line['line']:line['text'] for line in lines}
     owners = {key:[line for line in lines if key in line['claim_ids']] for key in bindings}
     disputed = set()
     requests = {u['id']:u for u in units}
+    sources = {**bindings, **(extra_sources or {})}
     for row in rows:
         if (row.assessment == 'missing' and presentation_only(requests[row.unit_id])
                 and (row.source_claim_id or META_ATTESTATION.search(row.reason))):
             disputed.add(row.unit_id)
             continue
         if requests[row.unit_id].get('review_basis') == 'assigned_sources':
+            continue
+        if row.assessment == 'missing' and _absent_assigned_identifier(row, requests[row.unit_id], lines, sources):
             continue
         if row.assessment == 'answered' and (not row.witnesses or any(
                 not w.excerpt.strip() or w.excerpt not in by_line.get(w.line, '') for w in row.witnesses)):

@@ -6,6 +6,7 @@ import time
 from pydantic import ValidationError
 
 from evo_ma.agents.researcher import ResearcherAgentV4
+from evo_ma.agents.researcher.local_release import team_report_paths
 from evo_ma.agents.reviewer import ReviewerAgentV4
 from evo_ma.contracts import (
     AgentReply, AgentServices, ErrorInfo, ModelUsage, RoleExecutionRequest, RoleExecutionResult,
@@ -17,6 +18,10 @@ from .coder import CODE_EVIDENCE_ERROR, TeamCoder
 
 
 _SCHEMA = AgentReply.model_json_schema()
+_OFFER_SCHEMA = {"type": "object", "required": ["kind", "payload"], "additionalProperties": False,
+                 "properties": {"kind": {"enum": ["accept", "decline"]}, "payload": {"type": "object",
+                     "properties": {"reason": {"type": "string"}}, "required": ["reason"],
+                     "additionalProperties": False}}}
 _REPLY_FIELDS = set(_SCHEMA["properties"]).union(
     *(section.get("properties", {}) for section in _SCHEMA.get("$defs", {}).values()))
 _KNOWN_REASONS = {
@@ -60,8 +65,8 @@ def _contract_feedback(error):
 
 class _ScenarioReviewer(ReviewerAgentV4):
     """Formal version review uses B's reviewer; ordinary assignments use the actor's persona."""
-    def __init__(self, persona):
-        super().__init__()
+    def __init__(self, persona, *, source_mode):
+        super().__init__(source_mode=source_mode, quote_preflight=True)
         self.persona = persona
 
     def step(self, task, context, services):
@@ -70,10 +75,14 @@ class _ScenarioReviewer(ReviewerAgentV4):
         return self.persona.step(task, context, services)
 
 
-def build_team_registry(coordinator, persona, *, actors=None):
+def build_team_registry(coordinator, persona, *, actors=None, source_mode="web"):
     """Only profile declarations selected during trusted startup choose implementations."""
-    specialists = {"coordinator": coordinator, "researcher": ResearcherAgentV4(),
-                   "coder": TeamCoder(), "reviewer": _ScenarioReviewer(persona)}
+    specialists = {
+        "coordinator": coordinator,
+        "researcher": ResearcherAgentV4(source_mode=source_mode, proposal_audit=source_mode == "local_only"),
+        "coder": TeamCoder(),
+        "reviewer": _ScenarioReviewer(persona, source_mode=source_mode),
+    }
     selected = {row["slot"]: row["implementation"] for row in actors} if actors else {}
     if actors and (set(selected) != set(specialists) or len(actors) != len(specialists)):
         raise ValueError("A team requires exactly one assignment to each of the four slots.")
@@ -96,8 +105,43 @@ class _BoundModel:
         self.request = request
         self.tools = tools
         self.usage = ModelUsage()
+        self.material_specialist = False
 
     def generate_json(self, messages, schema, budget):
+        # The author's critic and the reviewer's evidence checks have their own
+        # schemas and bounded prompts. They do not speak or act as a team member.
+        if schema.get("title") == _SCHEMA["title"]:
+            task, context = self.request.task, self.request.context
+            if context.phase == "offer" and task.assigned_agent in {"researcher", "reviewer"}:
+                # Negotiate the assignment before sending work instructions, source
+                # content, or a draft to critique. The agent still chooses its reply.
+                schema = _OFFER_SCHEMA
+                actor = next((row for row in context.scenario.get("actors", [])
+                              if row["slot"] == task.assigned_agent), {})
+                actor_id = context.scenario.get("actor_id", task.assigned_agent)
+                if actor and actor.get("actor_id") != actor_id:
+                    raise ValueError("Inconsistent scenario identity.")
+                assignment = {"actor_id": actor_id,
+                              "instructions": context.scenario.get("instructions", actor.get("instructions", ""))}
+                messages = [{"role": "system", "content": "Decide whether to take this assignment. "
+                             "Choose accept for work within your role or decline with a reason. "
+                             "Return only kind and payload.reason. Work starts after acceptance. "
+                             "Assigned classroom role: " + canonical_json(assignment)},
+                            {"role": "user", "content": {"role": task.assigned_agent, "goal": task.goal,
+                             "acceptance": task.acceptance, "assigned_file_count": len(task.inputs),
+                             "task_kind": task.task_kind, "tools": self.tools}}]
+            else:
+                messages = self._actor_messages(messages)
+        response = self.model.generate_json(messages, schema, budget)
+        if (schema is _OFFER_SCHEMA and response.ok and isinstance(response.content, dict)
+                and set(response.content) == {"kind", "payload"}):
+            response = response.model_copy(update={"content": {**response.content,
+                "task_id": self.request.task.task_id, "resume_state": deepcopy(self.request.context.resume_state)}})
+        self.usage = ModelUsage(**{name: getattr(self.usage, name) + value
+                                   for name, value in response.usage.model_dump().items()})
+        return response
+
+    def _actor_messages(self, messages):
         task, context = self.request.task, self.request.context
         scenario = getattr(context, "scenario", {})
         actor_id = scenario.get("actor_id", task.assigned_agent)
@@ -105,6 +149,19 @@ class _BoundModel:
         actor = next((row for row in actors if row["slot"] == task.assigned_agent), {})
         if actor and actor.get("actor_id") != actor_id:
             raise ValueError("Inconsistent scenario identity.")
+        if self.material_specialist:
+            # The v5.1 role already specifies its allowed actions, source reads,
+            # and vetted write/review sequence. Only add the active teacher role.
+            instructions = scenario.get("instructions", actor.get("instructions", ""))
+            first, *rest = messages
+            content = first["content"]
+            if instructions:
+                content += "\nAssigned classroom role: " + canonical_json({"actor": actor_id, "instructions": instructions})
+            if task.assigned_agent == "researcher":
+                content += ("\nFor a new report use files.write with mode=create. Use the requested "
+                            "output filename, or research.md when the task leaves it unspecified. "
+                            "To revise an existing report, use mode=update and its last verified expected_sha256.")
+            return [{**first, "content": content}, *rest]
         roster = [{"actor_id": row["actor_id"], "slot": row["slot"], "name": row.get("name", "")} for row in actors]
         execution_hint = ("Code execution is available only on assigned immutable artifact snapshots."
                           if "code.test" in self.tools else
@@ -129,10 +186,7 @@ class _BoundModel:
             if msg.get("role") == "user" and isinstance(msg.get("content"), dict) and "task" in msg["content"]:
                 scoped[index] = {**msg, "content": {**msg["content"],
                     "group_messages": [m.model_dump(mode="json") for m in context.messages]}}
-        response = self.model.generate_json(scoped, schema, budget)
-        self.usage = ModelUsage(**{name: getattr(self.usage, name) + value
-                                   for name, value in response.usage.model_dump().items()})
-        return response
+        return scoped
 
 
 class TeamBackend:
@@ -169,8 +223,20 @@ class TeamBackend:
             self.gateway.bind_task(task, context=context)
             with _RoleDeadline(remaining):
                 agent = self.registry.resolve(task.assigned_agent)
+                model.material_specialist = getattr(agent, "source_mode", None) == "local_only" and (
+                    isinstance(agent, ResearcherAgentV4) or isinstance(agent, ReviewerAgentV4) and task.task_kind == "review")
+                role_context = context
+                if model.material_specialist:
+                    # Keep authenticated source bindings available to local_material_context.
+                    # Other members' assignments and group routing do not belong in the
+                    # specialist's cached decision packet or in independent critic calls.
+                    bindings = {key: context.scenario[key] for key in
+                                ("supplied_assignment", "delivered_source_receipts") if key in context.scenario}
+                    if task.assigned_agent == "researcher":
+                        bindings["team_report_paths"] = team_report_paths(task, context)
+                    role_context = context.model_copy(update={"scenario": bindings})
                 services = AgentServices(model=model, memories=deepcopy(context.memories), tool_catalog=catalog)
-                reply = validate_reply(agent.step(task, context, services), task, context)
+                reply = validate_reply(agent.step(task, role_context, services), task, context)
             if time.monotonic()-started > remaining:
                 return outcome(code="TIMEOUT", message="Role step exceeded its deadline.")
             return outcome(reply=reply)
