@@ -8,6 +8,8 @@ ARIN 5202 · Evolutionary Multi-Agent Collaboration System
 
 Coordinator 在老师六道原题上的交接前实跑、失败与自拟复核见 [Mid Test 专项验收](docs/reports/FENG_COORDINATOR_MID_TEST.md)。
 
+组员 B 搭建展示 CLI 时，从[Coordinator 与公共框架交接](docs/handoffs/FENG_COORDINATOR_HANDOFF.md)获取组合版本、验收结果和调用示例。
+
 ## 队友交付与历史实验
 
 **Role B v4.3 交付**，日期 **2026-11-20**，分支 **`feat/research-review`**。本版汇集 v4.2 之后的审查格式、文档验收、引用语义、日期检查及报告返工恢复改动。运行时继续选择 `agent_version="v4"`，沿用公共接口。
