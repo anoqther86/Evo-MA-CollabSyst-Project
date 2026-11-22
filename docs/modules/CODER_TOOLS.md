@@ -7,6 +7,7 @@
 - `CoderAgent` 通过公共 `ModelClient` 产生单步动作；offer、tool、delegate、submit 和 fail 均由公共契约校验。
 - `WorkspaceFiles` 提供带 SHA-256 乐观并发检查的 create/read/update/delete，并拒绝绝对路径、`..`、反斜杠逃逸、符号链接和 `.git`。
 - `LocalSandboxBackend` 只用于本机开发验证，固定执行 Python/pytest、限制参数、超时和输出大小；所有回执标记 `isolation=unverified_local`。
+- `ApptainerSnapshotRunner` 实现最终团队网关要求的 `run_snapshot(request, files)`；仅在 Linux、镜像哈希匹配且八项平台探针全部 PASS 时构造成功。
 - `FileArtifactStore` 冻结内容与 manifest，接收者必须先获得显式 grant，随后只物化授权副本。
 - `GitPublisher` 从指定 base SHA 克隆干净工作树，生成完整 diff 和 action hash；批准必须匹配 hash，发布使用真实受信任身份、普通 commit/push，并核验远端 ref。
 
@@ -47,12 +48,15 @@ $env:EVO_DATA_DIR='<仓库外运行目录>'
 
 ```bash
 bash scripts/superpod/verify_c_sandbox.sh docs/reports/coder_superpod_evidence.txt
+python scripts/superpod/verify_apptainer_runner.py \
+  --image "$EVO_IMAGE_PATH" \
+  --output "$EVO_DATA_DIR/apptainer-verification.json"
 ```
 
 本机 Windows 结果不能替代 Apptainer 隔离证据。未实际取得 SuperPOD 作业、镜像和挂载策略时，报告必须保持 `UNVERIFIED`。
 
 ## 已知限制
 
-- 真实 role worker 容器和 Apptainer 镜像尚需 FENG 提供固定集成入口及学校平台验证。
+- Apptainer runner 与 FENG 的注入接口已实现；最终镜像仍需在学校 Slurm 计算节点运行八项探针。
 - HKGAI `api1.hkgai.net` 已验证 Bearer 认证和 `/v1/chat/completions` JSON 输出；服务端模型映射仍需课程方确认。
 - LocalSandboxBackend 会在进程结束后截断捕获输出，不能作为对抗恶意程序的生产隔离。

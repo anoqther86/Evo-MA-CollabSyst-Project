@@ -14,6 +14,7 @@
 - 产物在授权前拒绝接收者读取，授权后复制到接收者输入目录。
 - Coder 能根据可见 observation 发出 Researcher 委派动作。
 - Git 发布使用临时本地裸仓库验证 PREPARED → APPROVED → COMMITTED → PUSHED → VERIFIED；错误 action hash 与未批准发布均被拒绝。
+- `ApptainerSnapshotRunner` 满足 FENG 团队网关的 verified backend 接口；构造、镜像哈希绑定、八项检查和路径逃逸拒绝均有单元测试。
 
 ## Mock 与真实边界
 
@@ -33,7 +34,7 @@
 
 ## 尚未验证
 
-- SuperPOD Slurm + Apptainer 的挂载、禁网、凭据隔离、进程树回收和跨角色哨兵测试：`UNVERIFIED`。
+- SuperPOD Slurm + Apptainer 实机探针：`UNVERIFIED`。探针脚本已交付，但本次 Windows 会话不能产生 Linux 平台 PASS 证据。
 - e7 请求为何由服务报告为 e10，需要课程方确认；本报告不把实际模型伪报为 e7。
 - 与 B 的真实 Reviewer 返工闭环和 FENG dispatcher 的非 mock 集成。
 
