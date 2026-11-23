@@ -61,6 +61,7 @@ class Settings:
     max_output_tokens: int = 2048
     code_runner_socket: Path | None = None
     team_role_launcher: Path | None = None
+    credential_provider: str | None = None
 
 
 def load_settings(
@@ -101,4 +102,5 @@ def load_settings(
         api_key=values.get("EVO_LLM_API_KEY", ""), timeout_s=timeout,
         max_output_tokens=tokens, code_runner_socket=Path(socket_path) if socket_path else None,
         team_role_launcher=Path(values["EVO_TEAM_ROLE_LAUNCHER"]) if values.get("EVO_TEAM_ROLE_LAUNCHER") else None,
+        credential_provider=os.environ.get("EVO_LLM_CREDENTIAL_PROVIDER"),
     )

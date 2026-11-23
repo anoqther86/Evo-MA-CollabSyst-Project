@@ -146,6 +146,8 @@ class NativeTeam:
                  "source_mode":source_mode, "task_queue":queue, "task_count":count or len(queue) or None,
                  "seconds":seconds, "deadline":None, "max_revisions":revisions, "max_clarifications":clarifications,
                  "runs":[], "memories":{}, "receipts":{}}
+            if mode == "live" and self.settings.provider:
+                s["model_provider"] = self.settings.provider
             space = self.space(s)
             if space.worker is not None:
                 s["workspace_launcher"] = str(space.worker.resolve())
@@ -233,7 +235,14 @@ class NativeTeam:
                     gate.decision = {"key":key,"content":response}
                 return response
             if self._client is None:
-                self._client = TrustedModelClient(self.settings, self.ledger_path)
+                from .native_provider import group_provider
+                source = group_provider(s, self.ledger_path)
+                if source == self.settings.provider:
+                    self._client = TrustedModelClient(self.settings, self.ledger_path)
+                elif source == "hkgai" and self.settings.provider == "deepseek":
+                    self._client = TrustedModelClient(self.settings, self.ledger_path, continue_from_hkgai=True)
+                else:
+                    raise ValueError("The configured provider does not match the provider bound to this group.")
             deadline = run.get("deadline") or s["deadline"]
             left = 60 if private else min(deadline,s["deadline"]) - self.work_time(run)
             if left <= 0:

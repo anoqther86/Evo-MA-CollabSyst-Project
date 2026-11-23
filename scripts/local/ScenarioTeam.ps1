@@ -40,6 +40,8 @@ $wslArgs = @('-d','Ubuntu-24.04','--exec','bash',$script) + $forward
 if ($command -in @('prepare','status','export','artifact','update','compose') -or $decision -ceq 'accept-current') {
     & "$env:SystemRoot\System32\wsl.exe" @wslArgs
 } else {
-    & (Join-Path $PSScriptRoot 'Invoke-RoleBWithKey.ps1') -Provider hkgai -WslArguments $wslArgs
+    $provider = if ($env:EVO_TEAM_PROVIDER) { $env:EVO_TEAM_PROVIDER } else { 'deepseek' }
+    if ($provider -cnotin @('deepseek','hkgai')) { throw 'Set EVO_TEAM_PROVIDER to deepseek or hkgai.' }
+    & (Join-Path $PSScriptRoot 'Invoke-RoleBWithKey.ps1') -Provider $provider -WslArguments $wslArgs
 }
 exit $LASTEXITCODE

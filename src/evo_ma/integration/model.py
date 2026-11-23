@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from dataclasses import replace
 import fcntl
+import json
 from pathlib import Path
 
 import httpx
@@ -28,10 +30,46 @@ class _SessionLedger(BudgetLedger):
         # The original FENG campaign used a 30-call limit and a derived token ceiling.
         # BudgetLedger has checked the binding and holds the lock; reserve/finish
         # persists this upgrade together with its normal atomic ledger write.
-        if (self.limits.max_calls is None and data.get("max_calls") == 30
+        if data.get("previous_bindings") and self.limits.max_calls is None:
+            self.limits = replace(self.limits, max_calls=data["max_calls"], max_reserved_tokens=data["max_reserved_tokens"])
+        elif (self.limits.max_calls is None and data.get("max_calls") == 30
                 and type(data.get("max_reserved_tokens")) is int and data["max_reserved_tokens"] > 0):
             data.update(max_calls=None, max_reserved_tokens=None)
         super()._check_limits(data)
+
+    def continue_from_hkgai(self) -> None:
+        """Rebind under the same lock used for reservations; retain all previous charges."""
+        if self.binding["provider"] != "deepseek":
+            raise ValueError("Official DeepSeek is required to continue a course group.")
+        with self._locked():
+            if self.path.is_symlink():
+                raise ValueError("Invalid budget ledger file.")
+            if not self.path.exists():
+                self._write(self._read())
+                return
+            record = json.loads(self.path.read_text(encoding="utf-8"))
+            prior = record.get("binding") or {}
+            if prior == self.binding:
+                self._read()
+                return
+            if (prior.get("provider") != "hkgai" or prior.get("profile") != self.binding["profile"]
+                    or prior.get("base_url") not in {"https://api1.hkgai.net","https://api1.hkgai.net/v1"}):
+                raise ValueError("Only an existing HKGAI team ledger can move to official DeepSeek.")
+            limits = replace(self.limits,max_calls=record["max_calls"],max_reserved_tokens=record["max_reserved_tokens"])
+            prior_record = BudgetLedger(self.path,limits,prior)._read()
+            prior_record.setdefault("previous_bindings", []).append(prior)
+            prior_record["binding"] = self.binding
+            self._check_limits(prior_record)
+            self._write(prior_record)
+
+    def _binding_matches(self, data, finishing):
+        if super()._binding_matches(data, finishing):
+            return True
+        # A request already on the wire can finish its own reservation after migration.
+        return bool(finishing and self.binding in data.get("previous_bindings", []) and any(
+            r.get("request_id") == finishing and r.get("status") == "reserved"
+            and r.get("provider") == self.binding["provider"] and r.get("model") == self.binding["model"]
+            for r in data["calls"] if isinstance(r, dict)))
 
     def _write(self, data: dict) -> None:
         atomic_json(self.path, data)
@@ -46,11 +84,13 @@ class TrustedModelClient:
     """
 
     def __init__(self, settings: Settings, ledger_path: Path, *, max_calls: int | None = None,
-                 transport: httpx.BaseTransport | None = None):
+                 transport: httpx.BaseTransport | None = None, continue_from_hkgai: bool = False):
         if max_calls is not None and (type(max_calls) is not int or max_calls < 1):
             raise ValueError("An explicit integration model allowance must be a positive integer.")
         if settings.mode != "real" or not settings.api_key.strip() or not settings.model.strip():
             raise ValueError("Real mode, a configured model and its project credential are required.")
+        if settings.credential_provider and settings.credential_provider != settings.provider:
+            raise ValueError("The saved credential belongs to a different provider.")
         self.settings = settings
         self._transport = transport
         self.last_transport_error: str | None = None
@@ -68,13 +108,17 @@ class TrustedModelClient:
             if base not in {"https://api1.hkgai.net", "https://api1.hkgai.net/v1"}:
                 raise ValueError("Expected the authorized HKGAI course gateway.")
         elif settings.provider == "deepseek":
+            if base not in {"https://api.deepseek.com", "https://api.deepseek.com/v1"}:
+                raise ValueError("Expected the official DeepSeek service for this team.")
             self._deepseek = BudgetedModelClient(
                 settings, Path(ledger_path), limits=limits, ledger_binding=self.ledger.binding,
-                transport=transport,
+                transport=transport, generation_profile="team", credential_provider="deepseek",
             )
             self._deepseek.ledger = self.ledger
         else:
             raise ValueError("Only DeepSeek and HKGAI are supported.")
+        if continue_from_hkgai:
+            self.ledger.continue_from_hkgai()
 
     def _failure(self, code, message, *, calls=0):
         return ModelResult(ok=False, provider=self.settings.provider, model=self.settings.model,
@@ -93,6 +137,7 @@ class TrustedModelClient:
         if self._deepseek is not None:
             result = self._deepseek.generate_json(normalized, schema, budget)
             self.usage = self._deepseek.usage
+            self.last_transport_error = self._deepseek.last_transport_error
             return result
 
         size = len(canonical_json([normalized, schema]).encode("utf-8"))

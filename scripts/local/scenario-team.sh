@@ -12,10 +12,20 @@ image=${EVO_TEAM_IMAGE:-"$HOME/evocollab-sandbox/images/role-b-support-rework-r5
 checkout=$(printf '%s' "$repo" | sha256sum | cut -c1-12)
 root=${EVO_MANUAL_ROOT:-"${XDG_DATA_HOME:-$HOME/.local/share}/evocollab/prompt-native/$checkout"}
 export EVO_DATA_DIR="$root/data" PYTHONPATH="$repo/src" PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1
-export EVO_MODE=real EVO_LLM_PROVIDER=hkgai EVO_MODEL=t2_hkgai-v3_fp8_1m_e10 EVO_LLM_BASE_URL=https://api1.hkgai.net
-export EVO_LLM_TIMEOUT_S="${EVO_LLM_TIMEOUT_S:-90}" EVO_LLM_MAX_OUTPUT_TOKENS=8192
 runtime="$root/deployments/$group"
 if [[ ! -x "$python" ]]; then echo "Set EVO_TEAM_PYTHON to the installed Ubuntu project Python 3.11 environment." >&2; exit 2; fi
+provider=${EVO_TEAM_PROVIDER:-${EVO_LLM_CREDENTIAL_PROVIDER:-deepseek}}
+case "$provider" in
+    deepseek) export EVO_MODEL=deepseek-v4-pro EVO_LLM_BASE_URL=https://api.deepseek.com/v1 ;;
+    hkgai) export EVO_MODEL=t2_hkgai-v3_fp8_1m_e10 EVO_LLM_BASE_URL=https://api1.hkgai.net ;;
+    *) echo 'The team provider must be deepseek or hkgai.' >&2; exit 2 ;;
+esac
+if [[ -n "${EVO_LLM_API_KEY:-}" && "${EVO_LLM_CREDENTIAL_PROVIDER:-}" != "$provider" ]]; then
+    echo "Use the saved $provider credential for this group." >&2
+    exit 2
+fi
+export EVO_MODE=real EVO_LLM_PROVIDER="$provider"
+export EVO_LLM_TIMEOUT_S="${EVO_LLM_TIMEOUT_S:-90}" EVO_LLM_MAX_OUTPUT_TOKENS=8192
 export EVO_TEAM_ROLE_LAUNCHER="$runtime/native-tools"
 if [[ "$command" == prepare || "$command" == create ]]; then
     mkdir -p "$root/deployments"
