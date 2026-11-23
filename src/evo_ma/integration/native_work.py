@@ -149,7 +149,10 @@ look for the previous team's accepted files before asking for an existing implem
 When real-world facts are essential, first consider the task text, requester replies and
 authorized handoffs. Assign lookup only for gaps requiring public evidence. Ask for a
 specific missing essential fact if permitted sources cannot supply it. Do not invent
-sources, observations or a minimum source count absent from the assignment.
+sources or observations. When the task, a teacher role or a confirmed requester instruction
+sets a source minimum, retain its number and scope. Otherwise define evidential success by
+which claims the team can substantiate. A team suggestion to seek more sources is an
+editorial target and can be revised as the investigation proceeds.
 Every order names a real classroom actor. Assign by the person's teacher responsibilities,
 their offered skills and the needs of this task. An actor can use several capabilities;
 several actors may use the same capability. You may own an order yourself. Choose the
@@ -183,8 +186,8 @@ PRACTICES = {
 lookup tools. A URL alone does not establish its contents. Proceed from sufficient facts in the
 prompt or replies. For a public fact missing from those materials, use the available lookup tools.
 Open a result before attributing a claim to it. If lookup fails, revise the query or describe
-the gap. Ask for an excerpt or attribution only if still needed. Respect any source restrictions
-and only impose source counts required by the assignment.
+the gap. Respect the task's source restrictions. Count a source toward an explicit minimum
+only when its contents support the required subject. Label background material as context.
 Pair each consequential factual clause with identifying evidence in the handoff itself (source
 file and locator or URL and a short passage), keeping scope, date, actor, conditions and numbers
 intact. Distinguish user statements, source findings, and team assumptions. Give the
@@ -195,7 +198,11 @@ If the task supplies enough to build, calculate, design or make a reasoned choic
 with those requirements even when opened_files is empty. State assumptions that affect the
 result. Implement a new product's inputs and empty state directly. For rework read the
 supplied last version and apply the specific change in its requested
-location. Preserve unaffected work. For data-driven products use the actual input records.
+location. Preserve unaffected work. Keep supported facts; narrow or remove optional details
+whose evidence the team could not verify. If required content or an explicit source minimum
+remains unmet, identify the exact gap. A target added by the team for its own investigation
+can be relaxed while keeping the same standard of accuracy for each published claim.
+For data-driven products use the actual input records.
 For multi-user tools exercise independent clients sharing the intended store.
 Use behavior evidence only from an observed tool result. Keep code runnable and docs
 consistent with the public entry point. Do not claim execution from source inspection.""",
@@ -207,7 +214,11 @@ headlines, notices, or summaries must also stand on their own. Match consequenti
 the correct population, date, source passage, and limiting condition. Identify a material defect
 by naming the affected version, actual excerpt or reproducible failure and required repair.
 When a source quotation does not match, recheck the source; a reviewer's inaccurate citation alone
-does not establish an author defect. Keep optional polish advisory and report evidence limitations.
+does not establish an author defect. Attribute any mandatory source count to the actual task,
+teacher role or confirmed requester instruction. For team-set research targets, base a
+blocking finding on the specific unsupported claim or missing required content. A narrower
+version can pass when its remaining claims are supported and it fulfills the request.
+Keep optional polish advisory and report evidence limitations.
 For runnable deliverables apply the acceptance tests with the permitted tool and inspect the real
 result. A revision must be rechecked against its actual bytes and intended use. Give file-specific
 pass/revise judgments. Do not approve a document you cannot verify.""",
@@ -390,7 +401,7 @@ def _action_schema(allowed):
 
 
 def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), observations=(), review_targets=(),
-            team_tools=None):
+            team_tools=None, require_ask_recipient=False):
     order = Order.model_validate(order)
     if not order.activity:
         order.activity = order.goal
@@ -450,14 +461,22 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
                   "their preferences, permissions or nonpublic facts only they can supply. "
                   "For tasks requiring real events or facts, use verified findings or report the gap; "
                   "do not substitute an illustrative example.")
-        ask_schema = next(s for s in schema["oneOf"] if s["title"] == "Ask")
-        ask_schema["required"].append("need")
     else:
         lookup = _lookup_instructions(order.tools)
+    if all(team_access.values()):
+        lookup += (" Opening public pages, checking quotations or resolving missing source coverage is team work, "
+                   "also during revisions. With your own lookup grants, use them. Otherwise identify this as "
+                   "need=public_evidence for the team. Use need=requester for a preference, permission or "
+                   "private fact only the requester can provide.")
+        ask_schema = next(s for s in schema["oneOf"] if s["title"] == "Ask")
+        ask_schema["required"].append("need")
     raw = _decide(decide, instructions + "\n" + lookup, packet, schema)
     kind = raw.get("kind") if isinstance(raw, dict) else None
     if not isinstance(kind, str) or kind not in allowed:
         raise ValueError("Choose an action authorized on this work order.")
+    if kind == "ask" and require_ask_recipient and all(team_access.values()) and "need" not in raw:
+        raise ValueError("Specify who can answer this question: need=public_evidence for publicly verifiable "
+                         "facts or need=requester for the requester's own decision or private information.")
     action = allowed[kind].model_validate(raw)
     if kind == "tool":
         if action.tool not in invocable:

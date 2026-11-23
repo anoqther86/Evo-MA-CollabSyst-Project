@@ -54,7 +54,7 @@ def test_reviewer_gets_opened_evidence_and_keeps_original_target(tmp_path, monke
                 assert "fictional" not in evidence and "Unverified search snippet." not in evidence
                 if not lookup_succeeds:
                     assert "No public fact has been verified" in evidence
-                    return {"kind":"ask","need":"public_evidence","question":"Is an alternative source available?"}
+                    return {"kind":"ask","need":"requester","question":"May we publish a notice without opening hours?"}
                 assert published in evidence and "https://example.org/notice" in evidence
                 return {"kind":"review","verdict":"pass","items":[
                     {**data["review_targets"][0],"verdict":"pass","reason":"The notice matches the opened source."}]}
@@ -76,4 +76,4 @@ def test_reviewer_gets_opened_evidence_and_keeps_original_target(tmp_path, monke
         assert [r["name"] for r in result["delivery"]["files"]] == [name]
         assert not any(e["event"] == "ask_human" for e in result["events"])
     else:
-        assert result["status"] == "WAITING_HUMAN" and result["question"]["text"] == "Is an alternative source available?"
+        assert result["status"] == "WAITING_HUMAN" and result["question"]["text"] == "May we publish a notice without opening hours?"

@@ -57,7 +57,7 @@ def text_schema(title, fields):
 
 def lookup_handoff(order):
     """Only page bodies actually opened by this member become source material."""
-    sections = []
+    pages = {}
     attempted = False
     for observation in order["observations"]:
         if observation["tool"] not in {"search.query", "search.fetch"}:
@@ -66,11 +66,35 @@ def lookup_handoff(order):
         result = observation["result"]
         if (observation["tool"] == "search.fetch" and result.get("ok") and result.get("body_fetched")
                 and result.get("url") and result.get("text", "").strip()):
-            sections.append(result["url"] + "\n" + result["text"][:3000])
-    if sections:
-        return "Opened page excerpts. Check their relevance to the question before citing them.\n\n" + "\n\n".join(sections)
-    reason = "Lookup yielded no readable page." if attempted else "No page was looked up."
-    return reason + " No public fact has been verified for this request."
+            pages[(result["url"], result.get("offset", 0), result["text"])] = result
+    if not pages:
+        reason = "Lookup yielded no readable page." if attempted else "No page was looked up."
+        return reason + " No public fact has been verified for this request."
+
+    # Spend the shared text budget on complete short pages first. A single long
+    # page can use the balance without crowding out the other sources.
+    available = 48 * 1024
+    lengths = {key:len(key[2].encode("utf-8")) for key in pages}
+    budgets = {}
+    for index, key in enumerate(sorted(pages, key=lengths.get)):
+        budgets[key] = min(lengths[key], available // (len(pages) - index))
+        available -= budgets[key]
+    sections = ["Opened source material. Check which claims each passage supports."]
+    for key, result in pages.items():
+        url, start, body = key
+        meta = f"{url}\nAccess time: {result.get('retrieved_at') or 'unrecorded'}; fetched text range [{start}, {start + len(body)})."
+        if result.get("next_offset") is not None:
+            meta += f" Next page-text offset: {result['next_offset']}."
+        elif result.get("raw_truncated") or result.get("upstream_truncated") or result.get("truncated"):
+            meta += " Upstream retrieval was limited."
+        if budgets[key] < lengths[key]:
+            data = body.encode("utf-8")
+            half = budgets[key] // 2
+            head = data[:half].decode("utf-8", errors="ignore")
+            tail = data[len(data) - (budgets[key] - half):].decode("utf-8", errors="ignore")
+            body = f"{head}\n\n[Handoff omitted range [{start + len(head)}, {start + len(body) - len(tail)}).]\n\n{tail}"
+        sections.append(meta + "\n" + body)
+    return "\n\n".join(sections)
 
 
 class ModelDecisionError(ValueError):
@@ -504,6 +528,28 @@ class NativeTeam:
             refs += current + order.get("baseline",[])
         return list({(r["artifact_id"],r["version"]):r for r in refs}.values())
 
+    def _public_gap(self, run, order, question, *, owns_lookup):
+        previous = [o for o in run["orders"] if o.get("lookup_for") == order["id"]]
+        goal = "Find public evidence for this team question: "+question
+        normalized = " ".join(goal.split()).casefold()
+        duplicate = any(" ".join(o["goal"].split()).casefold() == normalized for o in previous)
+        if not owns_lookup and len(previous) < 2 and not duplicate:
+            order["lookup_request"] = question
+            return None
+        if not order.get("lookup_guidance"):
+            next_step = ("Use your granted search and fetch tools to open the relevant pages. "
+                         if owns_lookup else "Use the public evidence handoffs already supplied. ")
+            order["lookup_guidance"] = (next_step + "Check the verified facts against the request. Remove or qualify "
+                "unsupported claims in your work, or issue a specific review finding for an unmet requirement. "
+                "The team owns public verification. Ask the requester only for a decision or private information.")
+            log(run,"public_evidence_resolution_requested", actor=order["actor_id"], order=order["id"])
+            return None
+        if order.get("lookup_for"):
+            return {"kind":"submit", "summary":"Public lookup results and limitations.",
+                    "files":[{"name":order["outputs"][0], "text":lookup_handoff(order)}]}
+        raise ValueError(f"{order['actor_id']} on {order['id']} could not resolve the evidence gap or finish "
+                         "with supported claims. Retrieve available work and the outstanding findings.")
+
     def _assign_lookup(self, s, run, order):
         question = order["lookup_request"]
         actor = next((candidate["actor_id"] for candidate in run["orders"]
@@ -520,7 +566,7 @@ class NativeTeam:
                 return
             actor = selected.get("actor_id")
             if actor not in {r["actor_id"] for r in members}:
-                return self.question(s, run, order["actor_id"], order.pop("lookup_request"), "WORKING")
+                raise ModelDecisionError("Select a roster member for the public lookup order.")
         ident = "lookup-" + uuid4().hex
         name = ident + ".md"
         order.pop("lookup_request")
@@ -528,11 +574,12 @@ class NativeTeam:
         order["depends_on"].append(ident)
         if "files.read" not in order["tools"]:
             order["tools"].append("files.read")
+        prior_lookups = [o["id"] for o in run["orders"] if o.get("lookup_for") == order["id"]]
         helper = {"id":ident, "actor_id":actor, "capability":"produce", "activity":"Find public evidence",
                   "goal":"Find public evidence for this team question: "+question,
                   "acceptance":["Search and open relevant public pages. Submit the evidence file with source URLs "
                                 "and relevant text, or report that no relevant source could be opened."],
-                  "depends_on":[], "tools":["files.read","files.write","artifacts.export","search.query","search.fetch"],
+                  "depends_on":prior_lookups, "tools":["files.read","files.write","artifacts.export","search.query","search.fetch"],
                   "outputs":[name], "public_evidence_order":ident, "lookup_for":order["id"], "files":[],
                   "observations":[], "status":"queued"}
         run["orders"].insert(run["orders"].index(order), helper)
@@ -587,22 +634,24 @@ class NativeTeam:
         if order.get("pending_outputs"):
             assignment["outputs"] = order["pending_outputs"]
         action=checked(native_work.perform,decide,actor=self.actor(s,ident),order=assignment,goal=run["goal"],inputs=inputs,
-            feedback=feedback+"\n"+order.get("feedback",""),memories=memories,
-            observations=order["observations"],review_targets=targets,team_tools=catalog)
+            feedback="\n".join((feedback,order.get("feedback",""),order.get("lookup_guidance",""))),memories=memories,
+            observations=order["observations"],review_targets=targets,team_tools=catalog,
+            require_ask_recipient=s["mode"]=="live")
         if self._updates(s,run):
             return
         log(run,"member_action",actor=ident,order=order["id"],capability=order["capability"],action=action["kind"],
             activity=order.get("activity") or order["goal"],
-            memory_sources=[m["source"] for m in memories],opened=[r["sha256"] for r in refs])
+            memory_sources=[m["source"] for m in memories],opened=[r["sha256"] for r in refs],
+            **({"need":action["need"]} if action["kind"]=="ask" and action.get("need") else {}))
         if action["kind"]=="ask":
             lookup = {"search.query", "search.fetch"}
-            if (action.get("need") == "public_evidence" and lookup.issubset(catalog)
-                    and not lookup.issubset(assignment["tools"]) and not order.get("lookup_attempted")):
-                order.update(lookup_request=action["question"], lookup_attempted=True)
+            if action.get("need") != "public_evidence" or not lookup.issubset(catalog):
+                return self.question(s,run,ident,action["question"],"WORKING")
+            action = self._public_gap(run,order,action["question"],owns_lookup=lookup.issubset(assignment["tools"]))
+            if action is None:
                 return
-            return self.question(s,run,ident,action["question"],"WORKING")
         if order.get("lookup_for") and (action["kind"] == "submit" or action.get("tool") in native_work.PUBLISH):
-            if not order["observations"] and not order.get("lookup_reminded"):
+            if not order["observations"] and not (order.get("lookup_reminded") or order.get("lookup_guidance")):
                 order["feedback"] = "Search for evidence and open a public page before returning the evidence handoff."
                 order["lookup_reminded"] = True
                 return
