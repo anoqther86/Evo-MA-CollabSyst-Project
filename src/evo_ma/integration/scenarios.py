@@ -11,8 +11,8 @@ from evo_ma.contracts import ROLES
 from evo_ma.runtime.store import safe_id
 from .work_orders import SUPPLEMENTAL_TOOLS
 
-# Keys are classroom actor IDs; values are the slot used in the stable worker
-# protocol. The slot always selects its own installed specialist.
+# Compatibility metadata for replaying historical, named mid-test fixtures.
+# A live instructor team resolves its members solely from their identity prompts.
 TEACHER = {
     "software": ("scenario_1_software_engineering", {
         "lead": "coordinator", "dev": "coder",
@@ -63,7 +63,7 @@ def _teacher_definition(profile: str, source: Path) -> dict:
     contents = raw.decode("utf-8-sig").replace("\r\n", "\n")
     prompts = re.findall(r"^##\s+([^\n]+?)\s+\(([a-z][a-z0-9_]*)\)\s*\n\s*```text\n(.+?)\n```[ \t]*$", contents, re.M | re.S)
     if {entry[1] for entry in prompts} != set(mapping) or len(prompts) != 4:
-        raise ValueError("Roster roles must match the selected instructor scenario")
+        raise ValueError("Archived fixture roles do not match the recorded instructor scenario")
     return {
         "profile": profile, "source_sha256": hashlib.sha256(raw).hexdigest(),
         "actors": [{"slot": mapping[actor],
@@ -75,7 +75,46 @@ def _teacher_definition(profile: str, source: Path) -> dict:
 def build_scenario(session_id: str, profile: str = "equipment", *,
                    roster: Path | None = None, profile_file: Path | None = None,
                    researcher_implementation: str | None = None) -> dict:
-    """Resolve actor identities once at creation, outside the model/task channel."""
+    """Import a teacher's four identities, before their group elects its leader."""
+    if roster is None and profile_file is None and profile == "equipment":
+        return build_archived_scenario(session_id, researcher_implementation=researcher_implementation)
+    if researcher_implementation is not None:
+        raise ValueError("A teacher roster selects its own members. Omit researcher_implementation.")
+    safe_id(session_id)
+    if len(session_id) > 64:
+        raise ValueError("Session ID is limited to 64 characters")
+    if profile_file is not None:
+        if roster is not None or profile != "equipment":
+            raise ValueError("Select one instructor JSON or a Markdown roster")
+        from .roster_identity import _validate
+        raw = _text_file(Path(profile_file))
+        definition = json.loads(raw)
+        if not isinstance(definition, dict) or set(definition) != {"profile", "actors"}:
+            raise ValueError("Instructor JSON requires profile and actors")
+        actors = definition["actors"]
+        if not isinstance(actors,list):
+            raise ValueError("Four instructor actors are required")
+        _validate(actors)
+        fields = {"actor_id","name","instructions"}
+        if any(set(a) != fields for a in actors):
+            raise ValueError("Instructor actors require only actor_id, name and instructions. "
+                             "Use build_archived_scenario to read a historical fixed-slot fixture.")
+        profile = safe_id(definition["profile"])
+    elif roster is not None:
+        from .roster_identity import read_roster
+        folder = TEACHER[profile][0] if profile in TEACHER else None
+        actors = read_roster(roster, scenario_directory=folder)
+        profile = safe_id(profile if profile != "equipment" else "classroom")
+    else:
+        raise ValueError("Supply an instructor Markdown roster, scenario directory, ZIP, or actor JSON")
+    return {"session_id":session_id, "scope_id":"group:" + session_id,
+            "profile":profile, "runtime":"prompt-native", "actors":actors}
+
+
+def build_archived_scenario(session_id: str, profile: str = "equipment", *,
+                   roster: Path | None = None, profile_file: Path | None = None,
+                   researcher_implementation: str | None = None) -> dict:
+    """Read fixed-slot fixtures for replay, including the built-in equipment demo."""
     if researcher_implementation not in {None, "researcher"}:
         raise ValueError("The research slot always runs the fixed Researcher.")
     safe_id(session_id)

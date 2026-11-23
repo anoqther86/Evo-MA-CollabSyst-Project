@@ -1,0 +1,181 @@
+from copy import deepcopy
+from hashlib import sha256
+import json
+
+import pytest
+
+from evo_ma.integration import native_work as work
+
+
+PEOPLE = [
+    {"actor_id":"chair", "instructions":"Approve this troupe's running order and delegate the acts."},
+    {"actor_id":"dramaturg", "instructions":"Read source material and examine narrative consistency."},
+    {"actor_id":"conductor", "instructions":"Set the pace, produce and inspect performing parts."},
+    {"actor_id":"archivist", "instructions":"Record and check the provenance and levels."},
+]
+TOOLS = ["files.read","files.write","artifacts.export","code.run","code.test"]
+
+
+def order(ident, who, capability, goal, outputs, depends=()):
+    return {"id":ident, "actor_id":who, "capability":capability, "goal":goal,
+            "acceptance":["Use the latest rehearsal record."], "outputs":outputs, "depends_on":list(depends),
+            "tools":["files.read"] if capability=="review" else TOOLS[:3]}
+
+
+def plan_data():
+    return {"question":"", "deliverables":["notice.md"], "orders":[
+        order("find","dramaturg","research","Find rehearsal facts.",["notes.md"]),
+        order("edit","conductor","author","Prepare the audience notice.",["notice.md"],["find"]),
+        order("check","dramaturg","review","Check the published notice.",[],["edit","find"]),
+    ]}
+
+
+def decision(answer, packets=None):
+    def reply(messages, schema):
+        assert [m["role"] for m in messages] == ["system","user"]
+        if packets is not None:
+            packets.append(json.loads(messages[-1]["content"]))
+        return answer
+    return reply
+
+
+def file(name, body, owner):
+    return {"name":name, "text":body, "owner":owner, "sha256":sha256(body.encode()).hexdigest()}
+
+
+def review_item(row, verdict="pass", **patch):
+    return {"name":row["name"],"sha256":row["sha256"],"reason":"Compared the annotated parts.",
+            "correction":"","verdict":verdict,**patch}
+
+
+def act(assignment, answer, **kw):
+    actor = next(p for p in PEOPLE if p["actor_id"] == assignment["actor_id"])
+    return work.perform(decision(answer), actor=actor, order=assignment, goal="Publish a rehearsal notice.", **kw)
+
+
+def test_authority_assigns_capabilities_by_order_including_leader_and_shared_skills():
+    data = plan_data()
+    data["orders"][1]["actor_id"] = "chair"
+    packets = []
+    result = work.plan(decision(data,packets), actor=PEOPLE[0], roster=PEOPLE, goal="Publish the amended record.",
+                       inputs=[file("timetable.md","Saturday","human")], tools=TOOLS, feedback="Use Saturday.")
+    assert result["orders"][0]["actor_id"] == result["orders"][2]["actor_id"] == "dramaturg"
+    assert result["orders"][1]["actor_id"] == "chair"
+    assert result["deliverables"] == ["notice.md"]
+    assert packets[0]["requester_updates"] == "Use Saturday."
+    assert packets[0]["team"][3]["instructions"] == PEOPLE[3]["instructions"]
+    assert work.validate_plan({"question":"May we use last week's timetable?"},PEOPLE,TOOLS)["orders"] == []
+
+
+def test_unseen_classroom_activities_share_the_same_granted_tool_and_procedural_experience():
+    jobs = [("negotiate","archivist","Mediate accessibility requests","agreement.md"),
+            ("engrave","chair","Engrave haptic wayfinding graphics","tactile.svg")]
+    orders = []
+    for ident, member, activity, product in jobs:
+        assignment = order(ident,member,"produce","Use the access charter.",[product])
+        assignment["activity"] = activity
+        assignment["tools"].append("search.query")
+        orders.append(assignment)
+    audit = order("inspect","conductor","review","Validate both agreed outputs.",[],["negotiate","engrave"])
+    audit["activity"] = "Access conformance inspection"
+    proposed = {"deliverables":["agreement.md","tactile.svg"],"orders":[*orders,audit]}
+    material = file("charter.md", "This charter covers trail CX-81.", "human")
+
+    def assert_authority(messages, actor):
+        system, task = messages
+        assert system["role"] == "system" and task["role"] == "user"
+        assert system["content"].split("\n\n",1)[0] == actor["instructions"]
+        assert material["text"] not in system["content"] and material["text"] in task["content"]
+
+    def leader(messages, schema):
+        assert_authority(messages,PEOPLE[0])
+        typed_order = schema["$defs"]["Order"]
+        assert typed_order["properties"]["capability"]["enum"] == ["produce","review"]
+        assert "activity" in typed_order["required"]
+        return proposed
+
+    plan = work.plan(leader,actor=PEOPLE[0],roster=PEOPLE,goal="Settle access needs and make tactile signs.",
+                     tools=[*TOOLS,"search.query"],inputs=[material])
+    for assignment in plan["orders"][:2]:
+        actor = next(p for p in PEOPLE if p["actor_id"] == assignment["actor_id"])
+        def member(messages, schema):
+            prompt = json.loads(messages[-1]["content"])
+            assert_authority(messages,actor)
+            assert prompt["leader_order"]["activity"] == assignment["activity"]
+            assert {"evidence handoff","artifact production and revision","verification"} <= prompt["shared_practices"].keys()
+            return {"kind":"tool","tool":"search.query","arguments":{"query":"accessible trail sign specifications"}}
+        result = work.perform(member,actor=actor,order=assignment,goal="Prepare accessible trail signs.",inputs=[material])
+        assert result["tool"] == "search.query"
+
+
+@pytest.mark.parametrize("field,value,match",[
+    ("actor_id","no-person","known classroom actor"),
+    ("actor_id","conductor","independent authors"),
+    ("depends_on",["later"],"preceding"),
+    ("outputs",["approval.txt"],"read-only"),
+    ("tools",["files.read","search.fetch"],"available catalog"),
+    ("required_checks",["code.test"],"must be granted"),
+])
+def test_invalid_dispatches_rejected(field,value,match):
+    data = plan_data()
+    data["orders"][2][field] = value
+    with pytest.raises(ValueError, match=match):
+        work.validate_plan(data,PEOPLE,TOOLS)
+
+
+def test_independent_review_requires_the_actual_target_bytes_and_all_exact_votes():
+    check = plan_data()["orders"][2]
+    note = file("notice.md","Company rehearsal is on Saturday.","conductor")
+    basis = file("notes.md","Saturday at 10.","dramaturg")
+    row = {"kind":"review","verdict":"pass","items":[review_item(note)]}
+    inputs = [basis,note]
+    assert act(check,row,inputs=inputs,review_targets=[note])["verdict"] == "pass"
+    with pytest.raises(ValueError, match="author's version"):
+        act(check,row,inputs=inputs,review_targets=[basis])
+    with pytest.raises(ValueError, match="pinned version"):
+        act(check,row,inputs=[{**note,"text":"Thursday."}],review_targets=[note])
+    with pytest.raises(ValueError, match="exact version"):
+        act(check,{**row,"items":[review_item(basis)]},inputs=inputs,review_targets=[note])
+    with pytest.raises(ValueError, match="targeted repair"):
+        act(check,{**row,"verdict":"revise","items":[review_item(note,"revise")]},inputs=inputs,review_targets=[note])
+
+
+def test_generic_worker_author_outputs_tools_and_scope_are_order_local():
+    author = order("poster","dramaturg","author","Prepare the programme.",["front.html"])
+    ok = {"kind":"submit","summary":"The programme.","files":[{"name":"front.html","text":"<h1>Cast</h1>"}]}
+    assert act(author,ok)["files"] == ok["files"]
+    with pytest.raises(ValueError,match="precisely"):
+        act(author,{**ok,"files":[{"name":"elsewhere.txt","text":"I finished."}]})
+    with pytest.raises(ValueError,match="nonempty body"):
+        act(author,{**ok,"files":[{"name":"front.html","text":" "}]})
+    with pytest.raises(ValueError,match="outside this order"):
+        act(author,{"kind":"tool","tool":"code.run","arguments":{"entry":"x.py"}})
+    with pytest.raises(ValueError,match="commissioned on this order"):
+        act(author,{"kind":"tool","tool":"files.write","arguments":{"path":"inputs/other.md","text":"mine"}})
+    with pytest.raises(ValueError,match="another classroom member"):
+        work.perform(decision(ok),actor=PEOPLE[3],order=author,goal="Prepare the programme.")
+
+
+def test_confirmed_arithmetic_failure_overrides_a_superficial_independent_pass():
+    body = "Combined total of 70% (25% base + 35% reserve)."
+    target = file("notice.md",body,"conductor")
+    row = {"kind":"review","verdict":"pass","items":[review_item(target)]}
+    corrected = act(plan_data()["orders"][2],row,inputs=[target],review_targets=[target])
+    assert corrected["verdict"] == corrected["items"][0]["verdict"] == "revise"
+    assert "60" in corrected["items"][0]["correction"]
+
+
+def test_required_code_test_cannot_be_claimed_from_an_unrelated_or_failed_receipt():
+    check = order("check","archivist","review","Exercise the actual application.",[],["edit"])
+    check.update(tools=["files.read","code.test"],required_checks=["code.test"])
+    target = file("main.py","print(4)","dramaturg")
+    row = {"kind":"review","verdict":"pass","items":[review_item(target)]}
+    kwargs = dict(inputs=[target],review_targets=[target])
+    proof = {"tool":"code.test","result":{"ok":True,"verification_id":"independent","passed":True,
+                                         "snapshot_hashes":{"main.py":target["sha256"]}}}
+    assert act(check,row,observations=[proof],**kwargs)["verdict"] == "pass"
+    for override in ({"passed":False},{"snapshot_hashes":{"main.py":"0"*64}},{"verification_id":""}):
+        bad = deepcopy(proof)
+        bad["result"].update(override)
+        with pytest.raises(ValueError,match="before passing"):
+            act(check,row,observations=[bad],**kwargs)

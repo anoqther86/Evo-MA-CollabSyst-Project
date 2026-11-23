@@ -127,7 +127,9 @@ class SearchTools:
                  "snippet": item["snippet"]} for item in results]
 
     def execute(self, request: BoundToolRequest) -> ToolResult:
-        request = BoundToolRequest.model_validate(request)
+        return self.execute_scoped(BoundToolRequest.model_validate(request))
+
+    def execute_scoped(self, request) -> ToolResult:
         started = time.monotonic()
         key = (request.run_id, request.caller, request.scope_id)
         try:

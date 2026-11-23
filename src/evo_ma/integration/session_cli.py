@@ -1,6 +1,7 @@
 """CLI commands for trusted scene initialization and sequential group assignments."""
 from __future__ import annotations
 import argparse
+import json
 from contextlib import contextmanager
 import sys
 import threading
@@ -36,6 +37,8 @@ def add_team_commands(subs, common):
         actions[command] = parser
     create = actions["create"]
     actions["start"].add_argument("--case",type=Path,help="Offline case for the queued assignment")
+    actions["start"].add_argument("--material", type=Path, action="append", default=[],
+                                  help="Supply a UTF-8 file to this queued assignment")
     actions["status"].add_argument("--watch", action="store_true",
                                   help="Refresh clocks and responsible actors; close an expired assignment and show its partial result")
     tasks = create.add_mutually_exclusive_group()
@@ -63,13 +66,14 @@ def add_team_commands(subs, common):
     profiles.add_argument("--profile", default="equipment", choices=("equipment", *TEACHER))
     profiles.add_argument("--profile-file", type=Path, help="Trusted JSON actor definitions")
     create.add_argument("--roster", type=Path, help="Teacher role initialization Markdown or original ZIP")
+    create.add_argument("--leader-id", help="Resolve a genuinely ambiguous teacher prompt by classroom actor ID")
     create.add_argument("--require-delivery-approval", action="store_true", default=None,
                         help="Require human sign-off between assignments (default for new live groups)")
     create.add_argument("--researcher-implementation", choices=("researcher",),
                         help="The research slot uses its fixed Researcher (compatibility option)")
     create.add_argument("--mode", choices=("offline","live"), default="offline",
                         help="live enables the configured provider and counts real requests")
-    create.add_argument("--source-mode", choices=("web", "local_only"), default="web",
+    create.add_argument("--source-mode", choices=("web", "local_only"), default=None,
                         help="local_only allows the model to use only the task and supplied materials")
     post = actions["post"]
     update = actions["update"]
@@ -176,9 +180,15 @@ def dispatch_team(args, settings):
     from evo_ma.cli import load_json, run_exit_code
     from .engine import TeamEngine
 
-    store = Sessions(settings.data_dir, TeamEngine(settings))
     command = args.team_command
     session = args.session
+    from evo_ma.runtime.store import safe_id
+    path = settings.data_dir / "sessions" / safe_id(session) / "session.json"
+    if ((command == "create" and (args.roster or args.profile_file)) or
+            (command != "create" and path.is_file() and json.loads(path.read_bytes()).get("runtime")=="prompt-native")):
+        from .native_cli import dispatch
+        return dispatch(args, settings)
+    store = Sessions(settings.data_dir, TeamEngine(settings))
     if command == "private":
         from .private_chat import ask_private
         question = _read(args.message_file) if args.message_file else args.message
@@ -191,7 +201,7 @@ def dispatch_team(args, settings):
         digest = verified_role_launcher(settings.team_role_launcher) if args.mode == "live" else None
         scenario = build_scenario(session, args.profile, roster=args.roster, profile_file=args.profile_file,
                                   researcher_implementation=args.researcher_implementation)
-        return store.create(scenario, args.mode, source_mode=args.source_mode, private_agent=args.private_agent,
+        return store.create(scenario, args.mode, source_mode=args.source_mode or "web", private_agent=args.private_agent,
                             require_delivery_approval=args.require_delivery_approval, role_launcher_digest=digest,
                             task_queue=queue, task_count=args.task_count, session_seconds=args.session_seconds,
                             max_revisions=args.max_revisions,max_clarifications=args.max_clarifications,

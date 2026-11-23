@@ -1882,6 +1882,9 @@ class TeamEngine:
         return TeamDispatcher(self.settings.data_dir, registry=registry, tools=gateway, sandbox=backend, mode=transport)
 
     def create(self, *, run_id, goal, scenario, messages, prior_artifacts, mode, options):
+        if scenario.get("runtime") == "prompt-native" or any("slot" not in a for a in scenario["actors"]):
+            raise ValueError("Use Sessions.create(scenario, mode), then Sessions.post(session_id, goal) "
+                             "for an instructor-defined team")
         options = {"provenance": "human", **options}
         if options["provenance"] not in {"human", "proxy-rehearsal"}:
             raise ValueError("Unknown requester provenance")

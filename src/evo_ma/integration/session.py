@@ -118,6 +118,18 @@ class Sessions:
     def __init__(self, data_dir, engine):
         self.directory = Path(data_dir) / "sessions"
         self.engine = engine
+        self._classrooms = {}
+
+    def _classroom(self, session_id):
+        if session_id not in self._classrooms:
+            with self._path(session_id).open(encoding="utf-8") as handle:
+                native = json.load(handle).get("runtime") == "prompt-native"
+            if native:
+                from .native_api import ClassroomSession
+                self._classrooms[session_id] = ClassroomSession(self, session_id)
+            else:
+                self._classrooms[session_id] = None
+        return self._classrooms[session_id]
 
     def _path(self, session_id):
         directory = self.directory / safe_id(session_id)
@@ -133,14 +145,28 @@ class Sessions:
         return state
 
     def check_deployment(self, state):
+        if state.get("runtime") == "prompt-native":
+            self._classroom(state["session_id"]).team.space(state)
+            return
         if expected := state.get("role_launcher_sha256"):
             from .role_process import verified_role_launcher
             if verified_role_launcher(self.engine.settings.team_role_launcher) != expected:
                 raise ValueError("Use the original team's verified launcher to retain the members' private workspaces.")
 
-    def create(self, scenario, mode, *, source_mode="web", private_agent=None, require_delivery_approval=None,
+    def create(self, scenario, mode, *, source_mode=None, private_agent=None, require_delivery_approval=None,
                role_launcher_digest=None, task_queue=None, task_count=None, session_seconds=None,
-               max_revisions=2, max_clarifications=2, max_recoveries=None):
+               max_revisions=2, max_clarifications=2, max_recoveries=None, leader_id=None):
+        native = (scenario.get("runtime") == "prompt-native"
+                  or any("slot" not in member for member in scenario["actors"])
+                  or (mode == "live" and (scenario.get("profile") != "equipment" or "source_sha256" in scenario)))
+        if source_mode is None:
+            source_mode = "local_only" if native else "web"
+        if mode not in {"offline", "live"} or source_mode not in {"local_only", "web"}:
+            raise ValueError("Unknown team mode or source mode")
+        if native and max_recoveries is not None and max_recoveries != max_revisions:
+            raise ValueError("Use max_revisions for the instructor team's bounded revision loops")
+        if leader_id is not None and not native:
+            raise ValueError("Pass an instructor roster to clarify the leader by actor ID")
         if task_queue is not None and (not isinstance(task_queue, (list, tuple)) or
                 any(not isinstance(goal, str) or not goal.strip() for goal in task_queue)):
             raise ValueError("Provide an ordered collection of nonempty task prompts")
@@ -163,14 +189,23 @@ class Sessions:
         session_id = scenario["session_id"]
         if scenario["scope_id"] != "group:" + session_id or "private_agent" in scenario:
             raise ValueError("Session ID and group scope must match")
+        if native:
+            if private_agent is not None:
+                raise ValueError("Create the group first, then use ask_private with the instructor actor ID")
+            if require_delivery_approval is False:
+                raise ValueError("Instructor teams require an explicit signature or continue-unsigned decision")
+            if role_launcher_digest is not None:
+                raise ValueError("Set team_role_launcher to the verified instructor deployment instead of passing a legacy digest")
+            from .native_api import ClassroomSession
+            group = ClassroomSession(self, session_id)
+            view = group.create(scenario, mode, queue, task_count, session_seconds or 600, source_mode,
+                                max_revisions, max_clarifications, leader_id)
+            self._classrooms[session_id] = group
+            return view
         if private_agent is not None:
             if private_agent not in ROLES or not any(a["slot"] == private_agent for a in scenario["actors"]):
                 raise ValueError("Select a registered role for a private conversation")
             scenario = {**scenario, "scope_id": f"private:{private_agent}:{session_id}", "private_agent": private_agent}
-        if mode not in {"offline","live"}:
-            raise ValueError("Unknown team mode")
-        if source_mode not in {"web", "local_only"}:
-            raise ValueError("Unknown team source mode")
         path = self._path(session_id)
         with _locked(path.parent):
             if path.exists():
@@ -386,12 +421,16 @@ class Sessions:
         return result
 
     def export(self, session_id):
+        if group := self._classroom(session_id):
+            return group.status(history=True)
         state = self._load(session_id)
         return {"version":1, "session_id":session_id, "mode":state["mode"], "source_mode":state.get("source_mode", "web"), "scenario":state["scenario"],
                 "created_at":state["created_at"],
                 "runs":[self._project_run(state, r) for r in state["runs"]]}
 
     def artifact(self, session_id, artifact_id, version):
+        if group := self._classroom(session_id):
+            return group.artifact(artifact_id, version)
         exported = self.export(session_id)
         matches = [item for run in exported["runs"] for item in run["artifacts"]
                    if run["status"] == "DONE" and item["ref"]["artifact_id"] == artifact_id
@@ -432,6 +471,8 @@ class Sessions:
         return PhaseToolGateway(self.engine.settings.data_dir).inspect(ref, scope)
 
     def status(self, session_id):
+        if group := self._classroom(session_id):
+            return group.status()
         state = self._load(session_id)
         if not state["runs"]:
             return {"session_id":session_id, "mode":state["mode"], "source_mode":state.get("source_mode", "web"),
@@ -516,6 +557,11 @@ class Sessions:
     def post(self, session_id, goal, *, run_id=None, options=None, provenance="human", revision_of=None):
         if not isinstance(goal,str) or not goal.strip():
             raise ValueError("The group assignment cannot be empty")
+        if group := self._classroom(session_id):
+            if revision_of is not None:
+                raise ValueError("Use Sessions.review_delivery with revise, feedback and target_ref")
+            _provenance(provenance)
+            return group.start(goal=goal, run_id=run_id, options=options)
         run_id = safe_id(run_id or "team-" + uuid4().hex)
         path = self._path(session_id)
         with _locked(path.parent):
@@ -635,6 +681,8 @@ class Sessions:
         return entry
 
     def start(self, session_id, *, options=None):
+        if group := self._classroom(session_id):
+            return group.start(options=options)
         path = self._path(session_id)
         with _locked(path.parent):
             state = self._load(session_id)
@@ -648,6 +696,12 @@ class Sessions:
             return self._advance(state, entry)
 
     def review_delivery(self, session_id, run_id, delivery_id, decision, *, feedback=None, provenance="human", target_ref=None):
+        if group := self._classroom(session_id):
+            if provenance != "human":
+                raise ValueError("Delivery acceptance requires an explicit requester decision")
+            if target_ref is not None and decision not in {"revise", "reject"}:
+                raise ValueError("Select a target file only when requesting a revision")
+            return group.team.review_delivery(run_id, delivery_id, decision, feedback or "", target_ref)
         from .assignment_sequence import assignment_position, continuation_counts
         from .team_clock import TimeBudgetExhausted
         if provenance != "human" or decision not in {"approve", "revise", "accept-current", "acknowledge", "continue-unsigned", "reject"}:
@@ -849,6 +903,8 @@ class Sessions:
                               "or accept-current to accept outstanding items."}
 
     def resume(self, session_id):
+        if group := self._classroom(session_id):
+            return group.team.resume()
         path = self._path(session_id)
         with _locked(path.parent):
             state = self._load(session_id)
@@ -859,6 +915,8 @@ class Sessions:
 
     def finish_expired(self, session_id, expected_run_id):
         """Only finalize the exact observed assignment after its immutable session deadline."""
+        if group := self._classroom(session_id):
+            return group.status()
         import time
         path = self._path(session_id)
         with _locked(path.parent):
@@ -875,11 +933,21 @@ class Sessions:
             return self._advance(state, entry)
 
     def update(self, session_id, run_id, message, *, update_id=None, provenance="human"):
+        if group := self._classroom(session_id):
+            _provenance(provenance)
+            return group.team.update(run_id, message, update_id)
         from .group_updates import enqueue
         return enqueue(self, session_id, run_id, message, update_id=update_id, provenance=provenance)
 
     def reply(self, session_id, request_id, *, run_id=None, answer=None, decision=None, action_hash=None,
               provenance="human", explain=None, confirm_answer=None):
+        if group := self._classroom(session_id):
+            _provenance(provenance)
+            if run_id is not None and group.status().get("run_id") != run_id:
+                raise ValueError("This group has no matching current assignment")
+            if any(value is not None for value in (action_hash, decision, confirm_answer)):
+                raise ValueError("Use Sessions.reply with answer or explain for this instructor question")
+            return group.team.reply(request_id, answer, explain)
         from .question_dialogue import respond
         state = self._load(session_id)
         if not state["runs"] or (run_id is not None and state["runs"][-1]["run_id"] != run_id):

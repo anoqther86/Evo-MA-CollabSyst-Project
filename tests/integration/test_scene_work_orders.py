@@ -8,7 +8,7 @@ from evo_ma.integration.coordinator import ModelCoordinator
 from evo_ma.integration.engine import TeamEngine
 from evo_ma.integration.engine import _assignment_key
 from evo_ma.integration.gateway import PhaseToolGateway
-from evo_ma.integration.scenarios import EQUIPMENT, build_scenario
+from evo_ma.integration.scenarios import EQUIPMENT, build_archived_scenario
 from evo_ma.integration.session import Sessions
 from evo_ma.integration.team import TeamBackend, build_team_registry
 from evo_ma.integration.work_orders import assigned_catalog, issue
@@ -29,7 +29,7 @@ def roster(tmp_path):
                     grantable_tools=AUTHOR["extra_tools"])
     path = tmp_path / "custom.json"
     path.write_text(json.dumps({"profile": "exhibition", "actors": actors}))
-    return build_scenario("exhibition", profile_file=path)
+    return build_archived_scenario("exhibition", profile_file=path)
 
 
 def test_leader_commission_uses_exact_task_authority_and_next_task_loses_grants(tmp_path):

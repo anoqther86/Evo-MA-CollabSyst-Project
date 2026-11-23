@@ -15,7 +15,7 @@ from zipfile import ZipFile
 from evo_ma.config import SETTING_NAMES, load_settings
 from evo_ma.contracts import TERMINAL_STATUSES
 from evo_ma.integration.engine import TeamEngine
-from evo_ma.integration.scenarios import TEACHER, build_scenario
+from evo_ma.integration.scenarios import TEACHER, build_archived_scenario
 from evo_ma.integration.session import Sessions
 from evo_ma.runtime.store import atomic_json, safe_id
 
@@ -76,7 +76,7 @@ def awaiting_reply(sessions, session_id, current, directory, wait_seconds):
 
 
 def run(args, directory):
-    profile = build_scenario(args.session, args.profile, roster=args.archive)
+    profile = build_archived_scenario(args.session, args.profile, roster=args.archive)
     goals = task_prompts(args.archive, args.profile)
     manifest = {"session_id": args.session, "profile": args.profile, "mode": "live",
                 "entry": "Sessions/TeamEngine", "requester": "proxy-rehearsal",
@@ -101,8 +101,10 @@ def run(args, directory):
     try:
         transcript = sessions.export(args.session)
     except FileNotFoundError:
-        sessions.create(profile, "live")
-        transcript = sessions.export(args.session)
+        raise ValueError("This diagnostic reads archived fixed-worker sessions. For a new instructor run use "
+                         "team create --session ID --mode live --roster SCENARIO --task-pack SCENARIO, then team start.") from None
+    if transcript.get("runtime") == "prompt-native":
+        raise ValueError("Use team status or team export for this instructor-defined group")
     previous = transcript["runs"]
     if (transcript["mode"] != "live" or transcript["scenario"] != profile or len(previous) > 2 or
             any(run["run_id"] != f"{args.session}-r{i}" or run["goal"] != goals[i-1]

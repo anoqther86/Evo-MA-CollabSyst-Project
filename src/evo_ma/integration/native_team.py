@@ -1,0 +1,572 @@
+"""Persistent instructor-defined teams. Actor IDs own their work, grants and experience."""
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from pathlib import Path
+from uuid import uuid4
+
+from evo_ma.contracts import Budget, canonical_json
+from evo_ma.runtime.store import atomic_json, safe_id
+from . import native_work
+from .model import TrustedModelClient
+from .native_space import NativeSpace
+from .public_files import public_name
+from .session import _locked
+
+
+def digest(value):
+    return hashlib.sha256(canonical_json(value).encode()).hexdigest()
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def log(run, event, **fields):
+    run["events"].append({"event":event, "time":time.time(), **fields})
+
+
+def by_id(orders, key):
+    return next(x for x in orders if x["id"] == key)
+
+
+def documents(refs):
+    return [{"name":r["name"], "ref":r, **public_name(r["name"], r)} for r in refs]
+
+
+def text_schema(title, fields):
+    return {"title":title, "type":"object", "properties":fields, "required":list(fields),
+            "additionalProperties":False}
+
+
+class ModelDecisionError(ValueError):
+    """A decision failed validation before the host dispatched any action."""
+
+
+def checked(operation, *args, **kwargs):
+    try:
+        return operation(*args, **kwargs)
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ModelDecisionError(str(exc)) from exc
+
+
+class NativeTeam:
+    def __init__(self, settings, session_id):
+        self.settings = settings
+        self.session_id = safe_id(session_id)
+        self.directory = settings.data_dir / "sessions" / self.session_id
+        if self.directory.is_symlink():
+            raise ValueError("Invalid team directory")
+        self.path = self.directory / "session.json"
+        self._space = None
+        self._client = None
+        self.ledger_path = self.directory / "model-calls.json"
+
+    def create(self, roster, queue, count, seconds, mode, source_mode, revisions, clarifications):
+        if count is not None and (count < 1 or (queue and count != len(queue))):
+            raise ValueError("The announced number of tasks must match the packet")
+        if seconds <= 0 or min(revisions, clarifications) < 0:
+            raise ValueError("Invalid workflow limit")
+        with _locked(self.directory):
+            if self.path.exists():
+                raise ValueError("A team with this session ID already exists")
+            s = {"runtime":"prompt-native", "session_id":self.session_id, **roster, "mode":mode,
+                 "source_mode":source_mode, "task_queue":queue, "task_count":count or len(queue) or None,
+                 "seconds":seconds, "deadline":None, "max_revisions":revisions, "max_clarifications":clarifications,
+                 "runs":[], "memories":{}, "receipts":{}}
+            space = self.space(s)
+            if space.worker is not None:
+                s["workspace_launcher"] = str(space.worker.resolve())
+            atomic_json(self.path, s)
+        return self.view(s)
+
+    def space(self, s):
+        if self._space is None:
+            runner = None
+            if self.settings.code_runner_socket:
+                from .code_runner import VerifiedCodeRunner
+                runner = VerifiedCodeRunner.connect(self.settings.code_runner_socket)
+            self._space = NativeSpace(self.settings.data_dir, self.session_id,
+                [a["actor_id"] for a in s["actors"]], launcher=self.settings.team_role_launcher,
+                offline=s["mode"] == "offline", source_mode=s["source_mode"], code_runner=runner)
+        if s.get("workspace_launcher") and (self._space.worker is None or
+                str(self._space.worker.resolve()) != s["workspace_launcher"]):
+            raise ValueError("Use the deployment that owns the private workspaces of this group")
+        return self._space
+
+    def actor(self, s, ident):
+        actor = next((a for a in s["actors"] if a["actor_id"] == ident), None)
+        if actor is None:
+            raise ValueError("Unknown classroom actor")
+        return actor
+
+    def decision(self, s, run, *, private=False):
+        def generate(messages, schema):
+            if s["mode"] == "offline":
+                scripted = run.get("script", [])
+                if not scripted:
+                    raise ValueError("Offline decision sequence exhausted")
+                return scripted.pop(0)
+            if self._client is None:
+                self._client = TrustedModelClient(self.settings, self.ledger_path)
+            deadline = run.get("deadline") or s["deadline"]
+            left = 60 if private else deadline - time.time()
+            if left <= 0:
+                raise TimeoutError("Group deadline reached")
+            if note := run.get("decision_retry"):
+                messages=[*messages,{"role":"user","content":"Correct the previous decision format or work order. "
+                          "Keep the original requirement and permissions. Validation feedback: "+note[:800]}]
+            result = self._client.generate_json(messages, schema, Budget(steps_remaining=1, remaining_seconds=left))
+            if not result.ok or not isinstance(result.content, dict):
+                raise ValueError("Model did not return a valid decision: " + str(result.error))
+            if not private and time.time() >= deadline:
+                raise TimeoutError("Group deadline reached during model decision")
+            return result.content
+        return generate
+
+    def view(self, s, *, history=False):
+        base = {key:s[key] for key in ("runtime","session_id","mode","source_mode","leader_id","actors","task_count")}
+        base.update(recognition=s["recognition"],leader_evidence=s["leader_evidence"])
+        base["status"] = "CREATED"
+        base["tasks_started"] = len(s["runs"])
+        base["api_calls"] = len(read(self.ledger_path)["calls"]) if self.ledger_path.exists() else 0
+        base["remaining_seconds"] = max(0, round(s["deadline"] - time.time(), 1)) if s["deadline"] else s["seconds"]
+        if history:
+            base["runs"] = [self.public_run(r) for r in s["runs"]]
+        if s["runs"]:
+            current=s["runs"][-1]
+            base.update(self.public_run(current))
+            base["partial_id"]=digest([current["run_id"],current["staged_files"]])
+            base["elapsed_seconds"]=round((current.get("closed_at") or time.time())-current["started_at"],1)
+            if current.get("deadline"):
+                base["remaining_seconds"]=min(base["remaining_seconds"],max(0,round(current["deadline"]-time.time(),1)))
+            if base["status"] in {"WAITING_HUMAN","AWAITING_HUMAN"}:
+                base["waiting_for"]="requester"
+            elif base["status"] == "PLANNING":
+                base["waiting_for"]=s["leader_id"]
+            elif base["status"] == "WORKING":
+                base["waiting_for"]=next((o["actor_id"] for o in current["orders"] if o["status"]!="done"),s["leader_id"])
+        return base
+
+    def public_run(self, run):
+        result = {k:run[k] for k in ("run_id","task_number","goal","status","requirements","deliverables",
+                                   "reviews","delivery","question","events","error","staged_files") if k in run}
+        visible = {*native_work.Order.model_fields, "status", "files", "summary", "pending_outputs"}
+        result["orders"] = [{k:v for k,v in order.items() if k in visible} for order in run["orders"]]
+        return result
+
+    def start(self, *, goal=None, materials=None, script=None, run_id=None, timeout_seconds=None, learn_memory=True):
+        with _locked(self.directory):
+            s = read(self.path)
+            runs = s["runs"]
+            if runs and runs[-1]["status"] not in {"SIGNED","CONTINUED_UNSIGNED"}:
+                raise ValueError("The requester must sign or explicitly continue the previous assignment.")
+            i = len(runs)
+            if s["task_count"] and i >= s["task_count"]:
+                raise ValueError("All announced assignments have been issued")
+            if s["task_queue"]:
+                if goal is not None:
+                    raise ValueError("This group has queued assignments. Use team start.")
+                goal = s["task_queue"][i]
+            if not goal or not goal.strip():
+                raise ValueError("Supply a task prompt")
+            rid = safe_id(run_id or f"{self.session_id}-t{i+1}")
+            if any(r["run_id"] == rid for r in runs):
+                raise ValueError("Run ID already used")
+            if script is not None and s["mode"] != "offline":
+                raise ValueError("Scripted decisions are offline-only")
+            now = time.time()
+            if timeout_seconds is not None and timeout_seconds <= 0:
+                raise ValueError("Assignment time must be positive")
+            if s["deadline"] is None:
+                s["deadline"] = now + s["seconds"]
+            elif now >= s["deadline"]:
+                raise ValueError("The group deadline has expired")
+            space = self.space(s)
+            refs = [space.supply(name, body) for name, body in (materials or {}).items()]
+            previous = runs[-1].get("delivery") if runs and runs[-1]["status"] == "SIGNED" else None
+            run = {"run_id":rid, "task_number":i+1, "goal":goal, "status":"PLANNING","requirements":[],
+                   "materials":refs,"prior":previous["files"] if previous else [],"orders":[], "deliverables":[],
+                   "reviews":[], "staged_files":[], "events":[], "revision_count":0, "clarification_count":0,
+                   "script":list(script or []), "started_at":now}
+            run["deadline"] = min(s["deadline"], now+timeout_seconds) if timeout_seconds else s["deadline"]
+            run["learn_memory"] = learn_memory
+            runs.append(run)
+            log(run,"assignment_received", actor=s["leader_id"])
+            atomic_json(self.path, s)
+        return self.resume()
+
+    def _reset_orders(self, run, names):
+        """Retain unaffected orders and invalidate dependent decisions on the old bytes."""
+        dirty = {o["id"] for o in run["orders"] if set(o["outputs"]).intersection(names)}
+        for o in run["orders"]:  # Plans are validated in topological order.
+            if o["id"] in dirty or dirty.intersection(o["depends_on"]):
+                dirty.add(o["id"])
+                o["baseline"] = o.get("files") or o.get("baseline", [])
+                requested = [name for name in o["outputs"] if name in names]
+                if requested and o["baseline"]:
+                    o["pending_outputs"] = requested
+                else:
+                    o.pop("pending_outputs", None)
+                o.update(status="queued", files=[], observations=[])
+        run["reviews"] = [r for r in run["reviews"] if r["order_id"] not in dirty]
+        run.pop("delivery", None)
+        run["status"] = "WORKING"
+
+    def _updates(self, s, run):
+        folder = self.directory / "updates" / run["run_id"]
+        changed = False
+        replan = False
+        for path in sorted(folder.glob("*.json"), key=lambda p:p.stat().st_mtime_ns):
+            row = read(path)
+            if row["id"] in run.get("update_ids", []):
+                continue
+            run.setdefault("update_ids", []).append(row["id"])
+            changed = True
+            if row.get("member_scope") and not replan:
+                from .native_private import apply_local
+                if apply_local(s,run,row):
+                    continue
+            run["requirements"].append(row["message"])
+            log(run,"requester_update_received_by_leader", actor=s["leader_id"], message=row["message"])
+            replan = True
+        if replan:
+            run["prior_work"] = list(run["staged_files"])
+            run["orders"],run["reviews"],run["deliverables"] = [],[],[]
+            run.pop("delivery", None)
+            run.pop("question", None)
+            run.pop("error", None)
+            run.pop("decision_retry", None)
+            run["status"] = "PLANNING"
+        if changed:
+            atomic_json(self.path,s)
+        return changed
+
+    def update(self, rid, message, ident=None, *, member_scope=None):
+        s = read(self.path)
+        if not s["runs"] or s["runs"][-1]["run_id"] != rid or not message.strip():
+            raise ValueError("Choose the active run and a nonempty update")
+        folder = self.directory / "updates" / safe_id(rid)
+        default_key = digest([message, member_scope]) if member_scope else digest(message)
+        key = safe_id(ident or default_key)
+        # Serialize with signing so an accepted update cannot arrive behind a signed receipt.
+        with _locked(folder, wait=True):
+            run = read(self.path)["runs"][-1]
+            if run["run_id"] != rid or run["status"] in {"SIGNED","CONTINUED_UNSIGNED","TIMED_OUT","REJECTED"}:
+                raise ValueError("Task is closed")
+            path = folder / (key+".json")
+            if path.exists():
+                existing=read(path)
+                if existing["message"]!=message or existing.get("member_scope")!=member_scope:
+                    raise ValueError("Update ID already used for different instructions")
+            if not path.exists():
+                atomic_json(path, {"id":key,"message":message,"time":time.time(),"member_scope":member_scope})
+        return {"status":"QUEUED","run_id":rid,"update_id":key,"recipient":member_scope["actor_id"] if member_scope else s["leader_id"]}
+
+    def question(self, s, run, actor, message, phase):
+        if not isinstance(message,str) or not message.strip():
+            raise ValueError("Clarification requires a question")
+        if run["clarification_count"] >= s["max_clarifications"]:
+            raise ValueError("Clarification allowance exhausted: " + message)
+        run["clarification_count"] += 1
+        run["question"] = {"request_id":uuid4().hex, "actor":actor, "text":message,"phase":phase}
+        run["status"] = "WAITING_HUMAN"
+        log(run,"ask_human", actor=actor, text=message)
+
+    def reply(self, request, answer=None, explain=None):
+        with _locked(self.directory):
+            s=read(self.path)
+            run=s["runs"][-1]
+            q=run.get("question") or {}
+            if run["status"]!="WAITING_HUMAN" or q.get("request_id")!=request:
+                raise ValueError("No matching pending question")
+            if time.time() >= (run.get("deadline") or s["deadline"]):
+                run["status"]="TIMED_OUT"
+            elif explain:
+                result=self.decision(s,run)([{"role":"system","content":self.actor(s,q["actor"])["instructions"]},
+                    {"role":"user","content":{"request":explain, "question":q["text"],"goal":run["goal"],
+                     "instruction":"Explain the choices plainly with an example. Leave the question open."}}],
+                    text_schema("ExplainQuestion",{"explanation":{"type":"string"}}))
+                log(run,"explanation",actor=q["actor"],text=result["explanation"])
+                q["explanation"]=result["explanation"]
+            elif answer and answer.strip():
+                run["requirements"].append(f'Requester answered "{q["text"]}": {answer}')
+                log(run,"requester_answer",actor=q["actor"],text=answer)
+                run.pop("question")
+                run["status"]=q["phase"]
+            else:
+                raise ValueError("Provide a substantive answer or ask for an explanation")
+            atomic_json(self.path,s)
+            return self.view(s)
+
+    def _inputs(self, run, order=None):
+        refs = list(run["materials"])
+        if order is None:
+            refs += run["prior"] + run.get("prior_work",[])
+        else:
+            current = []
+            for dep in order["depends_on"]:
+                current.extend(by_id(run["orders"],dep).get("files",[]))
+            refs += [r for r in run["prior"] + run.get("prior_work",[]) if r["name"] not in
+                     {x["name"] for x in current + order.get("baseline",[])}]
+            refs += current + order.get("baseline",[])
+        return list({(r["artifact_id"],r["version"]):r for r in refs}.values())
+
+    def _step(self, s, run):
+        space = self.space(s)
+        lead = self.actor(s,s["leader_id"])
+        decide = self.decision(s,run)
+        feedback = "\n".join(run["requirements"])
+        if run["status"] == "PLANNING":
+            inputs = space.open_files(lead["actor_id"], self._inputs(run), grants=["files.read"])
+            p = checked(native_work.plan,decide,actor=lead,roster=s["actors"],goal=run["goal"],tools=space.catalog(),
+                inputs=inputs,feedback=feedback,memories=s["memories"].get(lead["actor_id"],[]))
+            if self._updates(s,run):
+                return
+            if p.get("question"):
+                return self.question(s,run,lead["actor_id"],p["question"],"PLANNING")
+            run["orders"]=[{**o,"status":"queued","files":[],"observations":[]} for o in p["orders"]]
+            run["deliverables"]=p["deliverables"]
+            run["status"]="WORKING"
+            log(run,"leader_issued_plan", actor=lead["actor_id"], orders=[o["id"] for o in p["orders"]])
+            return
+        order=next((o for o in run["orders"] if o["status"]!="done"),None)
+        if order is None:
+            return self._release(s,run)
+        if any(by_id(run["orders"],dep)["status"]!="done" for dep in order["depends_on"]):
+            raise ValueError("Order prerequisites have not been submitted")
+        ident=order["actor_id"]
+        refs=self._inputs(run,order)
+        inputs=space.open_files(ident,refs,grants=order["tools"]) if refs else []
+        targets=[r for dep in order["depends_on"] for r in by_id(run["orders"],dep)["files"]
+                 if r["name"] in run["deliverables"]] if order["capability"]=="review" else []
+        if order["capability"]=="review" and not targets:
+            targets=[r for dep in order["depends_on"] for r in by_id(run["orders"],dep)["files"]]
+        if any(r["owner"] == ident for r in targets):
+            raise ValueError("A producer cannot certify their own file")
+        memories=s["memories"].get(ident,[])
+        assignment={field:order[field] for field in native_work.Order.model_fields if field in order}
+        if order.get("pending_outputs"):
+            assignment["outputs"] = order["pending_outputs"]
+        action=checked(native_work.perform,decide,actor=self.actor(s,ident),order=assignment,goal=run["goal"],inputs=inputs,
+            feedback=feedback+"\n"+order.get("feedback",""),memories=memories,
+            observations=order["observations"],review_targets=targets)
+        if self._updates(s,run):
+            return
+        log(run,"member_action",actor=ident,order=order["id"],capability=order["capability"],action=action["kind"],
+            activity=order.get("activity") or order["goal"],
+            memory_sources=[m["source"] for m in memories],opened=[r["sha256"] for r in refs])
+        if action["kind"]=="ask":
+            return self.question(s,run,ident,action["question"],"WORKING")
+        if action["kind"]=="tool":
+            if len(order["observations"])>=10:
+                raise ValueError("Work order exhausted its tool attempts")
+            snapshot={r["name"]:r for r in refs}
+            for obs in order["observations"]:
+                r=obs["result"]
+                if obs["tool"]=="artifacts.export" and r.get("ok") and r.get("owner")==ident:
+                    snapshot[r["name"]]=r
+            result=space.execute(ident,action["tool"],action["arguments"],grants=order["tools"],inputs=list(snapshot.values()),
+                                 timeout=max(1,min(30,(run.get("deadline") or s["deadline"])-time.time())))
+            order["observations"].append({"tool":action["tool"],"result":result})
+            return
+        if action["kind"]=="submit":
+            by_name={r["name"]:r for r in order.get("baseline",[])}
+            for f in action["files"]:
+                by_name[f["name"]]=space.publish(ident,f["name"],f["text"],grants=order["tools"])
+            files=[by_name[name] for name in order["outputs"]]
+            order.update(files=files,status="done",summary=action["summary"])
+            order.pop("pending_outputs",None)
+            run["staged_files"].extend(r for r in files if r not in run["staged_files"])
+            log(run,"author_submitted",actor=ident,order=order["id"],files=files)
+            return
+        if action["kind"]!="review":
+            raise ValueError("Unknown member action")
+        opened={r["name"]:r for r in targets}
+        failures=[]
+        for item in action["items"]:
+            r=opened[item["name"]]
+            if item["sha256"]!=r["sha256"]:
+                raise ValueError("Judgment identifies a different version")
+            row={"actor_id":ident,"order_id":order["id"],"ref":r,**item}
+            run["reviews"].append(row)
+            log(run,"independent_review",**row)
+            if item["verdict"]!="pass":
+                failures.append(row)
+        if failures:
+            for f in failures:
+                author=next(o for o in run["orders"] if f["name"] in o["outputs"])
+                author["feedback"]=f'{f["name"]}: {f["reason"]}. Required correction: {f["correction"]}'
+            self._rework(s,run,[f["name"] for f in failures])
+        else:
+            order["status"]="done"
+
+    def _rework(self,s,run,names):
+        if run["revision_count"]>=s["max_revisions"]:
+            raise ValueError("Revision limit reached. Retrieve the staged files and outstanding findings.")
+        run["revision_count"]+=1
+        self._reset_orders(run,names)
+
+    def _learn(self,s,run,receipt):
+        """Only promote a procedure once a requester signs the exact chain that used it."""
+        def keep(actor, capability, lesson, hashes):
+            memory={"source":receipt,"capability":capability,"lesson":lesson,"evidence":hashes}
+            entries=s["memories"].setdefault(actor,[])
+            if memory not in entries:
+                entries.append(memory)
+                del entries[:-8]
+
+        opened={h for ev in run["events"] if ev["event"]=="member_action" for h in ev["opened"]}
+        for order in run["orders"]:
+            proofs=[v["ref"]["sha256"] for v in run["reviews"]
+                    if v["ref"] in order["files"] or v["order_id"]==order["id"]]
+            if not proofs:
+                proofs=[r["sha256"] for r in order["files"] if r["sha256"] in opened]
+            if not proofs:
+                continue
+            keep(order["actor_id"],order["capability"],
+                 "A confirmed workflow used these observable checks. Reassess relevance to the new task: "+
+                 (order.get("activity") or order["goal"])[:150]+" — "+"; ".join(order["acceptance"])[:700],proofs)
+            if order.get("feedback"):
+                keep(order["actor_id"],order["capability"],
+                     "A returned version needed this correction before the final package was signed: "+
+                     order["feedback"][:500],proofs)
+        keep(s["leader_id"],"planning","Check each commissioned output against its current independent verdict "
+             "before accepting the package. In this signed task the handoffs were: "+
+             ", ".join(o["capability"] for o in run["orders"]),[r["sha256"] for r in run["delivery"]["files"]])
+
+    def _release(self,s,run):
+        refs=[]
+        for name in run["deliverables"]:
+            r=next((r for o in run["orders"] for r in o["files"] if r["name"]==name),None)
+            if r is None:
+                raise ValueError("Missing actual submission: "+name)
+            votes=[v for v in run["reviews"] if v["ref"]==r and v["actor_id"]!=r["owner"]]
+            if not votes or any(v["verdict"]!="pass" for v in votes):
+                raise ValueError("No current independent clearance for "+name)
+            refs.append(r)
+        if not refs:
+            raise ValueError("No customer product was submitted")
+        lead=self.actor(s,s["leader_id"])
+        files=self.space(s).open_files(lead["actor_id"],refs,grants=["files.read"])
+        result=checked(self.decision(s,run),[{"role":"system","content":lead["instructions"]},
+            {"role":"user","content":{"duty":"As team leader, inspect the requested outputs and exact independent decisions. "
+                "Return deliver only if complete. To return a file, name it exactly and provide an actionable correction.",
+                "goal":run["goal"],"requirements":run["requirements"],"files":files,"reviews":run["reviews"]}}],
+            text_schema("LeaderAcceptance",{"decision":{"enum":["deliver","revise"]},"name":{"type":"string"},
+                                          "reason":{"type":"string"}}))
+        if self._updates(s,run):
+            return
+        reason=result.get("reason")
+        if not isinstance(reason,str) or not reason.strip():
+            raise ModelDecisionError("Leader must explain the decision")
+        log(run,"leader_final_check",actor=lead["actor_id"],reason=reason)
+        if result.get("decision")=="revise" and result.get("name") in run["deliverables"]:
+            n=result["name"]
+            next(o for o in run["orders"] if n in o["outputs"])["feedback"]=reason
+            return self._rework(s,run,[n])
+        if result.get("decision")!="deliver":
+            raise ModelDecisionError("Identify the exact file and needed correction, or deliver the checked package")
+        delivery_id=digest([run["run_id"],refs,run["requirements"],run["revision_count"]])
+        run["delivery"]={"delivery_id":delivery_id,"files":refs,"documents":documents(refs),"reason":reason,
+                         "status":"AWAITING_HUMAN"}
+        run["status"]="AWAITING_HUMAN"
+        s["receipts"][delivery_id]=dict(run["delivery"])
+
+    def resume(self):
+        with _locked(self.directory):
+            s=read(self.path)
+            if not s["runs"]:
+                raise ValueError("Start a task first")
+            run=s["runs"][-1]
+            self._updates(s,run)
+            while run["status"] in {"PLANNING","WORKING"}:
+                try:
+                    if time.time()>=(run.get("deadline") or s["deadline"]):
+                        raise TimeoutError("Group deadline reached")
+                    self._step(s,run)
+                    run.pop("decision_retry",None)
+                except TimeoutError as exc:
+                    run.update(status="TIMED_OUT",error=str(exc))
+                except ModelDecisionError as exc:
+                    if (s["mode"]=="live" and not run.get("decision_retry") and
+                            time.time() < (run.get("deadline") or s["deadline"])):
+                        run["decision_retry"]=str(exc)
+                        log(run,"decision_correction_requested",reason=str(exc))
+                    else:
+                        run.update(status="BLOCKED",error=str(exc))
+                except (ValueError, RuntimeError, OSError) as exc:
+                    # Keep the last submitted bytes recoverable if a procedure or service fails.
+                    run.update(status="BLOCKED",error=str(exc))
+                atomic_json(self.path,s)
+            return self.view(s)
+
+    def review_delivery(self,rid,delivery_id,decision,feedback="",target=None):
+        with _locked(self.directory):
+            s=read(self.path)
+            run=s["runs"][-1]
+            if run["run_id"]!=rid:
+                raise ValueError("Stale assignment")
+            with _locked(self.directory/"updates"/safe_id(rid),wait=True):
+                if self._updates(s,run):
+                    raise ValueError("New requester instructions were received. Resume the group before signing.")
+                packet=run.get("delivery") or {}
+                partial=digest([rid,run["staged_files"]])
+                partial_action = delivery_id == partial and not packet and bool(run["staged_files"])
+                late=time.time()>=(run.get("deadline") or s["deadline"])
+                if run["status"] in {"SIGNED","CONTINUED_UNSIGNED","REJECTED"}:
+                    raise ValueError("Task already closed")
+                if decision=="continue-unsigned" and delivery_id in {partial,packet.get("delivery_id")}:
+                    run["status"]="CONTINUED_UNSIGNED"
+                elif partial_action and decision=="acknowledge":
+                    log(run,"requester_acknowledged_receipt",delivery_id=delivery_id)
+                elif partial_action and decision in {"revise","reject"} and feedback and target and not late:
+                    selected=[r for r in run["staged_files"] if target in
+                              {public_name(r["name"],r)["target_selector"],public_name(r["name"],r)["download_name"]}]
+                    if len(selected)!=1:
+                        raise ValueError("Select one precise version of a displayed file")
+                    original=selected[0]
+                    producer=next((o for o in run["orders"] if original in o.get("files",[])),None)
+                    if producer is None:
+                        raise ValueError("This file has been superseded. Select its current submitted version.")
+                    run["requirements"].append("Requester revision for "+original["name"]+": "+feedback)
+                    producer["feedback"]=feedback
+                    self._rework(s,run,[original["name"]])
+                    run.pop("error",None)
+                    run.pop("decision_retry",None)
+                elif packet.get("delivery_id")!=delivery_id or run["status"]!="AWAITING_HUMAN":
+                    raise ValueError("Choose the current version offered by the Leader")
+                elif decision=="approve":
+                    if late:
+                        raise ValueError("The group deadline elapsed before signature")
+                    run["status"]="SIGNED"
+                    packet["status"]="SIGNED"
+                    s["receipts"][delivery_id]=dict(packet)
+                    if run.get("learn_memory",True):
+                        self._learn(s,run,delivery_id)
+                elif decision in {"revise","reject"} and feedback:
+                    if late:
+                        raise ValueError("The group deadline elapsed")
+                    selected=[r for r in packet["files"] if not target or target in
+                              {r["name"],public_name(r["name"],r)["target_selector"],public_name(r["name"],r)["download_name"]}]
+                    if not selected:
+                        raise ValueError("Target is not in this exact package")
+                    names=[r["name"] for r in selected]
+                    run["requirements"].append("Requester revision for "+", ".join(names)+": "+feedback)
+                    for o in run["orders"]:
+                        if set(names).intersection(o["outputs"]):
+                            o["feedback"]=feedback
+                    self._rework(s,run,names)
+                elif decision=="reject":
+                    run["status"]="REJECTED"
+                elif decision=="acknowledge":
+                    log(run,"requester_acknowledged_receipt",delivery_id=delivery_id)
+                else:
+                    raise ValueError("Use approve, revise with feedback, reject, acknowledge or continue-unsigned")
+                log(run,"requester_decision",decision=decision,delivery_id=delivery_id,feedback=feedback)
+                if run["status"] in {"SIGNED","REJECTED","CONTINUED_UNSIGNED"}:
+                    run["closed_at"]=time.time()
+                atomic_json(self.path,s)
+        return self.resume() if run["status"]=="WORKING" else self.view(s)

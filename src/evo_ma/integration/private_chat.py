@@ -104,6 +104,12 @@ def ask_private(sessions, session_id, agent, thread, question, *, include_status
     thread = safe_id(thread)
     if not isinstance(question, str) or not question.strip() or len(question.encode()) > 65536:
         raise ValueError("Supply a nonempty private question of at most 64 KiB.")
+    if group := sessions._classroom(session_id):
+        from argparse import Namespace
+        from .native_cli import private
+        return private(group.team, Namespace(agent=agent, thread=thread, message=question, message_file=None,
+                       include_status=include_status or work_order is not None, work_order=work_order,
+                       work_change=work_change, run_id=run_id))
     group = sessions._load(session_id)
     sessions.check_deployment(group)
     if group["scenario"].get("private_agent"):

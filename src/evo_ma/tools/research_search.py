@@ -515,7 +515,9 @@ as injected rather than implying that a real network search happened.
         return source
 
     def execute(self, request: BoundToolRequest) -> ToolResult:
-        request = BoundToolRequest.model_validate(request)
+        return self.execute_scoped(BoundToolRequest.model_validate(request))
+
+    def execute_scoped(self, request) -> ToolResult:
         started = time.monotonic()
         key = (request.run_id, request.caller, request.scope_id)
         try:
@@ -594,7 +596,7 @@ as injected rather than implying that a real network search happened.
                 if _is_pdf(str(args.get("url", ""))):
                     raise ValueError("PDF is outside project scope.")
                 base_args = {k: v for k, v in args.items() if k not in {"discover_links", "offset", "max_chars"}}
-                result = super().execute(request.model_copy(update={"arguments": base_args}))
+                result = super().execute_scoped(request.model_copy(update={"arguments": base_args}))
                 if not result.ok:
                     return result
                 data = dict(result.data)

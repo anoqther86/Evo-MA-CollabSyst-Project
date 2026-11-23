@@ -1,0 +1,80 @@
+# Run an instructor-defined team
+
+Open PowerShell 7 in this branch's repository directory. Use the extracted directory for **one scenario**. It contains `01_role_initialization.md`, `02_task_1.md`, `03_task_2.md`, and any further consecutively numbered tasks. The four teacher role prompts use the mid-test Markdown format. The group ID is your choice; use a new ID for each new scenario.
+
+## Create the group
+
+```powershell
+$team = '.\scripts\local\ScenarioTeam.ps1'
+$group = 'presentation-01'
+$scenario = 'E:\Course\Final Test\Scenario A'
+& $team create $group $scenario
+```
+
+Replace the example directory with the one on your computer. For a working example in this checkout, set `$scenario = '.\fixtures\dev\reading_room'`. The creation result shows `runtime: prompt-native`, the four original actor IDs and prompts, `leader_id`, the basis for leadership, and the number of tasks. Each actor can have multiple overlapping capability hints. The leader assigns the author, investigator or independent checker on each work order.
+
+If leadership is unclear, the runtime can consult the configured provider for grounded evidence. If the CLI asks you to identify the leader, repeat the create command with `--leader-id` and the actual teacher actor ID. The group clock starts on the first assignment. Its default is ten minutes; set an alternative when creating a rehearsal group using `--session-seconds 900`.
+
+## Issue the first assignment
+
+```powershell
+& $team start $group
+```
+
+The default classroom mode uses supplied materials and disables web search. When the teacher supplies separate evidence files, attach them **at issue time**. In the reading-room example the command is:
+
+```powershell
+& $team start $group --material "$scenario\materials\register-and-floor.txt"
+```
+
+Use the command that fits your assignment once. Open a second PowerShell in the same checkout and set the same `$team` and `$group` to query the running group. Copy the current IDs from its output when filling in the examples below.
+
+```powershell
+& $team status $group
+& $team private $group --agent ACTOR_ID --message 'Which part of the task are you responsible for?'
+& $team update $group --run-id RUN_ID --message 'Include the opening time in the notice.'
+& $team reply $group --request-id QUESTION_ID --explain 'Could you explain the choices with an example?'
+& $team reply $group --request-id QUESTION_ID --answer 'Please use the public entrance.'
+& $team resume $group
+```
+
+## Inspect, return or sign
+
+For an offered delivery, download and read the exact files before deciding. `--target-ref` accepts the displayed selector for a particular version. To retrieve an individual staged file, including after a timeout, use its artifact ID and version from `staged_files`. Use the current `partial_id` when explicitly continuing with an unsigned result.
+
+```powershell
+& $team export $group --delivery-id DELIVERY_ID --download-dir .\downloads
+& $team artifact $group --artifact-id ARTIFACT_ID --version 1 --download-dir .\downloads
+& $team review-delivery $group --run-id RUN_ID --delivery-id DELIVERY_ID --decision revise --target-ref TARGET_SELECTOR --feedback 'Add the opening time in the first paragraph.'
+```
+
+Read the revision and use its current delivery ID for approval. Then issue the next queued assignment in the **same group**.
+
+```powershell
+& $team review-delivery $group --run-id RUN_ID --delivery-id DELIVERY_ID --decision approve
+& $team start $group
+```
+
+In the reading-room example, the second assignment takes another attachment. Issue it with `& $team start $group --material "$scenario\materials\shift-log.txt"`.
+
+To proceed with an assignment explicitly unsigned, use `--decision continue-unsigned` on its current result before starting the next task. The group retains its members and their separate experience across assignments.
+
+## Local environment
+
+### What a member can use
+
+The teacher's role and private workspace persist for the scenario. On each order the leader names a concrete activity, the expected result, its acceptance criteria, its dependencies and the tools available for that order. Two members can investigate the same question from different records. A member who wrote yesterday's digest can review another member's notice today. To release a customer document, a different member must open and review its exact submitted version.
+
+| Shared capability | When it helps | Example |
+| --- | --- | --- |
+| Read a supplied file | Check the original wording or a prior accepted version | Open the signed register and find the date attached to a room change. |
+| Write in the member's workspace | Draft an assigned output or make a requested correction | Revise one instruction in the previous HTML leaflet. |
+| Export a version | Give the next member the actual bytes to open | Submit the leaflet with its filename, version, author and content digest. |
+| Run Python or its public tests | Verify a commissioned behavior against submitted code | Open a submitted program in the execution service and check its output for two distinct inputs. |
+| Search and fetch sources | Investigate a question when the group explicitly permits web access | Search a technical term, open the source and cite its relevant passage. These tools are unavailable in the default supplied-materials mode. |
+
+Shared practices include checking claims against the relevant source and date, distinguishing planned activity from observation, testing software with its intended users, and checking excerpts that will be published separately. Every actor can consult them. Personal learning comes from work that contributed to a signed delivery and includes the originating receipt and file digests.
+
+The PowerShell entry uses Ubuntu 24.04, the saved HKGAI credential and the teacher's `t2_hkgai-v3_fp8_1m_e10` model. It imports this checkout's `src` and verifies the generic Apptainer launcher for the group. `prepare GROUP` can warm and check the private workspaces and execution service before the presentation. Trusted Python execution uses a separate service with the installed course image. Its default public test checks package presence and Python syntax; the work order must still specify the behavior the reviewer should verify.
+
+On this workstation, the Python 3.11 environment with this repository's locked dependencies lives at `~/.local/share/evocollab/scenario-python`. For another Ubuntu installation, install `requirements.lock` into a Python 3.11 environment and set `EVO_TEAM_PYTHON` to its Python executable in Ubuntu. The default code execution image is `~/evocollab-sandbox/images/role-b-support-rework-r5-python311.sif`. The Ubuntu shell entry also accepts `EVO_TEAM_IMAGE` or an already verified `EVO_CODE_RUNNER_SOCKET`.

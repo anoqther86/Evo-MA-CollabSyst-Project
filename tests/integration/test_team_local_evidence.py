@@ -8,7 +8,7 @@ from evo_ma.agents.local_materials import local_material_context
 from evo_ma.config import Settings
 from evo_ma.contracts import TaskInput
 from evo_ma.integration.engine import TeamEngine
-from evo_ma.integration.scenarios import build_scenario
+from evo_ma.integration.scenarios import build_archived_scenario
 
 
 ROSTER = Path(__file__).resolve().parents[2] / "fixtures/dev/team_roleb_final/01_role_initialization.md"
@@ -52,7 +52,7 @@ def test_gateway_binds_real_audit_to_written_bytes_and_rejects_changed_text(tmp_
 
 def test_duplicate_failed_writes_stop_the_owner_and_leave_both_receipts(tmp_path):
     engine = TeamEngine(Settings(data_dir=tmp_path))
-    scenario = build_scenario("retry", "newsroom", roster=ROSTER)
+    scenario = build_archived_scenario("retry", "newsroom", roster=ROSTER)
     engine.create(run_id="duplicates", goal="Write a report.", scenario=scenario, messages=[], prior_artifacts=[],
                   mode="offline", options={"source_mode": "local_only", "author": "researcher"})
     runtime = engine._for_run("duplicates")
@@ -72,7 +72,7 @@ def test_duplicate_failed_writes_stop_the_owner_and_leave_both_receipts(tmp_path
 
 def test_pinned_reviewer_only_sees_candidate_as_document_and_authentic_sources(tmp_path):
     engine = TeamEngine(Settings(data_dir=tmp_path))
-    scenario = build_scenario("evidence", "newsroom", roster=ROSTER)
+    scenario = build_archived_scenario("evidence", "newsroom", roster=ROSTER)
     opts = {"source_mode": "local_only", "materials": {"note.txt": "From the register:\r\narrival is 16:00.\r\n"},
             "acceptance": ["Name the arrival time."], "author": "researcher", "review": True}
     goal = "Tell the reader when the boat arrives."

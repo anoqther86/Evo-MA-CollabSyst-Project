@@ -8,7 +8,7 @@ from evo_ma.config import Settings
 from evo_ma.contracts import ToolResult
 from evo_ma.integration.engine import TeamEngine
 from evo_ma.integration.group_updates import update_lock
-from evo_ma.integration.scenarios import build_scenario
+from evo_ma.integration.scenarios import build_archived_scenario, build_scenario
 from evo_ma.agents.local_materials import local_material_context
 from evo_ma.contracts import TaskInput
 from evo_ma.runtime.store import atomic_json
@@ -151,7 +151,7 @@ def test_engineering_brief_admission_depends_on_checked_bytes(tmp_path, monkeypa
     from pathlib import Path
 
     roster = Path(__file__).resolve().parents[2] / "fixtures/dev/team_four_release/01_role_initialization.md"
-    scenario = build_scenario("units", "software", roster=roster, researcher_implementation="researcher")
+    scenario = build_archived_scenario("units", "software", roster=roster, researcher_implementation="researcher")
     engine = TeamEngine(Settings(data_dir=tmp_path))
     engine.create(run_id="units", goal="Deliver a tested unit converter.", scenario=scenario, messages=[],
                   prior_artifacts=[], mode="offline", options={"source_mode": "local_only", "review": True,

@@ -7,7 +7,7 @@ import pytest
 from evo_ma.config import Settings
 from evo_ma.contracts import BoundToolRequest, TaskInput
 from evo_ma.integration.engine import TeamEngine
-from evo_ma.integration.scenarios import build_scenario
+from evo_ma.integration.scenarios import build_archived_scenario
 from evo_ma.integration.supplied import receipt_digest
 
 
@@ -18,7 +18,7 @@ REPORT = "Source-backed handoff — maintain a stable sort for ties.\r\n"
 @pytest.fixture
 def release(tmp_path):
     engine = TeamEngine(Settings(data_dir=tmp_path))
-    scenario = build_scenario("handoff", "software", roster=ROSTER, researcher_implementation="researcher")
+    scenario = build_archived_scenario("handoff", "software", roster=ROSTER, researcher_implementation="researcher")
     options = {"source_mode": "local_only", "require_reviewed_code": True, "review": True}
     engine.create(run_id="sorting", goal="Build the sorter from the supplied rules.", scenario=scenario,
                   messages=[], prior_artifacts=[], mode="offline", options=options)

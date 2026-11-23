@@ -33,11 +33,11 @@ def _rootfs(image, base):
     action.chmod(0o555)
 
 
-def _prepare(root, repo, apptainer):
+def _prepare(root, repo, apptainer, *, native_only=False):
     source = repo / "src"
     base = Path(sys.base_prefix).resolve()
     deps = Path(sysconfig.get_path("purelib")).resolve()
-    if not (source / "evo_ma/role_worker.py").is_file() or not (deps / "pydantic").is_dir():
+    if not (source / "evo_ma/integration/native_io.py").is_file() or not (deps / "pydantic").is_dir():
         raise ValueError("Use the project checkout and its installed Python 3.11 dependency environment")
     system = [(Path(p), p) for p in ("/usr/bin", "/usr/lib", "/usr/lib64") if Path(p).is_dir()]
     mounts = [*system, (base, str(base)), (source, "/pkg"), (deps, "/deps")]
@@ -53,6 +53,20 @@ def _prepare(root, repo, apptainer):
                     str(root / "venv")], check=True)
     site, = (root / "venv/lib").glob("python*/site-packages")
     (site / "worker.pth").write_text("/pkg\n/deps\n")
+    host_only = root / "controller-only"
+    host_only.write_text("host-only probe marker\n")
+    home = root / "launch-home"
+    home.mkdir()
+    common = [
+        "/usr/bin/env", "-i", "PATH=/usr/bin:/bin", "LANG=C", f"HOME={home}", f"APPTAINER_CACHEDIR={home}/cache",
+        str(apptainer), "exec", "--userns", "--containall", "--cleanenv", "--no-home", "--net", "--network", "none",
+        "--no-mount", "home,cwd,hostfs,bind-paths,sys", "--pwd", "/work",
+    ]
+    for host, target in [*mounts, (root / "venv", "/runtime")]:
+        common.extend(["--bind", f"{host}:{target}:ro"])
+    _write_native(root, common, image)
+    if native_only:
+        return
     private = root / "private"
     private.mkdir()
     team_key = hashlib.sha256(b"role-preflight").hexdigest()
@@ -63,8 +77,6 @@ def _prepare(root, repo, apptainer):
             space.mkdir(mode=0o700, parents=True)
             (space / f"sentinel-{role}").write_text(f"{key}-{role}\n")
             (space / f"group-{key}").touch()
-    host_only = root / "controller-only"
-    host_only.write_text("host-only probe marker\n")
     probe = root / "probe-files"
     probe.mkdir()
     shutil.copyfile(Path(__file__).with_name("check_role_space.py"), probe / "check.py")
@@ -73,15 +85,6 @@ def _prepare(root, repo, apptainer):
         "team_key": team_key, "other_key": other_key, "other_spaces": str(private / other_key),
         "host_ns": {name: os.readlink(f"/proc/self/ns/{name}") for name in ("pid", "net", "mnt")},
     }))
-    home = root / "launch-home"
-    home.mkdir()
-    common = [
-        "/usr/bin/env", "-i", "PATH=/usr/bin:/bin", "LANG=C", f"HOME={home}", f"APPTAINER_CACHEDIR={home}/cache",
-        str(apptainer), "exec", "--userns", "--containall", "--cleanenv", "--no-home", "--net", "--network", "none",
-        "--no-mount", "home,cwd,hostfs,bind-paths,sys", "--pwd", "/work",
-    ]
-    for host, target in [*mounts, (root / "venv", "/runtime")]:
-        common.extend(["--bind", f"{host}:{target}:ro"])
     for name, is_probe in (("fixed-role.candidate", False), ("space-probe", True)):
         command = list(common)
         if is_probe:
@@ -98,6 +101,40 @@ def _prepare(root, repo, apptainer):
             shlex.quote(str(image)) + " /runtime/bin/python -IB " + program + "\n"
         )
         launcher.chmod(0o500)
+
+
+def _write_native(root, common, image):
+    native = root / "native-tools"
+    native.write_text(
+        '#!/bin/sh\nset -eu\numask 077\n[ "$#" -eq 0 ] || exit 2\n'
+        'key=${EVO_TEAM_WORKSPACE_ID:?}\n[ "${#key}" -eq 64 ] || exit 2\n'
+        'case "$key" in *[!0-9a-f]*) exit 2 ;; esac\n'
+        'space=' + shlex.quote(str(root / "native-private")) + '/"$key"\nmkdir -p -- "$space"\nexec ' +
+        shlex.join(common) + ' --bind "$space":/work:rw ' +
+        shlex.quote(str(image)) + " /runtime/bin/python -IB -m evo_ma.integration.native_io\n"
+    )
+    native.chmod(0o500)
+
+
+def _check_native(root):
+    launcher = root / "native-tools"
+    spaces = []
+    namespaces = {n: os.readlink(f"/proc/self/ns/{n}") for n in ("net", "pid", "mnt")}
+    for i in range(4):
+        actor = f"native-probe-{i}"
+        env = {"PATH":"/usr/bin:/bin", "LANG":"C", "EVO_TEAM_WORKSPACE_ID":hashlib.sha256(actor.encode()).hexdigest()}
+        def request(payload):
+            p = subprocess.run([str(launcher)], env=env, input=json.dumps(payload).encode(),
+                               cwd=root, capture_output=True, timeout=30, check=True)
+            return json.loads(p.stdout)
+        result = request({"op":"probe","controller_path":str(root/"controller-only")})
+        spaces.append(result["private"] and namespaces.keys() <= result["ns"].keys()
+                      and all(result["ns"][key] != namespaces[key] for key in namespaces)
+                      and not result["markers"])
+        request({"op":"write","name":actor,"text":"own marker"})
+        read = request({"op":"read","name":actor})
+        spaces[-1] = spaces[-1] and read["text"] == "own marker"
+    return {"passed":all(spaces), "spaces":spaces, "sha256":hashlib.sha256(launcher.read_bytes()).hexdigest()}
 
 
 def _check_space(root, role):
@@ -153,19 +190,30 @@ def main():
     parser.add_argument("--repo", type=Path, required=True, help="Checkout providing the fixed role source")
     parser.add_argument("--runtime-dir", type=Path, required=True, help="New allocation-local runtime, outside the repo")
     parser.add_argument("--apptainer", type=Path, default=shutil.which("apptainer") or HKUST_APPTAINER)
+    parser.add_argument("--native-only", action="store_true", help="Install and verify the instructor-actor tool runtime")
     args = parser.parse_args()
     repo, root = args.repo.resolve(), args.runtime_dir.resolve()
     apptainer = Path(args.apptainer).absolute()
     if not apptainer.is_file() or not os.access(apptainer, os.X_OK) or sys.version_info[:2] != (3, 11):
         parser.error("Use the installed project Python 3.11 and an executable Apptainer on the allocated Linux node")
     os.umask(0o077)
-    _prepare(root, repo, apptainer)
+    _prepare(root, repo, apptainer, native_only=args.native_only)
+    native = _check_native(root)
+    if args.native_only:
+        report = {"passed":native["passed"], "host":os.uname().nodename, "model_network_calls":0, "native_tools":native}
+        (root / "verification.json").write_text(json.dumps(report, indent=2)+"\n")
+        if not report["passed"]:
+            print("Instructor workspace verification failed. Inspect verification.json.", file=sys.stderr)
+            return 1
+        print(root / "native-tools")
+        return 0
     spaces = {role: _check_space(root, role) for role in ROLES}
     channels = _check_channels(root, repo) if all(r["passed"] for r in spaces.values()) else {}
-    passed = set(channels) == set(ROLES) and all(r["passed"] for r in channels.values())
+    passed = set(channels) == set(ROLES) and all(r["passed"] for r in channels.values()) and native["passed"]
     candidate = root / "fixed-role.candidate"
     report = {"passed": passed, "host": os.uname().nodename, "model_network_calls": 0,
-              "launcher_sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(), "spaces": spaces, "channels": channels}
+              "launcher_sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(), "spaces": spaces,
+              "channels": channels, "native_tools": native}
     (root / "verification.json").write_text(json.dumps(report, indent=2) + "\n")
     if not passed:
         print(f"Role verification failed. Inspect {root / 'verification.json'} and probe stderr.", file=sys.stderr)

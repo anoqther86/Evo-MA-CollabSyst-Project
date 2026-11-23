@@ -1,0 +1,40 @@
+# Run this checkout's scenario CLI on the configured Ubuntu host.
+$ErrorActionPreference = 'Stop'
+$usage = @'
+ScenarioTeam.ps1 create GROUP TEACHER_FOLDER [--leader-id ACTOR_ID] [--session-seconds 600]
+ScenarioTeam.ps1 start GROUP [--material FILE ...]
+ScenarioTeam.ps1 status GROUP
+ScenarioTeam.ps1 COMMAND GROUP [team CLI options ...]
+'@
+if (-not $args.Count -or $args[0] -in @('help','--help','-h')) {
+    Write-Output $usage
+    exit 0
+}
+if ($args.Count -lt 2) { throw $usage }
+$command = [string]$args[0]
+$commands = @('prepare','create','start','post','status','resume','update','reply','export','artifact','private','review-delivery')
+if ($command -notin $commands) { throw $usage }
+
+function Convert-TeamPath([string]$PathName) {
+    if ($PathName.StartsWith('/')) { return $PathName }
+    $path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PathName)
+    if ($path -notmatch '^[A-Za-z]:\\') { throw "Use a local Windows or Linux path: $PathName" }
+    return "/mnt/" + $path.Substring(0, 1).ToLowerInvariant() + ($path.Substring(2) -replace '\\','/')
+}
+$script = Convert-TeamPath (Join-Path $PSScriptRoot 'scenario-team.sh')
+$forward = @($command, [string]$args[1])
+for ($i = 2; $i -lt $args.Count; $i++) {
+    $value = [string]$args[$i]
+    if (($command -eq 'create' -and $i -eq 2) -or
+        ($i -gt 2 -and $args[$i-1] -in @('--material','--goal-file','--message-file','--answer-file','--download-dir','--feedback-file','--case'))) {
+        $value = Convert-TeamPath $value
+    }
+    $forward += $value
+}
+$wslArgs = @('-d','Ubuntu-24.04','--exec','bash',$script) + $forward
+if ($command -in @('prepare','status','export','artifact','update')) {
+    & "$env:SystemRoot\System32\wsl.exe" @wslArgs
+} else {
+    & (Join-Path $PSScriptRoot 'Invoke-RoleBWithKey.ps1') -Provider hkgai -WslArguments $wslArgs
+}
+exit $LASTEXITCODE

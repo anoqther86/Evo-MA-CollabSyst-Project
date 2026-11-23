@@ -15,7 +15,7 @@ from evo_ma.config import Settings
 from evo_ma.integration.engine import TeamEngine
 from evo_ma.integration.model import TrustedModelClient
 from evo_ma.integration.private_chat import ask_private
-from evo_ma.integration.scenarios import build_scenario
+from evo_ma.integration.scenarios import build_archived_scenario
 from evo_ma.integration.session import Sessions
 from evo_ma.integration.team import TeamBackend
 
@@ -41,7 +41,7 @@ def test_private_cli_answers_while_real_group_command_owns_writer(tmp_path):
     data = tmp_path / "data"
     engine = TeamEngine(Settings(data_dir=data))
     sessions = Sessions(data, engine)
-    sessions.create(build_scenario("museum", "software", roster=ROSTER), "offline")
+    sessions.create(build_archived_scenario("museum", "software", roster=ROSTER), "offline")
     case = tmp_path / "offline.json"
     case.write_text(json.dumps({"scripts": {"coordinator": [{"kind": "submit", "payload": {
         "result_type": "answer", "summary": "The group completed its unrelated rehearsal.",
@@ -80,7 +80,7 @@ def test_private_cli_answers_while_real_group_command_owns_writer(tmp_path):
     assert len(list((data / "runs").iterdir())) == 1
 
 
-def test_provider_receives_only_selected_private_history_and_roster(tmp_path, monkeypatch):
+def test_archived_fixed_session_provider_receives_only_selected_private_history_and_roster(tmp_path, monkeypatch):
     import evo_ma.integration.engine as integration_engine
 
     captured = []
@@ -96,7 +96,10 @@ def test_provider_receives_only_selected_private_history_and_roster(tmp_path, mo
             "usage": {"prompt_tokens": 4, "completion_tokens": 3, "total_tokens": 7}})
     monkeypatch.setattr(integration_engine, "TrustedModelClient", partial(TrustedModelClient, transport=httpx.MockTransport(mock_http)))
     launcher = tmp_path / "fixture-role-worker"
-    launcher.write_text("#!/bin/sh\nexec " + shlex.quote(sys.executable) + ' -I -m evo_ma.role_worker --team-role "$1"\n')
+    # Run this checkout's archived worker even in a source-only test environment.
+    source = Path(__file__).resolve().parents[2] / "src"
+    worker = f"import runpy, sys; sys.path.insert(0, {str(source)!r}); runpy.run_module('evo_ma.role_worker', run_name='__main__')"
+    launcher.write_text("#!/bin/sh\nexec " + shlex.join([sys.executable, "-I", "-c", worker]) + ' --team-role "$1"\n')
     launcher.chmod(0o700)
     settings = Settings(data_dir=tmp_path, mode="real", api_key="fixture-only", model="course-test",
                         provider="hkgai", base_url="https://api1.hkgai.net", team_role_launcher=launcher)
@@ -104,7 +107,11 @@ def test_provider_receives_only_selected_private_history_and_roster(tmp_path, mo
     engine.ledger = tmp_path / "mock-http-ledger.json"
     groups = Sessions(tmp_path, engine)
     for name in ("museum", "second-team"):
-        groups.create(build_scenario(name, "software", roster=ROSTER), "live")
+        archived = {"version":1, "scenario":build_archived_scenario(name, "software", roster=ROSTER),
+                    "mode":"live", "source_mode":"web", "created_at":"2026-01-01T00:00:00Z", "runs":[]}
+        state_path = groups._path(name)
+        state_path.parent.mkdir(parents=True)
+        state_path.write_text(json.dumps(archived), encoding="utf-8")
     first = ask_private(groups, "museum", "release", "A", "CANARY-PRIVATE-A")
     other = ask_private(groups, "museum", "qa", "A", "Question for QA")
     parallel = ask_private(groups, "museum", "release", "B", "Question in another discussion")

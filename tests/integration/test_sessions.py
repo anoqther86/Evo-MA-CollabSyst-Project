@@ -43,11 +43,10 @@ def test_teacher_import_preserves_id_and_instructions_without_loading_task(tmp_p
     team = build_scenario("test", "software", roster=archive)
     assert team["scope_id"] == "group:test"
     assert [a["actor_id"] for a in team["actors"]] == list(actors)
-    assert team["actors"][-1]["implementation"] == "researcher"
-    research_team = build_scenario("research-team", "software", roster=archive,
-                                   researcher_implementation="researcher")
-    assert research_team["actors"][-1] == {**team["actors"][-1], "implementation": "researcher"}
-    assert research_team["actors"][:-1] == team["actors"][:-1]
+    assert team["runtime"] == "prompt-native"
+    assert all(set(actor) == {"actor_id", "name", "instructions"} for actor in team["actors"])
+    with pytest.raises(ValueError, match="Omit researcher_implementation"):
+        build_scenario("research-team", "software", roster=archive, researcher_implementation="researcher")
     assert team["actors"][1]["instructions"] == "Exercise role dev."
     assert "unrelated-test-input" not in json.dumps(team)
 
@@ -58,7 +57,7 @@ def test_custom_profile_rejects_ambiguous_actor_identity(tmp_path):
     actors[-1]["actor_id"] = actors[0]["actor_id"]
     profile = tmp_path / "profile.json"
     profile.write_text(json.dumps({"profile":"custom", "actors":actors}), encoding="utf-8")
-    with pytest.raises(ValueError, match="distinct"):
+    with pytest.raises(ValueError, match="unique"):
         build_scenario("test", profile_file=profile)
 
 

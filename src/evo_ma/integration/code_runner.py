@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
+import re
 import secrets
 import selectors
 import signal
@@ -375,7 +376,10 @@ class Sandbox:
         receipt = {"request_id": message.get("request_id"), "verification_id": self.identity, "data": {}}
         try:
             role, action, timeout = message["role"], message["action"], message["timeout"]
-            if (message.get("verification_id") != self.identity or role not in ROLES
+            # Teacher-named members receive the public suite on a granted work order.
+            # The legacy review suite remains confined to its authenticated channel.
+            native = isinstance(role, str) and re.fullmatch(r"member:[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", role)
+            if (message.get("verification_id") != self.identity or (role not in ROLES and not native)
                     or action not in ("code.test", "code.run")
                     or type(timeout) is not int or not 1 <= timeout <= 120):
                 raise ValueError("Invalid execution request.")
