@@ -6,20 +6,22 @@ import os
 from pathlib import Path
 
 from .console_bridge import validate_material
-from .console_events import GroupFeed, debug_lines, file_inventory, override_lines, status_lines
-from .console_files import check_download, current_packet, fetch_delivery, fetch_staged
+from .console_events import FolderLine, GroupFeed, debug_lines, file_inventory, inventory_rows, override_lines, status_lines
+from .console_files import check_download, current_packet, fetch_delivery, fetch_staged, verified_folder
 from .console_private import open_private_window
 
 
 HELP = (
     "/start [--no-web-search] · start the next task   /attach PATH · add an optional reference",
-    "Type a group question, or /ask TEXT. To change the work, use /update TEXT.",
+    "Type a group question, or /ask TEXT. Use /update TEXT to send an instruction now.",
+    "/update · pause to write feedback   /send [TEXT] · submit   /cancel · discard and resume",
+    "/update #N [TEXT] · use an exact version from the last /files list for this task",
     "/answer TEXT · answer the team   /explain TEXT · ask them to clarify",
     "/dm MEMBER · open a private window   /members · see the four members",
     "/accept [TASK] · sign or inspect a stopped task   /confirm · sign the displayed override",
     "/reject REASON · return a formal offer for revision",
     "/revise NUMBER REASON · return one file   /continue · advance unsigned",
-    "/files [TASK] · list files and retrieve available work   /open · open the selected folder",
+    "/files [TASK] · list files and retrieve available work   /open [NUMBER] · open a listed folder",
     "/staged [TASK] · save all available versions   /resume · retry recoverable work",
     "/status · time and who's up      /debug · work details   /exit · leave",
 )
@@ -44,10 +46,16 @@ class Room:
         self.staged_folders = {}
         self.file_selection = None
         self.file_request = 0
+        self.inventory_view = None
+        self.folder_options = []
         self.pending_override = None
         self.override_request = 0
         self.tried = set()
         self.need_resume = False
+        self.feedback_id = None
+        self.feedback_lines = []
+        self.finish_after_begin = None
+        self.finishing_feedback = None
         self.after_work = None
         self.waking = None
         self.leave = False
@@ -83,6 +91,15 @@ class Room:
                     self.last_poll_error = str(error)
                 elif key.startswith("save:"):
                     self.write("Use /files to retry the download.")
+                elif key == "feedback:begin":
+                    self.finish_after_begin = None
+                    if self.feedback_lines:
+                        self.write("The request to pause failed. Your text was not sent: "
+                                   + "\n".join(self.feedback_lines))
+                        self.feedback_lines.clear()
+                elif key == "feedback:finish":
+                    self.finishing_feedback = None
+                    self.write("Check /status. If feedback is still open, use /send or /cancel again.")
             else:
                 if key == "poll":
                     self.last_poll_error = None
@@ -90,7 +107,7 @@ class Room:
             if key == "work" and self.after_work is not None and "work" not in self.running:
                 deferred,self.after_work = self.after_work,None
                 deferred()
-            if self.need_resume and "work" not in self.running:
+            if self.need_resume and "work" not in self.running and not self.editing_feedback:
                 self.need_resume = False
                 self.work("resume")
         now = time.monotonic() if now is None else now
@@ -102,7 +119,7 @@ class Room:
                      lambda s: self.observe(s) if epoch == self.epoch else None, visible=False)
 
     def observe(self, state):
-        order = lambda s: (s.get("task_number",0), len(s.get("events",[])))
+        order = lambda s: (s.get("task_number",0), s.get("feedback_clock_revision",0), len(s.get("events",[])))
         if self.state and order(state) < order(self.state):
             return
         packet = current_packet(state)
@@ -111,16 +128,35 @@ class Room:
                 and receipt and receipt != current_packet(self.state).get("delivery_id")):
             self.file_selection = None
         self.state = state
+        draft_id = (state.get("feedback_draft") or {}).get("id")
+        if draft_id != self.feedback_id:
+            if self.feedback_id:
+                if self.feedback_lines and self.finishing_feedback != self.feedback_id:
+                    self.write("This draft closed in another window. Your unsent text: "
+                               + "\n".join(self.feedback_lines))
+                self.feedback_lines.clear()
+            self.feedback_id = draft_id
+            if draft_id:
+                if base := state["feedback_draft"].get("base"):
+                    self.write(f"Feedback base: {base['name']} v{base['version']} ({base['owner']}).")
+                self.write("Work clock paused. Type your feedback over one or more lines, then /send. "
+                           "Use /cancel to resume without changes.")
         if self.pending_override and self.pending_override["run_id"] == state.get("run_id"):
             if receipt != self.pending_override["delivery_id"] or packet.get("status") != "AWAITING_OVERRIDE":
                 self.pending_override = None
         path = self.offers.get(receipt)
-        for line in self.feed.observe(state, download=str(path) if path else None):
+        for line in self.feed.observe(state, download=str(path) if path else None,
+                                      staged_folder=self.staged_folders.get(state.get("run_id"))):
             self.write(line)
+        view = self.inventory_view
+        if view and view["run_id"] == state.get("run_id") and view.get("events") != state.get("events"):
+            if inventory_rows(view, current_packet(view)) != inventory_rows(state, packet):
+                self.inventory_view = state
+                self.refresh_inventory(state["run_id"], force=True)
         if receipt and not path and receipt not in self.tried:
             self.save(state)
         confirming_this_run = self.pending_override and self.pending_override["run_id"] == state.get("run_id")
-        if state.get("pending_updates") and "work" not in self.running and not confirming_this_run:
+        if state.get("pending_updates") and "work" not in self.running and not confirming_this_run and not self.editing_feedback:
             stamp = (state["run_id"], len(state.get("events", [])), state.get("status"))
             if self.waking != stamp:
                 self.waking = stamp
@@ -133,9 +169,12 @@ class Room:
         if staged or not packet:
             def saved_drafts(path):
                 self.staged_folders[state["run_id"]] = path
-                self.write(f"Task {state['task_number']} available versions saved in {path}")
-            self.job("drafts:"+state["run_id"], lambda: fetch_staged(self.bridge,self.group,state,self.downloads),
-                     saved_drafts)
+                self.write(FolderLine(f"Task {state['task_number']} available versions saved in ", path))
+                self.refresh_inventory(state["run_id"])
+            # A later request may ask for versions that arrived during an earlier download.
+            refs = [*state.get("staged_files", []), *state.get("exported_files", [])]
+            self.job("drafts:"+state["run_id"]+str([(r["artifact_id"],r["version"]) for r in refs]),
+                     lambda: fetch_staged(self.bridge,self.group,state,self.downloads), saved_drafts, visible=False)
             return
         receipt = packet["delivery_id"]
         self.tried.add(receipt)
@@ -144,10 +183,11 @@ class Room:
             if current_packet(self.state).get("delivery_id") == receipt:
                 self.observe(self.state)
             else:
-                self.write(f"Task {state['task_number']} files saved in {path}")
+                self.write(FolderLine(f"Task {state['task_number']} files saved in ", path))
+            self.refresh_inventory(state["run_id"])
             if self.pending_override and self.pending_override["delivery_id"] == receipt:
                 self.override_prompt(path)
-        self.job("save:"+receipt, lambda: fetch_delivery(self.bridge,self.group,state,self.downloads), saved)
+        self.job("save:"+receipt, lambda: fetch_delivery(self.bridge,self.group,state,self.downloads), saved, visible=False)
 
     def work(self, command, *args, follow=False, on_success=None, on_result=None):
         def done(state):
@@ -156,7 +196,7 @@ class Room:
             self.observe(state)
             if on_result:
                 on_result(state)
-            if follow and state["status"] in BUSY:
+            if follow and state["status"] in BUSY and not self.editing_feedback:
                 self.work("resume")
         if "work" in self.running and command in {"reply","review-delivery"}:
             if self.after_work is None:
@@ -170,6 +210,21 @@ class Room:
             self.epoch += 1
         return launched
 
+    def refresh_inventory(self, run_id, *, force=False):
+        state = self.inventory_view
+        if not state or state["run_id"] != run_id:
+            return
+        packet = current_packet(state)
+        delivery = self.offers.get(packet.get("delivery_id"))
+        staged = self.staged_folders.get(run_id)
+        rows = inventory_rows(state, packet)
+        folders = [verified_folder(ref, staged, delivery if ref in packet.get("files", []) else None)
+                   if ref else None for _, _, ref, _, _ in rows]
+        if force or folders != self.folder_options:
+            self.folder_options = folders
+            for line in file_inventory(state, rows, folders):
+                self.write(line)
+
     def files(self, argument, staged=False):
         if not self.state.get("run_id"):
             raise ValueError("Start the first task to see its files.")
@@ -179,8 +234,8 @@ class Room:
             if sequence != self.file_request:
                 return
             packet = current_packet(state)
-            for line in file_inventory(state, packet):
-                self.write(line)
+            self.inventory_view = state
+            self.refresh_inventory(state["run_id"], force=True)
             if self.pending_override and (staged or self.pending_override["delivery_id"] != packet.get("delivery_id")):
                 self.pending_override = None
             if not packet and not (state.get("staged_files") or state.get("exported_files")):
@@ -188,16 +243,21 @@ class Room:
                 return
             kind, key = ("staged", state["run_id"]) if staged or not packet else ("delivery", packet["delivery_id"])
             self.file_selection = (kind, key, state["task_number"])
-            known = self.offers.get(packet.get("delivery_id"))
-            if known and not staged:
-                try:
-                    check_download(known,packet)
-                except ValueError:
-                    self.save(state)
-                    return
-                self.write(str(known))
+            if kind == "staged":
+                self.save(state, staged=True)
             else:
-                self.save(state, staged=staged)
+                known = self.offers.get(key)
+                if known:
+                    try:
+                        check_download(known,packet)
+                    except ValueError:
+                        known = None
+                if not known:
+                    self.save(state)
+                remaining = [r for r in state.get("staged_files", []) if r not in packet["files"]]
+                exports = [r for r in state.get("exported_files", []) if r not in packet["files"]]
+                if remaining or exports:
+                    self.save(dict(state, staged_files=remaining, exported_files=exports), staged=True)
         if not argument or argument == str(self.state.get("task_number")):
             if self.state.get("status") in BUSY:
                 self.job(f"inventory:{sequence}", lambda:self.bridge.call("status", self.group), show)
@@ -212,7 +272,8 @@ class Room:
 
     def override_prompt(self, path):
         n = self.pending_override["task_number"]
-        self.write(f"Read Task {n} in {path}. Use /open, then /confirm to sign these versions with the stated limitations.")
+        self.write(FolderLine(f"Read Task {n} in ", path))
+        self.write("Use /open, then /confirm to sign these versions with the stated limitations.")
 
     def preview_override(self, state):
         packet = state.get("human_override_offer") or {}
@@ -274,6 +335,16 @@ class Room:
         packet = current_packet(state)
         receipt = packet.get("delivery_id")
         rid = state.get("run_id")
+        if self.editing_feedback:
+            readonly = {"/help", "/status", "/debug", "/files", "/staged", "/open", "/members", "/dm", "/exit"}
+            if verb.lower() not in readonly:
+                self.feedback_input(line, verb.lower(), arg)
+                return
+            if verb.lower() == "/exit" and self.feedback_lines:
+                self.write("Your unsent lines are in this window. Use /send or /cancel before leaving.")
+                return
+        elif verb.lower() in {"/send", "/cancel"}:
+            raise ValueError("Use /update to open feedback before sending or cancelling it.")
         if not line.startswith("/"):
             verb, arg = ("/answer" if status == "WAITING_HUMAN" else "/ask"), line
         verb = verb.lower()
@@ -342,16 +413,37 @@ class Room:
             self.work("reply","--request-id",question["request_id"],
                       "--answer" if verb=="/answer" else "--explain",arg,follow=verb=="/answer")
         elif verb == "/update":
-            if not rid or status in {*CLOSED,"TIMED_OUT","REJECTED"} or not arg:
-                raise ValueError("Use /update TEXT during an open task.")
+            if not rid or status in {*CLOSED,"TIMED_OUT","REJECTED"}:
+                raise ValueError("Use /update during an open task with working time remaining.")
+            number, _, rest = arg.partition(" ")
+            base_args = []
+            if number.startswith("#") and number[1:].isdecimal():
+                view = self.inventory_view
+                if not view or view.get("run_id") != rid:
+                    raise ValueError("Use /files on the current task before selecting a version.")
+                rows = inventory_rows(view, current_packet(view))
+                if not 1 <= int(number[1:]) <= len(rows) or not (base := rows[int(number[1:])-1][2]):
+                    raise ValueError("Choose a numbered file with a version in /files.")
+                base_args = ["--base-ref", f"{base['artifact_id']}@{base['version']}"]
+                self.write(f"Selected {base['name']} v{base['version']} ({base['owner']}).")
+                arg = rest.strip()
+            if not arg:
+                self.begin_feedback(rid, base_args)
+                return
             def updated(row):
                 self.write(f"Your instruction was sent to {row['recipient']}.")
                 self.need_resume = True
-            self.job("update",lambda:self.bridge.call("update",self.group,"--run-id",rid,"--message",arg),updated)
+            self.job("update",lambda:self.bridge.call("update",self.group,"--run-id",rid,*base_args,"--message",arg),updated)
         elif verb in {"/files","/staged"}:
             self.files(arg,staged=verb=="/staged")
         elif verb == "/open":
-            if self.pending_override:
+            if arg:
+                if not arg.isdecimal() or not 1 <= int(arg) <= len(self.folder_options):
+                    raise ValueError("Choose a file number shown by /files.")
+                folder = self.folder_options[int(arg)-1]
+                if not folder or not folder.is_dir():
+                    raise ValueError("This row has no local copy available. Use /files to refresh.")
+            elif self.pending_override:
                 folder = self.offers.get(self.pending_override["delivery_id"])
             elif self.file_selection:
                 kind, key, number = self.file_selection
@@ -365,7 +457,7 @@ class Room:
                 raise ValueError("Use /files or /files TASK to retrieve the selected delivery first.")
             if os.name == "nt":
                 os.startfile(folder)
-            self.write(f"Delivery folder: {folder}")
+            self.write(FolderLine("Delivery folder: ", folder))
         elif verb == "/confirm":
             self.confirm_override(arg)
         elif verb == "/accept" and arg and arg != str(state.get("task_number")):
@@ -422,3 +514,63 @@ class Room:
             self.work("resume")
         else:
             self.write("Unknown command. Type /help.")
+
+    @property
+    def editing_feedback(self):
+        return bool(self.feedback_id or self.finishing_feedback or "feedback:begin" in self.running)
+
+    def begin_feedback(self, rid, base_args):
+        self.epoch += 1
+        self.finish_after_begin = None
+        def ready(state):
+            self.observe(state)
+            if self.finish_after_begin and self.feedback_id:
+                intent, self.finish_after_begin = self.finish_after_begin, None
+                self.finish_feedback(intent)
+        self.job("feedback:begin", lambda:self.bridge.call(
+            "compose", self.group, "--run-id", rid, "--action", "begin", *base_args), ready)
+        self.write("Requesting a pause. You can start typing your feedback.")
+
+    def feedback_input(self, line, verb, arg):
+        if "feedback:finish" in self.running or self.finish_after_begin:
+            raise ValueError("Your feedback decision is being recorded. Please wait for the receipt.")
+        if verb in {"/cancel", "/send", "/update"}:
+            if verb == "/cancel" and arg:
+                raise ValueError("Use /cancel on its own to discard this feedback.")
+            if verb == "/update" and not arg:
+                self.write(f"Feedback draft: {len(self.feedback_lines)} line(s) in this window. Use /send or /cancel.")
+                return
+            if arg:
+                self.add_feedback_line(arg)
+            if verb != "/cancel" and not self.feedback_lines:
+                raise ValueError("Type your feedback first, use /send TEXT, or /cancel.")
+            action = "cancel" if verb == "/cancel" else "submit"
+            if "feedback:begin" in self.running:
+                self.finish_after_begin = action
+            else:
+                self.finish_feedback(action)
+        elif not line.startswith("/"):
+            self.add_feedback_line(line)
+            self.write("Added to feedback. Use /send when ready, or /cancel.")
+        else:
+            raise ValueError("Feedback is open. Use /send when ready or /cancel to resume.")
+
+    def add_feedback_line(self, line):
+        if len("\n".join([*self.feedback_lines, line]).encode()) > 65536:
+            raise ValueError("Feedback must fit within 64 KiB. Use /cancel to discard this draft.")
+        self.feedback_lines.append(line)
+
+    def finish_feedback(self, action):
+        rid, draft_id = self.state["run_id"], self.feedback_id
+        args = ["--run-id", rid, "--action", action, "--draft-id", draft_id]
+        if action == "submit":
+            args.extend(["--message", "\n".join(self.feedback_lines)])
+        self.finishing_feedback = draft_id
+        self.epoch += 1
+        def finished(state):
+            self.observe(state)
+            self.finishing_feedback = None
+            self.write("Feedback sent to the leader. Work clock resumed." if action == "submit"
+                       else "Feedback cancelled. Work clock resumed.")
+            self.need_resume = self.need_resume or bool(state.get("pending_updates") or state["status"] in BUSY)
+        self.job("feedback:finish", lambda:self.bridge.call("compose", self.group, *args), finished)

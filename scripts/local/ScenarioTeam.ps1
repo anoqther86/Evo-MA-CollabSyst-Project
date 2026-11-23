@@ -12,7 +12,7 @@ if (-not $args.Count -or $args[0] -in @('help','--help','-h')) {
 }
 if ($args.Count -lt 2) { throw $usage }
 $command = [string]$args[0]
-$commands = @('prepare','create','start','post','status','resume','update','reply','export','artifact','private','chat','review-delivery')
+$commands = @('prepare','create','start','post','status','resume','update','compose','reply','export','artifact','private','chat','review-delivery')
 if ($command -notin $commands) { throw $usage }
 
 function Convert-TeamPath([string]$PathName) {
@@ -37,7 +37,7 @@ for ($i = 2; $i -lt $args.Count; $i++) {
     $forward += $value
 }
 $wslArgs = @('-d','Ubuntu-24.04','--exec','bash',$script) + $forward
-if ($command -in @('prepare','status','export','artifact','update') -or $decision -ceq 'accept-current') {
+if ($command -in @('prepare','status','export','artifact','update','compose') -or $decision -ceq 'accept-current') {
     & "$env:SystemRoot\System32\wsl.exe" @wslArgs
 } else {
     & (Join-Path $PSScriptRoot 'Invoke-RoleBWithKey.ps1') -Provider hkgai -WslArguments $wslArgs

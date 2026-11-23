@@ -1,11 +1,17 @@
 """Present public team snapshots in the group console without replaying a work log."""
 import re
+import os
+from pathlib import Path
 from dataclasses import dataclass, field
+from urllib.parse import unquote
+
+from .console_files import current_packet, verified_folder
 
 
 _TERMINAL_ESCAPE = re.compile(r"\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\|$)|\[[0-?]*[ -/]*[@-~]|.)")
 _CREDENTIAL = re.compile(r"\b(?:sk-[A-Za-z0-9_-]{12,}|Bearer\s+[A-Za-z0-9._~+/=-]+)", re.I)
 _STAGES = {
+    "COMPOSING_FEEDBACK": "waiting for your feedback · work clock paused",
     "CREATED": "ready to start", "PLANNING": "planning", "WORKING": "in progress",
     "WAITING_HUMAN": "waiting for your answer", "AWAITING_HUMAN": "waiting for your sign-off",
     "SIGNED": "signed", "REJECTED": "declined", "CONTINUED_UNSIGNED": "closed without sign-off",
@@ -18,6 +24,26 @@ def safe_line(value):
     text = _TERMINAL_ESCAPE.sub("", str(value))
     text = "".join(c if c.isprintable() else " " for c in text)
     return _CREDENTIAL.sub("[redacted]", " ".join(text.split()))
+
+
+class FolderLine(str):
+    """Keep a host-selected directory separate from untrusted printable labels."""
+    def __new__(cls, prefix, folder):
+        line = super().__new__(cls, f"{prefix}{folder}")
+        line.prefix = prefix
+        line.folder = Path(folder)
+        return line
+
+    def terminal_text(self):
+        uri = self.folder.absolute().as_uri()
+        if os.name == "nt":
+            # Older Windows Terminal releases decode UTF-8 percent escapes through
+            # the active Windows codepage. Their file handler accepts Unicode IRIs.
+            def readable(match):
+                decoded = unquote(match[0])
+                return decoded if decoded.isprintable() else match[0]
+            uri = re.sub(r"(?:%[89A-F][0-9A-F])+", readable, uri)
+        return safe_line(self.prefix) + (" " if self.prefix else "") + f"\033]8;;{uri}\033\\{safe_line(self.folder)}\033]8;;\033\\"
 
 
 def _member(state, ident):
@@ -98,29 +124,59 @@ def status_lines(state):
     return lines
 
 
-def file_inventory(state, packet):
-    """List actual returned versions separately from the leader's commissioned filenames."""
-    delivery = packet.get("files", [])
-    submitted = state.get("staged_files", [])
-    exported = state.get("exported_files", [])
-    lines = [f"{_task(state)} · {len(submitted)} submitted file version(s), "
-             f"{len(exported)} exported draft version(s)."]
-    selected = {(r["artifact_id"], r["version"]) for r in delivery}
-    others = [r for r in submitted if (r["artifact_id"], r["version"]) not in selected]
-    for label, refs in (("For sign-off" if packet.get("status") != "SIGNED" else "Signed", delivery),
-                        ("Submitted", others), ("Exported draft", exported)):
-        for number, ref in enumerate(refs, 1):
-            prefix = f"{number}. " if refs is delivery else ""
-            lines.append(f"  {label} · {prefix}{safe_line(ref['name'])} (v{ref['version']})")
-    available = {r["name"] for r in [*delivery, *submitted, *exported]}
-    for order in state.get("orders", []):
-        pending = [safe_line(name) for name in order.get("outputs", []) if name not in available]
-        if pending:
-            lines.append(f"  Planned only · {_member(state, order['actor_id'])} · {', '.join(pending)}")
-    if not (delivery or submitted or exported):
+def inventory_rows(state, packet):
+    """Choose customer versions from the active plan; older plans can reuse the same filename."""
+    delivery = {r["name"]:r for r in packet.get("files", [])}
+    orders = {name:o for o in state.get("orders", []) for name in o.get("outputs", [])}
+    rows, displayed = [], set()
+    for name in state.get("deliverables", list(delivery)):
+        order = orders.get(name, {})
+        label = "Signed" if packet.get("status") == "SIGNED" else "For sign-off"
+        ref = delivery.get(name)
+        if not ref:
+            for label, field in (("Submitted", "files"), ("Exported draft", "exports"), ("Prior submission", "baseline")):
+                ref = next((r for r in reversed(order.get(field, [])) if r["name"] == name), None)
+                if ref:
+                    break
+        if ref:
+            displayed.add((ref["artifact_id"], ref["version"]))
+        rows.append((True, name, ref, label if ref else "Planned only", order.get("actor_id")))
+    for label, field in (("Submitted", "staged_files"), ("Exported draft", "exported_files")):
+        for ref in state.get(field, []):
+            key = ref["artifact_id"], ref["version"]
+            if key not in displayed:
+                rows.append((False, ref["name"], ref, label, ref.get("owner")))
+                displayed.add(key)
+    known_names = {row[1] for row in rows}
+    for name, order in orders.items():
+        if name not in known_names:
+            rows.append((False, name, None, "Planned only", order.get("actor_id")))
+    return rows
+
+
+def file_inventory(state, rows, folders):
+    lines = [f"{_task(state)} · {len(state.get('staged_files', []))} submitted file version(s), "
+             f"{len(state.get('exported_files', []))} exported draft version(s)."]
+    section = None
+    for number, ((customer, name, ref, label, actor), folder) in enumerate(zip(rows, folders), 1):
+        if section != customer:
+            lines.append("Required deliverables" if customer else "Other work and earlier versions")
+            section = customer
+        owner = _member(state, actor) if actor else ""
+        title = f"{number}. {label} · "
+        if not ref and owner:
+            title += f"{owner} · "
+        title += safe_line(name)
+        if ref:
+            title += f" (v{ref['version']})" + (f" · {owner}" if owner else "")
+        if folder:
+            lines.append(FolderLine(title + " · ", folder))
+        else:
+            lines.append(title + (" · awaiting local copy" if ref else " · no version or folder yet"))
+    if not any(row[2] for row in rows):
         lines.append("No file is available to open or download for this task yet.")
-    elif delivery and (others or exported):
-        lines.append(f"Use /staged {state['task_number']} to retrieve all available versions.")
+    elif any(folders):
+        lines.append("Ctrl+click a folder in Windows Terminal, or use /open NUMBER.")
     return lines
 
 
@@ -158,7 +214,7 @@ class GroupFeed:
     cursor: tuple = (0, 0)
     last_run: str | None = None
 
-    def observe(self, state, *, download=None):
+    def observe(self, state, *, download=None, staged_folder=None):
         status = state.get("status")
         if status not in _STAGES:
             return []
@@ -178,6 +234,26 @@ class GroupFeed:
                 lines.append(text)
 
         task = _task(state)
+        plan_events = [e for e in state.get("events", []) if e.get("event") == "leader_issued_plan"]
+        required = state.get("deliverables", [])
+        if required:
+            plan_key = ("plan", len(plan_events), tuple(required))
+            if (run, plan_key) not in self.seen:
+                add(plan_key, f"{task} · Leader's {'updated ' if len(plan_events)>1 else ''}delivery list")
+                packet = current_packet(state)
+                for customer, name, ref, label, actor in inventory_rows(state, packet):
+                    if not customer:
+                        continue
+                    owner = f" · {_member(state, actor)}" if actor else ""
+                    prefix = f"  {safe_line(name)}{owner} · "
+                    if not ref:
+                        lines.append(prefix + "planned · no version or folder yet")
+                        continue
+                    folder = verified_folder(ref, staged_folder, Path(download) if download and ref in packet.get("files", []) else None)
+                    prefix += f"v{ref['version']} · {label} · "
+                    lines.append(FolderLine(prefix, folder) if folder else prefix + "use /files to download")
+        elif plan_events and status == "PLANNING":
+            add(("replanning", len(plan_events)), f"{task} · The leader is revising the delivery list.")
         for event in new_events:
             if (event.get("event") == "requester_decision" and event.get("decision") in {"reject", "revise"}
                     and event.get("feedback")):
@@ -202,7 +278,7 @@ class GroupFeed:
             key = ("offer", packet["delivery_id"])
             add(key, f"{task} is ready for your review. {_file_summary(packet['files'])}")
             if download:
-                add((key, "saved", str(download)), f"Saved to {safe_line(download)}")
+                add((key, "saved", str(download)), FolderLine("Saved to ", download))
                 add((key, "action"), "Use /open to read the files, then /accept or /reject REASON.")
         elif status in {"SIGNED", "CONTINUED_UNSIGNED"}:
             signed = status == "SIGNED"
@@ -215,7 +291,7 @@ class GroupFeed:
             if signed and download and state.get("delivery"):
                 packet = state["delivery"]
                 add((("offer", packet["delivery_id"]), "saved", str(download)),
-                    f"Saved to {safe_line(download)}")
+                    FolderLine("Saved to ", download))
         elif status == "REJECTED":
             add(status, f"{task} was declined.")
         elif status in {"TIMED_OUT", "BLOCKED"}:
@@ -228,7 +304,7 @@ class GroupFeed:
             ident = override["delivery_id"] if override else None
             add((status, str(state.get("error", "")), ident), f"{task} {text}{tail}")
             if override and download:
-                add(("override-saved",ident,str(download)),f"Saved to {safe_line(download)}. Use /open to read the files.")
+                add(("override-saved",ident,str(download)),FolderLine("Saved to ", download))
         chat = state.get("chat", [])
         for idx, turn in enumerate(chat):
             chat_key = ("chat", state.get("session_id"), turn.get("run_id"), turn["id"])

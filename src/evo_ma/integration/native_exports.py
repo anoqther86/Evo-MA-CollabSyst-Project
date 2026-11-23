@@ -45,3 +45,12 @@ def returned_file(state, artifact_id, version):
             if (ref["artifact_id"], ref["version"]) == (artifact_id, version):
                 return ref
     raise ValueError("This version has not been returned to the group")
+
+
+def feedback_base(run, selector):
+    if selector is None:
+        return None
+    for ref in [*run["staged_files"], *exported_drafts(run)]:
+        if selector == f"{ref['artifact_id']}@{ref['version']}":
+            return ref
+    raise ValueError("Choose a returned file version from /files for the current task.")

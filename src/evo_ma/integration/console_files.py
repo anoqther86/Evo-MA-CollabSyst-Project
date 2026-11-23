@@ -43,6 +43,24 @@ def check_download(folder, delivery):
                              "Use /files to retrieve the offered version before signing.")
 
 
+def staged_path(parent, ref):
+    label = hashlib.sha256(ref["artifact_id"].encode()).hexdigest()[:12]
+    return parent / f"{label}-v{int(ref['version'])}" / _relative(ref["name"])
+
+
+def verified_folder(ref, staged_root, delivery_root=None):
+    candidates = []
+    if delivery_root is not None:
+        candidates.append(delivery_root / _relative(ref["name"]))
+    if staged_root is not None:
+        candidates.append(staged_path(staged_root, ref))
+    for path in candidates:
+        local = disk_path(path)
+        if local.is_file() and _matches(local.read_bytes(), ref):
+            return path.parent
+    return None
+
+
 def fetch_delivery(bridge, group, state, root):
     delivery = current_packet(state)
     receipt = delivery["delivery_id"]
@@ -90,9 +108,7 @@ def fetch_staged(bridge, group, state, root):
         raise ValueError("There are no submitted files for this task yet.")
     parent = root / group / f"task-{int(state['task_number'])}" / "staged"
     for ref in refs:
-        path = _relative(ref["name"])
-        label = hashlib.sha256(ref["artifact_id"].encode()).hexdigest()[:12]
-        target = disk_path(parent / f"{label}-v{int(ref['version'])}" / path)
+        target = disk_path(staged_path(parent, ref))
         if target.exists():
             if target.is_file() and _matches(target.read_bytes(), ref):
                 continue

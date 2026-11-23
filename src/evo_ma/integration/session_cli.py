@@ -26,6 +26,7 @@ def add_team_commands(subs, common):
         "status":"Show current group assignment",
         "reply":"Queue a real or proxy-rehearsal human answer",
         "update":"Add a requester instruction to an active group assignment",
+        "compose":"Pause working time while the requester prepares feedback",
         "resume":"Continue the last assignment and consume pending replies",
         "export":"Export the group transcript, deliveries and timings as JSON",
         "artifact":"Read a verified version delivered to this group",
@@ -87,7 +88,16 @@ def add_team_commands(subs, common):
                         help="local_only allows the model to use only the task and supplied materials")
     post = actions["post"]
     update = actions["update"]
+    compose = actions["compose"]
+    compose.add_argument("--run-id", required=True)
+    compose.add_argument("--action", required=True, choices=["begin","submit","cancel"])
+    compose.add_argument("--draft-id")
+    compose.add_argument("--base-ref", help="Exact ID@VERSION selected when opening feedback")
+    feedback = compose.add_mutually_exclusive_group()
+    feedback.add_argument("--message")
+    feedback.add_argument("--message-file", type=Path)
     update.add_argument("--run-id", required=True)
+    update.add_argument("--base-ref", help="Exact ID@VERSION returned on this task")
     update.add_argument("--update-id", help="Deduplication ID; defaults to a hash of this message and provenance")
     update.add_argument("--provenance", choices=("human", "proxy-rehearsal"), default="human")
     body = update.add_mutually_exclusive_group(required=True)
@@ -212,6 +222,10 @@ def dispatch_team(args, settings):
         from .native_cli import dispatch
         return dispatch(args, settings)
     store = Sessions(settings.data_dir, TeamEngine(settings))
+    if command == "compose":
+        raise ValueError("Feedback drafting requires an instructor-defined group.")
+    if command == "update" and getattr(args, "base_ref", None):
+        raise ValueError("Version-specific feedback requires an instructor-defined group.")
     if command == "private":
         from .private_chat import ask_private
         question = _read(args.message_file) if args.message_file else args.message

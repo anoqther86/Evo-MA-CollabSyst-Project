@@ -19,11 +19,11 @@ def _contract(order):
     return digest({k:order[k] for k in (*Order.model_fields,"baseline","pending_outputs") if k in order})
 
 
-def _eligible(state, run, order, actor, target, message):
+def _eligible(state, run, order, actor, target, message, now=None):
     if not order or run.get("status") not in {"WORKING","WAITING_HUMAN"}:
         return False
     deadline = run.get("deadline") or state.get("deadline")
-    if deadline is None or time.time() >= deadline or order["actor_id"] != actor or order["status"] != "queued":
+    if deadline is None or (time.time() if now is None else now) >= deadline or order["actor_id"] != actor or order["status"] != "queued":
         return False
     if (order["capability"] == "review" or target not in (order.get("pending_outputs") or order["outputs"])
             or not {"files.write","artifacts.export"} <= set(order["tools"])):
@@ -36,12 +36,12 @@ def _eligible(state, run, order, actor, target, message):
                    for name in external)
 
 
-def apply_local(state, run, row):
+def apply_local(state, run, row, *, now=None):
     """Recheck the member's decision against the work in progress after queue latency."""
     scope = row.get("member_scope") or {}
     order = next((o for o in run["orders"] if o["id"] == scope.get("order_id")), None)
     actor, target = scope.get("actor_id"), scope.get("target_file")
-    if (not _eligible(state,run,order,actor,target,row["message"])
+    if (not _eligible(state,run,order,actor,target,row["message"],now)
             or scope.get("contract_sha256") != _contract(order)):
         return False
     amendment = f'Requester amendment for {target} on order {order["id"]}: {row["message"]}'
@@ -100,7 +100,7 @@ def private(team, args):
     if amendment is not None:
         target = answer.get("target_file")
         scope = None
-        if answer.get("route") == "direct" and _eligible(state,run,order,args.agent,target,amendment):
+        if answer.get("route") == "direct" and _eligible(state,run,order,args.agent,target,amendment,team.work_time(run)):
             scope = {"actor_id":args.agent,"order_id":order["id"],"target_file":target,"contract_sha256":_contract(order)}
         result["change"] = team.update(args.run_id,amendment,member_scope=scope)
         result["change"]["route"] = "direct" if scope else "leader"

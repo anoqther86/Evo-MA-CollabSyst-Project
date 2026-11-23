@@ -18,13 +18,11 @@ def status(team, *, history=False):
     if state["runs"]:
         r=state["runs"][-1]
         view["partial_id"]=digest([r["run_id"],r["staged_files"]])
-        if (r.get("deadline") or state["deadline"]) <= time.time() and r["status"] not in {"SIGNED","REJECTED","CONTINUED_UNSIGNED"}:
+        if (r.get("deadline") or state["deadline"]) <= team.work_time(r) and view["status"] not in {"SIGNED","REJECTED","CONTINUED_UNSIGNED","COMPOSING_FEEDBACK"}:
             view["status"]="TIMED_OUT"
             view.pop("waiting_for",None)
         if view["status"] not in {"SIGNED","REJECTED","CONTINUED_UNSIGNED","TIMED_OUT"}:
-            applied = set(r.get("update_ids", ()))
-            folder = team.directory / "updates" / r["run_id"]
-            view["pending_updates"] = any(path.stem not in applied for path in folder.glob("*.json"))
+            view["pending_updates"] = bool(team.pending_instructions(r)) and not view.get("feedback_draft")
     return view
 
 
@@ -99,8 +97,12 @@ def dispatch(args, settings):
                     file=sys.stderr,flush=True)
                 time.sleep(1)
                 result=status(team)
+    elif cmd=="compose":
+        message = _read(args.message_file) if args.message_file else (args.message or "")
+        return team.compose(args.run_id,args.action,args.draft_id,message,base_ref=args.base_ref), 0
     elif cmd=="update":
-        result=team.update(args.run_id,_read(args.message_file) if args.message_file else args.message,args.update_id)
+        result=team.update(args.run_id,_read(args.message_file) if args.message_file else args.message,args.update_id,
+                           base_ref=args.base_ref)
     elif cmd=="reply":
         result=team.reply(args.request_id,_read(args.answer_file) if args.answer_file else args.answer,args.explain)
     elif cmd=="private":

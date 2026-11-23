@@ -13,11 +13,13 @@
 | --- | --- |
 | Ask the team a question | Type the question, e.g. `Which records are you using?` |
 | Give a new instruction | `/update Include the relocation date in the public notice.` |
+| Take time to write feedback | Enter `/update` on its own. When the room confirms the work clock is paused, type as many lines as needed. `/send` submits them together. `/cancel` discards them and restores the prior work state. `/status` and `/files` are available while you write. |
+| Base an instruction on a particular version | Enter `/files` for the current task, then `/update #2` to select the immutable version displayed on row 2 and pause to write. You can also enter `/update #2 Change the closing time to 18:00.` to send immediately. A planned file becomes selectable once it has a returned version. |
 | Respond to the team's question | `/answer Use the main entrance.` or `/explain What changes between the two options?` |
 | Talk to one member | `/members` lists the IDs. `/dm MEMBER_ID` opens a separate window. Type `/close` **inside that window** to close it. `/change` there lets you explicitly share an amendment with the task. |
 | See task progress | `/status` shows the current task, time and who is expected to act. `/debug` asks for work-order and event detail. |
 | Disable web lookup for one task in a web-enabled group | Enter `/start --no-web-search` instead of `/start`. The next task starts with its own instructions and the group's usual permission. |
-| See what has been produced | `/files` lists submitted versions, exported drafts, and planned filenames. It retrieves the delivery when available, or the returned work if the task stopped earlier. `/files 1` selects Task 1. `/staged 1` retrieves all returned versions for that task. `/open` opens the selected download folder. |
+| See what has been produced | The Leader announces the required filenames when it issues or changes the plan. `/files` lists the required products first, then other work and earlier versions. Each downloaded version has a link to its exact containing folder. Ctrl+click the path in Windows Terminal or enter `/open 2` for row 2. `/files 1` selects Task 1. `/staged 1` retrieves all returned versions for that task. |
 | Recover from an attempt to open an unwritten file | The member gets a chance to choose a valid input, write the file, submit content, or ask for missing evidence. For an older group stopped at this error, use `/resume` while time remains. Use `/debug` to see which member and work order ran last. |
 | Sign this version | Read the downloaded files and enter `/accept`. Then use `/start` for the next assignment in this same group. |
 | Accept files from a stopped task | Enter `/accept` to see its submitted customer files, versions, missing items and unresolved findings. Open the downloaded files with `/open`. If you accept the listed versions, enter `/confirm`. The receipt records your decision and the outstanding findings. |
@@ -28,6 +30,8 @@
 Use `/help` for the command list. Each delivery is saved under **Downloads\EvoCollab** in your Windows profile, grouped by team, task and version. `/exit` leaves the room. After relaunch, choose **Reopen a group** to return. This checkout's recent group list and imported ZIP folders are under `%LOCALAPPDATA%\EvoCollab\TeamChat`.
 
 When you sign before the next task starts, the new task receives the accepted files and any outstanding review qualifications. You can record a signature after the work clock expires. The original time limit still governs agent work. A file receipt requires at least one submitted customer file. Use `/continue` to record an unsigned outcome if a stopped task produced none.
+
+Feedback editing pauses the internal task and group work clocks. Wall time and the presentation clock continue. A model request already sent may finish while you type. Work resumes on the latest instructions after you send, or from the prior state after you cancel. The pause survives reopening the group. Unsent feedback text belongs to the window where you typed it.
 
 ## PowerShell commands for direct operation
 

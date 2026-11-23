@@ -15,7 +15,7 @@ import unicodedata
 from uuid import uuid4
 
 from .console_bridge import ConsoleBridge, discover_scenarios
-from .console_events import safe_line, web_access_summary
+from .console_events import FolderLine, safe_line, web_access_summary
 from .console_room import Room
 
 
@@ -58,8 +58,19 @@ class Terminal:
     """On Windows, retain the unfinished input when a group message appears."""
     def __init__(self):
         self.windows_console = os.name == "nt" and sys.stdin.isatty() and sys.stdout.isatty()
+        self.links_enabled = sys.stdout.isatty()
+        if self.links_enabled and os.name == "nt":
+            import ctypes
+            import msvcrt
+            from ctypes import wintypes
+            handle = wintypes.HANDLE(msvcrt.get_osfhandle(sys.stdout.fileno()))
+            mode = wintypes.DWORD()
+            kernel = ctypes.windll.kernel32
+            self.links_enabled = bool(kernel.GetConsoleMode(handle, ctypes.byref(mode)) and
+                                      kernel.SetConsoleMode(handle, mode.value | 0x0004))
         self.buffer = ""
         self.prompt = "you> "
+        self.composing = False
         self.cursor = 0
         self.drawn = 0
         self.commands = queue.Queue()
@@ -88,18 +99,28 @@ class Terminal:
         while start and used+width(self.buffer[start-1]) <= budget:
             start -= 1
             used += width(self.buffer[start])
-        left = self.prompt+self.buffer[start:self.cursor]
+        left = self.prompt+self.buffer[start:self.cursor].replace("\n", "↵")
         while end<len(self.buffer) and used+width(self.buffer[end]) <= budget:
             used += width(self.buffer[end])
             end += 1
-        sys.stdout.write(self.prompt+self.buffer[start:end]+"\r"+left)
+        sys.stdout.write(self.prompt+self.buffer[start:end].replace("\n", "↵")+"\r"+left)
         sys.stdout.flush()
         self.drawn = len(self.prompt)+used
 
     def write(self, line):
         self._erase()
-        print(safe_line(str(line)),flush=True)
+        if isinstance(line, FolderLine) and self.links_enabled:
+            print(line.terminal_text(), flush=True)
+        else:
+            print(safe_line(str(line)), flush=True)
         self._draw()
+
+    def feedback_mode(self, enabled):
+        if enabled != self.composing:
+            self._erase()
+            self.composing = enabled
+            self.prompt = "feedback> " if enabled else "you> "
+            self._draw()
 
     def next(self):
         if self.windows_console:
@@ -124,7 +145,7 @@ class Terminal:
                     elif key=="S":
                         self.buffer=self.buffer[:self.cursor]+self.buffer[self.cursor+1:]
                 elif char in {"\r","\n"}:
-                    print(self.prompt+self.buffer)
+                    print(self.prompt+self.buffer.replace("\n", "↵"))
                     value,self.buffer = self.buffer,""
                     self.cursor=0
                     if value:
@@ -137,7 +158,8 @@ class Terminal:
                     self.cursor -= 1
                 elif char == "\x16":
                     text = _clipboard_text().splitlines()
-                    value = "".join(c for c in text[0] if c.isprintable()) if text else ""
+                    lines = text if self.composing else text[:1]
+                    value = "\n".join("".join(c for c in line if c.isprintable()) for line in lines)
                     self.buffer=self.buffer[:self.cursor]+value+self.buffer[self.cursor:]
                     self.cursor+=len(value)
                 elif char in {"\x1b","\x15"}:
@@ -238,6 +260,7 @@ def main():
         eof = False
         while not room.leave:
             room.tick()
+            terminal.feedback_mode(room.editing_feedback)
             command = terminal.next()
             if command is None:
                 eof = True

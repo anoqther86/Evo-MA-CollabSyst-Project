@@ -1,5 +1,6 @@
 """Persistent instructor-defined teams. Actor IDs own their work, grants and experience."""
 from __future__ import annotations
+from contextlib import nullcontext
 
 import hashlib
 import json
@@ -11,8 +12,9 @@ from evo_ma.contracts import Budget, canonical_json
 from evo_ma.runtime.store import atomic_json, safe_id
 from . import native_file_actions, native_work
 from .native_io import WorkspaceFileMissing
+from . import feedback_draft as drafts
 from .model import TrustedModelClient
-from .native_exports import exported_drafts, exported_output, retain_legacy_exports
+from .native_exports import exported_drafts, exported_output, feedback_base, retain_legacy_exports
 from .native_space import NativeSpace, archived_handoff
 from .native_signoff import override_offer
 from .public_files import public_name
@@ -66,6 +68,7 @@ class NativeTeam:
         self.path = self.directory / "session.json"
         self._space = None
         self._client = None
+        self._work_gate = None
         self.ledger_path = self.directory / "model-calls.json"
 
     def create(self, roster, queue, count, seconds, mode, source_mode, revisions, clarifications):
@@ -109,17 +112,67 @@ class NativeTeam:
     def archived_file(self, ref):
         return archived_handoff(self.settings.data_dir, self.session_id, ref)
 
+    def draft_folder(self, run):
+        return self.directory / "updates" / safe_id(run["run_id"])
+
+    def work_time(self, run, now=None):
+        now = time.time() if now is None else now
+        return now - drafts.paused_seconds(drafts.intervals(self.draft_folder(run)), now)
+
+    def pending_instructions(self, run):
+        folder = self.draft_folder(run)
+        applied = set(run.get("update_ids", ()))
+        return [r for r in drafts.updates(folder, drafts.intervals(folder)) if r["id"] not in applied]
+
+    def _workspace_call(self, run, operation, *args, **kwargs):
+        """Opening inputs or publishing a file can launch a slow member process."""
+        gate = self._work_gate
+        with gate.outside() if gate else nullcontext():
+            result = operation(*args, **kwargs)
+        if gate and drafts.active(drafts.intervals(gate.folder)):
+            if gate.decision:
+                run["deferred_decision"] = gate.decision
+            raise drafts.ComposingFeedback
+        return result
+
+    def compose(self, rid, action, draft_id=None, message="", *, base_ref=None):
+        folder = self.directory / "updates" / safe_id(rid)
+        with _locked(folder, wait=True):
+            state = read(self.path)
+            run = state["runs"][-1] if state["runs"] else None
+            if not run or run["run_id"] != rid:
+                raise ValueError("Choose the current task to edit feedback.")
+            rows = drafts.intervals(folder)
+            now = time.time()
+            if action == "begin" and (run["status"] in {"SIGNED","REJECTED","CONTINUED_UNSIGNED","TIMED_OUT"}
+                    or now - drafts.paused_seconds(rows, now) >= (run.get("deadline") or state["deadline"])):
+                raise ValueError("Feedback can be edited while the task is open and has working time remaining.")
+            if base_ref and action != "begin":
+                raise ValueError("Choose a base version when opening the feedback draft.")
+            drafts.change(folder, rows, action, rid, draft_id, message, now, base=feedback_base(run, base_ref))
+        from .native_cli import status
+        return status(self)
+
     def decision(self, s, run, *, private=False):
         def generate(messages, schema):
+            gate = None if private else self._work_gate
+            key = digest([messages, schema]) if gate else None
+            cached = run.pop("deferred_decision", None) if gate else None
+            if cached and cached["key"] == key:
+                gate.decision = cached
+                return cached["content"]
             if s["mode"] == "offline":
                 scripted = run.get("script", [])
                 if not scripted:
                     raise ValueError("Offline decision sequence exhausted")
-                return scripted.pop(0)
+                response = scripted.pop(0)
+                if gate:
+                    gate.decision = {"key":key,"content":response}
+                return response
             if self._client is None:
                 self._client = TrustedModelClient(self.settings, self.ledger_path)
             deadline = run.get("deadline") or s["deadline"]
-            left = 60 if private else deadline - time.time()
+            left = 60 if private else deadline - self.work_time(run)
             if left <= 0:
                 raise TimeoutError("Group deadline reached")
             if not private and run.get("run_id"):
@@ -133,11 +186,18 @@ class NativeTeam:
             if note := run.get("decision_retry"):
                 messages=[*messages,{"role":"user","content":"Correct the previous decision format or work order. "
                           "Keep the original requirement and permissions. Validation feedback: "+note[:800]}]
-            result = self._client.generate_json(messages, schema, Budget(steps_remaining=1, remaining_seconds=left))
+            with gate.outside() if gate else nullcontext():
+                result = self._client.generate_json(messages, schema, Budget(steps_remaining=1, remaining_seconds=left))
+            if gate and drafts.active(drafts.intervals(gate.folder)):
+                if result.ok and isinstance(result.content, dict):
+                    run["deferred_decision"] = {"key":key,"content":result.content}
+                raise drafts.ComposingFeedback
             if not result.ok or not isinstance(result.content, dict):
                 raise ValueError("Model did not return a valid decision: " + str(result.error))
-            if not private and time.time() >= deadline:
+            if not private and self.work_time(run) >= deadline:
                 raise TimeoutError("Group deadline reached during model decision")
+            if gate:
+                gate.decision = {"key":key,"content":result.content}
             return result.content
         return generate
 
@@ -151,16 +211,19 @@ class NativeTeam:
         base["status"] = "CREATED"
         base["tasks_started"] = len(s["runs"])
         base["api_calls"] = len(read(self.ledger_path)["calls"]) if self.ledger_path.exists() else 0
-        base["remaining_seconds"] = max(0, round(s["deadline"] - time.time(), 1)) if s["deadline"] else s["seconds"]
+        base["remaining_seconds"] = s["seconds"]
         if history:
             base["runs"] = [self.public_run(r, group_deadline=s["deadline"], source_mode=s["source_mode"]) for r in s["runs"]]
         if s["runs"]:
             current=s["runs"][-1]
             base.update(self.public_run(current, group_deadline=s["deadline"], source_mode=s["source_mode"]))
             base["partial_id"]=digest([current["run_id"],current["staged_files"]])
-            base["elapsed_seconds"]=round((current.get("closed_at") or time.time())-current["started_at"],1)
-            if current.get("deadline"):
-                base["remaining_seconds"]=min(base["remaining_seconds"],max(0,round(current["deadline"]-time.time(),1)))
+            work_now = self.work_time(current)
+            base["wall_elapsed_seconds"] = round((current.get("closed_at") or time.time()) - current["started_at"], 1)
+            base["elapsed_seconds"]=round(self.work_time(current,current.get("closed_at"))-current["started_at"],1)
+            base["remaining_seconds"]=max(0,round(min(current.get("deadline") or s["deadline"],s["deadline"])-work_now,1))
+            if base.get("feedback_draft"):
+                base["waiting_for"]="requester"
             if base["status"] in {"WAITING_HUMAN","AWAITING_HUMAN"}:
                 base["waiting_for"]="requester"
             elif base["status"] == "PLANNING":
@@ -172,12 +235,24 @@ class NativeTeam:
     def public_run(self, run, *, group_deadline=None, source_mode="local_only"):
         result = {k:run[k] for k in ("run_id","task_number","goal","status","requirements","deliverables",
                                    "reviews","delivery","question","events","error","staged_files","closed_at","signed_at") if k in run}
-        visible = {*native_work.Order.model_fields, "status", "files", "summary", "pending_outputs"}
-        result["orders"] = [{k:v for k,v in order.items() if k in visible} for order in run["orders"]]
+        visible = {*native_work.Order.model_fields, "status", "files", "summary", "pending_outputs", "baseline"}
+        result["orders"] = []
+        for order in run["orders"]:
+            public = {k:v for k,v in order.items() if k in visible}
+            public["exports"] = [ref for observation in order.get("observations", ())
+                                 if (ref := exported_output(order, observation))]
+            result["orders"].append(public)
         result["exported_files"] = exported_drafts(run)
         result["task_source_mode"] = effective_source_mode(source_mode, run)
         deadline = run.get("deadline") or group_deadline
-        offer = self._signoff_offer(run, deadline, time.time())
+        now = time.time()
+        intervals = drafts.intervals(self.draft_folder(run))
+        active = drafts.active(intervals)
+        result["feedback_clock_revision"] = 2*len(intervals) - bool(active)
+        if active:
+            result.update(status="COMPOSING_FEEDBACK", resume_status=run["status"], feedback_draft=active)
+            return result
+        offer = self._signoff_offer(run, deadline, now - drafts.paused_seconds(intervals, now))
         if offer:
             result["human_override_offer"] = offer
         return result
@@ -185,13 +260,8 @@ class NativeTeam:
     def _signoff_offer(self, run, deadline, now):
         # Only task updates explicitly shared with the team enter this queue.
         # Read them for disclosure; applying them here could reopen archived work.
-        def pending_updates():
-            folder = self.directory / "updates" / safe_id(run["run_id"])
-            applied = set(run.get("update_ids", []))
-            for path in sorted(folder.glob("*.json")):
-                if path.stem not in applied:
-                    yield read(path)
-        return override_offer(run, late=bool(deadline and now >= deadline), pending_updates=pending_updates())
+        return override_offer(run, late=bool(deadline and now >= deadline),
+                              pending_updates=self.pending_instructions(run))
 
     def start(self, *, goal=None, materials=None, script=None, run_id=None, timeout_seconds=None, learn_memory=True,
               delegate_routine=False, no_web_search=False):
@@ -219,7 +289,10 @@ class NativeTeam:
                 raise ValueError("Assignment time must be positive")
             if s["deadline"] is None:
                 s["deadline"] = now + s["seconds"]
-            elif now >= s["deadline"]:
+            elif runs:
+                # Fold the completed task's frozen intervals into the next task's wall-clock deadline.
+                s["deadline"] += drafts.paused_seconds(drafts.intervals(self.draft_folder(runs[-1])), now)
+            if now >= s["deadline"]:
                 raise ValueError("The group deadline has expired")
             space = self.space(s)
             refs = [space.supply(name, body) for name, body in (materials or {}).items()]
@@ -272,27 +345,32 @@ class NativeTeam:
         return True
 
     def _updates(self, s, run):
-        folder = self.directory / "updates" / run["run_id"]
         changed = False
         replan = False
-        for path in sorted(folder.glob("*.json"), key=lambda p:p.stat().st_mtime_ns):
-            row = read(path)
-            if row["id"] in run.get("update_ids", []):
-                continue
+        bases = dict(run.get("feedback_bases", {}))
+        for row in self.pending_instructions(run):
+            run.pop("deferred_decision", None)
             run.setdefault("update_ids", []).append(row["id"])
             changed = True
             if restricted_sources(row["message"]):
                 run["task_source_mode"] = "local_only"
             if row.get("member_scope") and not replan:
                 from .native_private import apply_local
-                if apply_local(s,run,row):
+                if apply_local(s,run,row, now=self.work_time(run)):
                     continue
-            run["requirements"].append(row["message"])
-            log(run,"requester_update_received_by_leader", actor=s["leader_id"], message=row["message"])
+            detail = {}
+            message = row["message"]
+            if base := row.get("base"):
+                bases[base["name"]] = base
+                detail["base"] = base
+                message = f"Requester selected {base['name']} v{base['version']} by {base['owner']} as the base version: {message}"
+            run["requirements"].append(message)
+            log(run,"requester_update_received_by_leader", actor=s["leader_id"], message=message, **detail)
             replan = True
         if replan:
             retain_legacy_exports(run)
-            run["prior_work"] = list(run["staged_files"])
+            run["feedback_bases"] = bases
+            run["prior_work"] = [ref for ref in run["staged_files"] if ref["name"] not in bases] + list(bases.values())
             run["orders"],run["reviews"],run["deliverables"] = [],[],[]
             run.pop("delivery", None)
             run.pop("question", None)
@@ -303,12 +381,13 @@ class NativeTeam:
             atomic_json(self.path,s)
         return changed
 
-    def update(self, rid, message, ident=None, *, member_scope=None):
+    def update(self, rid, message, ident=None, *, member_scope=None, base_ref=None):
         s = read(self.path)
         if not s["runs"] or s["runs"][-1]["run_id"] != rid or not message.strip():
             raise ValueError("Choose the active run and a nonempty update")
         folder = self.directory / "updates" / safe_id(rid)
-        default_key = digest([message, member_scope]) if member_scope else digest(message)
+        default_key = digest([message, member_scope, base_ref]) if base_ref else (
+            digest([message, member_scope]) if member_scope else digest(message))
         key = safe_id(ident or default_key)
         # Serialize with signing so an accepted update cannot arrive behind a signed receipt.
         with _locked(folder, wait=True):
@@ -316,12 +395,16 @@ class NativeTeam:
             if run["run_id"] != rid or run["status"] in {"SIGNED","CONTINUED_UNSIGNED","TIMED_OUT","REJECTED"}:
                 raise ValueError("Task is closed")
             path = folder / (key+".json")
+            base = feedback_base(run, base_ref)
             if path.exists():
                 existing=read(path)
-                if existing["message"]!=message or existing.get("member_scope")!=member_scope:
+                if existing["message"]!=message or existing.get("member_scope")!=member_scope or existing.get("base")!=base:
                     raise ValueError("Update ID already used for different instructions")
             if not path.exists():
-                atomic_json(path, {"id":key,"message":message,"time":time.time(),"member_scope":member_scope})
+                row = {"id":key,"message":message,"time":time.time(),"member_scope":member_scope}
+                if base:
+                    row["base"] = base
+                atomic_json(path, row)
         return {"status":"QUEUED","run_id":rid,"update_id":key,"recipient":member_scope["actor_id"] if member_scope else s["leader_id"]}
 
     def question(self, s, run, actor, message, phase):
@@ -341,7 +424,9 @@ class NativeTeam:
             q=run.get("question") or {}
             if run["status"]!="WAITING_HUMAN" or q.get("request_id")!=request:
                 raise ValueError("No matching pending question")
-            if time.time() >= (run.get("deadline") or s["deadline"]):
+            if drafts.active(drafts.intervals(self.draft_folder(run))):
+                raise ValueError("Submit or cancel the open feedback draft before answering.")
+            if self.work_time(run) >= (run.get("deadline") or s["deadline"]):
                 run["status"]="TIMED_OUT"
             elif explain:
                 result=self.decision(s,run)([{"role":"system","content":self.actor(s,q["actor"])["instructions"]},
@@ -364,19 +449,21 @@ class NativeTeam:
 
     def _inputs(self, run, order=None):
         refs = list(run["materials"])
+        pinned = run.get("feedback_bases", {})
+        earlier = [r for r in run["prior"] if r["name"] not in pinned] + run.get("prior_work", [])
         if order is None:
-            refs += run["prior"] + run.get("prior_work",[])
+            refs += earlier
         else:
             current = []
             for dep in order["depends_on"]:
                 current.extend(by_id(run["orders"],dep).get("files",[]))
-            refs += [r for r in run["prior"] + run.get("prior_work",[]) if r["name"] not in
+            refs += [r for r in earlier if r["name"] not in
                      {x["name"] for x in current + order.get("baseline",[])}]
             refs += current + order.get("baseline",[])
         return list({(r["artifact_id"],r["version"]):r for r in refs}.values())
 
     def _step(self, s, run):
-        space = self.space(s)
+        space = self._workspace_call(run, self.space, s)
         catalog = space.catalog()
         if effective_source_mode(s["source_mode"], run) == "local_only":
             catalog = [tool for tool in catalog if not tool.startswith("search.")]
@@ -386,7 +473,7 @@ class NativeTeam:
         if run.get("prior_signoff"):
             feedback += "\nPrior files were accepted directly by the requester. Preserve these limitations when reusing them: "+canonical_json(run["prior_signoff"])
         if run["status"] == "PLANNING":
-            inputs = space.open_files(lead["actor_id"], self._inputs(run), grants=["files.read"])
+            inputs = self._workspace_call(run, space.open_files, lead["actor_id"], self._inputs(run), grants=["files.read"])
             p = checked(native_work.plan,decide,actor=lead,roster=s["actors"],goal=run["goal"],tools=catalog,
                 inputs=inputs,feedback=feedback,memories=s["memories"].get(lead["actor_id"],[]))
             if self._updates(s,run):
@@ -396,7 +483,8 @@ class NativeTeam:
             run["orders"]=[{**o,"status":"queued","files":[],"observations":[]} for o in p["orders"]]
             run["deliverables"]=p["deliverables"]
             run["status"]="WORKING"
-            log(run,"leader_issued_plan", actor=lead["actor_id"], orders=[o["id"] for o in p["orders"]])
+            log(run,"leader_issued_plan", actor=lead["actor_id"], orders=[o["id"] for o in p["orders"]],
+                deliverables=p["deliverables"])
             return
         order=next((o for o in run["orders"] if o["status"]!="done"),None)
         if order is None:
@@ -405,7 +493,7 @@ class NativeTeam:
             raise ValueError("Order prerequisites have not been submitted")
         ident=order["actor_id"]
         refs=self._inputs(run,order)
-        inputs=space.open_files(ident,refs,grants=order["tools"]) if refs else []
+        inputs=self._workspace_call(run, space.open_files, ident,refs,grants=order["tools"]) if refs else []
         targets=[r for dep in order["depends_on"] for r in by_id(run["orders"],dep)["files"]
                  if r["name"] in run["deliverables"]] if order["capability"]=="review" else []
         if order["capability"]=="review" and not targets:
@@ -439,8 +527,10 @@ class NativeTeam:
                     snapshot[r["name"]]=r
             tool, args = action["tool"], action["arguments"]
             try:
-                result = native_file_actions.execute(space,ident,tool,args,assignment["tools"],snapshot,order["observations"],
-                                                     max(1,min(30,(run.get("deadline") or s["deadline"])-time.time())))
+                timeout = max(1,min(30,(run.get("deadline") or s["deadline"])-self.work_time(run)))
+                with self._work_gate.outside() if self._work_gate else nullcontext():
+                    result = native_file_actions.execute(space,ident,tool,args,assignment["tools"],snapshot,
+                                                         order["observations"],timeout)
             except WorkspaceFileMissing as exc:
                 if tool not in {"files.read","artifacts.export"}:
                     raise
@@ -458,11 +548,14 @@ class NativeTeam:
         if action["kind"]=="submit":
             by_name={r["name"]:r for r in order.get("baseline",[])}
             for f in action["files"]:
-                by_name[f["name"]]=space.publish(ident,f["name"],f["text"],grants=order["tools"])
+                by_name[f["name"]]=self._workspace_call(run, space.publish, ident,f["name"],f["text"],grants=order["tools"])
             files=[by_name[name] for name in order["outputs"]]
             order.update(files=files,status="done",summary=action["summary"])
             order.pop("pending_outputs",None)
             run["staged_files"].extend(r for r in files if r not in run["staged_files"])
+            for ref in files:
+                if ref["name"] in run.get("feedback_bases", {}):
+                    run["feedback_bases"][ref["name"]] = ref
             log(run,"author_submitted",actor=ident,order=order["id"],files=files)
             return
         if action["kind"]!="review":
@@ -533,7 +626,7 @@ class NativeTeam:
         if not refs:
             raise ValueError("No customer product was submitted")
         lead=self.actor(s,s["leader_id"])
-        files=self.space(s).open_files(lead["actor_id"],refs,grants=["files.read"])
+        files=self._workspace_call(run, self.space(s).open_files, lead["actor_id"],refs,grants=["files.read"])
         result=checked(self.decision(s,run),[{"role":"system","content":lead["instructions"]},
             {"role":"user","content":{"duty":"As team leader, inspect the requested outputs and exact independent decisions. "
                 "Return deliver only if complete. To return a file, name it exactly and provide an actionable correction.",
@@ -565,46 +658,74 @@ class NativeTeam:
             if not s["runs"]:
                 raise ValueError("Start a task first")
             run=s["runs"][-1]
-            self._updates(s,run)
-            if (run["status"] == "BLOCKED" and run.get("error") ==
-                    "No bounded regular file with this name exists in the actor workspace."):
-                # Older workers recorded only 'tool', without its name, path, or receipt.
-                previous = next((event for event in reversed(run["events"]) if event["event"] == "member_action"), {})
-                current = next((o for o in run["orders"] if o["status"] != "done"), None)
-                if (current and previous.get("order") == current["id"] and previous.get("action") == "tool"
-                        and not current.get("legacy_file_retry")):
-                    current["legacy_file_retry"] = True
-                    current["feedback"] = (current.get("feedback","") +
-                        "\nThe previous file action failed; its path was not recorded. Check opened_files and "
-                        "file_access before proceeding. Create commissioned output with submit or write its contents first.")
-                    log(run,"legacy_file_action_retry",actor=current["actor_id"],order=current["id"])
-                    run.pop("error")
-                    run["status"] = "WORKING"
-            if run["status"] == "BLOCKED" and run.get("error","").startswith("Tool files.read unavailable"):
-                waiting = next((o for o in run["orders"] if o["status"]!="done"),None)
-                if waiting and self._authorize_revision_input(run,waiting):
-                    run.pop("error",None)
-                    run["status"]="WORKING"
-            while run["status"] in {"PLANNING","WORKING"}:
+            with drafts.WorkGate(self.draft_folder(run)) as gate:
+                if drafts.active(drafts.intervals(gate.folder)):
+                    return self.view(s)
+                self._work_gate = gate
                 try:
-                    if time.time()>=(run.get("deadline") or s["deadline"]):
-                        raise TimeoutError("Group deadline reached")
-                    self._step(s,run)
-                    run.pop("decision_retry",None)
-                except TimeoutError as exc:
-                    run.update(status="TIMED_OUT",error=str(exc))
-                except ModelDecisionError as exc:
-                    if (s["mode"]=="live" and not run.get("decision_retry") and
-                            time.time() < (run.get("deadline") or s["deadline"])):
-                        run["decision_retry"]=str(exc)
-                        log(run,"decision_correction_requested",reason=str(exc))
-                    else:
-                        run.update(status="BLOCKED",error=str(exc))
-                except (ValueError, RuntimeError, OSError) as exc:
-                    # Keep the last submitted bytes recoverable if a procedure or service fails.
-                    run.update(status="BLOCKED",error=str(exc))
+                    return self._drive(s, run, gate)
+                finally:
+                    self._work_gate = None
+
+    def _drive(self, s, run, gate):
+        self._updates(s,run)
+        if (run["status"] == "BLOCKED" and run.get("error") ==
+                "No bounded regular file with this name exists in the actor workspace."):
+            # Older workers recorded only 'tool', without its name, path, or receipt.
+            previous = next((event for event in reversed(run["events"]) if event["event"] == "member_action"), {})
+            current = next((o for o in run["orders"] if o["status"] != "done"), None)
+            if (current and previous.get("order") == current["id"] and previous.get("action") == "tool"
+                    and not current.get("legacy_file_retry")):
+                current["legacy_file_retry"] = True
+                current["feedback"] = (current.get("feedback","") +
+                    "\nThe previous file action failed; its path was not recorded. Check opened_files and "
+                    "file_access before proceeding. Create commissioned output with submit or write its contents first.")
+                log(run,"legacy_file_action_retry",actor=current["actor_id"],order=current["id"])
+                run.pop("error")
+                run["status"] = "WORKING"
+        if run["status"] == "BLOCKED" and run.get("error","").startswith("Tool files.read unavailable"):
+            waiting = next((o for o in run["orders"] if o["status"]!="done"),None)
+            if waiting and self._authorize_revision_input(run,waiting):
+                run.pop("error",None)
+                run["status"]="WORKING"
+        while run["status"] in {"PLANNING","WORKING"}:
+            gate.decision = None
+            if drafts.active(drafts.intervals(gate.folder)):
+                break
+            self._updates(s,run)
+            try:
+                if self.work_time(run)>=(run.get("deadline") or s["deadline"]):
+                    raise TimeoutError("Group deadline reached")
+                self._step(s,run)
+                run.pop("decision_retry",None)
+            except drafts.ComposingFeedback:
                 atomic_json(self.path,s)
-            return self.view(s)
+                break
+            except TimeoutError as exc:
+                if drafts.active(drafts.intervals(gate.folder)):
+                    break
+                if self._updates(s,run):
+                    continue
+                run.update(status="TIMED_OUT",error=str(exc))
+            except ModelDecisionError as exc:
+                if (s["mode"]=="live" and not run.get("decision_retry") and
+                        self.work_time(run) < (run.get("deadline") or s["deadline"])):
+                    run["decision_retry"]=str(exc)
+                    log(run,"decision_correction_requested",reason=str(exc))
+                else:
+                    run.update(status="BLOCKED",error=str(exc))
+            except (ValueError, RuntimeError, OSError) as exc:
+                if drafts.active(drafts.intervals(gate.folder)):
+                    break
+                if self._updates(s,run):
+                    continue
+                # Keep the last submitted bytes recoverable if a procedure or service fails.
+                run.update(status="BLOCKED",error=str(exc))
+            atomic_json(self.path,s)
+            # Let queued requester commands acquire the gate between member actions.
+            with gate.outside():
+                pass
+        return self.view(s)
 
     def review_delivery(self,rid,delivery_id,decision,feedback="",target=None):
         with _locked(self.directory):
@@ -615,12 +736,14 @@ class NativeTeam:
             if run["run_id"]!=rid:
                 raise ValueError("Stale assignment")
             with _locked(self.directory/"updates"/safe_id(rid),wait=True):
+                if drafts.active(drafts.intervals(self.draft_folder(run))):
+                    raise ValueError("Submit or cancel the feedback draft before a delivery decision.")
                 if self._updates(s,run):
                     raise ValueError("New requester instructions were received. Resume the group before signing.")
                 packet=run.get("delivery") or {}
                 partial=digest([rid,run["staged_files"]])
                 partial_action = delivery_id == partial and not packet and bool(run["staged_files"])
-                late=time.time()>=(run.get("deadline") or s["deadline"])
+                late=self.work_time(run)>=(run.get("deadline") or s["deadline"])
                 if run["status"] in {"SIGNED","CONTINUED_UNSIGNED"} or (run["status"]=="REJECTED" and decision!="continue-unsigned"):
                     raise ValueError("Task already closed")
                 if decision=="continue-unsigned" and delivery_id in {partial,packet.get("delivery_id")}:
@@ -689,8 +812,10 @@ class NativeTeam:
             folder = self.directory / "updates" / safe_id(rid)
             with _locked(folder, wait=True):
                 signed_at = time.time()
+                if drafts.active(drafts.intervals(folder)):
+                    raise ValueError("Submit or cancel the feedback draft before signing.")
                 deadline = run.get("deadline") or s["deadline"]
-                offer = self._signoff_offer(run, deadline, signed_at)
+                offer = self._signoff_offer(run, deadline, self.work_time(run, signed_at))
                 if not offer or offer["delivery_id"] != delivery_id:
                     raise ValueError("Choose the exact current human sign-off offer with at least one submitted customer file.")
                 for ref in offer["files"]:
