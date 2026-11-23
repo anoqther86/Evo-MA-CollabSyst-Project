@@ -33,6 +33,10 @@ class Order(Record):
     depends_on: list[Text]
     tools: list[Text]
     outputs: list[Text]
+    public_evidence_order: str = Field(default="", description=(
+        "For a decision that needs facts from public pages, give the ID of this order if it will open "
+        "the pages, or the preceding producer whose file will supply the facts. Use an empty string "
+        "when the prompt, supplied materials or requester information suffice."))
     required_checks: list[Literal["code.run", "code.test"]] = Field(default_factory=list)
 
 
@@ -71,7 +75,7 @@ def _dispatch_outline(raw):
         if not isinstance(order, dict):
             outline["partial"] = True
             continue
-        row = {k:order[k] for k in ("id", "actor_id", "capability")
+        row = {k:order[k] for k in ("id", "actor_id", "capability", "public_evidence_order")
                if isinstance(order.get(k), str) and order[k].isprintable() and len(order[k].encode()) <= 128}
         for key in ("outputs", "depends_on", "tools", "required_checks"):
             if key in order:
@@ -121,6 +125,8 @@ class Review(Record):
 class Ask(Record):
     kind: Literal["ask"]
     question: Text
+    need: Literal["requester", "public_evidence"] = Field(
+        default="requester", description="Who can resolve this gap: the requester or a team member checking a public source.")
 
 
 class Tool(Record):
@@ -247,6 +253,17 @@ def validate_plan(raw, roster, tools, *, supplied=False):
             raise ValueError(f"{order.id}: grant files.read to consume the supplied inputs.")
         if order.required_checks and (order.capability != "review" or set(order.required_checks) - grants):
             raise ValueError(f"{order.id}: required checks must be granted to this independent review order.")
+        source = order.public_evidence_order
+        if source == order.id and "search.fetch" not in grants:
+            raise ValueError(f"{order.id}: this order is to open public evidence but lacks search.fetch. "
+                             "Use an authorized lookup order before this decision or use the supplied materials.")
+        if source and source != order.id:
+            producer = previous.get(source)
+            if (producer is None or source not in order.depends_on or not producer.outputs or
+                    not (producer.public_evidence_order or "search.fetch" in producer.tools)):
+                raise ValueError(f"{order.id}: public evidence from {source} must arrive before this decision. "
+                                 "Directly depend on an earlier producer that can open the source or hand on its "
+                                 "evidence. If later investigation needs the decision first, split off an initial lookup.")
         outputs = _names(order.outputs)
         if order.capability == "review":
             if outputs or grants & PUBLISH:
@@ -298,7 +315,13 @@ def _lookup_instructions(tools, *, planning=False):
         if planning:
             return ("When an unresolved fact can be checked publicly, dispatch the member responsible "
                     "for gathering it with search.query and search.fetch before asking the requester "
-                    "to find it. For tasks fully specified by their prompt, omit unnecessary lookup.")
+                    "to find it. If a selection or recommendation requires a real candidate, arrange the "
+                    "initial discovery of documented candidates before the selection. The decision owner may "
+                    "open the sources directly or read an earlier member's evidence file. Later in-depth "
+                    "investigation can depend on that selection. Set public_evidence_order on the orders "
+                    "that source or use those facts and add the corresponding direct handoffs. "
+                    "Reserve requester questions for decisions they need to make or information the team "
+                    "cannot obtain. For tasks fully specified by their prompt, omit unnecessary lookup.")
         return ("To verify missing public facts, call search.query with query, then search.fetch "
                 "with a returned source_id, or search.fetch with a known public url. Use only "
                 "relevant public search terms; keep private content out of queries.")
@@ -321,6 +344,9 @@ def plan(decide, *, actor, roster, goal, tools, inputs=(), feedback="", memories
     shape["properties"]["capability"]["enum"] = ["produce", "review"]
     shape["properties"]["activity"].pop("default", None)
     shape["required"].append("activity")
+    if "search.fetch" in tools:
+        shape["properties"]["public_evidence_order"].pop("default", None)
+        shape["required"].append("public_evidence_order")
     raw = _decide(decide, PLANNING + "\n" + _lookup_instructions(tools, planning=True), packet, schema)
     try:
         return validate_plan(raw, roster, tools, supplied=bool(inputs))
@@ -363,7 +389,8 @@ def _action_schema(allowed):
     return {"title":"ClassroomWorkAction", "oneOf":schemas, "$defs":definitions}
 
 
-def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), observations=(), review_targets=()):
+def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), observations=(), review_targets=(),
+            team_tools=None):
     order = Order.model_validate(order)
     if not order.activity:
         order.activity = order.goal
@@ -376,6 +403,8 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
               "opened_files":list(opened.values()), "current_feedback":feedback,
               "your_experience":memories, "tool_observations":observations, "shared_practices":PRACTICES,
               "source_access":_source_access(order.tools)}
+    team_access = _source_access(order.tools if team_tools is None else team_tools)
+    packet["team_source_access"] = team_access
     drafts = written_drafts(observations)
     packet["file_access"] = {"opened_inputs":sorted({name for name, _ in opened}),
                              "drafts_written_on_this_order":sorted(drafts),
@@ -412,7 +441,20 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
                     "Perform the named activity. Draw on any relevant shared practice or your own verified "
                     "experience. The response contract controls what you return. Return one action. "
                     "Submit actual file bodies; a tool action returns control for inspection of its real result.")
-    raw = _decide(decide, instructions + "\n" + _lookup_instructions(order.tools), packet, _action_schema(allowed))
+    schema = _action_schema(allowed)
+    if all(team_access.values()) and not all(packet["source_access"].values()):
+        lookup = ("This work order has limited lookup grants, but the team can search and open public sources. "
+                  "Use the supplied evidence when sufficient. If an essential public fact is still missing, "
+                  "return kind=ask, need=public_evidence and describe what a teammate must verify. "
+                  "Search only for public information: omit private customer data. Use need=requester for "
+                  "their preferences, permissions or nonpublic facts only they can supply. "
+                  "For tasks requiring real events or facts, use verified findings or report the gap; "
+                  "do not substitute an illustrative example.")
+        ask_schema = next(s for s in schema["oneOf"] if s["title"] == "Ask")
+        ask_schema["required"].append("need")
+    else:
+        lookup = _lookup_instructions(order.tools)
+    raw = _decide(decide, instructions + "\n" + lookup, packet, schema)
     kind = raw.get("kind") if isinstance(raw, dict) else None
     if not isinstance(kind, str) or kind not in allowed:
         raise ValueError("Choose an action authorized on this work order.")

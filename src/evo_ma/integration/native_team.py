@@ -55,6 +55,24 @@ def text_schema(title, fields):
             "additionalProperties":False}
 
 
+def lookup_handoff(order):
+    """Only page bodies actually opened by this member become source material."""
+    sections = []
+    attempted = False
+    for observation in order["observations"]:
+        if observation["tool"] not in {"search.query", "search.fetch"}:
+            continue
+        attempted = True
+        result = observation["result"]
+        if (observation["tool"] == "search.fetch" and result.get("ok") and result.get("body_fetched")
+                and result.get("url") and result.get("text", "").strip()):
+            sections.append(result["url"] + "\n" + result["text"][:3000])
+    if sections:
+        return "Opened page excerpts. Check their relevance to the question before citing them.\n\n" + "\n\n".join(sections)
+    reason = "Lookup yielded no readable page." if attempted else "No page was looked up."
+    return reason + " No public fact has been verified for this request."
+
+
 class ModelDecisionError(ValueError):
     """A decision failed validation before the host dispatched any action."""
 
@@ -486,6 +504,40 @@ class NativeTeam:
             refs += current + order.get("baseline",[])
         return list({(r["artifact_id"],r["version"]):r for r in refs}.values())
 
+    def _assign_lookup(self, s, run, order):
+        question = order["lookup_request"]
+        actor = next((candidate["actor_id"] for candidate in run["orders"]
+                      if candidate["actor_id"] != order["actor_id"] and candidate["capability"] != "review"
+                      and {"search.query", "search.fetch"}.issubset(candidate["tools"])), None)
+        if not actor:
+            members = [row for row in s["actors"] if row["actor_id"] != order["actor_id"]]
+            selected = self.decision(s, run)([
+                {"role":"system", "content":self.actor(s, s["leader_id"])["instructions"]},
+                {"role":"user", "content":{"duty":"Choose a member to gather public evidence before the waiting decision.",
+                                          "question":question, "members":members, "task":run["goal"]}}],
+                text_schema("AssignPublicLookup", {"actor_id":{"enum":[r["actor_id"] for r in members]}}))
+            if self._updates(s,run):
+                return
+            actor = selected.get("actor_id")
+            if actor not in {r["actor_id"] for r in members}:
+                return self.question(s, run, order["actor_id"], order.pop("lookup_request"), "WORKING")
+        ident = "lookup-" + uuid4().hex
+        name = ident + ".md"
+        order.pop("lookup_request")
+        order["public_evidence_order"] = ident
+        order["depends_on"].append(ident)
+        if "files.read" not in order["tools"]:
+            order["tools"].append("files.read")
+        helper = {"id":ident, "actor_id":actor, "capability":"produce", "activity":"Find public evidence",
+                  "goal":"Find public evidence for this team question: "+question,
+                  "acceptance":["Search and open relevant public pages. Submit the evidence file with source URLs "
+                                "and relevant text, or report that no relevant source could be opened."],
+                  "depends_on":[], "tools":["files.read","files.write","artifacts.export","search.query","search.fetch"],
+                  "outputs":[name], "public_evidence_order":ident, "lookup_for":order["id"], "files":[],
+                  "observations":[], "status":"queued"}
+        run["orders"].insert(run["orders"].index(order), helper)
+        log(run, "public_lookup_assigned", actor=s["leader_id"], collector=actor, order=ident, consumer=order["id"])
+
     def _step(self, s, run):
         space = self._workspace_call(run, self.space, s)
         catalog = space.catalog()
@@ -513,15 +565,20 @@ class NativeTeam:
         order=next((o for o in run["orders"] if o["status"]!="done"),None)
         if order is None:
             return self._release(s,run)
+        if order.get("lookup_request"):
+            if {"search.query", "search.fetch"}.issubset(catalog):
+                return self._assign_lookup(s, run, order)
+            return self.question(s, run, order["actor_id"], order.pop("lookup_request"), "WORKING")
         if any(by_id(run["orders"],dep)["status"]!="done" for dep in order["depends_on"]):
             raise ValueError("Order prerequisites have not been submitted")
         ident=order["actor_id"]
         refs=self._inputs(run,order)
         inputs=self._workspace_call(run, space.open_files, ident,refs,grants=order["tools"]) if refs else []
-        targets=[r for dep in order["depends_on"] for r in by_id(run["orders"],dep)["files"]
-                 if r["name"] in run["deliverables"]] if order["capability"]=="review" else []
+        target_orders = [by_id(run["orders"], dep) for dep in order["depends_on"]] if order["capability"] == "review" else []
+        target_orders = [producer for producer in target_orders if producer.get("lookup_for") != order["id"]]
+        targets=[r for producer in target_orders for r in producer["files"] if r["name"] in run["deliverables"]]
         if order["capability"]=="review" and not targets:
-            targets=[r for dep in order["depends_on"] for r in by_id(run["orders"],dep)["files"]]
+            targets=[r for producer in target_orders for r in producer["files"]]
         if any(r["owner"] == ident for r in targets):
             raise ValueError("A producer cannot certify their own file")
         memories=s["memories"].get(ident,[])
@@ -531,14 +588,29 @@ class NativeTeam:
             assignment["outputs"] = order["pending_outputs"]
         action=checked(native_work.perform,decide,actor=self.actor(s,ident),order=assignment,goal=run["goal"],inputs=inputs,
             feedback=feedback+"\n"+order.get("feedback",""),memories=memories,
-            observations=order["observations"],review_targets=targets)
+            observations=order["observations"],review_targets=targets,team_tools=catalog)
         if self._updates(s,run):
             return
         log(run,"member_action",actor=ident,order=order["id"],capability=order["capability"],action=action["kind"],
             activity=order.get("activity") or order["goal"],
             memory_sources=[m["source"] for m in memories],opened=[r["sha256"] for r in refs])
         if action["kind"]=="ask":
+            lookup = {"search.query", "search.fetch"}
+            if (action.get("need") == "public_evidence" and lookup.issubset(catalog)
+                    and not lookup.issubset(assignment["tools"]) and not order.get("lookup_attempted")):
+                order.update(lookup_request=action["question"], lookup_attempted=True)
+                return
             return self.question(s,run,ident,action["question"],"WORKING")
+        if order.get("lookup_for") and (action["kind"] == "submit" or action.get("tool") in native_work.PUBLISH):
+            if not order["observations"] and not order.get("lookup_reminded"):
+                order["feedback"] = "Search for evidence and open a public page before returning the evidence handoff."
+                order["lookup_reminded"] = True
+                return
+            body = lookup_handoff(order)
+            if action["kind"] == "submit":
+                action["files"] = [{"name":order["outputs"][0], "text":body}]
+            elif action["tool"] == "files.write":
+                action["arguments"]["text"] = body
         if action["kind"]=="tool":
             if len(order["observations"])>=10:
                 last = order["observations"][-1]["result"]

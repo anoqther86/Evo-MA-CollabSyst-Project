@@ -117,3 +117,28 @@ def test_public_evidence_job_can_receive_both_lookup_tools_without_attachments()
     opened = native_work.perform(decide, **worker_args, observations=[
         {"tool":query["tool"], "result":{"ok":True,"sources":[{"source_id":"gallery"}]}}])
     assert opened["tool"] == "search.fetch" and opened["arguments"] == {"source_id":"gallery"}
+
+
+@pytest.mark.parametrize("need", ["requester","public_evidence","try_ungranted_tool"])
+def test_member_distinguishes_team_lookup_from_its_own_grants(need):
+    own_tools = ["files.write","artifacts.export"]
+    order = {"id":"decide","actor_id":"chair","goal":"Choose a venue.","capability":"produce",
+             "acceptance":["Identify a verified accessible entrance."],"tools":own_tools,
+             "depends_on":[],"outputs":["directions.txt"]}
+    def decide(messages, schema):
+        packet = json.loads(messages[-1]["content"])
+        assert not packet["source_access"]["can_search_public_web"]
+        assert all(packet["team_source_access"].values())
+        assert "need" in next(option for option in schema["oneOf"] if option["title"] == "Ask")["required"]
+        if need == "try_ungranted_tool":
+            return {"kind":"tool","tool":"search.query","arguments":{"query":"entrance"}}
+        question = ("What is your preferred venue?" if need == "requester" else
+                    "Which public entrance has step-free access?")
+        return {"kind":"ask","need":need,"question":question}
+    kwargs = dict(actor={"actor_id":"chair","instructions":"Coordinate the visit."}, order=order,
+                  goal="Organize a visit.", team_tools=[*own_tools,"search.query","search.fetch"])
+    if need == "try_ungranted_tool":
+        with pytest.raises(ValueError, match="outside this order"):
+            native_work.perform(decide, **kwargs)
+    else:
+        assert native_work.perform(decide, **kwargs)["need"] == need

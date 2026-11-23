@@ -186,7 +186,12 @@ def debug_lines(state):
     lines.append(f"Group {safe_line(state.get('session_id', ''))} · {state.get('api_calls', 0)} model calls")
     for order in state.get("orders", []):
         label = safe_line(order.get("activity") or order.get("goal") or order["id"])[:140]
-        lines.append(f"{_member(state, order['actor_id'])} · {label} · {safe_line(order['status'])}")
+        access = ""
+        if state.get("source_mode") == "web" and state.get("task_source_mode") != "local_only" and "tools" in order:
+            tools = order["tools"]
+            actions = [label for tool, label in (("search.query", "search"), ("search.fetch", "open pages")) if tool in tools]
+            access = " · web: " + (", ".join(actions) if actions else "no lookup on this order")
+        lines.append(f"{_member(state, order['actor_id'])} · {label} · {safe_line(order['status'])}{access}")
     if state.get("error"):
         # Validation errors may include entire message bodies in the following lines.
         error = str(state["error"]).splitlines()[0].split("[input_value=", 1)[0]
