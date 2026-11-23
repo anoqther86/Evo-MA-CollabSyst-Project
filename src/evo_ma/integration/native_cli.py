@@ -81,12 +81,12 @@ def dispatch(args, settings):
             goal=_read(args.goal_file) if args.goal_file else args.goal
             if args.accept:
                 goal += "\nRequester acceptance criteria:\n"+"\n".join(args.accept)
-            if args.no_web_search and read(team.path)["source_mode"]!="local_only":
-                raise ValueError("Create a local_only classroom team to disallow web tools.")
             result=team.start(goal=goal,materials=materials,script=script,run_id=args.run_id,
-                              timeout_seconds=args.timeout_seconds,learn_memory=args.learn_memory is not False)
+                              timeout_seconds=args.timeout_seconds,learn_memory=args.learn_memory is not False,
+                              no_web_search=args.no_web_search)
         else:
-            result=team.start(materials=materials,script=script,delegate_routine=args.delegate_routine)
+            result=team.start(materials=materials,script=script,delegate_routine=args.delegate_routine,
+                              no_web_search=args.no_web_search)
     elif cmd=="resume":
         result=team.resume()
     elif cmd=="status":

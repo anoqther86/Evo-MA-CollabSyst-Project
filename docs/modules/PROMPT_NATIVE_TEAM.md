@@ -4,9 +4,10 @@
 
 1. Double-click **TeamChat.cmd** at the top of this checkout. If a terminal is already open in that directory, enter `.\TeamChat.cmd`.
 2. Choose **New team from a teacher packet** and paste the Windows path to the ZIP, extracted folder, role file, or numbered task file. The console finds the four teacher prompts and orders the tasks. For a packet with several scenarios, choose one from the list. The original files can stay in Downloads.
-3. Choose **Ask me when a decision matters** or **Team decides routine details; I sign deliveries**. Check the four names and the identified Leader. A group is ready for the presentation as soon as it is created. The default ten-minute group clock starts when you enter `/start` for the first task.
-4. If this task has separate evidence files, enter `/attach PATH` once for each file before `/start`. Use the actual path, for example `/attach "E:\Course Materials\floor log.txt"`. Each attachment may contain up to 64 KiB of UTF-8 text. Text already inside a task prompt needs no attachment.
-5. Enter `/start`. You can keep typing while the team works. When the team asks a question, its message appears in the room. When it offers a delivery, the room downloads the version that passed review and shows the filenames and local location.
+3. Choose **Ask me when a decision matters** or **Team decides routine details; I sign deliveries**. This determines when the team checks choices with you.
+4. At **Web search**, press Enter or choose **1** to allow members to look up public sources when needed. Choose **2** for an assignment or exam session that must run without web search. The welcome screen and `/status` show the setting. Reopening a group retains its original setting.
+5. Enter `/start` to issue the first task and start the default ten-minute group clock. A team can build an application, solve a problem, or make a decision from the task text alone. If you have separate reference files, add them before starting with `/attach PATH`, for example `/attach "E:\Course Materials\floor log.txt"`. Each attachment may contain up to 64 KiB of UTF-8 text.
+6. You can keep chatting while the team works. When it asks a question, the message appears in the room. When it offers a delivery, the room downloads the offered versions and shows their names and local folder.
 
 | What you want to do | What to enter in the room |
 | --- | --- |
@@ -15,6 +16,7 @@
 | Respond to the team's question | `/answer Use the main entrance.` or `/explain What changes between the two options?` |
 | Talk to one member | `/members` lists the IDs. `/dm MEMBER_ID` opens a separate window. Type `/close` **inside that window** to close it. `/change` there lets you explicitly share an amendment with the task. |
 | See task progress | `/status` shows the current task, time and who is expected to act. `/debug` asks for work-order and event detail. |
+| Disable web lookup for one task in a web-enabled group | Enter `/start --no-web-search` instead of `/start`. The next task starts with its own instructions and the group's usual permission. |
 | See what has been produced | `/files` lists submitted versions, exported drafts, and planned filenames. It retrieves the delivery when available, or the returned work if the task stopped earlier. `/files 1` selects Task 1. `/staged 1` retrieves all returned versions for that task. `/open` opens the selected download folder. |
 | Recover from an attempt to open an unwritten file | The member gets a chance to choose a valid input, write the file, submit content, or ask for missing evidence. For an older group stopped at this error, use `/resume` while time remains. Use `/debug` to see which member and work order ran last. |
 | Sign this version | Read the downloaded files and enter `/accept`. Then use `/start` for the next assignment in this same group. |
@@ -37,7 +39,7 @@ Open PowerShell 7 in this branch's repository directory. Use the extracted direc
 $team = '.\scripts\local\ScenarioTeam.ps1'
 $group = 'presentation-01'
 $scenario = 'E:\Course\Final Test\Scenario A'
-& $team create $group $scenario
+& $team create $group $scenario --source-mode local_only
 ```
 
 Replace the example directory with the one on your computer. For a working example in this checkout, set `$scenario = '.\fixtures\dev\reading_room'`. The creation result shows `runtime: prompt-native`, the four original actor IDs and prompts, `leader_id`, the basis for leadership, and the number of tasks. Each actor can have multiple overlapping capability hints. The leader assigns the author, investigator or independent checker on each work order.
@@ -50,7 +52,7 @@ If leadership is unclear, the runtime can consult the configured provider for gr
 & $team start $group
 ```
 
-The default classroom mode uses supplied materials and disables web search. When the teacher supplies separate evidence files, attach them **at issue time**. In the reading-room example the command is:
+The example above disables public web search. To allow lookup when needed, select `--source-mode web` when creating a new group. Both settings accept a standalone task without attachments and use the configured model provider for a live run. When the teacher supplies separate evidence, attach it at issue time, as in the reading-room example below.
 
 ```powershell
 & $team start $group --material "$scenario\materials\register-and-floor.txt"
@@ -100,7 +102,7 @@ The teacher's role and private workspace persist for the scenario. On each order
 | Write in the member's workspace | Draft an assigned output or make a requested correction | Revise one instruction in the previous HTML leaflet. |
 | Export a version | Give the next member the actual bytes to open | Submit the leaflet with its filename, version, author and content digest. |
 | Run Python or its public tests | Verify a commissioned behavior against submitted code | Open a submitted program in the execution service and check its output for two distinct inputs. |
-| Search and fetch sources | Investigate a question when the group explicitly permits web access | Search a technical term, open the source and cite its relevant passage. These tools are unavailable in the default supplied-materials mode. |
+| Search and fetch sources | Investigate a question when the group permits web search and the work order grants access | Search a technical term or recent event, open the source and cite its relevant passage. |
 
 Shared practices include checking claims against the relevant source and date, distinguishing planned activity from observation, testing software with its intended users, and checking excerpts that will be published separately. Every actor can consult them. Personal learning comes from work that contributed to a signed delivery and includes the originating receipt and file digests.
 

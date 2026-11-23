@@ -8,6 +8,7 @@ from zipfile import ZipFile
 import pytest
 
 from evo_ma.integration.console_files import disk_path, fetch_delivery
+from evo_ma.integration.console_events import status_lines
 from evo_ma.integration.console_room import Room
 from evo_ma.integration.team_chat import setup
 
@@ -114,14 +115,37 @@ def test_continued_input_clarification_then_revision_and_verified_signature(tmp_
     assert all("sha256" not in line and "delivery_id" not in line for line in lines)
 
 
-def test_packet_wizard_creates_and_reopens_the_same_group(tmp_path):
+@pytest.mark.parametrize(("working", "access", "mode"), [
+    ("1", "", "web"), ("2", "1", "web"), ("1", "2", "local_only"), ("2", "2", "local_only"),
+])
+def test_packet_wizard_creates_and_reopens_the_same_group(tmp_path,working,access,mode):
     fixture=Path(__file__).resolve().parents[2]/"fixtures/dev/reading_room/02_task_1.md"
     backend=Rehearsal()
-    answers=iter(["1",str(fixture),"2"])
+    answers=iter(["1",str(fixture),working,access])
     group,delegated,_=setup(backend,tmp_path,lambda _:next(answers),lambda _:None)
-    assert delegated and backend.calls[0][1]==(str(fixture.parent),)
+    assert delegated == (working=="2")
+    assert backend.calls[0][1]==(str(fixture.parent),"--source-mode",mode)
+    backend.state["source_mode"] = mode
     answers=iter(["2","1"])
-    assert setup(backend,tmp_path,lambda _:next(answers),lambda _:None)[:2]==(group,True)
+    reopened,delegated_again,state=setup(backend,tmp_path,lambda _:next(answers),lambda _:None)
+    assert (reopened,delegated_again)==(group,delegated)
+    assert state["source_mode"]==mode and [c for c,_ in backend.calls]==["create","status"]
+    assert ("allowed" if mode=="web" else "disabled") in " ".join(status_lines(state))
+
+
+def test_packet_wizard_preserves_source_choice_when_clarifying_leader(tmp_path):
+    fixture=Path(__file__).resolve().parents[2]/"fixtures/dev/reading_room"
+    class AmbiguousTeam(Rehearsal):
+        def call(self, command, group, *args):
+            if "--leader-id" not in args:
+                self.calls.append((command,args))
+                raise ValueError("Who is responsible for leading the group?")
+            return super().call(command,group,*args)
+    backend=AmbiguousTeam()
+    answers=iter(["1",str(fixture),"1","2","steward"])
+    setup(backend,tmp_path,lambda _:next(answers),lambda _:None)
+    assert backend.calls==[("create",(str(fixture),"--source-mode","local_only")),
+                           ("create",(str(fixture),"--source-mode","local_only","--leader-id","steward"))]
 
 
 def test_download_checks_exact_bytes_before_signoff(tmp_path):
@@ -132,6 +156,21 @@ def test_download_checks_exact_bytes_before_signoff(tmp_path):
     with pytest.raises(ValueError,match="version differs"):
         fetch_delivery(backend,"example",offered,tmp_path)
     assert not list(tmp_path.rglob("notice.md"))
+
+
+def test_task_can_disable_lookup_from_an_existing_web_group(tmp_path):
+    backend, lines = Rehearsal(), []
+    room = Room(backend, "example", downloads=tmp_path, write=lines.append)
+    room.observe({**backend.group, "source_mode":"web"})
+    with pytest.raises(ValueError, match="Use /start"):
+        room.command("/start --unknown")
+    backend.continue_work.set()
+    room.command("/start --no-web-search")
+    until(room, lambda:room.state.get("status") == "WAITING_HUMAN")
+    assert ("start", ("--no-web-search",)) in backend.calls
+    backend.state.update(source_mode="web", task_source_mode="local_only")
+    room.command("/status")
+    until(room, lambda:any("disabled for Task 1/2" in line for line in lines))
 
 
 def test_answer_is_retained_when_poll_sees_question_while_start_is_still_returning(tmp_path):

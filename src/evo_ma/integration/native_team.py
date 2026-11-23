@@ -17,6 +17,7 @@ from .native_space import NativeSpace, archived_handoff
 from .native_signoff import override_offer
 from .public_files import public_name
 from .session import _locked
+from .task_sources import effective_source_mode, restricted_sources
 
 
 def digest(value):
@@ -152,10 +153,10 @@ class NativeTeam:
         base["api_calls"] = len(read(self.ledger_path)["calls"]) if self.ledger_path.exists() else 0
         base["remaining_seconds"] = max(0, round(s["deadline"] - time.time(), 1)) if s["deadline"] else s["seconds"]
         if history:
-            base["runs"] = [self.public_run(r, group_deadline=s["deadline"]) for r in s["runs"]]
+            base["runs"] = [self.public_run(r, group_deadline=s["deadline"], source_mode=s["source_mode"]) for r in s["runs"]]
         if s["runs"]:
             current=s["runs"][-1]
-            base.update(self.public_run(current, group_deadline=s["deadline"]))
+            base.update(self.public_run(current, group_deadline=s["deadline"], source_mode=s["source_mode"]))
             base["partial_id"]=digest([current["run_id"],current["staged_files"]])
             base["elapsed_seconds"]=round((current.get("closed_at") or time.time())-current["started_at"],1)
             if current.get("deadline"):
@@ -168,12 +169,13 @@ class NativeTeam:
                 base["waiting_for"]=next((o["actor_id"] for o in current["orders"] if o["status"]!="done"),s["leader_id"])
         return base
 
-    def public_run(self, run, *, group_deadline=None):
+    def public_run(self, run, *, group_deadline=None, source_mode="local_only"):
         result = {k:run[k] for k in ("run_id","task_number","goal","status","requirements","deliverables",
                                    "reviews","delivery","question","events","error","staged_files","closed_at","signed_at") if k in run}
         visible = {*native_work.Order.model_fields, "status", "files", "summary", "pending_outputs"}
         result["orders"] = [{k:v for k,v in order.items() if k in visible} for order in run["orders"]]
         result["exported_files"] = exported_drafts(run)
+        result["task_source_mode"] = effective_source_mode(source_mode, run)
         deadline = run.get("deadline") or group_deadline
         offer = self._signoff_offer(run, deadline, time.time())
         if offer:
@@ -192,7 +194,7 @@ class NativeTeam:
         return override_offer(run, late=bool(deadline and now >= deadline), pending_updates=pending_updates())
 
     def start(self, *, goal=None, materials=None, script=None, run_id=None, timeout_seconds=None, learn_memory=True,
-              delegate_routine=False):
+              delegate_routine=False, no_web_search=False):
         with _locked(self.directory):
             s = read(self.path)
             runs = s["runs"]
@@ -228,6 +230,8 @@ class NativeTeam:
                    "script":list(script or []), "started_at":now}
             run["deadline"] = min(s["deadline"], now+timeout_seconds) if timeout_seconds else s["deadline"]
             run["learn_memory"] = learn_memory
+            if no_web_search:
+                run["task_source_mode"] = "local_only"
             if previous and previous.get("acceptance_mode") == "human_override":
                 run["prior_signoff"] = {k:previous[k] for k in ("delivery_id","missing","warnings")}
             if delegate_routine:
@@ -277,6 +281,8 @@ class NativeTeam:
                 continue
             run.setdefault("update_ids", []).append(row["id"])
             changed = True
+            if restricted_sources(row["message"]):
+                run["task_source_mode"] = "local_only"
             if row.get("member_scope") and not replan:
                 from .native_private import apply_local
                 if apply_local(s,run,row):
@@ -345,6 +351,8 @@ class NativeTeam:
                 log(run,"explanation",actor=q["actor"],text=result["explanation"])
                 q["explanation"]=result["explanation"]
             elif answer and answer.strip():
+                if restricted_sources(answer):
+                    run["task_source_mode"] = "local_only"
                 run["requirements"].append(f'Requester answered "{q["text"]}": {answer}')
                 log(run,"requester_answer",actor=q["actor"],text=answer)
                 run.pop("question")
@@ -369,6 +377,9 @@ class NativeTeam:
 
     def _step(self, s, run):
         space = self.space(s)
+        catalog = space.catalog()
+        if effective_source_mode(s["source_mode"], run) == "local_only":
+            catalog = [tool for tool in catalog if not tool.startswith("search.")]
         lead = self.actor(s,s["leader_id"])
         decide = self.decision(s,run)
         feedback = "\n".join(run["requirements"])
@@ -376,7 +387,7 @@ class NativeTeam:
             feedback += "\nPrior files were accepted directly by the requester. Preserve these limitations when reusing them: "+canonical_json(run["prior_signoff"])
         if run["status"] == "PLANNING":
             inputs = space.open_files(lead["actor_id"], self._inputs(run), grants=["files.read"])
-            p = checked(native_work.plan,decide,actor=lead,roster=s["actors"],goal=run["goal"],tools=space.catalog(),
+            p = checked(native_work.plan,decide,actor=lead,roster=s["actors"],goal=run["goal"],tools=catalog,
                 inputs=inputs,feedback=feedback,memories=s["memories"].get(lead["actor_id"],[]))
             if self._updates(s,run):
                 return
@@ -403,6 +414,7 @@ class NativeTeam:
             raise ValueError("A producer cannot certify their own file")
         memories=s["memories"].get(ident,[])
         assignment={field:order[field] for field in native_work.Order.model_fields if field in order}
+        assignment["tools"] = [name for name in order["tools"] if name in catalog]
         if order.get("pending_outputs"):
             assignment["outputs"] = order["pending_outputs"]
         action=checked(native_work.perform,decide,actor=self.actor(s,ident),order=assignment,goal=run["goal"],inputs=inputs,
@@ -427,7 +439,7 @@ class NativeTeam:
                     snapshot[r["name"]]=r
             tool, args = action["tool"], action["arguments"]
             try:
-                result = native_file_actions.execute(space,ident,tool,args,order["tools"],snapshot,order["observations"],
+                result = native_file_actions.execute(space,ident,tool,args,assignment["tools"],snapshot,order["observations"],
                                                      max(1,min(30,(run.get("deadline") or s["deadline"])-time.time())))
             except WorkspaceFileMissing as exc:
                 if tool not in {"files.read","artifacts.export"}:

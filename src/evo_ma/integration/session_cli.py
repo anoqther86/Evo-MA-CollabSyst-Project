@@ -38,6 +38,8 @@ def add_team_commands(subs, common):
         actions[command] = parser
     create = actions["create"]
     actions["start"].add_argument("--case",type=Path,help="Offline case for the queued assignment")
+    actions["start"].add_argument("--no-web-search", action="store_true",
+                                  help="Disable public search and fetching for this assignment")
     actions["start"].add_argument("--delegate-routine", action="store_true", help="Delegate routine choices, retaining final sign-off")
     chat = actions["chat"].add_mutually_exclusive_group(required=True)
     chat.add_argument("--message")
@@ -231,7 +233,10 @@ def dispatch_team(args, settings):
         if args.case is not None and store.status(session)["mode"] != "offline":
             raise ValueError("--case is available only for an offline session")
         with _live_display(store, session):
-            result = store.start(session,options=load_json(args.case) if args.case else None)
+            options = load_json(args.case) if args.case else {}
+            if args.no_web_search:
+                options["web_search"] = False
+            result = store.start(session,options=options)
         return result, run_exit_code(result)
     if command == "review-delivery":
         with _live_display(store, session):

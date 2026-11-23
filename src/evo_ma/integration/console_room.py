@@ -12,7 +12,7 @@ from .console_private import open_private_window
 
 
 HELP = (
-    "/start · start the next task      /attach PATH · add a material for that task",
+    "/start [--no-web-search] · start the next task   /attach PATH · add an optional reference",
     "Type a group question, or /ask TEXT. To change the work, use /update TEXT.",
     "/answer TEXT · answer the team   /explain TEXT · ask them to clarify",
     "/dm MEMBER · open a private window   /members · see the four members",
@@ -311,11 +311,15 @@ class Room:
             self.materials.append(path)
             self.write(f"Attached to the next task: {path.name}")
         elif verb == "/start":
+            if arg and arg != "--no-web-search":
+                raise ValueError("Use /start or /start --no-web-search.")
             if status not in {"CREATED", *CLOSED}:
                 raise ValueError("The current task needs your decision before another can start.")
             if state.get("task_count") and state["tasks_started"] >= state["task_count"]:
                 raise ValueError("This group has completed its task queue.")
             args = [part for path in self.materials for part in ("--material",str(path))]
+            if arg:
+                args.append("--no-web-search")
             if self.delegate:
                 args.append("--delegate-routine")
             if self.work("start",*args,on_success=self.materials.clear):

@@ -52,8 +52,11 @@ class ClassroomSession:
                     isinstance(item, str) and item.strip() for item in acceptance):
                 raise ValueError("Include acceptance criteria in the queued task, or in Sessions.post.")
             goal += "\nRequester acceptance criteria:\n" + "\n".join(acceptance)
-        defaults = {"on_stall":"ask", "review":True,
-                    "web_search":read(self.team.path)["source_mode"] == "web"}
+        allow_search = read(self.team.path)["source_mode"] == "web"
+        search = options.pop("web_search", allow_search)
+        if not isinstance(search, bool) or (search and not allow_search):
+            raise ValueError("Public lookup on a task requires a web-enabled group.")
+        defaults = {"on_stall":"ask", "review":True}
         for key, expected in defaults.items():
             if options.get(key) == expected:
                 options.pop(key, None)
@@ -61,7 +64,7 @@ class ClassroomSession:
             raise ValueError("Specify work orders, tools and acceptance in the task prompt. "
                              "Unsupported fixed-worker options: " + ", ".join(sorted(options)))
         return self.team.start(goal=goal, run_id=run_id, materials=materials, script=script,
-                               learn_memory=learn, timeout_seconds=timeout)
+                               learn_memory=learn, timeout_seconds=timeout, no_web_search=not search)
 
     def artifact(self, artifact_id, version):
         state = read(self.team.path)

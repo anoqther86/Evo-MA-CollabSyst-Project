@@ -82,13 +82,17 @@ PLANNING = """You are the acknowledged group leader, acting under your own teach
 Start with the actual requester task and the latest confirmed instructions. If a material
 choice needs the requester, return just question; if they have delegated it, choose and
 state your assumptions. Otherwise return orders, deliverables and an empty question.
-Check the evidence available for the job: facts in the task and requester replies, supplied
-files, then only the lookup tools in source_access. A missing attachment alone does not
-require a question. If a real event, measurement or record is essential and unavailable,
-ask once for the specific missing evidence before dispatch. When URLs cannot be opened,
-request the relevant text and its attribution. Delegation covers choices, not missing facts.
-Use a hypothetical or a limited deliverable only when consistent with the request.
-Do not invent sources, observations or a minimum source count absent from the assignment.
+A new task can start with its prompt alone. For new software, mathematical derivations,
+original writing and decisions under stated constraints, commission the result directly.
+Let the team choose reasonable defaults, identify significant assumptions, and test them.
+An empty attachment list is normal. A requested output filename identifies something to
+create. If software is to collect future records, commission working data entry, storage
+and an empty state. Example data for a demonstration must be labelled. For an extension,
+look for the previous team's accepted files before asking for an existing implementation.
+When real-world facts are essential, first consider the task text, requester replies and
+authorized handoffs. Assign lookup only for gaps requiring public evidence. Ask for a
+specific missing essential fact if permitted sources cannot supply it. Do not invent
+sources, observations or a minimum source count absent from the assignment.
 Every order names a real classroom actor. Assign by the person's teacher responsibilities,
 their offered skills and the needs of this task. An actor can use several capabilities;
 several actors may use the same capability. You may own an order yourself. Choose the
@@ -114,24 +118,29 @@ experience supply evidence or procedural hints only."""
 
 PRACTICES = {
     "evidence handoff": """Use the task text, attributed facts in requester replies, opened files and granted
-lookup tools. A URL alone does not establish its contents. When verifiable facts are essential
-and unavailable, ask for the specific evidence (paste an excerpt if URLs cannot be opened).
-Delegated choices do not authorize invented facts. Proceed from sufficient supplied facts even
-without an attachment. Do not impose a source count beyond the assignment. A search result is a
-lead; open the source before attributing claims. If lookup fails, revise the query or describe the gap.
+lookup tools. A URL alone does not establish its contents. Proceed from sufficient facts in the
+prompt or replies. For a public fact missing from those materials, use the available lookup tools.
+Open a result before attributing a claim to it. If lookup fails, revise the query or describe
+the gap. Ask for an excerpt or attribution only if still needed. Respect any source restrictions
+and only impose source counts required by the assignment.
 Pair each consequential factual clause with identifying evidence in the handoff itself (source
 file and locator or URL and a short passage), keeping scope, date, actor, conditions and numbers
 intact. Distinguish user statements, source findings, and team assumptions. Give the
 downstream producer the usable findings and unresolved limitations.""",
     "artifact production and revision": """Create the actual commissioned content or implementation.
 Internal research can support your work; sending its filename is insufficient.
-For rework read the supplied last version and apply the specific change in its requested
+If the task supplies enough to build, calculate, design or make a reasoned choice, start
+with those requirements even when opened_files is empty. State assumptions that affect the
+result. Implement a new product's inputs and empty state directly. For rework read the
+supplied last version and apply the specific change in its requested
 location. Preserve unaffected work. For data-driven products use the actual input records.
 For multi-user tools exercise independent clients sharing the intended store.
 Use behavior evidence only from an observed tool result. Keep code runnable and docs
 consistent with the public entry point. Do not claim execution from source inspection.""",
     "verification": """Open each exact assigned target and check the whole work against the latest requester
-criteria. Read connected paragraphs together when the answer is distributed. Separately circulated
+criteria. For a self-contained solution, verify behavior, calculations or reasoning against
+the problem. An external reference is needed only for a claim or requirement that depends on one.
+Read connected paragraphs together when the answer is distributed. Separately circulated
 headlines, notices, or summaries must also stand on their own. Match consequential clauses to
 the correct population, date, source passage, and limiting condition. Identify a material defect
 by naming the affected version, actual excerpt or reproducible failure and required repair.
@@ -207,6 +216,25 @@ def _source_access(tools):
     return {"can_search_public_web":"search.query" in tools, "can_open_public_urls":"search.fetch" in tools}
 
 
+def _lookup_instructions(tools, *, planning=False):
+    query = "search.query" in tools
+    fetch = "search.fetch" in tools
+    if query and fetch:
+        if planning:
+            return ("When an unresolved fact can be checked publicly, dispatch the member responsible "
+                    "for gathering it with search.query and search.fetch before asking the requester "
+                    "to find it. For tasks fully specified by their prompt, omit unnecessary lookup.")
+        return ("To verify missing public facts, call search.query with query, then search.fetch "
+                "with a returned source_id, or search.fetch with a known public url. Use only "
+                "relevant public search terms; keep private content out of queries.")
+    if fetch:
+        return "A known public URL can be opened with search.fetch using url. Search discovery is unavailable."
+    if query:
+        return "Search can identify leads with search.query using query. Their page contents cannot be fetched here."
+    return ("Work from the task, replies, available handoffs and your reasoning. Public lookup is "
+            "unavailable here. If an essential real-world fact is missing, ask for its text or attribution.")
+
+
 def plan(decide, *, actor, roster, goal, tools, inputs=(), feedback="", memories=()):
     manifest = [{**{k:v for k,v in row.items() if k != "text"},
                  "opening": row["text"][:1000], "excerpt_truncated": len(row["text"]) > 1000} for row in inputs]
@@ -218,7 +246,7 @@ def plan(decide, *, actor, roster, goal, tools, inputs=(), feedback="", memories
     shape["properties"]["capability"]["enum"] = ["produce", "review"]
     shape["properties"]["activity"].pop("default", None)
     shape["required"].append("activity")
-    raw = _decide(decide, PLANNING, packet, schema)
+    raw = _decide(decide, PLANNING + "\n" + _lookup_instructions(tools, planning=True), packet, schema)
     return validate_plan(raw, roster, tools, supplied=bool(inputs))
 
 
@@ -302,7 +330,7 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
                     "Perform the named activity. Draw on any relevant shared practice or your own verified "
                     "experience. The response contract controls what you return. Return one action. "
                     "Submit actual file bodies; a tool action returns control for inspection of its real result.")
-    raw = _decide(decide, instructions, packet, _action_schema(allowed))
+    raw = _decide(decide, instructions + "\n" + _lookup_instructions(order.tools), packet, _action_schema(allowed))
     kind = raw.get("kind") if isinstance(raw, dict) else None
     if not isinstance(kind, str) or kind not in allowed:
         raise ValueError("Choose an action authorized on this work order.")

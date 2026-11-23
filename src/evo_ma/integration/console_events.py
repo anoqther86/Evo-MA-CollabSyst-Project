@@ -67,6 +67,17 @@ def override_lines(state, packet):
     return lines
 
 
+def web_access_summary(state):
+    mode = state.get("source_mode")
+    if mode == "web":
+        if state.get("task_source_mode") == "local_only":
+            return f"Web search is disabled for {_task(state)}. This group allows it on other tasks."
+        return "Group web search is allowed when needed."
+    if mode == "local_only":
+        return "Group web search is disabled."
+    return ""
+
+
 def status_lines(state):
     """A point-in-time public status including both clocks and the current owner."""
     status = state["status"]
@@ -81,7 +92,10 @@ def status_lines(state):
         fields.append(f"{_duration(state['remaining_seconds'])} remaining")
     if state.get("waiting_for") and not status.endswith("HUMAN"):
         fields.append(f"with {_member(state, state['waiting_for'])}")
-    return [" · ".join(fields)]
+    lines = [" · ".join(fields)]
+    if access := web_access_summary(state):
+        lines.append(access)
+    return lines
 
 
 def file_inventory(state, packet):

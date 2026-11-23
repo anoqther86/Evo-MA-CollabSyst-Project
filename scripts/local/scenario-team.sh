@@ -35,7 +35,7 @@ if [[ "$command" == create ]]; then
     folder=${1:?choose the extracted scenario folder}
     shift
     exec "$python" -m evo_ma team create --session "$group" --roster "$folder/01_role_initialization.md" \
-         --task-pack "$folder" --mode live --source-mode local_only --require-delivery-approval "$@"
+         --task-pack "$folder" --mode live --require-delivery-approval "$@"
 fi
 service_command=$command
 if [[ "$command" == review-delivery ]]; then

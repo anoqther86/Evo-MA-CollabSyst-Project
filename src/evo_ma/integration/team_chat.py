@@ -15,15 +15,17 @@ import unicodedata
 from uuid import uuid4
 
 from .console_bridge import ConsoleBridge, discover_scenarios
-from .console_events import safe_line
+from .console_events import safe_line, web_access_summary
 from .console_room import Room
 
 
-def choose(prompt, labels, read=input, write=print):
+def choose(prompt, labels, read=input, write=print, *, default=None):
     for n,label in enumerate(labels,1):
         write(f"  {n}. {safe_line(label)}")
     while True:
         value = read(prompt).strip()
+        if not value and default is not None:
+            return default
         if value.isdecimal() and 1 <= int(value) <= len(labels):
             return int(value)-1
         write(f"Enter a number from 1 to {len(labels)}.")
@@ -188,16 +190,20 @@ def setup(bridge, storage, read=input, write=print):
     write("Scenario · "+safe_line(folder.name))
     delegate = choose("Working mode: ",["Ask me when a decision matters",
                                          "Team decides routine details; I sign deliveries"],read,write)==1
+    access = choose("Web search [1-2, Enter for 1]: ",
+                    ["Allow web search when the task needs outside sources",
+                     "Disable web search for this group"], read, write, default=0)
+    source_mode = ("web", "local_only")[access]
     group = "group-"+time.strftime("%m%d-%H%M%S")+"-"+uuid4().hex[:4]
     write("Creating the four members from the teacher's prompts…")
     try:
-        state = bridge.call("create",group,str(folder))
+        state = bridge.call("create",group,str(folder),"--source-mode",source_mode)
     except ValueError as exc:
         if "Who is responsible for leading" not in str(exc):
             raise
         write(str(exc))
         leader = read("Leader's actor ID: ").strip()
-        state = bridge.call("create",group,str(folder),"--leader-id",leader)
+        state = bridge.call("create",group,str(folder),"--source-mode",source_mode,"--leader-id",leader)
     registry.mkdir(parents=True,exist_ok=True)
     (registry/(group+".json")).write_text(json.dumps({"group":group,"scenario":folder.name,"delegate":delegate}),
                                           encoding="utf-8")
@@ -222,8 +228,10 @@ def main():
             return 0
         group,delegate,state = group_info
         print("Group chat · /members shows the team. Type /help for all commands.")
+        if access := web_access_summary(state):
+            print(access)
         if state.get("status")=="CREATED":
-            print("If Task 1 has separate reference files, add each with /attach PATH before starting.")
+            print("Use /start when ready. If the task has reference files, add them first with /attach PATH.")
         terminal = Terminal()
         room = Room(bridge,group,downloads=downloads,write=terminal.write,delegate=delegate,repo=repo)
         room.observe(state)
