@@ -10,15 +10,20 @@ from .session_cli import _read, _read_attachment
 from .task_intake import read_task_pack, read_task_prompt
 
 
-def status(team):
+def status(team, *, history=False):
     state=read(team.path)
-    view=team.view(state)
+    view=team.view(state,history=history)
+    view["pending_updates"] = False
     if state["runs"]:
         r=state["runs"][-1]
         view["partial_id"]=digest([r["run_id"],r["staged_files"]])
         if (r.get("deadline") or state["deadline"]) <= time.time() and r["status"] not in {"SIGNED","REJECTED","CONTINUED_UNSIGNED"}:
             view["status"]="TIMED_OUT"
             view.pop("waiting_for",None)
+        if view["status"] not in {"SIGNED","REJECTED","CONTINUED_UNSIGNED","TIMED_OUT"}:
+            applied = set(r.get("update_ids", ()))
+            folder = team.directory / "updates" / r["run_id"]
+            view["pending_updates"] = any(path.stem not in applied for path in folder.glob("*.json"))
     return view
 
 
@@ -67,7 +72,7 @@ def dispatch(args, settings):
             result=team.start(goal=goal,materials=materials,script=script,run_id=args.run_id,
                               timeout_seconds=args.timeout_seconds,learn_memory=args.learn_memory is not False)
         else:
-            result=team.start(materials=materials,script=script)
+            result=team.start(materials=materials,script=script,delegate_routine=args.delegate_routine)
     elif cmd=="resume":
         result=team.resume()
     elif cmd=="status":
@@ -86,6 +91,9 @@ def dispatch(args, settings):
         result=team.reply(args.request_id,_read(args.answer_file) if args.answer_file else args.answer,args.explain)
     elif cmd=="private":
         result=private(team,args)
+    elif cmd=="chat":
+        from .room_conversation import ask
+        result=ask(team,_read(args.message_file) if args.message_file else args.message)
     elif cmd=="review-delivery":
         result=team.review_delivery(args.run_id,args.delivery_id,args.decision,args.feedback or "",args.target_ref)
     elif cmd=="export":

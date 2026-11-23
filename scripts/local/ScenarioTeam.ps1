@@ -12,7 +12,7 @@ if (-not $args.Count -or $args[0] -in @('help','--help','-h')) {
 }
 if ($args.Count -lt 2) { throw $usage }
 $command = [string]$args[0]
-$commands = @('prepare','create','start','post','status','resume','update','reply','export','artifact','private','review-delivery')
+$commands = @('prepare','create','start','post','status','resume','update','reply','export','artifact','private','chat','review-delivery')
 if ($command -notin $commands) { throw $usage }
 
 function Convert-TeamPath([string]$PathName) {
@@ -26,7 +26,7 @@ $forward = @($command, [string]$args[1])
 for ($i = 2; $i -lt $args.Count; $i++) {
     $value = [string]$args[$i]
     if (($command -eq 'create' -and $i -eq 2) -or
-        ($i -gt 2 -and $args[$i-1] -in @('--material','--goal-file','--message-file','--answer-file','--download-dir','--feedback-file','--case'))) {
+        ($i -gt 2 -and $args[$i-1] -in @('--material','--goal-file','--message-file','--answer-file','--download-dir','--feedback-file','--explain-file','--work-change-file','--case'))) {
         $value = Convert-TeamPath $value
     }
     $forward += $value

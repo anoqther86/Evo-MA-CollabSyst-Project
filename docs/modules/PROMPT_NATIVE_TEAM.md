@@ -1,5 +1,29 @@
 # Run an instructor-defined team
 
+## Team Chat on Windows
+
+1. Double-click **TeamChat.cmd** at the top of this checkout. If a terminal is already open in that directory, enter `.\TeamChat.cmd`.
+2. Choose **New team from a teacher packet** and paste the Windows path to the ZIP, extracted folder, role file, or numbered task file. The console finds the four teacher prompts and orders the tasks. For a packet with several scenarios, choose one from the list. The original files can stay in Downloads.
+3. Choose **Ask me when a decision matters** or **Team decides routine details; I sign deliveries**. Check the four names and the identified Leader. A group is ready for the presentation as soon as it is created. The default ten-minute group clock starts when you enter `/start` for the first task.
+4. If this task has separate evidence files, enter `/attach PATH` once for each file before `/start`. Use the actual path, for example `/attach "E:\Course Materials\floor log.txt"`. Each attachment may contain up to 64 KiB of UTF-8 text. Text already inside a task prompt needs no attachment.
+5. Enter `/start`. You can keep typing while the team works. When the team asks a question, its message appears in the room. When it offers a delivery, the room downloads the version that passed review and shows the filenames and local location.
+
+| What you want to do | What to enter in the room |
+| --- | --- |
+| Ask the team a question | Type the question, e.g. `Which records are you using?` |
+| Give a new instruction | `/update Include the relocation date in the public notice.` |
+| Respond to the team's question | `/answer Use the main entrance.` or `/explain What changes between the two options?` |
+| Talk to one member | `/members` lists the IDs. `/dm MEMBER_ID` opens a separate window. Type `/close` **inside that window** to close it. `/change` there lets you explicitly share an amendment with the task. |
+| See task progress | `/status` shows the current task, time and who is expected to act. `/debug` asks for work-order and event detail. |
+| Read the offer | `/open` opens the downloaded folder. `/files` retrieves the current delivery; `/files 1` retrieves Task 1's delivery. `/staged` retrieves available submissions, including on an incomplete task. |
+| Sign this version | Read the downloaded files and enter `/accept`. Then use `/start` for the next assignment in this same group. |
+| Request another version | `/reject Explain how visitors can obtain a replacement slip.` returns the offer with your feedback. To target one numbered file use `/revise 2 Put the opening time in the first paragraph.` Check the new offer before signing. |
+| Continue with an unsigned result | `/continue` records that decision. Use `/start` to issue the next task. |
+
+Use `/help` for the command list. Each delivery is saved under **Downloads\EvoCollab** in your Windows profile, grouped by team, task and version. `/exit` leaves the room. After relaunch, choose **Reopen a group** to return. This checkout's recent group list and imported ZIP folders are under `%LOCALAPPDATA%\EvoCollab\TeamChat`.
+
+## PowerShell commands for direct operation
+
 Open PowerShell 7 in this branch's repository directory. Use the extracted directory for **one scenario**. It contains `01_role_initialization.md`, `02_task_1.md`, `03_task_2.md`, and any further consecutively numbered tasks. The four teacher role prompts use the mid-test Markdown format. The group ID is your choice; use a new ID for each new scenario.
 
 ## Create the group

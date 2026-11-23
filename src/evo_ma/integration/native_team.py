@@ -115,6 +115,14 @@ class NativeTeam:
             left = 60 if private else deadline - time.time()
             if left <= 0:
                 raise TimeoutError("Group deadline reached")
+            if not private and run.get("run_id"):
+                from .room_conversation import history as room_history
+                turns = [t for t in room_history(self) if t["run_id"] == run["run_id"]][-3:]
+                if turns:
+                    context = [{"speaker":t["actor_id"], "question":t["question"][:800],
+                                "answer":t["answer"][:1000]} for t in turns]
+                    messages = [*messages, {"role":"user","content":{"public_group_conversation":context,
+                        "purpose":"Discussion context only. The current work order and confirmed requirements still govern the work."}}]
             if note := run.get("decision_retry"):
                 messages=[*messages,{"role":"user","content":"Correct the previous decision format or work order. "
                           "Keep the original requirement and permissions. Validation feedback: "+note[:800]}]
@@ -127,7 +135,11 @@ class NativeTeam:
         return generate
 
     def view(self, s, *, history=False):
+        from .room_conversation import history as room_history
         base = {key:s[key] for key in ("runtime","session_id","mode","source_mode","leader_id","actors","task_count")}
+        conversation = room_history(self)
+        if conversation:
+            base["chat"] = conversation if history else conversation[-12:]
         base.update(recognition=s["recognition"],leader_evidence=s["leader_evidence"])
         base["status"] = "CREATED"
         base["tasks_started"] = len(s["runs"])
@@ -157,7 +169,8 @@ class NativeTeam:
         result["orders"] = [{k:v for k,v in order.items() if k in visible} for order in run["orders"]]
         return result
 
-    def start(self, *, goal=None, materials=None, script=None, run_id=None, timeout_seconds=None, learn_memory=True):
+    def start(self, *, goal=None, materials=None, script=None, run_id=None, timeout_seconds=None, learn_memory=True,
+              delegate_routine=False):
         with _locked(self.directory):
             s = read(self.path)
             runs = s["runs"]
@@ -193,6 +206,8 @@ class NativeTeam:
                    "script":list(script or []), "started_at":now}
             run["deadline"] = min(s["deadline"], now+timeout_seconds) if timeout_seconds else s["deadline"]
             run["learn_memory"] = learn_memory
+            if delegate_routine:
+                run["requirements"].append("The requester delegates routine choices to this team. Ask only when a material decision requires their input. The requester retains final sign-off.")
             runs.append(run)
             log(run,"assignment_received", actor=s["leader_id"])
             atomic_json(self.path, s)
@@ -205,6 +220,7 @@ class NativeTeam:
             if o["id"] in dirty or dirty.intersection(o["depends_on"]):
                 dirty.add(o["id"])
                 o["baseline"] = o.get("files") or o.get("baseline", [])
+                self._authorize_revision_input(run, o)
                 requested = [name for name in o["outputs"] if name in names]
                 if requested and o["baseline"]:
                     o["pending_outputs"] = requested
@@ -214,6 +230,17 @@ class NativeTeam:
         run["reviews"] = [r for r in run["reviews"] if r["order_id"] not in dirty]
         run.pop("delivery", None)
         run["status"] = "WORKING"
+
+    @staticmethod
+    def _authorize_revision_input(run, order):
+        baseline = order.get("baseline", [])
+        if not baseline or "files.read" in order["tools"] or not all(
+                ref["owner"] == order["actor_id"] and ref["name"] in order["outputs"] for ref in baseline):
+            return False
+        order["tools"].append("files.read")
+        log(run, "revision_input_granted", actor=order["actor_id"], order=order["id"],
+            versions=[r["version"] for r in baseline])
+        return True
 
     def _updates(self, s, run):
         folder = self.directory / "updates" / run["run_id"]
@@ -482,6 +509,11 @@ class NativeTeam:
                 raise ValueError("Start a task first")
             run=s["runs"][-1]
             self._updates(s,run)
+            if run["status"] == "BLOCKED" and run.get("error","").startswith("Tool files.read unavailable"):
+                waiting = next((o for o in run["orders"] if o["status"]!="done"),None)
+                if waiting and self._authorize_revision_input(run,waiting):
+                    run.pop("error",None)
+                    run["status"]="WORKING"
             while run["status"] in {"PLANNING","WORKING"}:
                 try:
                     if time.time()>=(run.get("deadline") or s["deadline"]):
@@ -516,7 +548,7 @@ class NativeTeam:
                 partial=digest([rid,run["staged_files"]])
                 partial_action = delivery_id == partial and not packet and bool(run["staged_files"])
                 late=time.time()>=(run.get("deadline") or s["deadline"])
-                if run["status"] in {"SIGNED","CONTINUED_UNSIGNED","REJECTED"}:
+                if run["status"] in {"SIGNED","CONTINUED_UNSIGNED"} or (run["status"]=="REJECTED" and decision!="continue-unsigned"):
                     raise ValueError("Task already closed")
                 if decision=="continue-unsigned" and delivery_id in {partial,packet.get("delivery_id")}:
                     run["status"]="CONTINUED_UNSIGNED"

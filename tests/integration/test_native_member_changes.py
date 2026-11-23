@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from evo_ma.config import Settings
-from evo_ma.integration.native_cli import private
+from evo_ma.integration.native_cli import private, status
 from evo_ma.integration.native_team import NativeTeam
 from evo_ma.integration.roster_identity import recognize_roster
 
@@ -57,9 +57,13 @@ def test_direct_amendment_keeps_order_contract_and_reports_signed_file(tmp_path,
          "verdict":"pass","correction":""}]},
         {"decision":"deliver","name":"","reason":"The revised heading and direction are ready."}])
     amendment = "Use sentence case for the heading in sign.md."
+    assert not status(team)["pending_updates"]
     queued = send_member_change(team,monkeypatch,"letter",amendment,"direct")
     assert queued["change"]["route"] == "direct" and queued["change"]["recipient"] == "etcher"
+    before = status(team)
+    assert before["pending_updates"] and "canary" not in json.dumps(before)
     applied = team.resume()
+    assert not status(team)["pending_updates"]
     old,new = first["orders"][0],applied["orders"][0]
     assert all(old[k]==new[k] for k in ("id","actor_id","outputs","tools","depends_on","acceptance"))
     assigned_feedback = json.loads(team.path.read_bytes())["runs"][-1]["orders"][0]["feedback"]
@@ -70,6 +74,16 @@ def test_direct_amendment_keeps_order_contract_and_reports_signed_file(tmp_path,
     assert result["delivery"]["files"][0]["sha256"] == h
     assert team.review_delivery("trail-run",result["delivery"]["delivery_id"],"approve")["status"] == "SIGNED"
     assert "canary" not in json.dumps(result)
+
+
+def test_pending_update_will_not_wake_an_expired_task(tmp_path, monkeypatch):
+    team, _ = queued_group(tmp_path, [])
+    team.update("trail-run", "Add a heading.", "late-update")
+    assert status(team)["pending_updates"]
+    deadline = json.loads(team.path.read_bytes())["deadline"]
+    monkeypatch.setattr("time.time", lambda:deadline+1)
+    view = status(team)
+    assert (view["status"],view["pending_updates"]) == ("TIMED_OUT", False)
 
 
 @pytest.mark.parametrize("order,instruction,proposed", [

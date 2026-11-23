@@ -31,12 +31,17 @@ def add_team_commands(subs, common):
         "artifact":"Read a verified version delivered to this group",
         "review-delivery":"Approve the current delivery or return it for revision before the next assignment",
         "private":"Ask one roster member a private question while the group works",
+        "chat":"Ask the leader a public group question while the group works",
     }.items():
         parser = commands.add_parser(command, parents=[common], help=help_text)
         parser.add_argument("--session", required=True)
         actions[command] = parser
     create = actions["create"]
     actions["start"].add_argument("--case",type=Path,help="Offline case for the queued assignment")
+    actions["start"].add_argument("--delegate-routine", action="store_true", help="Delegate routine choices, retaining final sign-off")
+    chat = actions["chat"].add_mutually_exclusive_group(required=True)
+    chat.add_argument("--message")
+    chat.add_argument("--message-file",type=Path)
     actions["start"].add_argument("--material", type=Path, action="append", default=[],
                                   help="Supply a UTF-8 file to this queued assignment")
     actions["status"].add_argument("--watch", action="store_true",
@@ -57,7 +62,10 @@ def add_team_commands(subs, common):
     question.add_argument("--message-file", type=Path)
     private.add_argument("--run-id", help="Current assignment for a grounded question or change")
     private.add_argument("--work-order", help="Own order to inspect or amend")
-    private.add_argument("--work-change", help="Exact amendment authorized for the group; other DM text remains private")
+    amendment = private.add_mutually_exclusive_group()
+    amendment.add_argument("--work-change", help="Exact amendment authorized for the group; other DM text remains private")
+    amendment.add_argument("--work-change-file", type=_text_option, dest="work_change", metavar="FILE",
+                           help="Read the authorized amendment from a UTF-8 file")
     private.add_argument("--include-status", action="store_true",
                          help="Include only this actor's public task IDs, kinds and current statuses")
     create.add_argument("--private-agent", choices=ROLES,
@@ -117,6 +125,8 @@ def add_team_commands(subs, common):
     response.add_argument("--answer")
     response.add_argument("--answer-file", type=Path)
     response.add_argument("--explain", metavar="TEXT", help="Ask the author to explain the pending question")
+    response.add_argument("--explain-file", type=_text_option, dest="explain", metavar="FILE",
+                          help="Read the question about the pending choice from a UTF-8 file")
     response.add_argument("--confirm-answer", metavar="CONFIRMATION_ID", help="Confirm the displayed interpretation of your answer")
     response.add_argument("--decision", choices=("approve","deny"))
     reply.add_argument("--action-hash")
@@ -126,7 +136,10 @@ def add_team_commands(subs, common):
     review.add_argument("--decision", choices=("approve", "revise", "reject", "accept-current", "acknowledge",
                                                "continue-unsigned"), required=True,
                         help="Use continue-unsigned to advance the task sequence while withholding signoff")
-    review.add_argument("--feedback", help="Changes requested from the same team")
+    feedback = review.add_mutually_exclusive_group()
+    feedback.add_argument("--feedback", help="Changes requested from the same team")
+    feedback.add_argument("--feedback-file", type=_text_option, dest="feedback", metavar="FILE",
+                          help="Read the requested changes from a UTF-8 file")
     review.add_argument("--target-ref", help="Displayed ID@VERSION or versioned download name for a file-specific revision")
     for action in (post, reply):
         action.add_argument("--provenance", choices=("human","proxy-rehearsal"), default="human")
@@ -147,6 +160,14 @@ def _read_attachment(path):
     if not path.is_file() or path.stat().st_size > 65536:
         raise ValueError("Expected a regular UTF-8 assignment file of at most 64 KiB")
     return path.read_bytes().decode("utf-8")
+
+
+def _text_option(filename):
+    """Read literal text for flags whose contents may include spaces or option-like tokens."""
+    try:
+        return _read_attachment(Path(filename))
+    except (OSError, ValueError) as exc:
+        raise argparse.ArgumentTypeError("Choose a readable UTF-8 text file of at most 64 KiB") from exc
 
 
 @contextmanager

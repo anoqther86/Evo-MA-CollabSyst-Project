@@ -159,6 +159,7 @@ def test_leader_authors_two_files_and_returns_only_the_named_version(tmp_path):
     a, b = "board.md", "label.md"
     before, after, unchanged = "Walk east.", "Walk east to the gate.", "East entrance"
     writing = work("write", "convener", "produce", "Waymark lettering", "Make two distinct signs.", "Each sign is readable.", [a,b], [])
+    writing["tools"].remove("files.read")  # No source or prior version exists on the first order.
     checking = work("check", "listener", "review", "Route inspection", "Read the two signs.", "Each sign is clear.", [], ["write"])
     plan = {"deliverables":[a,b], "orders":[writing,checking]}
     def vote(body):
@@ -176,4 +177,5 @@ def test_leader_authors_two_files_and_returns_only_the_named_version(tmp_path):
     changed, same = returned["delivery"]["files"]
     assert changed["owner"] == "convener" and changed["version"] == 2
     assert original[1] == same
+    assert any(e["event"] == "revision_input_granted" and e["actor"] == "convener" for e in returned["events"])
     assert [r["ref"] for r in returned["reviews"]] == [changed,same]

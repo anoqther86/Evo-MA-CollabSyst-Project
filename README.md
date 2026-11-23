@@ -2,6 +2,10 @@
 
 ARIN 5202 · Evolutionary Multi-Agent Collaboration System
 
+## Windows 群聊入口
+
+在本分支根目录双击 **TeamChat.cmd**，粘贴老师发来的 ZIP、场景文件夹或任务文件路径，即可建组。群聊会显示需要你回答的问题、待签收的文件和下载位置。运行中可私聊成员、追加要求或要求返工。[Team Chat 操作说明](docs/modules/PROMPT_NATIVE_TEAM.md)
+
 ## FENG 第二阶段集成
 
 在 `feat/feng-integration` 上使用 `python -m evo_ma team` 建立四人场景群、逐项分配任务、回答澄清问题和取回指定版本的交付物。群内每项任务单独记录其状态和耗时。运行说明和本阶段实际观测分别见 [团队 CLI](docs/modules/FENG_TEAM_CLI.md) 和 [集成彩排报告](docs/reports/FENG_PHASE2_REPORT.md)。

@@ -1,7 +1,6 @@
 """Instructor teams reached through the public Python session API."""
 from dataclasses import replace
 from pathlib import Path
-import time
 
 from .model import TrustedModelClient
 from .native_team import NativeTeam, read
@@ -32,14 +31,8 @@ class ClassroomSession:
         return self.team.create(roster, queue, count, seconds, mode, source_mode, revisions, clarifications)
 
     def status(self, history=False):
-        state = read(self.team.path)
-        view = self.team.view(state, history=history)
-        deadline = (state["runs"][-1].get("deadline") if state["runs"] else None) or state["deadline"]
-        if deadline is not None and time.time() >= deadline and view["status"] not in {
-                "SIGNED", "REJECTED", "CONTINUED_UNSIGNED"}:
-            view["status"] = "TIMED_OUT"
-            view.pop("waiting_for", None)
-        return view
+        from .native_cli import status
+        return status(self.team, history=history)
 
     def start(self, *, options=None, goal=None, run_id=None):
         options = dict(options or {})
