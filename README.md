@@ -4,6 +4,8 @@ ARIN 5202 · Evolutionary Multi-Agent Collaboration System
 
 ## Windows 群聊入口
 
+本分支按老师的四份角色说明建组，识别其中的 Leader，再按每道任务分配工作、工具和验收职责。默认模型为 DeepSeek 官网的 `deepseek-v4-pro`，运行时使用本机保存的凭据。
+
 在本分支根目录双击 **TeamChat.cmd**，粘贴老师发来的 ZIP、场景文件夹或任务文件路径，即可建组。群聊会显示需要你回答的问题、待签收的文件和下载位置。运行中可私聊成员、追加要求或要求返工。[Team Chat 操作说明](docs/modules/PROMPT_NATIVE_TEAM.md)
 
 ## FENG 第二阶段集成

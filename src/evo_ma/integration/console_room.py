@@ -20,7 +20,7 @@ HELP = (
     "/dm MEMBER · open a private window   /members · see the four members",
     "/accept [TASK] · sign or inspect a stopped task   /confirm · sign the displayed override",
     "/reject REASON · return a formal offer for revision",
-    "/revise NUMBER REASON · return one file   /continue · advance unsigned",
+    "/revise NUMBER REASON · return an offered or staged submission   /continue · advance unsigned",
     "/files [TASK] · list files and retrieve available work   /open [NUMBER] · open a listed folder",
     "/staged [TASK] · save all available versions   /resume · retry recoverable work",
     "/status · time and who's up      /debug · work details   /exit · leave",
@@ -484,7 +484,8 @@ class Room:
             self.override_request += 1
             self.pending_override = None
             unsigned = verb=="/continue"
-            if not rid or status in CLOSED or (not unsigned and (status!="AWAITING_HUMAN" or not receipt)):
+            staged_revision = verb == "/revise" and status == "BLOCKED" and state.get("partial_id")
+            if not rid or status in CLOSED or (not unsigned and not staged_revision and (status!="AWAITING_HUMAN" or not receipt)):
                 raise ValueError("There is no current offer to sign or return.")
             if verb=="/accept" and receipt not in self.offers:
                 raise ValueError("Wait for the verified local files, or use /files to retrieve them first.")
@@ -496,15 +497,28 @@ class Room:
             options = []
             if verb=="/revise":
                 number, _, arg = arg.partition(" ")
-                docs = packet["documents"]
-                if not number.isdecimal() or not 1 <= int(number) <= len(docs):
-                    raise ValueError("Use /revise FILE_NUMBER REASON. Files are numbered in the order shown.")
-                options.extend(["--target-ref",docs[int(number)-1]["target_selector"]])
+                if staged_revision:
+                    view = self.inventory_view
+                    if not view or view.get("run_id") != rid:
+                        raise ValueError("Use /files for this task, then /revise FILE_NUMBER REASON.")
+                    rows = inventory_rows(view, current_packet(view))
+                    if not number.isdecimal() or not 1 <= int(number) <= len(rows):
+                        raise ValueError("Choose a numbered submission from /files.")
+                    ref = rows[int(number)-1][2]
+                    if not ref or ref not in state.get("staged_files", ()):
+                        raise ValueError("Choose a submitted version from /files. For an exported draft, use /update #NUMBER.")
+                    selector = f"{ref['artifact_id']}@{ref['version']}"
+                else:
+                    docs = packet["documents"]
+                    if not number.isdecimal() or not 1 <= int(number) <= len(docs):
+                        raise ValueError("Use /revise FILE_NUMBER REASON. Files are numbered in the order shown.")
+                    selector = docs[int(number)-1]["target_selector"]
+                options.extend(["--target-ref",selector])
             if verb in {"/reject","/revise"}:
                 if not arg.strip():
                     raise ValueError("Include what is wrong and what you want changed.")
                 options.extend(["--feedback",arg.strip()])
-            selected_receipt = receipt
+            selected_receipt = state["partial_id"] if staged_revision else receipt
             if unsigned:
                 selected_receipt = (state.get("delivery") or {}).get("delivery_id") or state["partial_id"]
             if self.work("review-delivery","--run-id",rid,"--delivery-id",selected_receipt,

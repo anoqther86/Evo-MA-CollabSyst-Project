@@ -5,6 +5,14 @@ from evo_ma.contracts import canonical_json
 from .public_files import public_name
 
 
+def current_submission(order, name, staged):
+    """The last publicly submitted edition remains current while its author revises it."""
+    for ref in order.get("files") or order.get("baseline", []):
+        if ref["name"] == name and ref["owner"] == order["actor_id"] and ref in staged:
+            return ref
+    return None
+
+
 def assigned_reviews(run, producer, ref):
     """For each assigned independent check, keep its latest active vote on this exact edition."""
     expected = {o["id"]:o["actor_id"] for o in run["orders"] if o["capability"] == "review"
@@ -26,8 +34,7 @@ def override_offer(run, *, late, pending_updates=()):
     refs, missing, warnings = [], [], []
     for name in run["deliverables"]:
         producer = producers.get(name)
-        current = (producer.get("files") or producer.get("baseline", [])) if producer else []
-        ref = next((r for r in current if r["name"] == name and r["owner"] == producer["actor_id"] and r in staged), None)
+        ref = current_submission(producer, name, staged) if producer else None
         if ref is None:
             missing.append(name)
             continue

@@ -1,5 +1,6 @@
 """Plan by classroom responsibilities and execute the capability on each work order."""
 from hashlib import sha256
+from datetime import datetime, timezone
 import re
 from typing import Annotated, Literal
 
@@ -9,7 +10,7 @@ from evo_ma.contracts import canonical_json
 from evo_ma.runtime.store import safe_id
 from . import percentage_totals, standalone_units
 from .native_file_actions import written_drafts
-from . import native_review_packet
+from . import native_review_packet, native_claim_checks
 from . import native_version_dispute
 from . import native_shared, native_evidence
 from .shared_acceptance import required_for_request
@@ -254,6 +255,8 @@ whose evidence the team could not verify. If required content or an explicit sou
 remains unmet, identify the exact gap. A target added by the team for its own investigation
 can be relaxed while keeping the same standard of accuracy for each published claim.
 For data-driven products use the actual input records.
+Use the publication frame for event dates. Attribute a preference only as strongly as the requester's words
+support it; keep their stated response to a condition distinct from the team's recommended response.
 For multi-user tools exercise independent clients sharing the intended store.
 Use behavior evidence only from an observed tool result. Keep code runnable and docs
 consistent with the public entry point. Do not claim execution from source inspection.""",
@@ -562,7 +565,7 @@ def _action_schema(allowed):
 
 
 def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), observations=(), review_targets=(),
-            source_receipts=(), requester_answers=(),
+            source_receipts=(), requester_answers=(), reference_date=None,
             team_tools=None, require_ask_recipient=False, exhausted_handoff=None, shared_check=None, shared_outputs=(),
             verify_findings=False, execution_hashes=None, previous_targets=None, version_context=()):
     order = Order.model_validate(order)
@@ -577,6 +580,7 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
               "opened_files":list(opened.values()), "current_feedback":feedback,
               "your_experience":memories, "tool_observations":observations, "shared_practices":PRACTICES,
               "source_access":_source_access(order.tools)}
+    packet["reference_date_utc"] = reference_date or datetime.now(timezone.utc).date().isoformat()
     team_access = _source_access(order.tools if team_tools is None else team_tools)
     packet["team_source_access"] = team_access
     if source_receipts:
@@ -637,6 +641,18 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
             raise ValueError("A review order cannot commission production or publication.")
         files = [{"alias":f"input{i}", "use":"target" if key in refs else "support",
                   "filename":key[0], "text":row["text"]} for i,(key,row) in enumerate(opened.items())]
+        claim_checks = native_claim_checks.candidates(files)
+        if claim_checks:
+            statements = {"task":goal, **{f"requester{i}":v for i,v in enumerate(requester_answers, 1)}}
+            supports = {f["alias"]:f["text"] for f in files if f["use"] == "support"}
+            requester_ids = set(statements)
+            requester_ids.update(f["alias"] for f,row in zip(files,opened.values())
+                                 if f["use"] == "support" and row.get("owner") == "requester")
+            claim_sources = {**statements, **supports}
+            packet["claim_verification"] = {"cases":claim_checks, "requester_statements":statements,
+                "requester_basis_ids":sorted(requester_ids), "support_files":{f["alias"]:f["filename"] for f in files
+                                                                            if f["use"] == "support"},
+                "instructions":native_claim_checks.GUIDANCE}
         packet["review_targets"] = [{k:opened[key][k] for k in ("name","sha256","artifact_id","version")
                                      if k in opened[key]} for key in sorted(refs)]
         if version_context:
@@ -695,6 +711,8 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
                     "Give required checks and independent review priority over optional polishing. "
                     "A tool action returns control for inspection of its real result.")
     schema = _action_schema(allowed)
+    if review and claim_checks:
+        native_claim_checks.extend_schema(schema, claim_checks)
     if "tool" in allowed:
         tool_schema = next(branch for branch in schema["oneOf"] if branch["title"] == "Tool")
         tool_schema["properties"]["tool"]["enum"] = sorted(invocable)
@@ -739,6 +757,12 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
     if kind == "ask" and require_ask_recipient and all(team_access.values()) and "need" not in raw:
         raise ValueError("Specify who can answer this question: need=public_evidence for publicly verifiable "
                          "facts or need=requester for the requester's own decision or private information.")
+    claim_results = {}
+    if kind == "review" and claim_checks:
+        raw = raw.copy()
+        claim_results = raw.pop("claim_checks", {})
+        if not isinstance(claim_results, dict):
+            raise ValueError("Return the claim checks keyed by the case IDs shown in the review packet.")
     action = allowed[kind].model_validate(raw)
     if kind == "ask" and action.need == "submitted_version" and not review:
         raise ValueError("Use submitted_version only on an independent review of an assigned artifact.")
@@ -788,6 +812,16 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
             if item.verdict == "pass" and release_hold(item.reason):
                 raise ValueError("Reconcile the blocking finding with the proposed pass.")
             if item.verdict != "revise":
+                for key, case in claim_checks.items():
+                    if case["file"] != item.name:
+                        continue
+                    repair = native_claim_checks.assess(case, claim_results.get(key), claim_sources, requester_ids,
+                                                        as_of=packet["reference_date_utc"])
+                    if repair:
+                        item.verdict = "revise"
+                        item.reason = item.correction = repair
+                        item.current_excerpt = case["excerpt"]
+                        break
                 continue
             if not item.correction.strip():
                 raise ValueError("Give the targeted repair for each returned file.")
@@ -855,4 +889,9 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
                 item.correction = " ".join(filter(None, [item.correction, repair]))
                 item.reason = "A commissioned edition is missing or empty. " + item.reason if item.verdict=='revise' else repair
                 item.verdict = action.verdict = "revise"
-    return action.model_dump()
+    result = action.model_dump()
+    if kind == "review" and claim_results:
+        for item in result["items"]:
+            item["claim_checks"] = [{**case, **claim_results[key]} for key,case in claim_checks.items()
+                                    if case["file"] == item["name"] and isinstance(claim_results.get(key), dict)]
+    return result

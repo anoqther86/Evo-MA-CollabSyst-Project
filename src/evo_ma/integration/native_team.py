@@ -18,7 +18,7 @@ from . import feedback_draft as drafts
 from .model import TrustedModelClient
 from .native_exports import exported_drafts, exported_output, feedback_base, ready_exports, retain_legacy_exports
 from .native_space import NativeSpace, archived_handoff
-from .native_signoff import assigned_reviews, override_offer
+from .native_signoff import assigned_reviews, current_submission, override_offer
 from .public_files import public_name
 from .session import _locked
 from .task_sources import effective_source_mode, restricted_sources
@@ -814,7 +814,9 @@ class NativeTeam:
             order_feedback = "Reinspect the opened versions. Use only findings reproducible in their current text or execution receipts."
         action=checked(native_work.perform,decide,actor=self.actor(s,ident),order=assignment,goal=run["goal"],inputs=inputs,
             previous_targets=previous_targets, version_context=version_context,
-            requester_answers=[event["text"] for event in run["events"] if event["event"] == "requester_answer"],
+            requester_answers=[text for event in run["events"] if
+                               (text := event.get({"requester_answer":"text", "requester_update_received_by_leader":"message",
+                                                   "requester_decision":"feedback"}.get(event["event"])))],
             source_receipts=receipts, execution_hashes={n:r["sha256"] for n,r in workspace.items()},
             feedback="\n".join((feedback,order_feedback,ruling_note,order.get("lookup_guidance",""),
                                 order.get("internal_guidance",""))),memories=memories,
@@ -991,9 +993,18 @@ class NativeTeam:
         else:
             order["status"]="done"
 
-    def _rework(self,s,run,names):
-        if run["revision_count"]>=s["max_revisions"]:
-            raise ValueError("Revision limit reached. Retrieve the staged files and outstanding findings.")
+    def _rework(self,s,run,names,*,requester=False):
+        # Historical runs recorded one total. Recover the user-initiated portion from accepted decisions.
+        if "requester_revision_count" not in run:
+            run["requester_revision_count"] = sum(
+                1 for e in run["events"] if e["event"] == "requester_decision"
+                and e.get("decision") in {"revise","reject"} and e.get("feedback"))
+        used = run["requester_revision_count"] if requester else run["revision_count"] - run["requester_revision_count"]
+        if used >= s["max_revisions"]:
+            kind = "Requester" if requester else "Internal"
+            raise ValueError(f"{kind} revision limit reached. Retrieve the staged files and outstanding findings.")
+        if requester:
+            run["requester_revision_count"] += 1
         run["revision_count"]+=1
         self._reset_orders(run,names)
 
@@ -1222,19 +1233,28 @@ class NativeTeam:
                     run["status"]="CONTINUED_UNSIGNED"
                 elif partial_action and decision=="acknowledge":
                     log(run,"requester_acknowledged_receipt",delivery_id=delivery_id)
-                elif partial_action and decision in {"revise","reject"} and feedback and target and not late:
+                elif partial_action and decision in {"revise","reject"} and feedback and target:
+                    if late:
+                        raise ValueError("The group deadline elapsed. The staged files are still available.")
                     selected=[r for r in run["staged_files"] if target in
                               {public_name(r["name"],r)["target_selector"],public_name(r["name"],r)["download_name"]}]
                     if len(selected)!=1:
                         raise ValueError("Select one precise version of a displayed file")
                     original=selected[0]
-                    producer=next((o for o in run["orders"] if original in o.get("files",[])),None)
-                    if producer is None:
-                        raise ValueError("This file has been superseded. Select its current submitted version.")
+                    producer=next((o for o in run["orders"] if original["name"] in o["outputs"]),None)
+                    current = current_submission(producer,original["name"],run["staged_files"]) if producer else None
+                    if not current:
+                        raise ValueError("This submission belongs to an earlier plan. Choose a current submitted file from /files.")
+                    if current != original:
+                        raise ValueError(f"This file has been superseded. Select {current['name']} v{current['version']} "
+                                         f"by {current['owner']} from /files.")
                     run["requirements"].append("Requester revision for "+original["name"]+": "+feedback)
-                    producer["feedback"]=feedback
+                    # An open internal repair can still be necessary to deliver this package.
+                    pending = producer.get("pending_outputs", [])
+                    prior = producer.get("feedback") if pending else None
+                    producer["feedback"]=f"{prior}\nAdditional requester instruction: {feedback}" if prior else feedback
                     native_review_versions.record_request(run, [original], feedback)
-                    self._rework(s,run,[original["name"]])
+                    self._rework(s,run,[*pending, original["name"]],requester=True)
                     run.pop("error",None)
                     run.pop("decision_retry",None)
                 elif packet.get("delivery_id")!=delivery_id or run["status"]!="AWAITING_HUMAN":
@@ -1260,7 +1280,7 @@ class NativeTeam:
                     for o in run["orders"]:
                         if set(names).intersection(o["outputs"]):
                             o["feedback"]=feedback
-                    self._rework(s,run,names)
+                    self._rework(s,run,names,requester=True)
                 elif decision=="reject":
                     run["status"]="REJECTED"
                 elif decision=="acknowledge":

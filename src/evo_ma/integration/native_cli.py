@@ -51,7 +51,7 @@ def dispatch(args, settings):
         if args.private_agent or args.researcher_implementation:
             raise ValueError("Create the instructor roster as a group. For a private conversation use team private --agent ACTOR_ID.")
         if args.max_recoveries is not None and args.max_recoveries!=args.max_revisions:
-            raise ValueError("For this group use --max-revisions to set the shared revision limit.")
+            raise ValueError("Use --max-revisions to set the limit for each of internal and requester revisions.")
         actors=build_scenario(args.session, args.profile, roster=args.roster, profile_file=args.profile_file)["actors"]
         try:
             roster=recognize_roster(actors,leader_id=args.leader_id)

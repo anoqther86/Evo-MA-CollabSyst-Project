@@ -1,5 +1,11 @@
 # Run an instructor-defined team
 
+## Rehearsal results for this branch
+
+The five-scenario rehearsal used two fresh groups per scenario on DeepSeek V4 Pro. One group delegated routine decisions and the other used scripted English requester feedback. Each group attempted two tasks within a shared 13-minute budget. The requester signed 9 of 20 tasks. Nine tasks in the intervention groups produced a file the requester could name for revision. All nine authors returned the requested text in a new version, and four revised files completed independent review and signature.
+
+Date and intent checks still need attention in a demonstration. In the museum exercise, the reviewer held a correct flyby date that followed from a dated announcement saying the encounter was one day earlier. In the print-shop exercise, a notice repeated the customer's “tomorrow” after the speaking date had changed. Check the date and speaker in the file being signed.
+
 ## Team Chat on Windows
 
 1. Double-click **TeamChat.cmd** at the top of this checkout. If a terminal is already open in that directory, enter `.\TeamChat.cmd`.
@@ -24,7 +30,7 @@
 | Sign this version | Read the downloaded files and enter `/accept`. Then use `/start` for the next assignment in this same group. |
 | Accept files from a stopped task | Enter `/accept` to see its submitted customer files, versions, missing items and unresolved findings. Open the downloaded files with `/open`. If you accept the listed versions, enter `/confirm`. The receipt records your decision and the outstanding findings. |
 | Sign an earlier task that you continued unsigned | Enter `/accept 1` for Task 1, inspect its files and enter `/confirm`. The original decision to continue and the later signature both remain in the history. A task that already started keeps its original inputs. |
-| Request another version | `/reject Explain how visitors can obtain a replacement slip.` returns the offer with your feedback. To target one numbered file use `/revise 2 Put the opening time in the first paragraph.` Check the new offer before signing. |
+| Request another version | `/reject Explain how visitors can obtain a replacement slip.` returns the offer with your feedback. To revise one file in an offer or a blocked task, enter `/files`, find its current version and use its row number, e.g. `/revise 2 Put the opening time in the first paragraph.` The author receives that version and the requested change. Check the new offer before signing. |
 | Continue with an unsigned result | `/continue` records that decision. Use `/start` to issue the next task. |
 
 Use `/help` for the command list. Each delivery is saved under **Downloads\EvoCollab** in your Windows profile, grouped by team, task and version. `/exit` leaves the room. After relaunch, choose **Reopen a group** to return. This checkout's recent group list and imported ZIP folders are under `%LOCALAPPDATA%\EvoCollab\TeamChat`.
