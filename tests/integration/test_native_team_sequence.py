@@ -179,3 +179,10 @@ def test_leader_authors_two_files_and_returns_only_the_named_version(tmp_path):
     assert original[1] == same
     assert any(e["event"] == "revision_input_granted" and e["actor"] == "convener" for e in returned["events"])
     assert [r["ref"] for r in returned["reviews"]] == [changed,same]
+    review_action = next(e for e in reversed(returned["events"]) if e.get("action") == "review")
+    checked = {row["current"]["name"]:row for row in review_action["version_context"]}
+    assert checked[a]["relation"] == "revised"
+    assert checked[a]["base"]["version"] == 1 and checked[a]["current"]["version"] == 2
+    assert checked[a]["request"] == "Name the destination in the board."
+    assert checked[a]["delta"]["added"] == " to the gate"
+    assert checked[b]["relation"] == "unchanged" and "request" not in checked[b]

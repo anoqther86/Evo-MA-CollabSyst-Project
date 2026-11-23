@@ -5,6 +5,15 @@ from evo_ma.contracts import canonical_json
 from .public_files import public_name
 
 
+def assigned_reviews(run, producer, ref):
+    """For each assigned independent check, keep its latest active vote on this exact edition."""
+    expected = {o["id"]:o["actor_id"] for o in run["orders"] if o["capability"] == "review"
+                and producer["id"] in o["depends_on"] and o["actor_id"] != ref["owner"]}
+    votes = {v["order_id"]:v for v in run["reviews"]
+             if v["ref"] == ref and expected.get(v["order_id"]) == v["actor_id"]}
+    return expected, votes
+
+
 def override_offer(run, *, late, pending_updates=()):
     state = run["status"]
     stopped = state in {"BLOCKED", "TIMED_OUT", "CONTINUED_UNSIGNED"}
@@ -23,10 +32,8 @@ def override_offer(run, *, late, pending_updates=()):
             missing.append(name)
             continue
         refs.append(ref)
-        expected = {o["id"] for o in orders if o["capability"] == "review" and producer["id"] in o["depends_on"]}
-        passed = {v["order_id"] for v in run["reviews"] if v["ref"] == ref and v["verdict"] == "pass"
-                  and v["actor_id"] != ref["owner"]}
-        if not expected or not expected <= passed:
+        expected, current_votes = assigned_reviews(run, producer, ref)
+        if not expected or any(current_votes.get(ident, {}).get("verdict") != "pass" for ident in expected):
             warnings.append(f"{name} v{ref['version']}: independent clearance is incomplete.")
         pending_revision = not producer.get("files") and name in producer.get("pending_outputs", producer["outputs"])
         if pending_revision:

@@ -5,6 +5,7 @@ import time
 from evo_ma.runtime.store import atomic_json, safe_id
 from .native_team import digest, log, read, text_schema
 from .native_work import Order
+from .native_review_versions import record_request
 from .session import _locked
 from .session_cli import _read
 
@@ -47,6 +48,9 @@ def apply_local(state, run, row, *, now=None):
     amendment = f'Requester amendment for {target} on order {order["id"]}: {row["message"]}'
     order["feedback"] = "\n".join(filter(None,[order.get("feedback"),amendment]))
     order.setdefault("member_amendments",[]).append(row["id"])
+    base = next((ref for ref in order.get("baseline", []) if ref["name"] == target), None)
+    if base:
+        record_request(run, [base], row["message"])
     run["requirements"].append(amendment)
     log(run,"member_amendment_reported_to_leader",actor=actor,leader=state["leader_id"],order=order["id"],
         target_file=target,update_id=row["id"],message=row["message"])

@@ -81,6 +81,8 @@ def prepare(packet, instructions, schema, decide):
                          "Keep the versions and divide the review order by deliverable.")
     context = {k:packet[k] for k in ("your_teacher_role","requester_task","leader_order","current_feedback")}
     context["review_targets"] = targets
+    if "submitted_versions" in packet:
+        context["submitted_versions"] = packet["submitted_versions"]
     for key,row in opened.items():
         if key in keys:
             continue

@@ -11,13 +11,14 @@ from uuid import uuid4
 from evo_ma.contracts import Budget, canonical_json
 from evo_ma.runtime.store import atomic_json, safe_id
 from . import native_file_actions, native_work, native_recovery
+from . import native_version_dispute
 from .native_io import WorkspaceFileMissing
-from . import native_questions, native_evidence, native_review_packet
+from . import native_questions, native_evidence, native_review_packet, native_review_versions
 from . import feedback_draft as drafts
 from .model import TrustedModelClient
 from .native_exports import exported_drafts, exported_output, feedback_base, ready_exports, retain_legacy_exports
 from .native_space import NativeSpace, archived_handoff
-from .native_signoff import override_offer
+from .native_signoff import assigned_reviews, override_offer
 from .public_files import public_name
 from .session import _locked
 from .task_sources import effective_source_mode, restricted_sources
@@ -491,6 +492,7 @@ class NativeTeam:
             message = row["message"]
             if base := row.get("base"):
                 bases[base["name"]] = base
+                native_review_versions.record_request(run, [base], message)
                 detail["base"] = base
                 message = f"Requester selected {base['name']} v{base['version']} by {base['owner']} as the base version: {message}"
             run["requirements"].append(message)
@@ -798,19 +800,23 @@ class NativeTeam:
                 "the author finished the requested assessment. Check relevance, coverage and conclusions "
                 "before using these passages in a customer product.\n\n" + lookup_handoff(order))
         order_feedback = order.get("feedback", "")
-        previous_targets = {}
-        if order["capability"] == "review" and order_feedback:
-            previous = {event["ref"]["name"]:event["ref"] for event in run["events"]
-                        if event["event"] == "independent_review" and event["order_id"] == order["id"]}
-            previous_targets = {r["name"]:space.inspect(prior)["text"] for r in targets
-                                if (prior := previous.get(r["name"])) and prior["sha256"] != r["sha256"]}
+        review_snapshot = digest([refs, run["requirements"], run["revision_count"]]) if order["capability"] == "review" else None
+        ruling = order.get("version_ruling")
+        ruling_note = ruling["guidance"] if ruling and ruling["snapshot"] == review_snapshot else ""
+        version_context, previous_targets = [], {}
+        if order["capability"] == "review":
+            version_context, previous_targets = native_review_versions.context(run, order, targets, inputs, space)
+            mismatched = native_version_dispute.disputed_findings({}, version_context)
+            if mismatched:
+                native_version_dispute.adjudicate(run, order, {}, version_context, mismatched,
+                                                  review_snapshot, s["leader_id"], log)
         if order["capability"] == "review" and order_feedback.startswith("At reinspection, check the new versions against your last findings:"):
             order_feedback = "Reinspect the opened versions. Use only findings reproducible in their current text or execution receipts."
         action=checked(native_work.perform,decide,actor=self.actor(s,ident),order=assignment,goal=run["goal"],inputs=inputs,
-            previous_targets=previous_targets,
+            previous_targets=previous_targets, version_context=version_context,
             requester_answers=[event["text"] for event in run["events"] if event["event"] == "requester_answer"],
             source_receipts=receipts, execution_hashes={n:r["sha256"] for n,r in workspace.items()},
-            feedback="\n".join((feedback,order_feedback,order.get("lookup_guidance",""),
+            feedback="\n".join((feedback,order_feedback,ruling_note,order.get("lookup_guidance",""),
                                 order.get("internal_guidance",""))),memories=memories,
             observations=order["observations"],review_targets=targets,team_tools=catalog,
             require_ask_recipient=s["mode"]=="live",exhausted_handoff=exhausted_handoff,
@@ -821,6 +827,7 @@ class NativeTeam:
         review_read = {}
         if action["kind"] == "review":
             target_keys = {native_evidence.key(r) for r in targets}
+            review_read["version_context"] = version_context
             review_read["read_versions"] = [
                 {**{k:r[k] for k in ("name","artifact_id","version","sha256")},
                  "use":"target" if native_evidence.key(r) in target_keys else "support"}
@@ -831,6 +838,12 @@ class NativeTeam:
             activity=order.get("activity") or order["goal"],
             memory_sources=[m["source"] for m in memories],opened=[r["sha256"] for r in refs],
             **review_read, **({"need":action["need"]} if action["kind"]=="ask" and action.get("need") else {}))
+        if order["capability"] == "review" and (disputed := native_version_dispute.disputed_findings(action, version_context)):
+            continuing = native_version_dispute.adjudicate(run, order, action, version_context, disputed,
+                                                          review_snapshot, s["leader_id"], log)
+            if not continuing:
+                return
+            action["items"] = [item for item in action["items"] if item not in disputed]
         if action["kind"]=="ask":
             lookup = {"search.query", "search.fetch"}
             if action.get("need") != "public_evidence" or not lookup.issubset(catalog):
@@ -1013,30 +1026,53 @@ class NativeTeam:
              ", ".join(o["capability"] for o in run["orders"]),[r["sha256"] for r in run["delivery"]["files"]])
 
     def _release(self,s,run):
-        refs=[]
+        refs, reviews = [], []
         for name in run["deliverables"]:
-            r=next((r for o in run["orders"] for r in o["files"] if r["name"]==name),None)
+            producer = next((o for o in run["orders"] if name in o["outputs"]), None)
+            r = next((r for r in (producer["files"] if producer else ()) if r["name"] == name
+                      and r["owner"] == producer["actor_id"]), None)
             if r is None:
                 raise ValueError("Missing actual submission: "+name)
-            votes=[v for v in run["reviews"] if v["ref"]==r and v["actor_id"]!=r["owner"]]
-            if not votes or any(v["verdict"]!="pass" for v in votes):
-                raise ValueError("No current independent clearance for "+name)
+            expected, votes = assigned_reviews(run, producer, r)
+            pending = [ident for ident in expected if votes.get(ident, {}).get("verdict") != "pass"]
+            if not expected or pending:
+                raise ValueError(f"No current independent clearance for {name} v{r['version']}: "
+                                 + (", ".join(pending) or "missing assigned reviewer"))
+            reviews.extend(votes.values())
             refs.append(r)
         if not refs:
             raise ValueError("No customer product was submitted")
         lead=self.actor(s,s["leader_id"])
         files=self._workspace_call(run, self.space(s).open_files, lead["actor_id"],refs,grants=["files.read"])
+        editions = {r["name"]:public_name(r["name"],r)["target_selector"] for r in refs}
+        disputes = [{"order_id":e["order_id"], "decision":e["decision"], "targets":e["targets"]}
+                    for e in run["events"] if e["event"] == "leader_version_adjudication" and
+                    any(t.get("current",{}).get("artifact_id") == r["artifact_id"]
+                        and t["current"].get("version") == r["version"] for t in e["targets"] for r in refs)]
+        decision_schema = text_schema("LeaderAcceptance",{"decision":{"enum":["deliver","revise"]},"name":{"type":"string"},
+                                     "reason":{"type":"string"}})
+        decision_schema["properties"]["target_ref"] = {"type":"string",
+            "description":"For revise, copy the exact current edition selector for the affected customer file."}
+        decision_schema["if"] = {"properties":{"decision":{"const":"revise"}}}
+        decision_schema["then"] = {"required":["target_ref"]}
         result=checked(self.decision(s,run),[{"role":"system","content":lead["instructions"]},
-            {"role":"user","content":{"duty":"As team leader, inspect the requested outputs and exact independent decisions. "
-                "Return deliver only if complete. To return a file, name it exactly and provide an actionable correction.",
-                "goal":run["goal"],"requirements":run["requirements"],"files":files,"reviews":run["reviews"]}}],
-            text_schema("LeaderAcceptance",{"decision":{"enum":["deliver","revise"]},"name":{"type":"string"},
-                                          "reason":{"type":"string"}}))
+            {"role":"user","content":{"duty":"Inspect the submitted bytes and the final independent judgment for every "
+                "current customer edition. Return deliver if complete. For revise, supply its name, its target_ref "
+                "from current_editions, the concrete remaining defect and the observable correction. Previously named "
+                "versions in the request describe the base for editing. The attached receipts identify the actual submission.",
+                "goal":run["goal"],"requirements":run["requirements"],"files":files,"reviews":reviews,
+                "current_editions":editions,"version_disputes":disputes}}],
+            decision_schema)
         if self._updates(s,run):
             return
         reason=result.get("reason")
         if not isinstance(reason,str) or not reason.strip():
             raise ModelDecisionError("Leader must explain the decision")
+        if result.get("decision") == "revise":
+            target, selector = result.get("name"), result.get("target_ref")
+            if target not in editions or ((selector or s["mode"] == "live") and selector != editions[target]):
+                raise ModelDecisionError("This return does not identify the submitted edition. Read current_editions and "
+                                         "cite the matching name and target_ref for a remaining defect, or deliver.")
         log(run,"leader_final_check",actor=lead["actor_id"],reason=reason,
             decision=result.get("decision"),target=result.get("name"),files=refs)
         if result.get("decision")=="revise" and result.get("name") in run["deliverables"]:
@@ -1197,6 +1233,7 @@ class NativeTeam:
                         raise ValueError("This file has been superseded. Select its current submitted version.")
                     run["requirements"].append("Requester revision for "+original["name"]+": "+feedback)
                     producer["feedback"]=feedback
+                    native_review_versions.record_request(run, [original], feedback)
                     self._rework(s,run,[original["name"]])
                     run.pop("error",None)
                     run.pop("decision_retry",None)
@@ -1218,6 +1255,7 @@ class NativeTeam:
                     if not selected:
                         raise ValueError("Target is not in this exact package")
                     names=[r["name"] for r in selected]
+                    native_review_versions.record_request(run, selected, feedback)
                     run["requirements"].append("Requester revision for "+", ".join(names)+": "+feedback)
                     for o in run["orders"]:
                         if set(names).intersection(o["outputs"]):

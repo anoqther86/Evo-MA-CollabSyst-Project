@@ -158,6 +158,11 @@ class NativeSpace:
     def inspect(self, ref):
         return _read_handoff(self.db, ref)
 
+    def has_earlier_identical_version(self, ref):
+        with closing(sqlite3.connect(self.db.as_uri() + "?mode=ro", uri=True)) as db:
+            return db.execute("SELECT 1 FROM artifact WHERE id=? AND version<? AND sha256=? LIMIT 1",
+                              (ref["artifact_id"],ref["version"],ref["sha256"])).fetchone() is not None
+
     def publish(self, actor, name, text, *, grants):
         self._allowed(actor,"files.write",grants)
         self._allowed(actor,"artifacts.export",grants)

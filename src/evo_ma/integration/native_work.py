@@ -10,6 +10,7 @@ from evo_ma.runtime.store import safe_id
 from . import percentage_totals, standalone_units
 from .native_file_actions import written_drafts
 from . import native_review_packet
+from . import native_version_dispute
 from . import native_shared, native_evidence
 from .shared_acceptance import required_for_request
 from .native_exports import ready_exports
@@ -133,9 +134,14 @@ class Submit(Record):
 class ReviewItem(Record):
     name: Text
     sha256: FileHash
+    artifact_id: Text | None = Field(default=None, description="Copy the submitted artifact ID from review_targets.")
+    version: int | None = Field(default=None, ge=1, description="Copy the submitted version number from review_targets.")
     verdict: Literal["pass", "revise"]
     reason: Text
     correction: str = ""
+    finding_kind: Literal["content","submitted_version"] = Field(default="content",
+        description="Use submitted_version only when disputing the identity of the artifact opened for review. "
+                    "Use content for errors, absent edits, placement, displayed labels or runtime behavior.")
     current_excerpt: str = Field(default="", description="Exact passage in this target showing the defect or the location of missing required content.")
     failed_request_id: str = Field(default="", description="Alternative to a passage: request_id of the failing execution on this snapshot.")
 
@@ -149,8 +155,9 @@ class Review(Record):
 class Ask(Record):
     kind: Literal["ask"]
     question: Text
-    need: Literal["requester", "public_evidence"] = Field(
-        default="requester", description="Who can resolve this gap: the requester or a team member checking a public source.")
+    need: Literal["requester", "public_evidence", "submitted_version"] = Field(
+        default="requester", description="Who can resolve the gap: requester, team public lookup, or Leader "
+                                         "checking which submitted edition this independent reviewer should inspect.")
 
 
 class Tool(Record):
@@ -487,7 +494,7 @@ def plan(decide, *, actor, roster, goal, tools, inputs=(), feedback="", memories
         raise InvalidWorkPlan(str(exc), raw) from exc
 
 
-def _input_map(inputs):
+def _input_map(inputs, targets=()):
     opened = {}
     for row in inputs:
         name = filename(row["name"])
@@ -496,6 +503,16 @@ def _input_map(inputs):
         if digest != row["sha256"]:
             raise ValueError(f"Opened bytes do not match the pinned version of {name}.")
         opened[name,digest] = row
+    # A reversion or an unrelated owner's same-name copy can have the same bytes.
+    # Use the row whose identity matches the commissioned target in that case.
+    if targets:
+        exact = {(r.get("artifact_id"),r.get("version"),r["name"],r["sha256"],r.get("owner")):r for r in inputs}
+        for ref in targets:
+            if "artifact_id" in ref:
+                selected = exact.get((ref["artifact_id"],ref["version"],ref["name"],ref["sha256"],ref["owner"]))
+                if selected is None:
+                    raise ValueError(f"Open the assigned artifact ID and version for {ref['name']}.")
+                opened[ref["name"],ref["sha256"]] = selected
     return opened
 
 
@@ -547,7 +564,7 @@ def _action_schema(allowed):
 def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), observations=(), review_targets=(),
             source_receipts=(), requester_answers=(),
             team_tools=None, require_ask_recipient=False, exhausted_handoff=None, shared_check=None, shared_outputs=(),
-            verify_findings=False, execution_hashes=None, previous_targets=None):
+            verify_findings=False, execution_hashes=None, previous_targets=None, version_context=()):
     order = Order.model_validate(order)
     if not order.activity:
         order.activity = order.goal
@@ -555,7 +572,7 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
         raise ValueError("This order belongs to another classroom member.")
     if inputs and "files.read" not in order.tools:
         raise ValueError("Reading this work order's handoffs requires files.read.")
-    opened = _input_map(inputs)
+    opened = _input_map(inputs, review_targets)
     packet = {"your_teacher_role":actor, "requester_task":goal, "leader_order":order.model_dump(),
               "opened_files":list(opened.values()), "current_feedback":feedback,
               "your_experience":memories, "tool_observations":observations, "shared_practices":PRACTICES,
@@ -620,7 +637,16 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
             raise ValueError("A review order cannot commission production or publication.")
         files = [{"alias":f"input{i}", "use":"target" if key in refs else "support",
                   "filename":key[0], "text":row["text"]} for i,(key,row) in enumerate(opened.items())]
-        packet["review_targets"] = [{"name":n,"sha256":d} for n,d in sorted(refs)]
+        packet["review_targets"] = [{k:opened[key][k] for k in ("name","sha256","artifact_id","version")
+                                     if k in opened[key]} for key in sorted(refs)]
+        if version_context:
+            packet["submitted_versions"] = version_context
+            packet["version_instructions"] = (
+                "The host opened the exact current submission in each row. Base identifies the earlier file. "
+                "A revised target is already submitted for this independent review. Inspect its actual content "
+                "and behavior against the request; a new number alone does not establish a satisfactory edit. "
+                "A delta covers the changed span between the indicated versions, and large spans can be partial. "
+                "Copy current artifact_id, version and sha256 in your vote, including on a pass.")
         if verify_findings:
             packet["finding_evidence"] = (
                 "For each revise, give current_excerpt copied verbatim from that target, or failed_request_id "
@@ -714,6 +740,8 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
         raise ValueError("Specify who can answer this question: need=public_evidence for publicly verifiable "
                          "facts or need=requester for the requester's own decision or private information.")
     action = allowed[kind].model_validate(raw)
+    if kind == "ask" and action.need == "submitted_version" and not review:
+        raise ValueError("Use submitted_version only on an independent review of an assigned artifact.")
     if kind == "tool":
         if missing_output and (action.tool != "files.write" or action.arguments.get("path") != missing_output):
             raise ValueError(f"{order.actor_id} on {order.id}: create {missing_output} by submit or files.write before another tool.")
@@ -737,6 +765,15 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
         voted = {(i.name,i.sha256) for i in action.items}
         if voted != refs or len(voted) != len(action.items):
             raise ValueError("Give a decision on each assigned, exact version and only those versions.")
+        ambiguous = {(row["current"]["name"],row["current"]["sha256"]) for row in version_context
+                     if row["requires_identity_echo"]}
+        for item in action.items:
+            source = opened[item.name,item.sha256]
+            if ((item.version is not None and item.version != source.get("version")) or
+                    (item.artifact_id is not None and item.artifact_id != source.get("artifact_id")) or
+                    ((item.name,item.sha256) in ambiguous and (item.version is None or item.artifact_id is None))):
+                raise ValueError(f"Copy the submitted identity for {item.name}: "
+                                 f"{source.get('artifact_id')} v{source.get('version')} with digest {item.sha256}.")
         current_failures = {r["request_id"] for r in checks.values() if r.get("request_id")
                             and (r.get("passed") is False or r.get("exit_code",0) != 0)}
         if shared_gap:
@@ -755,6 +792,12 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
             if not item.correction.strip():
                 raise ValueError("Give the targeted repair for each returned file.")
             if not verify_findings or (shared_gap and item.name in shared_outputs):
+                continue
+            edition = next((v for v in version_context if (v["current"]["name"],v["current"]["sha256"])
+                            == (item.name,item.sha256)), None)
+            if native_version_dispute.disputes_identity(item.model_dump(), edition):
+                # An administrative objection is provisional. The Leader resolves it with the
+                # submission receipt before recording a verdict or sending an author a repair.
                 continue
             excerpt = item.current_excerpt.strip()
             if item.failed_request_id and item.failed_request_id not in current_failures:
