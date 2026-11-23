@@ -1,7 +1,7 @@
 """Attach the verified two-client check to the actual shared application work order."""
 from pathlib import PurePosixPath
 
-from .shared_acceptance import MANIFEST, instructions
+from .shared_acceptance import MANIFEST, confirmed_failure, instructions
 
 
 def bind(plan, mode, tools):
@@ -54,3 +54,12 @@ def unmet(mode, result):
         return ""
     return str(proof.get("reason") or result.get("error") or
                "The assigned two-client behavior was not verified on the current files.")
+
+
+def repair(mode, result):
+    finding = confirmed_failure({**result, "tool_name":"code.test",
+        "sandbox_verification_id":result["verification_id"]}, set(result["snapshot_hashes"].values()), mode)
+    if finding:
+        return f"Reproduce: {finding['reproduce']}. {finding['repair']}"
+    return (f"Resolve the reported obstacle to the {mode} check on the application or its interface "
+            "declaration. Rerun the same two-client operation on the exported snapshot.")

@@ -1,5 +1,6 @@
 """Plan by classroom responsibilities and execute the capability on each work order."""
 from hashlib import sha256
+import re
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
@@ -8,7 +9,8 @@ from evo_ma.contracts import canonical_json
 from evo_ma.runtime.store import safe_id
 from . import percentage_totals, standalone_units
 from .native_file_actions import written_drafts
-from . import native_shared
+from . import native_review_packet
+from . import native_shared, native_evidence
 from .shared_acceptance import required_for_request
 from .native_exports import ready_exports
 from .native_io import filename, usable_text
@@ -134,6 +136,8 @@ class ReviewItem(Record):
     verdict: Literal["pass", "revise"]
     reason: Text
     correction: str = ""
+    current_excerpt: str = Field(default="", description="Exact passage in this target showing the defect or the location of missing required content.")
+    failed_request_id: str = Field(default="", description="Alternative to a passage: request_id of the failing execution on this snapshot.")
 
 
 class Review(Record):
@@ -504,6 +508,32 @@ def _review_scope(order, opened, targets):
     return refs
 
 
+def superseded_claim(reason, current, previous):
+    """Check asserted passages against the preceding version even if a second anchor is valid."""
+    if not previous:
+        return ""
+    quotes = re.findall(r'''["“‘]([^"”’\n]{4,300})["”’]|(?<!\w)'([^'\n]{4,300})'(?!\w)''', reason)
+    claimed = [first or second for first, second in quotes]
+    claimed.extend(re.findall(
+        r"\b(?:it|(?:the|this|current|revised)\s+(?:article|memo|file|text|report|draft|document|"
+        r"program|code|implementation|guide|table|slide|notice|output|body))\s+"
+        r"(?:(?:itself|still|explicitly|incorrectly|currently)\s+)*(?:states|says|claims|contains|"
+        r"reports|lists|includes|notes|acknowledges|asserts|shows|uses)\s+([^.;!?\n]{3,240})", reason, flags=re.I))
+    def words(text):
+        return re.findall(r"\w+", text.casefold())
+    current_words = " " + " ".join(words(current)) + " "
+    old_words = " " + " ".join(words(previous)) + " "
+    for phrase in claimed:
+        tokens = words(phrase)
+        for size in range(min(9,len(tokens)), 2, -1):
+            for start in range(len(tokens)-size+1):
+                fragment = " ".join(tokens[start:start+size])
+                bounded = " " + fragment + " "
+                if len(fragment) >= 13 and bounded in old_words and bounded not in current_words:
+                    return fragment
+    return ""
+
+
 def _action_schema(allowed):
     # Field definitions in each branch have their own JSON Schema reference scope.
     schemas, definitions = [], {}
@@ -515,7 +545,9 @@ def _action_schema(allowed):
 
 
 def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), observations=(), review_targets=(),
-            team_tools=None, require_ask_recipient=False, exhausted_handoff=None, shared_check=None, shared_outputs=()):
+            source_receipts=(), requester_answers=(),
+            team_tools=None, require_ask_recipient=False, exhausted_handoff=None, shared_check=None, shared_outputs=(),
+            verify_findings=False, execution_hashes=None, previous_targets=None):
     order = Order.model_validate(order)
     if not order.activity:
         order.activity = order.goal
@@ -530,6 +562,8 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
               "source_access":_source_access(order.tools)}
     team_access = _source_access(order.tools if team_tools is None else team_tools)
     packet["team_source_access"] = team_access
+    if source_receipts:
+        packet["source_evidence"] = native_evidence.packet(source_receipts)
     if order.delivery_uses:
         packet["edition_acceptance"] = ("Each named use needs actual independently usable content. Preserve the exact "
             "section labels commissioned for a bundled file. Inspect each edition in isolation, including its "
@@ -544,11 +578,16 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
                              "ready_exports":sorted(exports),
                              "outputs_to_create":[name for name in order.outputs if name not in drafts]}
     review = order.capability == "review"
+    snapshot = {name:digest for name,digest in opened} if execution_hashes is None else execution_hashes
+    if review and len(opened) != len(snapshot):
+        packet["execution_snapshot"] = snapshot
+        packet["execution_scope"] = ("Each executable path uses the pinned target or directly assigned version. "
+            "Other editions in opened_files are evidence to read by digest.")
     shared_gap = ""
     if review and shared_check:
         if "code.test" not in order.required_checks or "code.test" not in order.tools:
             raise ValueError("The independent shared-application check needs code.test on this review.")
-        receipt = native_shared.observation(observations, {n:d for n,d in opened})
+        receipt = native_shared.observation(observations, snapshot)
         if receipt is None:
             _review_scope(order, opened, review_targets)
             return {"kind":"tool", "tool":"code.test", "arguments":{"suite":"public"}}
@@ -582,16 +621,23 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
         files = [{"alias":f"input{i}", "use":"target" if key in refs else "support",
                   "filename":key[0], "text":row["text"]} for i,(key,row) in enumerate(opened.items())]
         packet["review_targets"] = [{"name":n,"sha256":d} for n,d in sorted(refs)]
+        if verify_findings:
+            packet["finding_evidence"] = (
+                "For each revise, give current_excerpt copied verbatim from that target, or failed_request_id "
+                "from a failing execution on this exact snapshot. For an omission quote the closest existing "
+                "heading or passage and name the unmet requirement. Explain the impact and the observable repair. "
+                "Inspect the new version afresh. A previous diagnosis cannot demonstrate a current failure.")
         packet["arithmetic_checks"] = calculations = percentage_totals.inspect(files, False, "")
         packet["independently_readable_units"] = [
             {"file":unit["target"],"unit":unit["unit"],"opening":unit["text"][:120]}
             for unit in standalone_units.identify(files, order.goal).values()]
         packet["file_aliases"] = {f["alias"]:f["filename"] for f in files}
-        missing_checks = [check for check in order.required_checks if not any(
-            obs.get("tool") == check and result.get("ok") and result.get("verification_id")
-            and all(result.get("snapshot_hashes",{}).get(name) == digest for name,digest in refs)
-            and (result.get("passed") is True if check == "code.test" else result.get("exit_code") == 0)
-            for obs in observations if isinstance(result := obs.get("result"), dict))]
+        checks = {obs["tool"]:result for obs in observations if obs.get("tool") in {"code.test","code.run"}
+                  and isinstance(result := obs.get("result"), dict) and result.get("verification_id")
+                  and result.get("snapshot_hashes") == snapshot}
+        missing_checks = [check for check in order.required_checks if not (
+            (result := checks.get(check)) and result.get("ok")
+            and (result.get("passed") is True if check == "code.test" else result.get("exit_code") == 0))]
         packet["required_checks_still_open"] = missing_checks
         if missing_checks and remaining <= len(missing_checks):
             invocable.intersection_update(missing_checks)
@@ -647,7 +693,11 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
                    "private fact only the requester can provide.")
         ask_schema = next(s for s in schema["oneOf"] if s["title"] == "Ask")
         ask_schema["required"].append("need")
-    raw = _decide(decide, instructions + "\n" + lookup, packet, schema)
+    instructions += "\n" + lookup
+    if review:
+        packet = native_review_packet.prepare(packet, instructions, schema,
+                                              lambda rule, part, spec: _decide(decide, rule, part, spec))
+    raw = _decide(decide, instructions, packet, schema)
     kind = raw.get("kind") if isinstance(raw, dict) else None
     if not remaining and kind == "tool":
         if not review and exports.keys() == set(order.outputs):
@@ -687,17 +737,36 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
         voted = {(i.name,i.sha256) for i in action.items}
         if voted != refs or len(voted) != len(action.items):
             raise ValueError("Give a decision on each assigned, exact version and only those versions.")
-        if any(i.verdict=="revise" and not i.correction.strip() for i in action.items):
-            raise ValueError("Give the targeted repair for each returned file.")
-        if any(i.verdict=="pass" and release_hold(i.reason) for i in action.items):
-            raise ValueError("Reconcile the blocking finding with the proposed pass.")
+        current_failures = {r["request_id"] for r in checks.values() if r.get("request_id")
+                            and (r.get("passed") is False or r.get("exit_code",0) != 0)}
         if shared_gap:
             for item in action.items:
                 if item.name in shared_outputs:
-                    item.reason = f"{item.reason} Two-client acceptance: {shared_gap}"
-                    item.correction = (item.correction + " Correct the implicated application or its interface "
-                        "declaration and rerun the same two-client operation on the new snapshot.").strip()
+                    item.reason = f"Two-client acceptance on the current snapshot: {shared_gap}"
+                    item.correction = native_shared.repair(shared_check, receipt)
+                    item.current_excerpt = ""
+                    item.failed_request_id = receipt.get("request_id", "")
                     item.verdict = "revise"
+        for item in action.items:
+            if item.verdict == "pass" and release_hold(item.reason):
+                raise ValueError("Reconcile the blocking finding with the proposed pass.")
+            if item.verdict != "revise":
+                continue
+            if not item.correction.strip():
+                raise ValueError("Give the targeted repair for each returned file.")
+            if not verify_findings or (shared_gap and item.name in shared_outputs):
+                continue
+            excerpt = item.current_excerpt.strip()
+            if item.failed_request_id and item.failed_request_id not in current_failures:
+                raise ValueError(f"{item.name}: cite a failed execution receipt for this exact snapshot.")
+            if excerpt and excerpt not in opened[item.name,item.sha256]["text"]:
+                raise ValueError(f"{item.name}: the quoted passage is absent from this version. Reopen its current text.")
+            stale = superseded_claim(item.reason, opened[item.name,item.sha256]["text"], (previous_targets or {}).get(item.name))
+            if stale:
+                raise ValueError(f"{item.name}: the finding attributes superseded wording ({stale!r}) to the current file. "
+                                 "Return only defects observed in the current version and evidence.")
+            if not excerpt and not item.failed_request_id:
+                raise ValueError(f"{item.name}: provide current_excerpt from this target or its current failed_request_id.")
         combined = "revise" if any(i.verdict=="revise" for i in action.items) else "pass"
         if combined == "revise":
             # A verified, actionable file-level refusal is sufficient to return that file.
@@ -713,6 +782,19 @@ def perform(decide, *, actor, order, goal, inputs=(), feedback="", memories=(), 
                 continue
             ref = (f["filename"], sha256(f["text"].encode()).hexdigest())
             item = next(i for i in action.items if (i.name,i.sha256)==ref)
+            relevant = [r for r in source_receipts if item.sha256 in r["targets"]]
+            if relevant and not any(r["opened_pages"] for r in relevant) and item.verdict == "pass":
+                supplied = [goal, *requester_answers,
+                            *(row["text"] for row in opened.values() if row.get("owner") == "requester")]
+                supplied.extend(o["result"]["text"] for o in observations if o["tool"] == "search.fetch"
+                                and o["result"].get("ok") and o["result"].get("body_fetched")
+                                and o["result"].get("url") and o["result"].get("text"))
+                ungrounded = native_evidence.unsupported_measurement(f["text"], supplied)
+                if ungrounded:
+                    item.verdict = action.verdict = "revise"
+                    item.reason = "The team's public lookup returned no readable page supporting this observation: " + ungrounded[:500]
+                    item.correction = ("Open a relevant source for this observation and hand off its passage, "
+                                       "or remove it or explicitly qualify it at the point of use.")
             verified = {"verdict":"pass" if item.verdict=="pass" else "changes_requested", "reason":item.reason}
             votes = {f["alias"]:verified}
             row = calculations.get(f["alias"])

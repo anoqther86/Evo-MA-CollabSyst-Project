@@ -1,12 +1,14 @@
 import json
 from pathlib import Path
 
+import pytest
 from evo_ma.config import Settings
 from evo_ma.integration.native_team import NativeTeam
 from evo_ma.integration.roster_identity import recognize_roster, read_roster
 
 
-def test_revise_both_files_then_pass_exact_versions_to_downstream_without_human(tmp_path, monkeypatch):
+@pytest.mark.parametrize("resubmissions", [0,1,2])
+def test_revise_both_files_then_pass_exact_versions_to_downstream_without_human(tmp_path, monkeypatch, resubmissions):
     team = NativeTeam(Settings(tmp_path), "market")
     roster = read_roster(Path(__file__).resolve().parents[2] / "fixtures/dev/reading_room")
     team.create(recognize_roster(roster), [], 1, 600, "offline", "local_only", 2, 2)
@@ -35,6 +37,7 @@ def test_revise_both_files_then_pass_exact_versions_to_downstream_without_human(
                 revised = "Correct the east opening." in data["current_feedback"]
                 if latest_calls.count("sources") == 2:
                     assert revised and "Correct the west opening." in data["current_feedback"]
+                revised = revised and latest_calls.count("sources") > 1 + resubmissions
                 return {"kind":"submit","summary":"Two entrances.","files":[
                     {"name":side+".txt", "text":f"{side} opens at " + ("nine" if revised else "noon")}
                     for side in ("east","west")]}
@@ -45,6 +48,7 @@ def test_revise_both_files_then_pass_exact_versions_to_downstream_without_human(
             reject = ident == "source-check" and latest_calls.count("source-check") == 1
             if ident == "source-check" and not reject:
                 assert "east.txt v1" in data["current_feedback"] and "west.txt v1" in data["current_feedback"]
+                assert "Opening hour inconsistent" not in data["current_feedback"]
                 assert all(r["version"] == 2 for r in data["opened_files"])
             return {"kind":"review","verdict":"pass","items":[{**target, "verdict":"revise" if reject else "pass",
                     "reason":"Opening hour inconsistent." if reject else "Correct opening hour.",
@@ -54,6 +58,10 @@ def test_revise_both_files_then_pass_exact_versions_to_downstream_without_human(
 
     monkeypatch.setattr(team, "decision", decide)
     delivered = team.start(goal="Publish a single notice using independently checked hours.")
+    if resubmissions == 2:
+        assert delivered["status"] == "BLOCKED" and "identical content and evidence" in delivered["error"]
+        assert latest_calls == ["sources","source-check","sources","sources"]
+        return
     assert delivered["status"] == "AWAITING_HUMAN", delivered.get("error")
-    assert latest_calls == ["sources","source-check","sources","source-check","notice","notice-check"]
+    assert latest_calls == ["sources","source-check","sources"] + ["sources"]*resubmissions + ["source-check","notice","notice-check"]
     assert [ref["name"] for ref in delivered["delivery"]["files"]] == ["notice.txt"]

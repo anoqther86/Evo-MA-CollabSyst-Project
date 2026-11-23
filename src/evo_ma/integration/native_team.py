@@ -12,7 +12,7 @@ from evo_ma.contracts import Budget, canonical_json
 from evo_ma.runtime.store import atomic_json, safe_id
 from . import native_file_actions, native_work, native_recovery
 from .native_io import WorkspaceFileMissing
-from . import native_questions
+from . import native_questions, native_evidence, native_review_packet
 from . import feedback_draft as drafts
 from .model import TrustedModelClient
 from .native_exports import exported_drafts, exported_output, feedback_base, ready_exports, retain_legacy_exports
@@ -59,7 +59,7 @@ def text_schema(title, fields):
             "additionalProperties":False}
 
 
-def lookup_handoff(order):
+def lookup_handoff(order, on_omitted=None):
     """Only page bodies actually opened by this member become source material."""
     pages = {}
     attempted = False
@@ -96,6 +96,8 @@ def lookup_handoff(order):
             half = budgets[key] // 2
             head = data[:half].decode("utf-8", errors="ignore")
             tail = data[len(data) - (budgets[key] - half):].decode("utf-8", errors="ignore")
+            if on_omitted is not None:
+                on_omitted(result, start + len(head), body[len(head):len(body)-len(tail)])
             body = f"{head}\n\n[Handoff omitted range [{start + len(head)}, {start + len(body) - len(tail)}).]\n\n{tail}"
         sections.append(meta + "\n" + body)
     return "\n\n".join(sections)
@@ -454,6 +456,7 @@ class NativeTeam:
                     o["pending_outputs"] = requested
                 else:
                     o.pop("pending_outputs", None)
+                o.pop("unchanged_revision", None)
                 o.update(status="queued", files=[], observations=[])
         run["reviews"] = [r for r in run["reviews"] if r["order_id"] not in dirty]
         run.pop("delivery", None)
@@ -755,14 +758,29 @@ class NativeTeam:
             raise ValueError("Order prerequisites have not been submitted")
         ident=order["actor_id"]
         refs=self._inputs(run,order)
+        manifests = native_evidence.manifests(s, space, lookup_handoff)
+        support, receipts = native_evidence.lineage(manifests, refs)
+        direct_refs = list(refs)
+        if order["capability"] == "review":
+            refs += support
+        elif receipts:
+            attached = {native_evidence.key(r) for r in refs}
+            refs += [r["file"] for r in receipts if native_evidence.key(r["file"]) not in attached]
         inputs=self._workspace_call(run, space.open_files, ident,refs,grants=order["tools"]) if refs else []
+        if order["capability"] == "review":
+            native_evidence.verify_opened(refs, inputs, ident)
         target_orders = [by_id(run["orders"], dep) for dep in order["depends_on"]] if order["capability"] == "review" else []
         target_orders = [producer for producer in target_orders if producer.get("lookup_for") != order["id"]]
         targets=[r for producer in target_orders for r in producer["files"] if r["name"] in run["deliverables"]]
         if order["capability"]=="review" and not targets:
             targets=[r for producer in target_orders for r in producer["files"]]
+        if order["capability"] == "review" and receipts:
+            supplementary = [r for r in direct_refs if r not in targets]
+            receipts = native_evidence.target_receipts(manifests, targets, supplementary, receipts)
         if any(r["owner"] == ident for r in targets):
             raise ValueError("A producer cannot certify their own file")
+        workspace = (native_review_packet.workspace_files(refs, direct_refs, targets)
+                     if order["capability"] == "review" else {r["name"]:r for r in refs})
         memories=s["memories"].get(ident,[])
         assignment={field:order[field] for field in native_work.Order.model_fields if field in order}
         assignment["tools"] = [name for name in order["tools"] if name in catalog]
@@ -779,18 +797,40 @@ class NativeTeam:
             exhausted_handoff = ("Partial internal evidence handoff. The research tool allowance ended before "
                 "the author finished the requested assessment. Check relevance, coverage and conclusions "
                 "before using these passages in a customer product.\n\n" + lookup_handoff(order))
+        order_feedback = order.get("feedback", "")
+        previous_targets = {}
+        if order["capability"] == "review" and order_feedback:
+            previous = {event["ref"]["name"]:event["ref"] for event in run["events"]
+                        if event["event"] == "independent_review" and event["order_id"] == order["id"]}
+            previous_targets = {r["name"]:space.inspect(prior)["text"] for r in targets
+                                if (prior := previous.get(r["name"])) and prior["sha256"] != r["sha256"]}
+        if order["capability"] == "review" and order_feedback.startswith("At reinspection, check the new versions against your last findings:"):
+            order_feedback = "Reinspect the opened versions. Use only findings reproducible in their current text or execution receipts."
         action=checked(native_work.perform,decide,actor=self.actor(s,ident),order=assignment,goal=run["goal"],inputs=inputs,
-            feedback="\n".join((feedback,order.get("feedback",""),order.get("lookup_guidance",""),
+            previous_targets=previous_targets,
+            requester_answers=[event["text"] for event in run["events"] if event["event"] == "requester_answer"],
+            source_receipts=receipts, execution_hashes={n:r["sha256"] for n,r in workspace.items()},
+            feedback="\n".join((feedback,order_feedback,order.get("lookup_guidance",""),
                                 order.get("internal_guidance",""))),memories=memories,
             observations=order["observations"],review_targets=targets,team_tools=catalog,
             require_ask_recipient=s["mode"]=="live",exhausted_handoff=exhausted_handoff,
-            shared_check=order.get("shared_check"),shared_outputs=order.get("shared_outputs", ()))
+            shared_check=order.get("shared_check"),shared_outputs=order.get("shared_outputs", ()),
+            verify_findings=s["mode"] == "live" or bool(order.get("reinspection")))
         if self._updates(s,run):
             return
+        review_read = {}
+        if action["kind"] == "review":
+            target_keys = {native_evidence.key(r) for r in targets}
+            review_read["read_versions"] = [
+                {**{k:r[k] for k in ("name","artifact_id","version","sha256")},
+                 "use":"target" if native_evidence.key(r) in target_keys else "support"}
+                for r in inputs]
+            if receipts:
+                review_read["source_receipts"] = native_evidence.packet(receipts)["receipts"]
         log(run,"member_action",actor=ident,order=order["id"],capability=order["capability"],action=action["kind"],
             activity=order.get("activity") or order["goal"],
             memory_sources=[m["source"] for m in memories],opened=[r["sha256"] for r in refs],
-            **({"need":action["need"]} if action["kind"]=="ask" and action.get("need") else {}))
+            **review_read, **({"need":action["need"]} if action["kind"]=="ask" and action.get("need") else {}))
         if action["kind"]=="ask":
             lookup = {"search.query", "search.fetch"}
             if action.get("need") != "public_evidence" or not lookup.issubset(catalog):
@@ -809,7 +849,7 @@ class NativeTeam:
             elif action["tool"] == "files.write":
                 action["arguments"]["text"] = body
         if action["kind"]=="tool":
-            snapshot={r["name"]:r for r in refs}
+            snapshot=workspace.copy()
             for obs in order["observations"]:
                 r=obs["result"]
                 if obs["tool"]=="artifacts.export" and r.get("ok") and r.get("owner")==ident:
@@ -867,6 +907,33 @@ class NativeTeam:
             for f in action["files"]:
                 by_name[f["name"]]=self._workspace_call(run, space.publish, ident,f["name"],f["text"],grants=order["tools"])
             files=[by_name[name] for name in order["outputs"]]
+            # A correction may be satisfied by newly handed-in evidence. Rechecking the same
+            # bytes against the same evidence, however, cannot advance a returned order.
+            external_inputs = [r for r in direct_refs if r["name"] not in order["outputs"]]
+            _, external_receipts = native_evidence.lineage(manifests, external_inputs)
+            inputs_used = sorted({native_evidence.key(r) for r in external_inputs}
+                                 | {native_evidence.key(row["file"]) for row in external_receipts})
+            sources = {digest([obs["result"]["url"], obs["result"]["text"]]) for obs in order["observations"]
+                       if obs["tool"] == "search.fetch" and obs["result"].get("ok")
+                       and obs["result"].get("body_fetched") and obs["result"].get("url") and obs["result"].get("text")}
+            base = {r["name"]:r["sha256"] for r in order.get("baseline",[])}
+            returned = order.get("pending_outputs", [])
+            if (returned and all(by_name[n]["sha256"] == base.get(n) for n in returned)
+                    and inputs_used == order.get("submitted_inputs")
+                    and not sources.difference(order.get("submitted_sources", []))):
+                names = ", ".join(f"{n} v{by_name[n]['version']}" for n in returned)
+                reason = f"The returned files still have identical content and evidence: {names}."
+                log(run,"unchanged_revision",actor=ident,order=order["id"],files=[by_name[n] for n in returned])
+                if order.get("unchanged_revision"):
+                    raise ValueError(reason + " The author repeated the same submission after correction.")
+                order["unchanged_revision"] = True
+                order["feedback"] = order.get("feedback","") + "\n" + reason + " Apply the outstanding repair to the actual files."
+                return
+            order.update(submitted_inputs=inputs_used,
+                         submitted_sources=sorted(sources.union(order.get("submitted_sources", []))))
+            submitted = [by_name[name] for name in assignment["outputs"]]
+            receipt = native_evidence.record_lookup(space, order, submitted, lookup_handoff)
+            native_evidence.attach(manifests, submitted, refs, receipt)
             order.update(files=files,status="done",summary=action["summary"])
             order.pop("pending_outputs",None)
             run["staged_files"].extend(r for r in files if r not in run["staged_files"])
@@ -889,14 +956,18 @@ class NativeTeam:
             if item["verdict"]!="pass":
                 failures.append(row)
         if failures:
-            order["feedback"] = "At reinspection, check the new versions against your last findings:\n" + "\n".join(
-                f"{item['name']} v{item['ref']['version']}: {item['reason']} Repair: {item['correction']}"
-                for item in failures)
+            order["reinspection"] = True
+            order["feedback"] = ("Superseded decisions applied to " +
+                ", ".join(f"{item['name']} v{item['ref']['version']}" for item in failures) +
+                ". Inspect the newly opened files against the requirements and current evidence. "
+                "A finding needs a passage or execution result still present in this snapshot.")
             corrections = {}
             for f in failures:
                 author=next(o for o in run["orders"] if f["name"] in o["outputs"])
+                basis = f.get("current_excerpt") or f.get("failed_request_id") or ""
                 corrections.setdefault(author["id"], []).append(
-                    f'{f["name"]}: {f["reason"]}. Required correction: {f["correction"]}')
+                    f'{f["name"]} v{f["ref"]["version"]}: {f["reason"]}. Required correction: {f["correction"]}'
+                    + (f" Current evidence: {basis}" if basis else ""))
             for ident, notes in corrections.items():
                 by_id(run["orders"], ident)["feedback"] = "\n".join(notes)
             names = [f["name"] for f in failures]

@@ -152,6 +152,9 @@ class NativeSpace:
     def supply(self, name, text):
         return self._record("requester", name, text)
 
+    def source_receipt(self, digest, text):
+        return self._record("system", f"source-receipt-{digest[:24]}.md", text)
+
     def inspect(self, ref):
         return _read_handoff(self.db, ref)
 

@@ -14,6 +14,7 @@ from evo_ma.contracts import Budget, ErrorInfo, ModelResult, ModelUsage, canonic
 from evo_ma.providers.budgeted import BudgetedModelClient, BudgetLedger, CallLimits
 from evo_ma.providers.hkgai import HKGAIModelClient
 from evo_ma.runtime.store import atomic_json
+from . import TEAM_MODEL_INPUT_BYTES
 
 
 class _SessionLedger(BudgetLedger):
@@ -96,8 +97,8 @@ class TrustedModelClient:
         self.last_transport_error: str | None = None
         self.usage = ModelUsage()
         base = settings.base_url.rstrip("/")
-        limits = CallLimits(max_calls=max_calls, max_input_bytes=256 * 1024,
-                            max_reserved_tokens=(max_calls * (256 * 1024 + settings.max_output_tokens + 512)
+        limits = CallLimits(max_calls=max_calls, max_input_bytes=TEAM_MODEL_INPUT_BYTES,
+                            max_reserved_tokens=(max_calls * (TEAM_MODEL_INPUT_BYTES + settings.max_output_tokens + 512)
                                                 if max_calls is not None else None))
         self.ledger = _SessionLedger(Path(ledger_path), limits, {
             "profile": "feng-integration", "provider": settings.provider,

@@ -53,6 +53,13 @@ def test_unresolved_public_questions_stay_with_team(tmp_path, monkeypatch, case,
             data = json.loads(messages[-1]["content"])
             order = data["leader_order"]
             if order["id"] == "check":
+                if case == "distinct_followup":
+                    late_sources = [r for r in data["opened_files"] if r["name"].startswith("lookup-")]
+                    assert len(late_sources) == 2
+                    assert all(r["opened_by"] == "reed" and "The public trail is open." in r["text"]
+                               for r in late_sources)
+                    assert len(data["source_evidence"]["receipts"]) == 2
+                    assert [r["name"] for r in data["review_targets"]] == ["trail.txt"]
                 return {"kind":"review","verdict":"pass","items":[{**ref,"verdict":"pass","reason":"Verified."}
                                                                    for ref in data["review_targets"]]}
             if order["id"] != "notice":
