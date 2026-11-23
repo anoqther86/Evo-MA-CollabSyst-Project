@@ -1,4 +1,5 @@
 from hashlib import sha256
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -69,6 +70,36 @@ def test_last_planning_recovery_is_automatic_and_bounded(team):
     assert second["internal_blocker"]["stage"] == "plan" and second["internal_blocker"]["available_versions"] == []
     assert any("/files" in line and "/continue" in line for line in debug_lines(second))
     assert team.resume()["status"] == "BLOCKED" and len(calls) == 3
+
+
+@pytest.mark.parametrize("limit",[300,53])
+def test_timeout_without_a_plan_uses_compact_bounded_retry_then_preserves_validation(team,limit):
+    state = read(team.path)
+    state["mode"] = "live"
+    atomic_json(team.path,state)
+    goal = "Write and independently check a notice giving the gate name."
+    attempts = []
+    def generate(messages,schema,budget):
+        attempts.append((messages,schema,budget.remaining_seconds))
+        if len(attempts) == 1:
+            team._client.last_transport_error = "timeout"
+            return SimpleNamespace(ok=False,error=SimpleNamespace(code="TIMEOUT"))
+        team._client.last_transport_error = None
+        return SimpleNamespace(ok=True,content=plan(False))
+    team._client = SimpleNamespace(generate_json=generate)
+    final = team.start(goal=goal,timeout_seconds=limit,delegate_routine=True)
+    assert final["status"] == "BLOCKED" and not final["orders"]
+    first, compact, validation = attempts
+    assert first[2] == 45 and min(74,limit-1) <= compact[2] <= min(75,limit) and validation[2] == 45
+    assert "previous planning request timed out" in compact[0][0]["content"]
+    assert len(compact[0][0]["content"]) < len(first[0][0]["content"])
+    assert first[1] == compact[1] == validation[1]
+    initial, retried = (json.loads(attempt[0][1]["content"]) for attempt in (first,compact))
+    assert initial["requester_task"] == retried["requester_task"] == goal
+    for field in ("team","your_teacher_role","available_tools","source_access","requester_updates","supplied_files"):
+        assert initial[field] == retried[field]
+    assert validation[0][-1]["content"]["previous_order_structure"]["deliverables"] == ["gate.txt"]
+    assert "lacks independent review" in final["error"]
 
 
 @pytest.mark.parametrize("kind", ["expired", "provider"])

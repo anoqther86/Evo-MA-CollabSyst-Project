@@ -235,7 +235,7 @@ class NativeTeam:
             if self._client is None:
                 self._client = TrustedModelClient(self.settings, self.ledger_path)
             deadline = run.get("deadline") or s["deadline"]
-            left = 60 if private else deadline - self.work_time(run)
+            left = 60 if private else min(deadline,s["deadline"]) - self.work_time(run)
             if left <= 0:
                 raise TimeoutError("This task's working time has expired.")
             if not private and schema.get("title") in {"WorkPlan", "ClassroomWorkAction"}:
@@ -258,18 +258,21 @@ class NativeTeam:
                                 "answer":t["answer"][:1000]} for t in turns]
                     messages = [*messages, {"role":"user","content":{"public_group_conversation":context,
                         "purpose":"Discussion context only. The current work order and confirmed requirements still govern the work."}}]
+            retrying_plan = not private and schema.get("title") == "WorkPlan" and run.get("compact_plan_retry")
             if not private and (note := run.get("decision_retry")):
                 if schema.get("title") == "WorkPlan" and run.get("rejected_plan") is not None:
                     correction = {"validation_feedback":note[:2000], "previous_order_structure":run["rejected_plan"],
                                   "instruction":"Repair the indicated assignments and return a complete valid plan. "
                                   "Preserve unaffected assignments and the requester's actual deliverables. "
                                   "The previous structure was rejected and no orders from it were dispatched."}
+                elif retrying_plan:
+                    correction = "No proposal was received. Return a minimal complete plan with independent checking now."
                 else:
                     correction = ("Correct the previous decision format or work order. "
                                   "Keep the original requirement and permissions. Validation feedback: "+note[:800])
                 messages = [*messages, {"role":"user", "content":correction}]
             producing = any(branch.get("title") == "Submit" for branch in schema.get("oneOf", []))
-            window = min(left, 90 if producing else 45)
+            window = min(left, 90 if producing else 75 if retrying_plan else 45)
             with gate.outside() if gate else nullcontext():
                 result = self._client.generate_json(messages, schema, Budget(steps_remaining=1, remaining_seconds=window))
             if gate and drafts.active(drafts.intervals(gate.folder)):
@@ -282,6 +285,11 @@ class NativeTeam:
                     raise ModelDecisionError("Your previous JSON action reached the output-token limit. "
                         "Return a smaller complete action. For a large file, stage one section with files.write "
                         "and continue with append_after_sha256 before export and submission.")
+                if not private and schema.get("title") == "WorkPlan" and failure == "timeout":
+                    if not run.get("decision_retry") and not run.get("rejected_plan"):
+                        run["compact_plan_retry"] = True
+                    raise ModelDecisionError("The provider timed out before returning the Leader's plan. "
+                                             "No work orders were dispatched.")
                 if failure in {"timeout", "transport_error", "http_502", "http_503", "http_504"}:
                     raise ModelDecisionError(f"The provider failed to return a response ({failure}). "
                         "Retry once within this task's working time. For large authored files, return a compact "
@@ -488,6 +496,7 @@ class NativeTeam:
             run.pop("question", None)
             run.pop("error", None)
             run.pop("decision_retry", None)
+            run.pop("compact_plan_retry", None)
             run.pop("rejected_plan", None)
             run["status"] = "PLANNING"
         if changed:
@@ -710,7 +719,8 @@ class NativeTeam:
             inputs = self._workspace_call(run, space.open_files, lead["actor_id"], self._inputs(run), grants=["files.read"])
             p = checked(native_work.plan,decide,actor=lead,roster=s["actors"],goal=run["goal"],tools=catalog,
                 inputs=inputs,feedback=feedback,memories=s["memories"].get(lead["actor_id"],[]),
-                unsigned=run.get("unsigned_inputs"), scope_updates=[v for v in run["requirements"] if v != DELEGATE_ROUTINE])
+                unsigned=run.get("unsigned_inputs"), scope_updates=[v for v in run["requirements"] if v != DELEGATE_ROUTINE],
+                compact_after_timeout=bool(run.get("compact_plan_retry")))
             if self._updates(s,run):
                 return
             if p.get("question"):
@@ -1022,6 +1032,7 @@ class NativeTeam:
                     log(run, "internal_recovery_result", **pending,
                         outcome="progress_verified" if receipts else "retry_completed", receipts=receipts)
                 run.pop("decision_retry",None)
+                run.pop("compact_plan_retry",None)
                 run.pop("rejected_plan",None)
             except drafts.ComposingFeedback:
                 atomic_json(self.path,s)
@@ -1034,6 +1045,7 @@ class NativeTeam:
                 run.update(status="TIMED_OUT",error=str(exc))
             except ModelDecisionError as exc:
                 if run["status"] == "PLANNING" and exc.proposal is not None:
+                    run.pop("compact_plan_retry", None)
                     run["rejected_plan"] = exc.proposal
                 else:
                     run.pop("rejected_plan", None)

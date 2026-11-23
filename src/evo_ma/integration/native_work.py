@@ -269,6 +269,19 @@ result. A revision must be rechecked against its actual bytes and intended use. 
 pass/revise judgments. Do not approve a document you cannot verify.""",
 }
 
+COMPACT_PLANNING = """The previous planning request timed out before returning a proposal. Return a short,
+complete WorkPlan for the full requester task and latest instructions. Use the four supplied teacher roles,
+their actual permissions, the listed tools and the given files. The requester keeps final sign-off.
+Combine related outputs on one producer when they share owner and inputs. Name its exact filenames,
+files.write and artifacts.export grants, and files.read for dependencies. A separate actor independently
+reviews those exact files with files.read and a direct dependency on the producer. Put dependencies in
+execution order. Give concise observable acceptance criteria and list only the customer files as deliverables.
+Include every requested channel or format in delivery_uses, including named sections of a bundle when needed.
+For software, include required behavior checks on the exact released files. Follow shared_acceptance
+when present. Reuse applicable earlier work via prior_drafts, respecting its approval status.
+Use the stated source rules and any explicit source minimum. Choose delegated details; ask only for a
+material missing requester decision or private fact. Keep goals and criteria short enough to leave time for execution."""
+
 
 def _decide(decide, instructions, packet, schema):
     instructions = packet["your_teacher_role"]["instructions"] + "\n\n" + instructions
@@ -427,7 +440,8 @@ def _lookup_instructions(tools, *, planning=False):
             "unavailable here. If an essential real-world fact is missing, ask for its text or attribution.")
 
 
-def plan(decide, *, actor, roster, goal, tools, inputs=(), feedback="", memories=(), unsigned=None, scope_updates=()):
+def plan(decide, *, actor, roster, goal, tools, inputs=(), feedback="", memories=(), unsigned=None, scope_updates=(),
+         compact_after_timeout=False):
     manifest = [{**{k:v for k,v in row.items() if k != "text"},
                  "opening": row["text"][:1000], "excerpt_truncated": len(row["text"]) > 1000} for row in inputs]
     packet = {"your_teacher_role":actor, "team":roster, "requester_task":goal,
@@ -454,7 +468,8 @@ def plan(decide, *, actor, roster, goal, tools, inputs=(), feedback="", memories
             "interface declaration on the same order. An independent reviewer receives both for code.test. "
             "Use the application's actual public interface and shared storage. The runner starts two "
             "independent clients on a single store.")
-    raw = _decide(decide, PLANNING + "\n" + _lookup_instructions(tools, planning=True), packet, schema)
+    instructions = COMPACT_PLANNING if compact_after_timeout else PLANNING
+    raw = _decide(decide, instructions + "\n" + _lookup_instructions(tools, planning=True), packet, schema)
     try:
         checked = validate_plan(raw, roster, tools, supplied=bool(inputs), input_names=[r["name"] for r in inputs],
                              available_drafts=[r["name"] for r in (unsigned or {}).get("files", [])],
