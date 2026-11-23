@@ -123,6 +123,46 @@ def test_invalid_dispatches_rejected(field,value,match):
         work.validate_plan(data,PEOPLE,TOOLS)
 
 
+def test_missing_order_and_unreviewed_product_have_distinct_repairs_and_keep_requested_files():
+    data = plan_data()
+    data["deliverables"].extend(["missing.svg", "inspection.md"])
+    data["orders"].append(order("inspect", "archivist", "produce", "Write the commissioned inspection.",
+                                ["inspection.md"], ["edit"]))
+    with pytest.raises(work.InvalidWorkPlan) as caught:
+        work.plan(decision(data), actor=PEOPLE[0], roster=PEOPLE, goal="Publish the notice and inspection.", tools=TOOLS)
+    assert "missing.svg: no order produces this path" in str(caught.value)
+    assert "inspection.md: produced by inspect (archivist) but lacks independent review" in str(caught.value)
+    outline = caught.value.proposal
+    assert outline["deliverables"] == data["deliverables"]
+    assert outline["orders"][-1] == {k:data["orders"][-1][k] for k in
+                                     ("id","actor_id","capability","depends_on","tools","outputs")}
+    assert "Write the commissioned inspection" not in str(outline)
+    data["orders"].append(order("design", "conductor", "produce", "Draw the sign.", ["missing.svg"]))
+    data["orders"].append(order("verify", "chair", "review", "Check both commissioned files.", [], ["inspect","design"]))
+    assert work.validate_plan(data, PEOPLE, TOOLS)["deliverables"] == data["deliverables"]
+
+
+def test_duplicate_product_names_both_orders_and_path():
+    data = plan_data()
+    data["orders"].append(order("revise", "chair", "produce", "Format the notice.", ["notice.md"]))
+    with pytest.raises(work.InvalidWorkPlan, match=r"notice[.]md \(edit and revise\)"):
+        work.plan(decision(data), actor=PEOPLE[0], roster=PEOPLE, goal="Publish the notice.", tools=TOOLS)
+
+
+def test_provider_failure_is_not_a_plan_error_and_invalid_model_output_is_bounded():
+    def fail(messages, schema):
+        raise ValueError("Unavailable provider.")
+    with pytest.raises(ValueError, match="Unavailable provider") as caught:
+        work.plan(fail, actor=PEOPLE[0], roster=PEOPLE, goal="Make the poster.", tools=TOOLS)
+    assert not isinstance(caught.value, work.InvalidWorkPlan)
+    data = {"orders": "invalid", "deliverables":[f"{i}-"+("q"*500) for i in range(70)]}
+    with pytest.raises(work.InvalidWorkPlan) as caught:
+        work.plan(decision(data), actor=PEOPLE[0], roster=PEOPLE, goal="Make the poster.", tools=TOOLS)
+    assert "orders: Input should be a valid list" in str(caught.value)
+    assert caught.value.proposal["partial"]
+    assert len(work.canonical_json(caught.value.proposal).encode()) <= 12_000
+
+
 def test_independent_review_requires_the_actual_target_bytes_and_all_exact_votes():
     check = plan_data()["orders"][2]
     note = file("notice.md","Company rehearsal is on Saturday.","conductor")

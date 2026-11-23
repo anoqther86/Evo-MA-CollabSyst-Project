@@ -38,6 +38,14 @@ def by_id(orders, key):
     return next(x for x in orders if x["id"] == key)
 
 
+def blocked_plan(run):
+    if run["status"] != "BLOCKED" or run["orders"]:
+        return False
+    # Older groups retained the error but discarded the plan that failed validation.
+    return run.get("rejected_plan") is not None or run.get("error", "").startswith(
+        "Missing a producer and independent review for ")
+
+
 def documents(refs):
     return [{"name":r["name"], "ref":r, **public_name(r["name"], r)} for r in refs]
 
@@ -50,10 +58,16 @@ def text_schema(title, fields):
 class ModelDecisionError(ValueError):
     """A decision failed validation before the host dispatched any action."""
 
+    def __init__(self, message, *, proposal=None):
+        super().__init__(message)
+        self.proposal = proposal
+
 
 def checked(operation, *args, **kwargs):
     try:
         return operation(*args, **kwargs)
+    except native_work.InvalidWorkPlan as exc:
+        raise ModelDecisionError(str(exc), proposal=exc.proposal) from exc
     except (ValueError, KeyError, TypeError) as exc:
         raise ModelDecisionError(str(exc)) from exc
 
@@ -183,9 +197,16 @@ class NativeTeam:
                                 "answer":t["answer"][:1000]} for t in turns]
                     messages = [*messages, {"role":"user","content":{"public_group_conversation":context,
                         "purpose":"Discussion context only. The current work order and confirmed requirements still govern the work."}}]
-            if note := run.get("decision_retry"):
-                messages=[*messages,{"role":"user","content":"Correct the previous decision format or work order. "
-                          "Keep the original requirement and permissions. Validation feedback: "+note[:800]}]
+            if not private and (note := run.get("decision_retry")):
+                if schema.get("title") == "WorkPlan" and run.get("rejected_plan") is not None:
+                    correction = {"validation_feedback":note[:2000], "previous_order_structure":run["rejected_plan"],
+                                  "instruction":"Repair the indicated assignments and return a complete valid plan. "
+                                  "Preserve unaffected assignments and the requester's actual deliverables. "
+                                  "The previous structure was rejected and no orders from it were dispatched."}
+                else:
+                    correction = ("Correct the previous decision format or work order. "
+                                  "Keep the original requirement and permissions. Validation feedback: "+note[:800])
+                messages = [*messages, {"role":"user", "content":correction}]
             with gate.outside() if gate else nullcontext():
                 result = self._client.generate_json(messages, schema, Budget(steps_remaining=1, remaining_seconds=left))
             if gate and drafts.active(drafts.intervals(gate.folder)):
@@ -243,6 +264,8 @@ class NativeTeam:
                                  if (ref := exported_output(order, observation))]
             result["orders"].append(public)
         result["exported_files"] = exported_drafts(run)
+        if blocked_plan(run):
+            result["plan_recovery"] = "used" if run.get("plan_recovery_used") else "available"
         result["task_source_mode"] = effective_source_mode(source_mode, run)
         deadline = run.get("deadline") or group_deadline
         now = time.time()
@@ -376,6 +399,7 @@ class NativeTeam:
             run.pop("question", None)
             run.pop("error", None)
             run.pop("decision_retry", None)
+            run.pop("rejected_plan", None)
             run["status"] = "PLANNING"
         if changed:
             atomic_json(self.path,s)
@@ -669,6 +693,16 @@ class NativeTeam:
 
     def _drive(self, s, run, gate):
         self._updates(s,run)
+        if blocked_plan(run):
+            if self.work_time(run) >= (run.get("deadline") or s["deadline"]):
+                run["status"] = "TIMED_OUT"
+                atomic_json(self.path, s)
+                return self.view(s)
+            if not run.get("plan_recovery_used"):
+                reason = run.pop("error")
+                run.update(status="PLANNING", plan_recovery_used=True, decision_retry=reason)
+                log(run, "leader_plan_recovery_requested", actor=s["leader_id"], reason=reason)
+                atomic_json(self.path, s)
         if (run["status"] == "BLOCKED" and run.get("error") ==
                 "No bounded regular file with this name exists in the actor workspace."):
             # Older workers recorded only 'tool', without its name, path, or receipt.
@@ -698,6 +732,7 @@ class NativeTeam:
                     raise TimeoutError("Group deadline reached")
                 self._step(s,run)
                 run.pop("decision_retry",None)
+                run.pop("rejected_plan",None)
             except drafts.ComposingFeedback:
                 atomic_json(self.path,s)
                 break
@@ -708,6 +743,10 @@ class NativeTeam:
                     continue
                 run.update(status="TIMED_OUT",error=str(exc))
             except ModelDecisionError as exc:
+                if run["status"] == "PLANNING" and exc.proposal is not None:
+                    run["rejected_plan"] = exc.proposal
+                else:
+                    run.pop("rejected_plan", None)
                 if (s["mode"]=="live" and not run.get("decision_retry") and
                         self.work_time(run) < (run.get("deadline") or s["deadline"])):
                     run["decision_retry"]=str(exc)
@@ -720,6 +759,7 @@ class NativeTeam:
                 if self._updates(s,run):
                     continue
                 # Keep the last submitted bytes recoverable if a procedure or service fails.
+                run.pop("rejected_plan", None)
                 run.update(status="BLOCKED",error=str(exc))
             atomic_json(self.path,s)
             # Let queued requester commands acquire the gate between member actions.

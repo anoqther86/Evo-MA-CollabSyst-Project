@@ -2,7 +2,7 @@
 from hashlib import sha256
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
 from evo_ma.contracts import canonical_json
 from evo_ma.runtime.store import safe_id
@@ -39,7 +39,58 @@ class Order(Record):
 class WorkPlan(Record):
     question: str = ""
     orders: list[Order] = Field(default_factory=list)
-    deliverables: list[Text] = Field(default_factory=list)
+    deliverables: list[Text] = Field(default_factory=list, description=(
+        "Exact filenames the requester will receive. Each comes from one file-producing order "
+        "and has a separate independent review directly depending on that producer."
+    ))
+
+
+def _dispatch_outline(raw):
+    """Keep structural fields for replanning without copying free-form prompts into the next call."""
+    outline = {"deliverables": [], "orders": []}
+    if not isinstance(raw, dict):
+        return {**outline, "partial": True}
+
+    def names(values):
+        if not isinstance(values, list):
+            outline["partial"] = True
+            return []
+        kept = [v for v in values[:32] if isinstance(v, str) and v.isprintable() and len(v.encode()) <= 512]
+        if len(kept) != len(values):
+            outline["partial"] = True
+        return kept
+
+    outline["deliverables"] = names(raw.get("deliverables", []))
+    orders = raw.get("orders", [])
+    if not isinstance(orders, list):
+        outline["partial"] = True
+        orders = []
+    if len(orders) > 32:
+        outline["partial"] = True
+    for order in orders[:32]:
+        if not isinstance(order, dict):
+            outline["partial"] = True
+            continue
+        row = {k:order[k] for k in ("id", "actor_id", "capability")
+               if isinstance(order.get(k), str) and order[k].isprintable() and len(order[k].encode()) <= 128}
+        for key in ("outputs", "depends_on", "tools", "required_checks"):
+            if key in order:
+                row[key] = names(order[key])
+        outline["orders"].append(row)
+    while len(canonical_json(outline).encode()) > 12_000:
+        outline["partial"] = True
+        if outline["orders"]:
+            outline["orders"].pop()
+        else:
+            outline["deliverables"].pop()
+    return outline
+
+
+class InvalidWorkPlan(ValueError):
+    """The Leader returned a proposed plan that could not be dispatched."""
+    def __init__(self, message, proposal):
+        super().__init__(message)
+        self.proposal = _dispatch_outline(proposal)
 
 
 class FileBody(Record):
@@ -108,7 +159,12 @@ available to every member. A file-producing order needs files.write and artifact
 there are supplied materials or dependencies. Use only listed tools. A review order
 needs files.read, no write/export, outputs [], and a direct dependency on each producer
 whose output it must judge. For a final product use an independent reviewer with no
-authorship in its reviewed version. Put dependencies before their consumers. Plan tests
+authorship in its reviewed version. The verdict is recorded on the reviewed files. A
+separate verification report becomes a deliverable only when commissioned for the requester;
+give that report its own producer and independent check. Supporting material used by the team
+belongs in its producer's outputs. Keep revisions of a product under the same producing order.
+Before dispatch, trace each deliverable's exact path to one producer and from that producer
+to a review by a different actor. Put dependencies before their consumers. Plan tests
 of actual behavior when commissioning runnable software and the tool is available:
 set required_checks on its independent review order to the granted code.run or code.test
 tools needed to establish that behavior. An execution requirement needs a real passing
@@ -194,21 +250,40 @@ def validate_plan(raw, roster, tools, *, supplied=False):
         outputs = _names(order.outputs)
         if order.capability == "review":
             if outputs or grants & PUBLISH:
-                raise ValueError(f"{order.id}: an independent review is read-only.")
+                raise ValueError(f"{order.id}: an independent review is read-only. Return a verdict on the "
+                                 "producer's files with outputs=[] and no write/export grant. Commission "
+                                 "any requested review document on a separate producing order.")
             dependencies = [previous[key] for key in order.depends_on if previous[key].outputs]
             targets = [p for p in dependencies if finals.intersection(p.outputs)] or dependencies
-            if not targets or any(p.actor_id == order.actor_id for p in targets):
-                raise ValueError(f"{order.id}: require directly dependent files from independent authors.")
+            if not targets:
+                raise ValueError(f"{order.id}: require directly dependent files from independent authors. "
+                                 "Add the ID of the order producing the file to depends_on.")
+            for target in targets:
+                if target.actor_id == order.actor_id:
+                    raise ValueError(f"{order.id}: require directly dependent files from independent authors. "
+                                     f"{order.actor_id} produces files on {target.id}; assign a different reviewer.")
             reviewed.update(name for p in targets for name in p.outputs)
         else:
             if not PUBLISH.issubset(grants) or not outputs:
                 raise ValueError(f"{order.id}: name file outputs and grant files.write and artifacts.export.")
             if outputs & producers.keys():
-                raise ValueError("Each output path has one responsible producer.")
+                conflicts = ", ".join(f"{name} ({producers[name]} and {order.id})"
+                                      for name in sorted(outputs & producers.keys()))
+                raise ValueError("Each output path has one responsible producer. Conflicting orders: " + conflicts +
+                                 ". Assign that path once, name distinct intermediate files, and review the final producer.")
             producers.update(dict.fromkeys(outputs, order.id))
         previous[order.id] = order
-    if not finals.issubset(reviewed):
-        raise ValueError("Missing a producer and independent review for " + ", ".join(sorted(finals - reviewed)))
+    gaps = []
+    for name in result.deliverables:
+        if name not in producers:
+            gaps.append(f"{name}: no order produces this path. Assign its exact filename to a producing order "
+                        "and have a different actor review it. Keep internal verdicts off the customer list.")
+        elif name not in reviewed:
+            producer = previous[producers[name]]
+            gaps.append(f"{name}: produced by {producer.id} ({producer.actor_id}) but lacks independent review. "
+                        f"Assign another actor a read-only review directly depending on {producer.id}.")
+    if gaps:
+        raise ValueError("Incomplete delivery plan. " + " ".join(gaps))
     return result.model_dump()
 
 
@@ -247,7 +322,14 @@ def plan(decide, *, actor, roster, goal, tools, inputs=(), feedback="", memories
     shape["properties"]["activity"].pop("default", None)
     shape["required"].append("activity")
     raw = _decide(decide, PLANNING + "\n" + _lookup_instructions(tools, planning=True), packet, schema)
-    return validate_plan(raw, roster, tools, supplied=bool(inputs))
+    try:
+        return validate_plan(raw, roster, tools, supplied=bool(inputs))
+    except ValidationError as exc:
+        errors = exc.errors(include_url=False, include_input=False)
+        summary = "; ".join(f"{'.'.join(map(str, e['loc'])) or 'plan'}: {e['msg']}" for e in errors[:5])
+        raise InvalidWorkPlan(summary, raw) from exc
+    except ValueError as exc:
+        raise InvalidWorkPlan(str(exc), raw) from exc
 
 
 def _input_map(inputs):

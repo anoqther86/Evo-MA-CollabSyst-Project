@@ -191,6 +191,8 @@ def debug_lines(state):
         # Validation errors may include entire message bodies in the following lines.
         error = str(state["error"]).splitlines()[0].split("[input_value=", 1)[0]
         lines.append(f"Reason: {safe_line(error)[:300]}")
+        if hint := plan_recovery_hint(state):
+            lines.append(hint)
         last_action = next((e for e in reversed(state.get("events", []))
                             if e.get("event") in {"member_action", "workspace_file_unavailable",
                                                   "author_submitted", "leader_issued_plan", "leader_final_check"}), {})
@@ -205,6 +207,16 @@ def debug_lines(state):
             if state["status"] == "BLOCKED" and state.get("remaining_seconds", 0) > 0:
                 lines.append("Use /resume to retry this work order within the time remaining.")
     return lines
+
+
+def plan_recovery_hint(state):
+    if state.get("status") != "BLOCKED" or state.get("remaining_seconds", 0) <= 0:
+        return ""
+    if state.get("plan_recovery") == "available":
+        return "Use /resume to ask the leader to correct the work plan once within the remaining time."
+    if state.get("plan_recovery") == "used":
+        return "The plan correction attempt has been used. Use /update TEXT to give the leader new guidance, or /continue to move on unsigned."
+    return ""
 
 
 @dataclass
@@ -301,8 +313,11 @@ class GroupFeed:
             if override:
                 tail = " Use /accept to inspect and sign the submitted deliverables yourself."
             text = "reached its time limit." if status == "TIMED_OUT" else "stopped. Use /debug for the reason."
+            hint = plan_recovery_hint(state)
+            if hint:
+                text = "stopped before dispatching the plan. " + hint
             ident = override["delivery_id"] if override else None
-            add((status, str(state.get("error", "")), ident), f"{task} {text}{tail}")
+            add((status, str(state.get("error", "")), ident, hint), f"{task} {text}{tail}")
             if override and download:
                 add(("override-saved",ident,str(download)),FolderLine("Saved to ", download))
         chat = state.get("chat", [])
