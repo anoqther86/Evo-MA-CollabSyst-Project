@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from .console_bridge import validate_material
-from .console_events import GroupFeed, debug_lines, override_lines, status_lines
+from .console_events import GroupFeed, debug_lines, file_inventory, override_lines, status_lines
 from .console_files import check_download, current_packet, fetch_delivery, fetch_staged
 from .console_private import open_private_window
 
@@ -19,7 +19,8 @@ HELP = (
     "/accept [TASK] · sign or inspect a stopped task   /confirm · sign the displayed override",
     "/reject REASON · return a formal offer for revision",
     "/revise NUMBER REASON · return one file   /continue · advance unsigned",
-    "/files [TASK] · save delivery    /open · open its folder    /staged [TASK] · save available drafts",
+    "/files [TASK] · list files and retrieve available work   /open · open the selected folder",
+    "/staged [TASK] · save all available versions   /resume · retry recoverable work",
     "/status · time and who's up      /debug · work details   /exit · leave",
 )
 CLOSED = {"SIGNED", "CONTINUED_UNSIGNED"}
@@ -40,6 +41,9 @@ class Room:
         self.last_poll_error = None
         self.materials = []
         self.offers = {}
+        self.staged_folders = {}
+        self.file_selection = None
+        self.file_request = 0
         self.pending_override = None
         self.override_request = 0
         self.tried = set()
@@ -101,9 +105,12 @@ class Room:
         order = lambda s: (s.get("task_number",0), len(s.get("events",[])))
         if self.state and order(state) < order(self.state):
             return
-        self.state = state
         packet = current_packet(state)
         receipt = packet.get("delivery_id")
+        if (self.file_selection and self.file_selection[2] == state.get("task_number")
+                and receipt and receipt != current_packet(self.state).get("delivery_id")):
+            self.file_selection = None
+        self.state = state
         if self.pending_override and self.pending_override["run_id"] == state.get("run_id"):
             if receipt != self.pending_override["delivery_id"] or packet.get("status") != "AWAITING_OVERRIDE":
                 self.pending_override = None
@@ -124,8 +131,11 @@ class Room:
     def save(self, state, *, staged=False):
         packet = current_packet(state)
         if staged or not packet:
+            def saved_drafts(path):
+                self.staged_folders[state["run_id"]] = path
+                self.write(f"Task {state['task_number']} available versions saved in {path}")
             self.job("drafts:"+state["run_id"], lambda: fetch_staged(self.bridge,self.group,state,self.downloads),
-                     lambda path: self.write(f"Submitted versions saved in {path}"))
+                     saved_drafts)
             return
         receipt = packet["delivery_id"]
         self.tried.add(receipt)
@@ -163,9 +173,21 @@ class Room:
     def files(self, argument, staged=False):
         if not self.state.get("run_id"):
             raise ValueError("Start the first task to see its files.")
-        if not argument or argument == str(self.state.get("task_number")):
-            state = self.state
+        self.file_request += 1
+        sequence = self.file_request
+        def show(state):
+            if sequence != self.file_request:
+                return
             packet = current_packet(state)
+            for line in file_inventory(state, packet):
+                self.write(line)
+            if self.pending_override and (staged or self.pending_override["delivery_id"] != packet.get("delivery_id")):
+                self.pending_override = None
+            if not packet and not (state.get("staged_files") or state.get("exported_files")):
+                self.file_selection = ("empty", state["run_id"], state["task_number"])
+                return
+            kind, key = ("staged", state["run_id"]) if staged or not packet else ("delivery", packet["delivery_id"])
+            self.file_selection = (kind, key, state["task_number"])
             known = self.offers.get(packet.get("delivery_id"))
             if known and not staged:
                 try:
@@ -174,14 +196,17 @@ class Room:
                     self.save(state)
                     return
                 self.write(str(known))
-                for n,ref in enumerate(packet["files"],1):
-                    self.write(f"{n}. {ref['name']} (v{ref['version']})")
             else:
                 self.save(state, staged=staged)
+        if not argument or argument == str(self.state.get("task_number")):
+            if self.state.get("status") in BUSY:
+                self.job(f"inventory:{sequence}", lambda:self.bridge.call("status", self.group), show)
+            else:
+                show(self.state)
         elif argument.isdecimal() and 0 < int(argument) <= self.state["tasks_started"]:
             def selected(history):
-                self.save(history["runs"][int(argument)-1],staged=staged)
-            self.job("history",lambda:self.bridge.call("export",self.group),selected)
+                show({**history["runs"][int(argument)-1], "actors":history.get("actors", self.state.get("actors", []))})
+            self.job(f"inventory:{sequence}",lambda:self.bridge.call("export",self.group),selected)
         else:
             raise ValueError("Use a task number that this group has already started.")
 
@@ -322,7 +347,16 @@ class Room:
         elif verb in {"/files","/staged"}:
             self.files(arg,staged=verb=="/staged")
         elif verb == "/open":
-            folder = self.offers.get(self.pending_override["delivery_id"] if self.pending_override else receipt)
+            if self.pending_override:
+                folder = self.offers.get(self.pending_override["delivery_id"])
+            elif self.file_selection:
+                kind, key, number = self.file_selection
+                if kind == "empty":
+                    self.write(f"Task {number} has no available files to open. Use /files for its latest inventory.")
+                    return
+                folder = (self.staged_folders if kind == "staged" else self.offers).get(key)
+            else:
+                folder = self.offers.get(receipt)
             if not folder:
                 raise ValueError("Use /files or /files TASK to retrieve the selected delivery first.")
             if os.name == "nt":

@@ -85,7 +85,7 @@ def fetch_delivery(bridge, group, state, root):
 
 
 def fetch_staged(bridge, group, state, root):
-    refs = state.get("staged_files", [])
+    refs = [*state.get("staged_files", []), *state.get("exported_files", [])]
     if not refs:
         raise ValueError("There are no submitted files for this task yet.")
     parent = root / group / f"task-{int(state['task_number'])}" / "staged"

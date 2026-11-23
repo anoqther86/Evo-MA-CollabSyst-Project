@@ -3,10 +3,15 @@ import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
+import stat
 import sys
 from tempfile import NamedTemporaryFile
 
 MAX_BYTES = 128 * 1024
+
+
+class WorkspaceFileMissing(ValueError):
+    """A validated relative name has no file in the acting member's workspace."""
 
 
 def filename(name):
@@ -52,16 +57,32 @@ def operate(root, req):
         with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
             tmp.write(raw)
         os.replace(tmp.name, path)
-    if not path.is_file() or path.stat().st_size > MAX_BYTES:
-        raise ValueError("No bounded regular file with this name exists in the actor workspace.")
-    raw = path.read_bytes()
+    try:
+        info = path.stat()
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError(f"{op} requires a regular file: {name!r}.")
+        if info.st_size > MAX_BYTES:
+            raise ValueError(f"{op} cannot open {name!r}: it exceeds the 128 KiB file limit.")
+        raw = path.read_bytes()
+    except FileNotFoundError as error:
+        raise WorkspaceFileMissing(f"{op} could not find {name!r} in this member's workspace.") from error
+    except NotADirectoryError as error:
+        raise ValueError(f"{op} cannot open {name!r}: a path component is not a directory.") from error
     return {"name":name, "sha256":hashlib.sha256(raw).hexdigest(), "size":len(raw), "text":raw.decode()}
 
 
-if __name__ == "__main__":
+def main(root):
     try:
         data = sys.stdin.buffer.read(6*MAX_BYTES + 4096)
-        print(json.dumps(operate(Path("/work"), json.loads(data))))
+        print(json.dumps(operate(root, json.loads(data))))
+    except WorkspaceFileMissing as error:
+        print(json.dumps({"code":"workspace_file_missing", "error":str(error)}))
+        return 2
     except (ValueError, KeyError, OSError, RecursionError) as error:
         print(json.dumps({"error":str(error)[:320]}))
-        sys.exit(2)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(Path("/work")))

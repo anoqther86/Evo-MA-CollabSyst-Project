@@ -84,6 +84,32 @@ def status_lines(state):
     return [" · ".join(fields)]
 
 
+def file_inventory(state, packet):
+    """List actual returned versions separately from the leader's commissioned filenames."""
+    delivery = packet.get("files", [])
+    submitted = state.get("staged_files", [])
+    exported = state.get("exported_files", [])
+    lines = [f"{_task(state)} · {len(submitted)} submitted file version(s), "
+             f"{len(exported)} exported draft version(s)."]
+    selected = {(r["artifact_id"], r["version"]) for r in delivery}
+    others = [r for r in submitted if (r["artifact_id"], r["version"]) not in selected]
+    for label, refs in (("For sign-off" if packet.get("status") != "SIGNED" else "Signed", delivery),
+                        ("Submitted", others), ("Exported draft", exported)):
+        for number, ref in enumerate(refs, 1):
+            prefix = f"{number}. " if refs is delivery else ""
+            lines.append(f"  {label} · {prefix}{safe_line(ref['name'])} (v{ref['version']})")
+    available = {r["name"] for r in [*delivery, *submitted, *exported]}
+    for order in state.get("orders", []):
+        pending = [safe_line(name) for name in order.get("outputs", []) if name not in available]
+        if pending:
+            lines.append(f"  Planned only · {_member(state, order['actor_id'])} · {', '.join(pending)}")
+    if not (delivery or submitted or exported):
+        lines.append("No file is available to open or download for this task yet.")
+    elif delivery and (others or exported):
+        lines.append(f"Use /staged {state['task_number']} to retrieve all available versions.")
+    return lines
+
+
 def debug_lines(state):
     """Explicit diagnostic view of public progress, without messages, code or prompts."""
     lines = status_lines(state)
@@ -95,6 +121,19 @@ def debug_lines(state):
         # Validation errors may include entire message bodies in the following lines.
         error = str(state["error"]).splitlines()[0].split("[input_value=", 1)[0]
         lines.append(f"Reason: {safe_line(error)[:300]}")
+        last_action = next((e for e in reversed(state.get("events", []))
+                            if e.get("event") in {"member_action", "workspace_file_unavailable",
+                                                  "author_submitted", "leader_issued_plan", "leader_final_check"}), {})
+        if last_action.get("event") == "workspace_file_unavailable":
+            lines.append(f"File operation · {_member(state,last_action['actor'])} · {safe_line(last_action['order'])}"
+                         f" · {safe_line(last_action['tool'])} · {safe_line(last_action['path'])}")
+        elif (last_action.get("action") == "tool"
+              and error == "No bounded regular file with this name exists in the actor workspace."):
+            lines.append(f"Last tool call · {_member(state,last_action['actor'])} · {safe_line(last_action['order'])}."
+                         " This older record did not save the tool or filename.")
+        if error == "No bounded regular file with this name exists in the actor workspace." and last_action.get("action") == "tool":
+            if state["status"] == "BLOCKED" and state.get("remaining_seconds", 0) > 0:
+                lines.append("Use /resume to retry this work order within the time remaining.")
     return lines
 
 
@@ -166,7 +205,7 @@ class GroupFeed:
         elif status == "REJECTED":
             add(status, f"{task} was declined.")
         elif status in {"TIMED_OUT", "BLOCKED"}:
-            available = bool(state.get("staged_files"))
+            available = bool(state.get("staged_files") or state.get("exported_files"))
             tail = " Use /files to retrieve the available work." if available else " No files have been submitted."
             override = state.get("human_override_offer")
             if override:

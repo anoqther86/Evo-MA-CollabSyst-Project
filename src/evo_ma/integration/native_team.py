@@ -9,8 +9,10 @@ from uuid import uuid4
 
 from evo_ma.contracts import Budget, canonical_json
 from evo_ma.runtime.store import atomic_json, safe_id
-from . import native_work
+from . import native_file_actions, native_work
+from .native_io import WorkspaceFileMissing
 from .model import TrustedModelClient
+from .native_exports import exported_drafts, exported_output, retain_legacy_exports
 from .native_space import NativeSpace, archived_handoff
 from .native_signoff import override_offer
 from .public_files import public_name
@@ -171,6 +173,7 @@ class NativeTeam:
                                    "reviews","delivery","question","events","error","staged_files","closed_at","signed_at") if k in run}
         visible = {*native_work.Order.model_fields, "status", "files", "summary", "pending_outputs"}
         result["orders"] = [{k:v for k,v in order.items() if k in visible} for order in run["orders"]]
+        result["exported_files"] = exported_drafts(run)
         deadline = run.get("deadline") or group_deadline
         offer = self._signoff_offer(run, deadline, time.time())
         if offer:
@@ -236,6 +239,7 @@ class NativeTeam:
 
     def _reset_orders(self, run, names):
         """Retain unaffected orders and invalidate dependent decisions on the old bytes."""
+        retain_legacy_exports(run)
         dirty = {o["id"] for o in run["orders"] if set(o["outputs"]).intersection(names)}
         for o in run["orders"]:  # Plans are validated in topological order.
             if o["id"] in dirty or dirty.intersection(o["depends_on"]):
@@ -281,6 +285,7 @@ class NativeTeam:
             log(run,"requester_update_received_by_leader", actor=s["leader_id"], message=row["message"])
             replan = True
         if replan:
+            retain_legacy_exports(run)
             run["prior_work"] = list(run["staged_files"])
             run["orders"],run["reviews"],run["deliverables"] = [],[],[]
             run.pop("delivery", None)
@@ -412,15 +417,31 @@ class NativeTeam:
             return self.question(s,run,ident,action["question"],"WORKING")
         if action["kind"]=="tool":
             if len(order["observations"])>=10:
-                raise ValueError("Work order exhausted its tool attempts")
+                last = order["observations"][-1]["result"]
+                detail = f": {last['error']}" if last.get("error") else ""
+                raise ValueError(f"{ident} on {order['id']} exhausted its tool attempts{detail}")
             snapshot={r["name"]:r for r in refs}
             for obs in order["observations"]:
                 r=obs["result"]
                 if obs["tool"]=="artifacts.export" and r.get("ok") and r.get("owner")==ident:
                     snapshot[r["name"]]=r
-            result=space.execute(ident,action["tool"],action["arguments"],grants=order["tools"],inputs=list(snapshot.values()),
-                                 timeout=max(1,min(30,(run.get("deadline") or s["deadline"])-time.time())))
-            order["observations"].append({"tool":action["tool"],"result":result})
+            tool, args = action["tool"], action["arguments"]
+            try:
+                result = native_file_actions.execute(space,ident,tool,args,order["tools"],snapshot,order["observations"],
+                                                     max(1,min(30,(run.get("deadline") or s["deadline"])-time.time())))
+            except WorkspaceFileMissing as exc:
+                if tool not in {"files.read","artifacts.export"}:
+                    raise
+                reason, repeated = native_file_actions.unavailable(order,tool,args["path"],exc)
+                log(run,"workspace_file_unavailable",actor=ident,order=order["id"],tool=tool,path=args["path"],
+                    outcome="stopped" if repeated else "retry",reason=reason)
+                if repeated:
+                    raise ValueError(f"{ident} on {order['id']} repeated {tool} without creating the draft. {reason}") from exc
+                return
+            observation = {"tool":tool,"result":result}
+            order["observations"].append(observation)
+            if tool == "artifacts.export" and (ref := exported_output(order,observation)):
+                log(run,"workspace_file_exported",actor=ident,order=order["id"],ref=ref)
             return
         if action["kind"]=="submit":
             by_name={r["name"]:r for r in order.get("baseline",[])}
@@ -533,6 +554,20 @@ class NativeTeam:
                 raise ValueError("Start a task first")
             run=s["runs"][-1]
             self._updates(s,run)
+            if (run["status"] == "BLOCKED" and run.get("error") ==
+                    "No bounded regular file with this name exists in the actor workspace."):
+                # Older workers recorded only 'tool', without its name, path, or receipt.
+                previous = next((event for event in reversed(run["events"]) if event["event"] == "member_action"), {})
+                current = next((o for o in run["orders"] if o["status"] != "done"), None)
+                if (current and previous.get("order") == current["id"] and previous.get("action") == "tool"
+                        and not current.get("legacy_file_retry")):
+                    current["legacy_file_retry"] = True
+                    current["feedback"] = (current.get("feedback","") +
+                        "\nThe previous file action failed; its path was not recorded. Check opened_files and "
+                        "file_access before proceeding. Create commissioned output with submit or write its contents first.")
+                    log(run,"legacy_file_action_retry",actor=current["actor_id"],order=current["id"])
+                    run.pop("error")
+                    run["status"] = "WORKING"
             if run["status"] == "BLOCKED" and run.get("error","").startswith("Tool files.read unavailable"):
                 waiting = next((o for o in run["orders"] if o["status"]!="done"),None)
                 if waiting and self._authorize_revision_input(run,waiting):

@@ -3,6 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .model import TrustedModelClient
+from .native_exports import returned_file
 from .native_team import NativeTeam, read
 from .public_files import public_name
 from .roster_identity import LeaderClarificationRequired, recognize_roster
@@ -64,10 +65,7 @@ class ClassroomSession:
 
     def artifact(self, artifact_id, version):
         state = read(self.team.path)
-        ref = next((ref for run in state["runs"] for ref in run["staged_files"]
-                    if (ref["artifact_id"], ref["version"]) == (artifact_id, version)), None)
-        if ref is None:
-            raise ValueError("This version has not been returned to the group")
+        ref = returned_file(state, artifact_id, version)
         item = self.team.archived_file(ref)
         name = ref["name"]
         return {"ref":ref, "files":{name:item["text"]},

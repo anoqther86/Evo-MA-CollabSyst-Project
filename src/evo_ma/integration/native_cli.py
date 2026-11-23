@@ -2,6 +2,7 @@
 import time
 
 from evo_ma.cli import load_json, run_exit_code
+from .native_exports import returned_file
 from .native_team import NativeTeam, digest, documents, read
 from .public_files import _archive, _save, download_file
 from .roster_identity import LeaderClarificationRequired, recognize_roster
@@ -127,10 +128,7 @@ def dispatch(args, settings):
             result=team.view(state,history=True)
     elif cmd=="artifact":
         state=read(team.path)
-        ref=next((r for run in state["runs"] for r in run["staged_files"]
-                  if (r["artifact_id"],r["version"])==(args.artifact_id,args.version)),None)
-        if ref is None:
-            raise ValueError("This version has not been returned to the group")
+        ref=returned_file(state,args.artifact_id,args.version)
         row=team.archived_file(ref)
         result={"ref":ref,"files":{ref["name"]:row["text"]}}
         if args.download_dir:

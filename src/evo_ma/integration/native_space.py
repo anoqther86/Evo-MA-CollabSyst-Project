@@ -10,7 +10,7 @@ import uuid
 
 from pydantic import BaseModel
 from evo_ma.runtime.store import safe_id
-from .native_io import filename, operate, usable_text
+from .native_io import WorkspaceFileMissing, filename, operate, usable_text
 
 
 class _Invocation(BaseModel):
@@ -130,6 +130,8 @@ class NativeSpace:
             raise ValueError("Private actor workspace did not return a file receipt.")
         result = json.loads(p.stdout)
         if p.returncode or "error" in result:
+            if packet["op"] == "read" and result.get("code") == "workspace_file_missing":
+                raise WorkspaceFileMissing(result["error"])
             raise ValueError(result.get("error","Private actor workspace operation failed."))
         return result
 
@@ -195,7 +197,12 @@ class NativeSpace:
                         raise ValueError("Select a unique version for this input filename.")
                     result, = self.open_files(actor,found,grants=grants)
                 else:
-                    result = self._io(actor, {"op":"read","name":name}, timeout)
+                    try:
+                        result = self._io(actor, {"op":"read","name":name}, timeout)
+                    except WorkspaceFileMissing as error:
+                        raise WorkspaceFileMissing(
+                            f"{actor} used {tool} on {name!r}, but this member has no local file with that name."
+                        ) from error
                 if tool == "artifacts.export":
                     result = self._record(actor,name,result["text"])
             return {**result, **evidence, "ok":True}
