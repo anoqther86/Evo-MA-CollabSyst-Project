@@ -12,6 +12,16 @@ def exported_output(order, observation):
     return {key: result[key] for key in _REF_FIELDS}
 
 
+def ready_exports(order, observations, drafts):
+    """Identify each immutable export that still matches the current order's last write."""
+    refs = {}
+    for observation in observations:
+        ref = exported_output(order, observation)
+        if ref and drafts.get(ref["name"]) == ref["sha256"] and ref["size"] > 0:
+            refs[ref["name"]] = ref
+    return refs
+
+
 def exported_drafts(run):
     """Read historical tool receipts as well as exports retained after a replan."""
     submitted = {(ref["artifact_id"], ref["version"]) for ref in run["staged_files"]}

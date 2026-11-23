@@ -66,6 +66,19 @@ def test_status_debug_and_feed_are_public_projections_of_the_snapshot():
     assert not any(secret in debug for secret in ("private-message","internal trace","secret-order","private-memory"))
 
 
+def test_debug_identifies_who_tried_recovery_and_what_is_retrievable():
+    state = snapshot("BLOCKED", error="Evidence handoff incomplete.", plan_recovery="used",
+        events=[{"event":"internal_recovery_scheduled","order":"produce","remedy":"retried the exact handoff"}],
+        internal_blocker={"owner":"map","stage":"produce","order":"produce",
+                          "missing_submissions":["notice.md"],"awaiting_review":["guide.md"],
+                          "available_versions":[{"name":"guide.md","version":2}]})
+    result = "\n".join(debug_lines(state))
+    for visible in ("Trail Steward", "retried the exact handoff", "Missing submission: notice.md",
+                    "Awaiting review: guide.md", "Retrievable: guide.md v2"):
+        assert visible in result
+    assert "/update" not in result
+
+
 def test_group_chat_on_join_then_new_public_turns_without_leaking_old_or_private_messages():
     feed = GroupFeed()
     history = [{"id":str(i),"actor_id":"map","question":f"Question {i}?","answer":f"Answer {i}.","run_id":"trail-t1"}

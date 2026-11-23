@@ -56,3 +56,14 @@ def test_self_contained_choice_needs_no_web_order_in_either_mode():
     check = order("check", "reader", [], ["select"], tools=["files.read"])
     for catalog in (WEB, LOCAL):
         assert len(plan([select, check], tools=catalog)["orders"]) == 2
+
+
+def test_named_earlier_source_is_a_handoff_but_not_an_extra_review_target():
+    collect = order("collect", "reader", ["sources.md"], [], "collect", WEB)
+    select = order("select", "chair", ["selection.md"], [], "collect", tools=["files.write","artifacts.export"])
+    check = order("check", "reader", [], ["select"], "collect", tools=[])
+    result = plan([collect, select, check])
+    producer, reviewer = result["orders"][1:]
+    assert producer["depends_on"] == ["collect"] and "files.read" in producer["tools"]
+    assert reviewer["depends_on"] == ["select"] and reviewer["public_evidence_order"] == "collect"
+    assert reviewer["tools"] == ["files.read"]

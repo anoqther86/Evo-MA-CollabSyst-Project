@@ -54,11 +54,10 @@ def test_two_bad_plans_then_repair_review_and_signature(tmp_path):
         return SimpleNamespace(ok=True, content=result)
 
     team._client = SimpleNamespace(generate_json=model)
-    blocked = team.start(goal="Write the entrance directions and verify them.")
-    assert blocked["status"] == "BLOCKED" and not blocked["orders"] and not blocked["staged_files"]
-    offer = team.resume()
+    offer = team.start(goal="Write the entrance directions and verify them.")
     assert offer["status"] == "AWAITING_HUMAN", offer.get("error")
     assert decisions == ["WorkPlan"] * 3 + ["ClassroomWorkAction"] * 2 + ["LeaderAcceptance"]
+    assert any(e["event"] == "internal_recovery_result" and "leader_issued_plan" in e["receipts"] for e in offer["events"])
     reviewed = offer["reviews"][0]["ref"]
     assert offer["delivery"]["files"] == [reviewed] and team.archived_file(reviewed)["text"] == "Use the east door."
     assert team.review_delivery(offer["run_id"], offer["delivery"]["delivery_id"], "approve")["status"] == "SIGNED"

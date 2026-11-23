@@ -174,7 +174,7 @@ class NativeSpace:
             files.append({**record, "opened_by":actor})
         return files
 
-    def execute(self, actor, tool, arguments, *, grants, inputs=(), timeout=30):
+    def execute(self, actor, tool, arguments, *, grants, inputs=(), timeout=30, shared_check=None):
         """Execute a scoped action. Only the host supplies actor, grants and handoff references."""
         self._allowed(actor,tool,grants)
         if not isinstance(arguments, dict) or not 0 < timeout <= 120:
@@ -236,7 +236,8 @@ class NativeSpace:
                 raise ValueError("The execution snapshot has duplicate file paths.")
             files = {r["name"]:r["text"].encode() for r in rows}
             request = request.model_copy(update={"arguments":args})
-            result = self.runner.run_snapshot(request, files)
+            options = {"check_shared": shared_check} if shared_check and tool == "code.test" else {}
+            result = self.runner.run_snapshot(request, files, **options)
             evidence.update(verification_id=self.runner.verification_id,
                             snapshot_hashes={r["name"]:r["sha256"] for r in rows})
         return {**(result.data or {}), **evidence, "ok":result.ok, "request_id":request.request_id,

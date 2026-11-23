@@ -53,6 +53,50 @@ def act(assignment, answer, **kw):
     return work.perform(decision(answer), actor=actor, order=assignment, goal="Publish a rehearsal notice.", **kw)
 
 
+def test_finish_from_fetched_receipts_or_bounded_correction_after_tool_window():
+    assignment = order("source", "archivist", "produce", "Collect evidence.", ["evidence.md"])
+    assignment["tools"].extend(["search.query","search.fetch"])
+    observations = [{"tool":"search.fetch","result":{"ok":True,"body_fetched":True,
+                     "url":"https://example.org/open","text":"The doors open at eight."}}] * work.ORDER_TOOL_LIMIT
+    def overrun(messages, schema):
+        packet = json.loads(messages[-1]["content"])
+        assert packet["tool_turns"]["remaining"] == 0
+        assert [item["title"] for item in schema["oneOf"]] == ["Submit"]
+        return {"kind":"tool","tool":"search.query","arguments":{"query":"unnecessary further search"}}
+    params = dict(actor=PEOPLE[3], order=assignment, goal="Compile the confirmed briefing.", observations=observations)
+    from evo_ma.integration.native_team import lookup_handoff
+    receipt = lookup_handoff({"observations":observations})
+    result = work.perform(overrun, exhausted_handoff=receipt, **params)
+    assert result["files"] == [{"name":"evidence.md","text":receipt}]
+    assert "The doors open at eight." in receipt and "example.org/open" in receipt
+    with pytest.raises(ValueError, match="tool window has closed"):
+        work.perform(overrun, **params)
+
+
+def test_reviewer_reserves_last_turn_for_required_check_and_cannot_pass_without_it():
+    source = file("instrument.py","print(123)", "conductor")
+    assignment = order("check","archivist","review","Run published instrument.",[])
+    assignment["tools"].extend(["code.run","search.query"])
+    assignment["required_checks"] = ["code.run"]
+    params = dict(actor=PEOPLE[3], order=assignment, goal="Release the instrument.",
+                  inputs=[source], review_targets=[source])
+    obs = [{"tool":"search.query","result":{"ok":True}}] * (work.ORDER_TOOL_LIMIT-1)
+    def reserved(messages, schema):
+        packet = json.loads(messages[-1]["content"])
+        assert packet["tool_turns"]["remaining"] == 1 and packet["required_checks_still_open"] == ["code.run"]
+        branch = next(s for s in schema["oneOf"] if s["title"] == "Tool")
+        assert branch["properties"]["tool"]["enum"] == ["code.run"]
+        return {"kind":"tool","tool":"code.run","arguments":{"entry":source["name"]}}
+    assert work.perform(reserved, observations=obs, **params)["tool"] == "code.run"
+    failed = [*obs, {"tool":"code.run","result":{"ok":False}}]
+    with pytest.raises(ValueError, match="Use code.run"):
+        work.perform(decision({"kind":"review","verdict":"pass","items":[review_item(source)]}),
+                     observations=failed, **params)
+    fix = review_item(source,"revise",correction="Fix startup and repeat code.run on the same entry.")
+    assert work.perform(decision({"kind":"review","verdict":"revise","items":[fix]}),
+                        observations=failed, **params)["verdict"] == "revise"
+
+
 def test_authority_assigns_capabilities_by_order_including_leader_and_shared_skills():
     data = plan_data()
     data["orders"][1]["actor_id"] = "chair"

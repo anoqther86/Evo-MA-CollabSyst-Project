@@ -114,7 +114,11 @@ def status_lines(state):
             fields.append(f"{count} task{'s' if count != 1 else ''} queued")
     if "elapsed_seconds" in state:
         fields.append(f"{_duration(state['elapsed_seconds'])} elapsed")
-    if "remaining_seconds" in state:
+    if "group_limit_seconds" in state:
+        if state.get("run_id"):
+            fields.append(f"{_duration(state['remaining_seconds'])} task remaining")
+        fields.append(f"{_duration(state['group_remaining_seconds'])} of {_duration(state['group_limit_seconds'])} group time remaining")
+    elif "remaining_seconds" in state:
         fields.append(f"{_duration(state['remaining_seconds'])} remaining")
     if state.get("waiting_for") and not status.endswith("HUMAN"):
         fields.append(f"with {_member(state, state['waiting_for'])}")
@@ -196,6 +200,20 @@ def debug_lines(state):
         # Validation errors may include entire message bodies in the following lines.
         error = str(state["error"]).splitlines()[0].split("[input_value=", 1)[0]
         lines.append(f"Reason: {safe_line(error)[:300]}")
+        blocker = state.get("internal_blocker") or {}
+        if blocker:
+            owner = _member(state, blocker.get("owner") or state.get("leader_id",""))
+            lines.append(f"Responsible: {owner} · {safe_line(blocker.get('stage',''))}"
+                         f" · {safe_line(blocker.get('order') or 'team')}")
+            attempted = [e for e in state.get("events", []) if e.get("event") == "internal_recovery_scheduled"
+                         and e.get("order") == blocker.get("order")]
+            if attempted:
+                lines.append("Last internal attempt: " + safe_line(attempted[-1].get("remedy",""))[:220])
+            for label, field in (("Missing submission", "missing_submissions"), ("Awaiting review", "awaiting_review")):
+                if names := blocker.get(field):
+                    lines.append(f"{label}: " + ", ".join(safe_line(name) for name in names))
+            if refs := blocker.get("available_versions"):
+                lines.append("Retrievable: " + ", ".join(f"{safe_line(ref['name'])} v{ref['version']}" for ref in refs))
         if hint := plan_recovery_hint(state):
             lines.append(hint)
         last_action = next((e for e in reversed(state.get("events", []))
@@ -220,7 +238,7 @@ def plan_recovery_hint(state):
     if state.get("plan_recovery") == "available":
         return "Use /resume to ask the leader to correct the work plan once within the remaining time."
     if state.get("plan_recovery") == "used":
-        return "The plan correction attempt has been used. Use /update TEXT to give the leader new guidance, or /continue to move on unsigned."
+        return "The leader has already retried the plan. Use /files for available work or /continue to move on unsigned."
     return ""
 
 

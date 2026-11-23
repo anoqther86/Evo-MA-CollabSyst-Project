@@ -1,5 +1,6 @@
 """Localize independent readers' evidence checks to the current version of each excerpt."""
 import re
+from html import unescape
 
 
 _CHANNEL = re.compile(r"\b(?:headlines?|social[- ](?:media|posts?|copy)|newsletter(?:s| blurbs?)?|"
@@ -21,6 +22,46 @@ _UNCERTAIN = re.compile(r"\b(?:unverified|unconfirmed|not (?:yet |independently 
 
 def separate_channels(instructions):
     return bool(_CHANNEL.search(instructions))
+
+
+def requests_editions(goal, updates):
+    # Only an explicit distribution requirement needs a multi-edition plan. A
+    # technical comparison across channels, or an audience choice, is a single product.
+    distribute = (r"\bfor (?:publication|distribution|circulation|release)\b|"
+                  r"(?:^\s*|\b(?:please|and|must|should|to|then) +)(?:publish|distribute|circulate|adapt|release)\b")
+    plural = r"\b(?:across\s+(?:(?:different|multiple|several|various)\s+)?channels|(?:different|multiple|several|various)\s+(?:channels|editions)|multi[- ]?channel)\b"
+    # A later instruction may change the original scope. Let the planner interpret
+    # a narrowed/superseded scope against the actual requester text it also receives.
+    if re.search(r"\b(?:only|instead|no longer|drop|omit|cancel|skip|single)\b.{0,55}\b(?:channel|edition|version|article|post|newsletter|publication|format|draft)|\b(?:channel|edition|version|article|post|newsletter|publication|format|draft)\b.{0,30}\b(?:only|instead)\b",updates,re.I):
+        return False
+    optional = r"\b(?:optional(?:ly)?|for example|such as|might|could|may|can|if (?:desired|useful|appropriate)|do not|don't|no need to)\b"
+    return any(re.search(distribute,part,re.I) and re.search(plural,part,re.I) and not re.search(optional,part,re.I)
+               for part in re.split(r"[.!?;\n]", goal+"\n"+updates))
+
+
+def missing_editions(text, uses):
+    """Check the author's own commissioned bundle labels against the opened version."""
+    if not uses:
+        return []
+    visible = re.sub(r"<(script|style|head)\b[^>]*>[\s\S]*?</\1\s*>","",text,flags=re.I)
+    visible = re.sub(r"</?(?:h[1-6]|p|div|section|article|br)\b[^>]*>","\n",visible,flags=re.I)
+    lines = [re.sub(r"\s+"," ",unescape(re.sub(r"<[^>]+>","",line))).strip(" \t#*_=")
+             for line in visible.splitlines()]
+    labels = {u.section.strip().casefold():u for u in uses if u.section.strip()}
+    content = set()
+    current = None
+    for line in lines:
+        if not line:
+            continue
+        heading, separator, remainder = line.partition(":")
+        key = heading.strip(" *_").casefold()
+        if key in labels:
+            current = key
+            if separator and remainder.strip(" *_"):
+                content.add(key)
+        elif current and re.search(r"\w",line):
+            content.add(current)
+    return [u for label,u in labels.items() if label not in content]
 
 
 def _section_label(line):

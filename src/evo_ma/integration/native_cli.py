@@ -63,7 +63,7 @@ def dispatch(args, settings):
         queue=[read_task_prompt(f) for f in (args.task_file or [])]
         if args.task_pack:
             queue=read_task_pack(args.task_pack, args.profile)
-        result=team.create(roster,queue,args.task_count,600 if args.session_seconds is None else args.session_seconds,
+        result=team.create(roster,queue,args.task_count,args.session_seconds,
                            args.mode,args.source_mode or "local_only",args.max_revisions,args.max_clarifications)
     elif cmd in {"start","post"}:
         materials={}

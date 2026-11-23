@@ -84,7 +84,8 @@ def test_active_model_result_survives_cancel_without_a_second_request(clock_grou
         finish.set()
         assert work.result(timeout=5)["status"] == "COMPOSING_FEEDBACK"
     assert not read(team.path)["runs"][-1].get("question")
-    assert team.compose(rid,"cancel",paused["feedback_draft"]["id"])["remaining_seconds"] == 35
+    resumed_clock = team.compose(rid,"cancel",paused["feedback_draft"]["id"])
+    assert (resumed_clock["remaining_seconds"], resumed_clock["group_remaining_seconds"]) == (15,35)
     resumed = team.resume()
     assert resumed["question"]["text"] == "What page size?" and calls == [1]
 
@@ -117,7 +118,7 @@ def test_updates_can_begin_and_finish_while_a_member_tool_is_in_flight(clock_gro
         begin = team.compose(rid,"begin")
         now[0] += 80
         sent = team.compose(rid,"submit",begin["feedback_draft"]["id"],"Use a different gate.")
-        assert sent["remaining_seconds"] == 37 and sent["pending_updates"]
+        assert (sent["remaining_seconds"], sent["group_remaining_seconds"]) == (17,37) and sent["pending_updates"]
         finish.set()
         after = work.result(timeout=5)
     assert after["status"] == "WAITING_HUMAN" and after["requirements"].count("Use a different gate.") == 1

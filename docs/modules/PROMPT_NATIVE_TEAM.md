@@ -6,7 +6,7 @@
 2. Choose **New team from a teacher packet** and paste the Windows path to the ZIP, extracted folder, role file, or numbered task file. The console finds the four teacher prompts and orders the tasks. For a packet with several scenarios, choose one from the list. The original files can stay in Downloads.
 3. Choose **Ask me when a decision matters** or **Team decides routine details; I sign deliveries**. This determines when the team checks choices with you.
 4. At **Web search**, press Enter or choose **1** to allow members to look up public sources when needed. Choose **2** for an assignment or exam session that must run without web search. The welcome screen and `/status` show the setting. Reopening a group retains its original setting.
-5. Enter `/start` to issue the first task and start the default ten-minute group clock. A team can build an application, solve a problem, or make a decision from the task text alone. If you have separate reference files, add them before starting with `/attach PATH`, for example `/attach "E:\Course Materials\floor log.txt"`. Each attachment may contain up to 64 KiB of UTF-8 text.
+5. Enter `/start` to issue the first task and start the 13-minute group clock. The team shares the remaining working time equally across the remaining announced tasks when each new task starts. A two-task group initially has 6:30 for Task 1; finishing early leaves more time for Task 2. Use `/status` to see both clocks. A team can build an application, solve a problem, or make a decision from the task text alone. If you have separate reference files, add them before starting with `/attach PATH`, for example `/attach "E:\Course Materials\floor log.txt"`. Each attachment may contain up to 64 KiB of UTF-8 text.
 6. You can keep chatting while the team works. When it asks a question, the message appears in the room. When it offers a delivery, the room downloads the offered versions and shows their names and local folder.
 
 | What you want to do | What to enter in the room |
@@ -33,6 +33,20 @@ When you sign before the next task starts, the new task receives the accepted fi
 
 Feedback editing pauses the internal task and group work clocks. Wall time and the presentation clock continue. A model request already sent may finish while you type. Work resumes on the latest instructions after you send, or from the prior state after you cancel. The pause survives reopening the group. Unsent feedback text belongs to the window where you typed it.
 
+### How the team handles a blocker
+
+The running team owns diagnostic and repair work. The requester can watch with `/debug` and retrieve artifacts with `/files`. Normal automatic recovery requires no requester command.
+
+| What happened | Responsible member and action | What permits progress |
+| --- | --- | --- |
+| A plan has a missing handoff, an uncovered product or conflicting writers | The runtime connects an unambiguous declared handoff to its earlier producer. The Leader receives the rejected plan and specific unresolved defects for bounded correction. | The validated plan assigns each customer product to one producer and an independent check. |
+| A member cannot open an input or submit a version | The owner gets the filename, available inputs and the appropriate file operation. A completed review passes the actual reviewed version to downstream work. An author can publish in chunks and submit a verified export receipt. | The recipient can open the pinned bytes. |
+| An independent check fails | The Leader routes findings to the responsible author, retaining unaffected work. The reviewer reopens the affected version. | The finding is resolved on the delivered bytes. |
+| A member exhausts its lookup or execution turns | The order reserves its last turns for required checks. It can hand on exact exports or an explicitly incomplete internal record of pages it actually opened. | A downstream author may use those passages with their stated limits. Independent checks still apply to customer files. |
+| A shared application must support competing users | The producer supplies a runnable entry point and interface description. The testing service exercises two independent clients against the same instance and returns the exact versions tested. | Both users observe the required outcome and can continue using the shared state. |
+| A member proposes asking the requester | The Leader decides whether the team can answer by checking public evidence, using a completed handoff or making a delegated decision. These actions and their owners are recorded. | An essential private fact, material requester choice or authorization can open a requester question. A requester signature is always a separate decision. |
+| Further attempts produce no progress or time expires | The runtime records the outstanding issue and retains available versions. No formal signature is inferred. | The requester can inspect a partial result and decide whether to continue unsigned. A follow-on task may explicitly select returned unsigned drafts for fresh verification. |
+
 ## PowerShell commands for direct operation
 
 Open PowerShell 7 in this branch's repository directory. Use the extracted directory for **one scenario**. It contains `01_role_initialization.md`, `02_task_1.md`, `03_task_2.md`, and any further consecutively numbered tasks. The four teacher role prompts use the mid-test Markdown format. The group ID is your choice; use a new ID for each new scenario.
@@ -48,7 +62,7 @@ $scenario = 'E:\Course\Final Test\Scenario A'
 
 Replace the example directory with the one on your computer. For a working example in this checkout, set `$scenario = '.\fixtures\dev\reading_room'`. The creation result shows `runtime: prompt-native`, the four original actor IDs and prompts, `leader_id`, the basis for leadership, and the number of tasks. Each actor can have multiple overlapping capability hints. The leader assigns the author, investigator or independent checker on each work order.
 
-If leadership is unclear, the runtime can consult the configured provider for grounded evidence. If the CLI asks you to identify the leader, repeat the create command with `--leader-id` and the actual teacher actor ID. The group clock starts on the first assignment. Its default is ten minutes; set an alternative when creating a rehearsal group using `--session-seconds 900`.
+If leadership is unclear, the runtime can consult the configured provider for grounded evidence. If the CLI asks you to identify the leader, repeat the create command with `--leader-id` and the actual teacher actor ID. The group clock starts on the first assignment. The default is 780 seconds. Set an alternative when creating a rehearsal group using `--session-seconds`.
 
 ## Issue the first assignment
 

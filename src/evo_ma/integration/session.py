@@ -176,7 +176,7 @@ class Sessions:
         if task_count is not None and (type(task_count) is not int or task_count < 1 or
                                        (queue and len(queue) != task_count)):
             raise ValueError("Task count must be positive and match the supplied packet")
-        if session_seconds is None and task_count is not None:
+        if not native and session_seconds is None and task_count is not None:
             session_seconds = 600
         if session_seconds is not None and (type(session_seconds) is not int or session_seconds <= 0):
             raise ValueError("Session seconds must be a positive integer")
@@ -198,7 +198,7 @@ class Sessions:
                 raise ValueError("Set team_role_launcher to the verified instructor deployment instead of passing a legacy digest")
             from .native_api import ClassroomSession
             group = ClassroomSession(self, session_id)
-            view = group.create(scenario, mode, queue, task_count, session_seconds or 600, source_mode,
+            view = group.create(scenario, mode, queue, task_count, session_seconds, source_mode,
                                 max_revisions, max_clarifications, leader_id)
             self._classrooms[session_id] = group
             return view

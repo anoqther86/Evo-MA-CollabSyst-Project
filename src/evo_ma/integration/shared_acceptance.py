@@ -135,6 +135,10 @@ def required_for_run(state):
     goal = ' '.join([root['goal'], *root.get('acceptance', [])])
     updates = [m['content'] for m in state.get('messages', []) if m['sender'] == 'human'
                and m['scope_id'] == root['scope_id'] and not m['message_id'].startswith('history-')]
+    return required_for_request(goal, updates)
+
+
+def required_for_request(goal, updates=()):
     if updates and (limit := _ONLY_ONE_USER.search(updates[-1])):
         prefix = updates[-1][max(0,limit.start()-55):limit.start()]
         if not re.search(r"\b(?:not|never|avoid|don't|do not)\b[^.!?;]{0,45}$|(?:不要|不能|并非|不是)[^。！？；]{0,20}$",prefix,re.I):

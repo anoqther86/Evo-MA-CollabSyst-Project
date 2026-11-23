@@ -52,7 +52,7 @@ def test_legacy_block_resumes_in_place_through_independent_review(team):
     assert after["delivery"]["files"][0]["owner"] == "quill" and after["reviews"][0]["actor_id"] == "reed"
 
 
-def test_one_explicit_recovery_after_automatic_plan_correction(team):
+def test_last_planning_recovery_is_automatic_and_bounded(team):
     state = read(team.path)
     state["mode"] = "live"
     atomic_json(team.path,state)
@@ -62,11 +62,12 @@ def test_one_explicit_recovery_after_automatic_plan_correction(team):
         return SimpleNamespace(ok=True, content=plan(False))
     team._client = SimpleNamespace(generate_json=bad_plan)
     first = team.start(goal="Write and review the sign.")
-    assert len(calls) == 2 and first["plan_recovery"] == "available"
+    assert len(calls) == 3 and first["plan_recovery"] == "used"
     assert "rejected_plan" not in first and not first["orders"]
     second = team.resume()
     assert len(calls) == 3 and second["status"] == "BLOCKED" and second["plan_recovery"] == "used"
-    assert any("/update" in line for line in debug_lines(second))
+    assert second["internal_blocker"]["stage"] == "plan" and second["internal_blocker"]["available_versions"] == []
+    assert any("/files" in line and "/continue" in line for line in debug_lines(second))
     assert team.resume()["status"] == "BLOCKED" and len(calls) == 3
 
 

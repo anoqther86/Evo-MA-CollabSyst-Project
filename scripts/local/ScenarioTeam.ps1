@@ -1,7 +1,7 @@
 # Run this checkout's scenario CLI on the configured Ubuntu host.
 $ErrorActionPreference = 'Stop'
 $usage = @'
-ScenarioTeam.ps1 create GROUP TEACHER_FOLDER [--leader-id ACTOR_ID] [--session-seconds 600]
+ScenarioTeam.ps1 create GROUP TEACHER_FOLDER [--leader-id ACTOR_ID] [--session-seconds 780]
 ScenarioTeam.ps1 start GROUP [--material FILE ...]
 ScenarioTeam.ps1 status GROUP
 ScenarioTeam.ps1 COMMAND GROUP [team CLI options ...]

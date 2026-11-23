@@ -10,16 +10,20 @@ from uuid import uuid4
 
 from evo_ma.contracts import Budget, canonical_json
 from evo_ma.runtime.store import atomic_json, safe_id
-from . import native_file_actions, native_work
+from . import native_file_actions, native_work, native_recovery
 from .native_io import WorkspaceFileMissing
+from . import native_questions
 from . import feedback_draft as drafts
 from .model import TrustedModelClient
-from .native_exports import exported_drafts, exported_output, feedback_base, retain_legacy_exports
+from .native_exports import exported_drafts, exported_output, feedback_base, ready_exports, retain_legacy_exports
 from .native_space import NativeSpace, archived_handoff
 from .native_signoff import override_offer
 from .public_files import public_name
 from .session import _locked
 from .task_sources import effective_source_mode, restricted_sources
+
+DELEGATE_ROUTINE = ("The requester delegates routine choices to this team. Ask only when a material decision "
+                    "requires their input. The requester retains final sign-off.")
 
 
 def digest(value):
@@ -130,12 +134,15 @@ class NativeTeam:
     def create(self, roster, queue, count, seconds, mode, source_mode, revisions, clarifications):
         if count is not None and (count < 1 or (queue and count != len(queue))):
             raise ValueError("The announced number of tasks must match the packet")
+        if seconds is None:
+            seconds = 13 * 60
         if seconds <= 0 or min(revisions, clarifications) < 0:
             raise ValueError("Invalid workflow limit")
         with _locked(self.directory):
             if self.path.exists():
                 raise ValueError("A team with this session ID already exists")
             s = {"runtime":"prompt-native", "session_id":self.session_id, **roster, "mode":mode,
+                 "screen_questions":mode == "live",
                  "source_mode":source_mode, "task_queue":queue, "task_count":count or len(queue) or None,
                  "seconds":seconds, "deadline":None, "max_revisions":revisions, "max_clarifications":clarifications,
                  "runs":[], "memories":{}, "receipts":{}}
@@ -230,7 +237,19 @@ class NativeTeam:
             deadline = run.get("deadline") or s["deadline"]
             left = 60 if private else deadline - self.work_time(run)
             if left <= 0:
-                raise TimeoutError("Group deadline reached")
+                raise TimeoutError("This task's working time has expired.")
+            if not private and schema.get("title") in {"WorkPlan", "ClassroomWorkAction"}:
+                # Keep the ticking clock outside the key for a decision deferred by the requester.
+                packet = json.loads(messages[-1]["content"])
+                current_files = {r["name"] for order in run["orders"] for r in order.get("files", [])}
+                packet["work_progress"] = {
+                    "task_allowance_s":round(deadline - run["started_at"]),
+                    "task_remaining_s":max(0, int(left)),
+                    "group_remaining_s":max(0, int(left + s["deadline"] - deadline)),
+                    "later_tasks":s["task_count"] - run["task_number"] if s["task_count"] else None,
+                    "orders_remaining":sum(o["status"] != "done" for o in run["orders"]),
+                    "products_awaiting_submission":[n for n in run["deliverables"] if n not in current_files]}
+                messages = [*messages[:-1], {**messages[-1], "content":canonical_json(packet)}]
             if not private and run.get("run_id"):
                 from .room_conversation import history as room_history
                 turns = [t for t in room_history(self) if t["run_id"] == run["run_id"]][-3:]
@@ -249,16 +268,29 @@ class NativeTeam:
                     correction = ("Correct the previous decision format or work order. "
                                   "Keep the original requirement and permissions. Validation feedback: "+note[:800])
                 messages = [*messages, {"role":"user", "content":correction}]
+            producing = any(branch.get("title") == "Submit" for branch in schema.get("oneOf", []))
+            window = min(left, 90 if producing else 45)
             with gate.outside() if gate else nullcontext():
-                result = self._client.generate_json(messages, schema, Budget(steps_remaining=1, remaining_seconds=left))
+                result = self._client.generate_json(messages, schema, Budget(steps_remaining=1, remaining_seconds=window))
             if gate and drafts.active(drafts.intervals(gate.folder)):
                 if result.ok and isinstance(result.content, dict):
                     run["deferred_decision"] = {"key":key,"content":result.content}
                 raise drafts.ComposingFeedback
             if not result.ok or not isinstance(result.content, dict):
+                failure = getattr(self._client, "last_transport_error", None)
+                if failure == "output_truncated":
+                    raise ModelDecisionError("Your previous JSON action reached the output-token limit. "
+                        "Return a smaller complete action. For a large file, stage one section with files.write "
+                        "and continue with append_after_sha256 before export and submission.")
+                if failure in {"timeout", "transport_error", "http_502", "http_503", "http_504"}:
+                    raise ModelDecisionError(f"The provider failed to return a response ({failure}). "
+                        "Retry once within this task's working time. For large authored files, return a compact "
+                        "implementation or stage a smaller complete section with files.write.")
+                if (failure and failure.startswith("http_")) or getattr(result.error, "code", None) == "BUDGET_EXCEEDED":
+                    raise RuntimeError("Model service unavailable: " + str(result.error))
                 raise ValueError("Model did not return a valid decision: " + str(result.error))
             if not private and self.work_time(run) >= deadline:
-                raise TimeoutError("Group deadline reached during model decision")
+                raise TimeoutError("This task's working time expired during the model decision.")
             if gate:
                 gate.decision = {"key":key,"content":result.content}
             return result.content
@@ -275,6 +307,8 @@ class NativeTeam:
         base["tasks_started"] = len(s["runs"])
         base["api_calls"] = len(read(self.ledger_path)["calls"]) if self.ledger_path.exists() else 0
         base["remaining_seconds"] = s["seconds"]
+        base["group_limit_seconds"] = s["seconds"]
+        base["group_remaining_seconds"] = s["seconds"]
         if history:
             base["runs"] = [self.public_run(r, group_deadline=s["deadline"], source_mode=s["source_mode"]) for r in s["runs"]]
         if s["runs"]:
@@ -284,6 +318,7 @@ class NativeTeam:
             work_now = self.work_time(current)
             base["wall_elapsed_seconds"] = round((current.get("closed_at") or time.time()) - current["started_at"], 1)
             base["elapsed_seconds"]=round(self.work_time(current,current.get("closed_at"))-current["started_at"],1)
+            base["group_remaining_seconds"] = max(0, round(s["deadline"] - work_now, 1))
             base["remaining_seconds"]=max(0,round(min(current.get("deadline") or s["deadline"],s["deadline"])-work_now,1))
             if base.get("feedback_draft"):
                 base["waiting_for"]="requester"
@@ -308,6 +343,8 @@ class NativeTeam:
         result["exported_files"] = exported_drafts(run)
         if blocked_plan(run):
             result["plan_recovery"] = "used" if run.get("plan_recovery_used") else "available"
+        if run["status"] in {"BLOCKED", "TIMED_OUT"} and run.get("internal_blocker"):
+            result["internal_blocker"] = run["internal_blocker"]
         result["task_source_mode"] = effective_source_mode(source_mode, run)
         deadline = run.get("deadline") or group_deadline
         now = time.time()
@@ -366,14 +403,21 @@ class NativeTeam:
                    "materials":refs,"prior":previous["files"] if previous else [],"orders":[], "deliverables":[],
                    "reviews":[], "staged_files":[], "events":[], "revision_count":0, "clarification_count":0,
                    "script":list(script or []), "started_at":now}
-            run["deadline"] = min(s["deadline"], now+timeout_seconds) if timeout_seconds else s["deadline"]
+            remaining_tasks = s["task_count"] - i if s["task_count"] else 1
+            allowance = timeout_seconds if timeout_seconds is not None else (s["deadline"] - now) / remaining_tasks
+            run["deadline"] = min(s["deadline"], now + allowance)
             run["learn_memory"] = learn_memory
             if no_web_search:
                 run["task_source_mode"] = "local_only"
             if previous and previous.get("acceptance_mode") == "human_override":
                 run["prior_signoff"] = {k:previous[k] for k in ("delivery_id","missing","warnings")}
+            if runs and runs[-1]["status"] == "CONTINUED_UNSIGNED":
+                earlier = runs[-1]
+                offer = self._signoff_offer(earlier, earlier["deadline"], self.work_time(earlier)) or {}
+                run["unsigned_inputs"] = {"task_number":earlier["task_number"], "files":offer.get("files", []),
+                                          "warnings":offer.get("warnings", []), "accepted":False}
             if delegate_routine:
-                run["requirements"].append("The requester delegates routine choices to this team. Ask only when a material decision requires their input. The requester retains final sign-off.")
+                run["requirements"].append(DELEGATE_ROUTINE)
             runs.append(run)
             log(run,"assignment_received", actor=s["leader_id"])
             atomic_json(self.path, s)
@@ -384,7 +428,7 @@ class NativeTeam:
         retain_legacy_exports(run)
         dirty = {o["id"] for o in run["orders"] if set(o["outputs"]).intersection(names)}
         for o in run["orders"]:  # Plans are validated in topological order.
-            if o["id"] in dirty or dirty.intersection(o["depends_on"]):
+            if o["id"] in dirty or dirty.intersection(o["depends_on"]) or o.get("public_evidence_order") in dirty:
                 dirty.add(o["id"])
                 o["baseline"] = o.get("files") or o.get("baseline", [])
                 self._authorize_revision_input(run, o)
@@ -434,6 +478,9 @@ class NativeTeam:
             replan = True
         if replan:
             retain_legacy_exports(run)
+            run.pop("pending_team_question", None)
+            run.pop("planning_guidance", None)
+            run.pop("internal_question_actions", None)
             run["feedback_bases"] = bases
             run["prior_work"] = [ref for ref in run["staged_files"] if ref["name"] not in bases] + list(bases.values())
             run["orders"],run["reviews"],run["deliverables"] = [],[],[]
@@ -476,12 +523,62 @@ class NativeTeam:
     def question(self, s, run, actor, message, phase):
         if not isinstance(message,str) or not message.strip():
             raise ValueError("Clarification requires a question")
+        # Historical offline scripts contain only worker decisions. New offline
+        # scripts can include the same adjudication step as a live group.
+        script = run.get("script", [])
+        scripted_route = script and isinstance(script[0],dict) and "route" in script[0]
+        if s.get("screen_questions", s["mode"] == "live") or scripted_route:
+            order = next((o for o in run["orders"] if o["status"] != "done"), None) if phase == "WORKING" else None
+            run["pending_team_question"] = {"actor":actor,"text":message,"phase":phase,
+                                            "order":order["id"] if order else None}
+            return
+        return self._ask_requester(s,run,actor,message,phase)
+
+    def _ask_requester(self, s, run, actor, message, phase):
         if run["clarification_count"] >= s["max_clarifications"]:
             raise ValueError("Clarification allowance exhausted: " + message)
         run["clarification_count"] += 1
         run["question"] = {"request_id":uuid4().hex, "actor":actor, "text":message,"phase":phase}
         run["status"] = "WAITING_HUMAN"
         log(run,"ask_human", actor=actor, text=message)
+
+    def _resolve_team_question(self, s, run, catalog):
+        candidate = run["pending_team_question"]
+        order = by_id(run["orders"],candidate["order"]) if candidate["order"] else None
+        decision = checked(native_questions.route_question, self.decision(s,run),
+                           self.actor(s,s["leader_id"]), run, candidate, catalog)
+        if self._updates(s,run):
+            return
+        run.pop("pending_team_question",None)
+        route, advice = decision["route"], decision["guidance"].strip()
+        if route in native_questions.REQUESTER_ROUTES:
+            log(run,"requester_input_confirmed_by_leader",actor=s["leader_id"],owner=candidate["actor"],
+                order=candidate["order"],reason=route)
+            return self._ask_requester(s,run,candidate["actor"],advice,candidate["phase"])
+
+        history = run.setdefault("internal_question_actions", [])
+        progress = digest([[(r["artifact_id"],r["version"]) for r in run["staged_files"]],len(run["reviews"])])
+        attempts = [row for row in history if row["order"] == candidate["order"] and row["progress"] == progress]
+        if len(attempts) >= 2:
+            raise ValueError(f"Internal work on {candidate['order'] or 'the plan'} made no delivery or review progress "
+                             f"after two leader actions. Outstanding question: {candidate['text'][:400]}")
+        action = {"order":candidate["order"], "owner":candidate["actor"], "progress":progress,
+                  "route":route, "guidance":advice[:2000], "source_order":decision["source_order"]}
+        history.append(action)
+        log(run,"leader_resolved_team_question",actor=s["leader_id"],**action)
+        if order is None:
+            run["planning_guidance"] = advice
+            return
+        if decision["source_order"]:
+            evidence = by_id(run["orders"], decision["source_order"])["files"]
+            support = order.setdefault("internal_support", [])
+            support.extend(r for r in evidence if r not in support)
+            if "files.read" not in order["tools"]:
+                order["tools"].append("files.read")
+        order["internal_guidance"] = advice
+        lookup = {"search.query", "search.fetch"}
+        if route == "public_evidence" and lookup.issubset(catalog) and not order.get("lookup_for"):
+            self._public_gap(run,order,advice,owns_lookup=lookup.issubset(order["tools"]))
 
     def reply(self, request, answer=None, explain=None):
         with _locked(self.directory):
@@ -521,8 +618,18 @@ class NativeTeam:
             refs += earlier
         else:
             current = []
+            source = order.get("public_evidence_order")
+            if source and source != order["id"] and source not in order["depends_on"]:
+                current.extend(by_id(run["orders"], source).get("files", []))
             for dep in order["depends_on"]:
-                current.extend(by_id(run["orders"],dep).get("files",[]))
+                upstream = by_id(run["orders"], dep)
+                current.extend(upstream.get("files", []))
+                if upstream["capability"] == "review" and upstream["status"] == "done":
+                    # The reviewer signs the author's bytes rather than publishing another copy.
+                    current.extend(vote["ref"] for vote in run["reviews"]
+                                   if vote["order_id"] == dep and vote["verdict"] == "pass")
+            assigned_names = {r["name"] for r in current + order.get("baseline", [])}
+            current.extend(r for r in order.get("internal_support", []) if r["name"] not in assigned_names)
             refs += [r for r in earlier if r["name"] not in
                      {x["name"] for x in current + order.get("baseline",[])}]
             refs += current + order.get("baseline",[])
@@ -590,20 +697,29 @@ class NativeTeam:
         catalog = space.catalog()
         if effective_source_mode(s["source_mode"], run) == "local_only":
             catalog = [tool for tool in catalog if not tool.startswith("search.")]
+        if run.get("pending_team_question"):
+            return self._resolve_team_question(s,run,catalog)
         lead = self.actor(s,s["leader_id"])
         decide = self.decision(s,run)
         feedback = "\n".join(run["requirements"])
+        if run["status"] == "PLANNING" and run.get("planning_guidance"):
+            feedback += "\nLeader decision on the proposed clarification: " + run["planning_guidance"]
         if run.get("prior_signoff"):
             feedback += "\nPrior files were accepted directly by the requester. Preserve these limitations when reusing them: "+canonical_json(run["prior_signoff"])
         if run["status"] == "PLANNING":
             inputs = self._workspace_call(run, space.open_files, lead["actor_id"], self._inputs(run), grants=["files.read"])
             p = checked(native_work.plan,decide,actor=lead,roster=s["actors"],goal=run["goal"],tools=catalog,
-                inputs=inputs,feedback=feedback,memories=s["memories"].get(lead["actor_id"],[]))
+                inputs=inputs,feedback=feedback,memories=s["memories"].get(lead["actor_id"],[]),
+                unsigned=run.get("unsigned_inputs"), scope_updates=[v for v in run["requirements"] if v != DELEGATE_ROUTINE])
             if self._updates(s,run):
                 return
             if p.get("question"):
                 return self.question(s,run,lead["actor_id"],p["question"],"PLANNING")
             run["orders"]=[{**o,"status":"queued","files":[],"observations":[]} for o in p["orders"]]
+            for scheduled in run["orders"]:
+                if scheduled.get("prior_drafts"):
+                    scheduled["internal_support"] = [r for r in run["unsigned_inputs"]["files"] if r["name"] in scheduled["prior_drafts"]]
+                    scheduled["internal_guidance"] = "These earlier drafts were never signed. Verify any reused content and outstanding findings: " + canonical_json(run["unsigned_inputs"]["warnings"])
             run["deliverables"]=p["deliverables"]
             run["status"]="WORKING"
             log(run,"leader_issued_plan", actor=lead["actor_id"], orders=[o["id"] for o in p["orders"]],
@@ -633,10 +749,23 @@ class NativeTeam:
         assignment["tools"] = [name for name in order["tools"] if name in catalog]
         if order.get("pending_outputs"):
             assignment["outputs"] = order["pending_outputs"]
+        exhausted_handoff = None
+        if (not native_work.tool_turns_remaining(order["observations"]) and len(assignment["outputs"]) == 1
+                and order.get("public_evidence_order") == order["id"]
+                and assignment["outputs"][0] not in run["deliverables"]
+                and assignment["outputs"][0].lower().endswith((".md", ".txt", ".rst"))
+                and any(obs["tool"] == "search.fetch" and obs["result"].get("body_fetched")
+                        and obs["result"].get("ok") and obs["result"].get("url")
+                        and obs["result"].get("text","").strip() for obs in order["observations"])):
+            exhausted_handoff = ("Partial internal evidence handoff. The research tool allowance ended before "
+                "the author finished the requested assessment. Check relevance, coverage and conclusions "
+                "before using these passages in a customer product.\n\n" + lookup_handoff(order))
         action=checked(native_work.perform,decide,actor=self.actor(s,ident),order=assignment,goal=run["goal"],inputs=inputs,
-            feedback="\n".join((feedback,order.get("feedback",""),order.get("lookup_guidance",""))),memories=memories,
+            feedback="\n".join((feedback,order.get("feedback",""),order.get("lookup_guidance",""),
+                                order.get("internal_guidance",""))),memories=memories,
             observations=order["observations"],review_targets=targets,team_tools=catalog,
-            require_ask_recipient=s["mode"]=="live")
+            require_ask_recipient=s["mode"]=="live",exhausted_handoff=exhausted_handoff,
+            shared_check=order.get("shared_check"),shared_outputs=order.get("shared_outputs", ()))
         if self._updates(s,run):
             return
         log(run,"member_action",actor=ident,order=order["id"],capability=order["capability"],action=action["kind"],
@@ -661,10 +790,6 @@ class NativeTeam:
             elif action["tool"] == "files.write":
                 action["arguments"]["text"] = body
         if action["kind"]=="tool":
-            if len(order["observations"])>=10:
-                last = order["observations"][-1]["result"]
-                detail = f": {last['error']}" if last.get("error") else ""
-                raise ValueError(f"{ident} on {order['id']} exhausted its tool attempts{detail}")
             snapshot={r["name"]:r for r in refs}
             for obs in order["observations"]:
                 r=obs["result"]
@@ -673,17 +798,37 @@ class NativeTeam:
             tool, args = action["tool"], action["arguments"]
             try:
                 timeout = max(1,min(30,(run.get("deadline") or s["deadline"])-self.work_time(run)))
+                if tool in {"code.run","code.test"}:
+                    pinned = self._workspace_call(run,native_file_actions.pin_drafts_for_execution,
+                                                  space,assignment,snapshot,order["observations"],timeout)
+                    for observation in pinned:
+                        order["observations"].append(observation)
+                        ref = exported_output(order,observation)
+                        log(run,"workspace_file_exported",actor=ident,order=order["id"],ref=ref)
                 with self._work_gate.outside() if self._work_gate else nullcontext():
                     result = native_file_actions.execute(space,ident,tool,args,assignment["tools"],snapshot,
-                                                         order["observations"],timeout)
+                                                         order["observations"],timeout,
+                                                         shared_check=order.get("shared_check"))
+            except native_file_actions.StaleDraftBase as exc:
+                prior = {"ok":False,"code":"STALE_DRAFT_BASE","path":exc.name,"current_sha256":exc.current,
+                         "error":str(exc)}
+                if any(obs["result"] == prior for obs in order["observations"]):
+                    raise ValueError(f"{ident} repeated the same stale append. {exc}") from exc
+                order["observations"].append({"tool":tool,"result":prior})
+                log(run,"stale_append_rejected",actor=ident,order=order["id"],path=exc.name,current_sha256=exc.current)
+                return
             except WorkspaceFileMissing as exc:
                 if tool not in {"files.read","artifacts.export"}:
                     raise
                 reason, repeated = native_file_actions.unavailable(order,tool,args["path"],exc)
+                commissioned = args["path"] in order["outputs"] and order["capability"] != "review"
+                outcome = "create_output" if repeated and commissioned else "stopped" if repeated else "retry"
                 log(run,"workspace_file_unavailable",actor=ident,order=order["id"],tool=tool,path=args["path"],
-                    outcome="stopped" if repeated else "retry",reason=reason)
+                    outcome=outcome,reason=reason)
                 if repeated:
-                    raise ValueError(f"{ident} on {order['id']} repeated {tool} without creating the draft. {reason}") from exc
+                    if not commissioned:
+                        raise ValueError(f"{ident} on {order['id']} repeated {tool} without a readable input. {reason}") from exc
+                    order["observations"][-1]["result"]["create_output"] = args["path"]
                 return
             observation = {"tool":tool,"result":result}
             order["observations"].append(observation)
@@ -692,6 +837,14 @@ class NativeTeam:
             return
         if action["kind"]=="submit":
             by_name={r["name"]:r for r in order.get("baseline",[])}
+            if action.get("use_exports"):
+                obs = order["observations"]
+                exports = ready_exports(order, obs, native_file_actions.written_drafts(obs))
+                for name in action["use_exports"]:
+                    ref = exports[name]
+                    if not space.inspect(ref)["text"].strip():
+                        raise ModelDecisionError(f"The exported version of {name} is empty. Write the required content.")
+                    by_name[name] = ref
             for f in action["files"]:
                 by_name[f["name"]]=self._workspace_call(run, space.publish, ident,f["name"],f["text"],grants=order["tools"])
             files=[by_name[name] for name in order["outputs"]]
@@ -717,10 +870,21 @@ class NativeTeam:
             if item["verdict"]!="pass":
                 failures.append(row)
         if failures:
+            order["feedback"] = "At reinspection, check the new versions against your last findings:\n" + "\n".join(
+                f"{item['name']} v{item['ref']['version']}: {item['reason']} Repair: {item['correction']}"
+                for item in failures)
+            corrections = {}
             for f in failures:
                 author=next(o for o in run["orders"] if f["name"] in o["outputs"])
-                author["feedback"]=f'{f["name"]}: {f["reason"]}. Required correction: {f["correction"]}'
-            self._rework(s,run,[f["name"] for f in failures])
+                corrections.setdefault(author["id"], []).append(
+                    f'{f["name"]}: {f["reason"]}. Required correction: {f["correction"]}')
+            for ident, notes in corrections.items():
+                by_id(run["orders"], ident)["feedback"] = "\n".join(notes)
+            names = [f["name"] for f in failures]
+            if (order.get("shared_check") and set(names).intersection(order.get("shared_outputs", ()))
+                    and any("shared-check.json" in o["outputs"] for o in run["orders"])):
+                names.append("shared-check.json")
+            self._rework(s,run,names)
         else:
             order["status"]="done"
 
@@ -850,8 +1014,13 @@ class NativeTeam:
             self._updates(s,run)
             try:
                 if self.work_time(run)>=(run.get("deadline") or s["deadline"]):
-                    raise TimeoutError("Group deadline reached")
+                    raise TimeoutError("This task's working time has expired.")
+                step_start = len(run["events"])
                 self._step(s,run)
+                if pending := run.pop("pending_recovery", None):
+                    receipts = native_recovery.step_outcome(run, step_start)
+                    log(run, "internal_recovery_result", **pending,
+                        outcome="progress_verified" if receipts else "retry_completed", receipts=receipts)
                 run.pop("decision_retry",None)
                 run.pop("rejected_plan",None)
             except drafts.ComposingFeedback:
@@ -868,12 +1037,21 @@ class NativeTeam:
                     run["rejected_plan"] = exc.proposal
                 else:
                     run.pop("rejected_plan", None)
-                if (s["mode"]=="live" and not run.get("decision_retry") and
-                        self.work_time(run) < (run.get("deadline") or s["deadline"])):
+                time_left = self.work_time(run) < (run.get("deadline") or s["deadline"])
+                if s["mode"] == "live" and time_left and not run.get("decision_retry"):
                     run["decision_retry"]=str(exc)
                     log(run,"decision_correction_requested",reason=str(exc))
+                elif (s["mode"] == "live" and time_left and exc.proposal is not None
+                        and run["status"] == "PLANNING" and not run.get("plan_recovery_used")):
+                    # Spend the existing final planning retry in the worker; this isn't a user decision.
+                    run.update(plan_recovery_used=True, decision_retry=str(exc))
+                    log(run,"leader_plan_recovery_requested",actor=s["leader_id"],reason=str(exc),automatic=True)
                 else:
                     run.update(status="BLOCKED",error=str(exc))
+                if run["status"] != "BLOCKED":
+                    run["pending_recovery"] = {**native_recovery.checkpoint(s, run),
+                                               "reason":str(exc)[:1500], "remedy":"correct the rejected decision in place"}
+                    log(run, "internal_recovery_scheduled", **run["pending_recovery"])
             except (ValueError, RuntimeError, OSError) as exc:
                 if drafts.active(drafts.intervals(gate.folder)):
                     break
@@ -882,6 +1060,11 @@ class NativeTeam:
                 # Keep the last submitted bytes recoverable if a procedure or service fails.
                 run.pop("rejected_plan", None)
                 run.update(status="BLOCKED",error=str(exc))
+            if run["status"] in {"BLOCKED", "TIMED_OUT"}:
+                pending = run.pop("pending_recovery", {})
+                run["internal_blocker"] = {**native_recovery.checkpoint(s, run), "reason":run.get("error", ""),
+                                           "last_remedy":pending.get("remedy")}
+                log(run, "internal_recovery_result", **run["internal_blocker"], outcome=run["status"], receipts=[])
             atomic_json(self.path,s)
             # Let queued requester commands acquire the gate between member actions.
             with gate.outside():

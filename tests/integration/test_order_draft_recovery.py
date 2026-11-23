@@ -53,12 +53,19 @@ def test_unwritten_requested_output_reaches_same_author_then_actual_release(team
 
 
 def test_no_new_work_ends_with_specific_actor_path_and_next_action(team):
-    result = team.start(script=[PLAN,tool("files.read"),tool("artifacts.export"),SUBMIT])
+    result = team.start(script=[PLAN,tool("files.read"),tool("artifacts.export"),tool("files.read"),SUBMIT])
     assert result["status"] == "BLOCKED" and result["staged_files"] == []
     assert all(value in result["error"] for value in ["quill","make",DOC,"files.write"])
-    assert [e["outcome"] for e in result["events"] if e["event"] == "workspace_file_unavailable"] == ["retry","stopped"]
+    assert [e["outcome"] for e in result["events"] if e["event"] == "workspace_file_unavailable"] == ["retry","create_output"]
     assert team.resume()["status"] == "BLOCKED"
     assert read(team.path)["runs"][0]["script"] == [SUBMIT]
+
+
+def test_repeated_unwritten_file_is_created_without_a_requester_retry(team):
+    result = team.start(script=[PLAN,tool("files.read"),tool("artifacts.export"),tool("files.write",text=TEXT),
+                                tool("artifacts.export"),SUBMIT,REVIEW,FINAL])
+    assert result["status"] == "AWAITING_HUMAN", result.get("error")
+    assert team.archived_file(result["delivery"]["files"][0])["text"] == TEXT
 
 
 def test_existing_input_remains_readable_and_subsequent_local_edit_is_current(team):

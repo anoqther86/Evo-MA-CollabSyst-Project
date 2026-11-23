@@ -42,7 +42,9 @@ def test_instructor_group_python_entrypoints_resume_read_update_and_sign(tmp_pat
          "acceptance":["State availability."], "outputs":["route.md"], "depends_on":[], "tools":granted},
         {"id":"inspect", "actor_id":"qa", "capability":"review", "goal":"Validate route availability.",
          "acceptance":["Verify the supplied bulletin."], "outputs":[], "depends_on":["compose"], "tools":["files.read"]}]}
-    decisions = iter([{"question":"Which route?"}, {"explanation":"Choose the route to announce."}, plan,
+    decisions = iter([{"question":"Which route?"},
+        {"route":"requester_choice","guidance":"Which route?","source_order":""},
+        {"explanation":"Choose the route to announce."}, plan,
         {"kind":"submit","files":[{"name":"route.md","text":body}],"summary":"Route announcement."},
         {"kind":"review","verdict":"pass","items":[{"name":"route.md","sha256":sha256(body.encode()).hexdigest(),
          "verdict":"pass","reason":"The announcement states the supplied availability.","correction":""}]},

@@ -53,7 +53,7 @@ def add_team_commands(subs, common):
     tasks.add_argument("--task-file", action="append", type=Path, help="One ordered task prompt per file; repeat for each task")
     tasks.add_argument("--task-pack", type=Path, help="Ordered tasks from a teacher scenario directory or ZIP")
     create.add_argument("--task-count", type=int, help="Announced number of tasks when prompts arrive later")
-    create.add_argument("--session-seconds", type=int, help="Whole session wall time from the first task (default 600 with known task count)")
+    create.add_argument("--session-seconds", type=int, help="Total group working time from the first task (default 780 seconds for instructor teams)")
     create.add_argument("--max-revisions", type=int, default=2, help="Additional requester revision rounds per assignment")
     create.add_argument("--max-recoveries", type=int, help="Separate limit on retries of incomplete work per assignment (defaults to --max-revisions)")
     create.add_argument("--max-clarifications", type=int, default=2, help="Explanation rounds per assignment")
