@@ -11,7 +11,8 @@ from evo_ma.contracts import Budget, canonical_json
 from evo_ma.runtime.store import atomic_json, safe_id
 from . import native_work
 from .model import TrustedModelClient
-from .native_space import NativeSpace
+from .native_space import NativeSpace, archived_handoff
+from .native_signoff import override_offer
 from .public_files import public_name
 from .session import _locked
 
@@ -102,6 +103,9 @@ class NativeTeam:
             raise ValueError("Unknown classroom actor")
         return actor
 
+    def archived_file(self, ref):
+        return archived_handoff(self.settings.data_dir, self.session_id, ref)
+
     def decision(self, s, run, *, private=False):
         def generate(messages, schema):
             if s["mode"] == "offline":
@@ -146,10 +150,10 @@ class NativeTeam:
         base["api_calls"] = len(read(self.ledger_path)["calls"]) if self.ledger_path.exists() else 0
         base["remaining_seconds"] = max(0, round(s["deadline"] - time.time(), 1)) if s["deadline"] else s["seconds"]
         if history:
-            base["runs"] = [self.public_run(r) for r in s["runs"]]
+            base["runs"] = [self.public_run(r, group_deadline=s["deadline"]) for r in s["runs"]]
         if s["runs"]:
             current=s["runs"][-1]
-            base.update(self.public_run(current))
+            base.update(self.public_run(current, group_deadline=s["deadline"]))
             base["partial_id"]=digest([current["run_id"],current["staged_files"]])
             base["elapsed_seconds"]=round((current.get("closed_at") or time.time())-current["started_at"],1)
             if current.get("deadline"):
@@ -162,12 +166,27 @@ class NativeTeam:
                 base["waiting_for"]=next((o["actor_id"] for o in current["orders"] if o["status"]!="done"),s["leader_id"])
         return base
 
-    def public_run(self, run):
+    def public_run(self, run, *, group_deadline=None):
         result = {k:run[k] for k in ("run_id","task_number","goal","status","requirements","deliverables",
-                                   "reviews","delivery","question","events","error","staged_files") if k in run}
+                                   "reviews","delivery","question","events","error","staged_files","closed_at","signed_at") if k in run}
         visible = {*native_work.Order.model_fields, "status", "files", "summary", "pending_outputs"}
         result["orders"] = [{k:v for k,v in order.items() if k in visible} for order in run["orders"]]
+        deadline = run.get("deadline") or group_deadline
+        offer = self._signoff_offer(run, deadline, time.time())
+        if offer:
+            result["human_override_offer"] = offer
         return result
+
+    def _signoff_offer(self, run, deadline, now):
+        # Only task updates explicitly shared with the team enter this queue.
+        # Read them for disclosure; applying them here could reopen archived work.
+        def pending_updates():
+            folder = self.directory / "updates" / safe_id(run["run_id"])
+            applied = set(run.get("update_ids", []))
+            for path in sorted(folder.glob("*.json")):
+                if path.stem not in applied:
+                    yield read(path)
+        return override_offer(run, late=bool(deadline and now >= deadline), pending_updates=pending_updates())
 
     def start(self, *, goal=None, materials=None, script=None, run_id=None, timeout_seconds=None, learn_memory=True,
               delegate_routine=False):
@@ -206,6 +225,8 @@ class NativeTeam:
                    "script":list(script or []), "started_at":now}
             run["deadline"] = min(s["deadline"], now+timeout_seconds) if timeout_seconds else s["deadline"]
             run["learn_memory"] = learn_memory
+            if previous and previous.get("acceptance_mode") == "human_override":
+                run["prior_signoff"] = {k:previous[k] for k in ("delivery_id","missing","warnings")}
             if delegate_routine:
                 run["requirements"].append("The requester delegates routine choices to this team. Ask only when a material decision requires their input. The requester retains final sign-off.")
             runs.append(run)
@@ -346,6 +367,8 @@ class NativeTeam:
         lead = self.actor(s,s["leader_id"])
         decide = self.decision(s,run)
         feedback = "\n".join(run["requirements"])
+        if run.get("prior_signoff"):
+            feedback += "\nPrior files were accepted directly by the requester. Preserve these limitations when reusing them: "+canonical_json(run["prior_signoff"])
         if run["status"] == "PLANNING":
             inputs = space.open_files(lead["actor_id"], self._inputs(run), grants=["files.read"])
             p = checked(native_work.plan,decide,actor=lead,roster=s["actors"],goal=run["goal"],tools=space.catalog(),
@@ -489,7 +512,8 @@ class NativeTeam:
         reason=result.get("reason")
         if not isinstance(reason,str) or not reason.strip():
             raise ModelDecisionError("Leader must explain the decision")
-        log(run,"leader_final_check",actor=lead["actor_id"],reason=reason)
+        log(run,"leader_final_check",actor=lead["actor_id"],reason=reason,
+            decision=result.get("decision"),target=result.get("name"),files=refs)
         if result.get("decision")=="revise" and result.get("name") in run["deliverables"]:
             n=result["name"]
             next(o for o in run["orders"] if n in o["outputs"])["feedback"]=reason
@@ -538,6 +562,8 @@ class NativeTeam:
     def review_delivery(self,rid,delivery_id,decision,feedback="",target=None):
         with _locked(self.directory):
             s=read(self.path)
+            if decision == "accept-current":
+                return self._accept_current(s, rid, delivery_id, feedback)
             run=s["runs"][-1]
             if run["run_id"]!=rid:
                 raise ValueError("Stale assignment")
@@ -602,3 +628,35 @@ class NativeTeam:
                     run["closed_at"]=time.time()
                 atomic_json(self.path,s)
         return self.resume() if run["status"]=="WORKING" else self.view(s)
+
+    def _accept_current(self, s, rid, delivery_id, feedback):
+        run = next((r for r in s["runs"] if r["run_id"] == rid), None)
+        if run is None:
+            raise ValueError("Unknown assignment")
+        packet = run.get("delivery") or {}
+        already_signed = (run["status"] == "SIGNED" and packet.get("acceptance_mode") == "human_override"
+                          and packet.get("delivery_id") == delivery_id)
+        if not already_signed:
+            if run is not s["runs"][-1] and run["status"] != "CONTINUED_UNSIGNED":
+                raise ValueError("Only a previously continued unsigned assignment can be signed retrospectively")
+            folder = self.directory / "updates" / safe_id(rid)
+            with _locked(folder, wait=True):
+                signed_at = time.time()
+                deadline = run.get("deadline") or s["deadline"]
+                offer = self._signoff_offer(run, deadline, signed_at)
+                if not offer or offer["delivery_id"] != delivery_id:
+                    raise ValueError("Choose the exact current human sign-off offer with at least one submitted customer file.")
+                for ref in offer["files"]:
+                    self.archived_file(ref)
+                packet = {**offer, "status":"SIGNED", "signed_at":signed_at, "reason":feedback}
+                run["delivery"] = packet
+                run["status"] = "SIGNED"
+                run.setdefault("closed_at", signed_at)
+                run["signed_at"] = signed_at
+                s["receipts"][delivery_id] = dict(packet)
+                log(run,"requester_decision",decision="accept-current",delivery_id=delivery_id,feedback=feedback,
+                    acceptance_mode="human_override", source_status=offer["source_status"], late=offer["late"])
+                atomic_json(self.path,s)
+        result = self.view(s)
+        result["signoff"] = {k:packet[k] for k in ("run_id","task_number","delivery_id","status","acceptance_mode","late")}
+        return result

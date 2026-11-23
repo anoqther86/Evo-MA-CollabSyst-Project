@@ -68,7 +68,7 @@ class ClassroomSession:
                     if (ref["artifact_id"], ref["version"]) == (artifact_id, version)), None)
         if ref is None:
             raise ValueError("This version has not been returned to the group")
-        item = self.team.space(state).inspect(ref)
+        item = self.team.archived_file(ref)
         name = ref["name"]
         return {"ref":ref, "files":{name:item["text"]},
                 "download_names":{name:public_name(name, ref)["download_name"]}}

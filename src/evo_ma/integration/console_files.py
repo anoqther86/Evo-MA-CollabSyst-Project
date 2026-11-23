@@ -19,6 +19,14 @@ def _matches(data, ref):
     return len(data) == ref["size"] and hashlib.sha256(data).hexdigest() == ref["sha256"]
 
 
+def current_packet(state):
+    if state.get("human_override_offer"):
+        return state["human_override_offer"]
+    if state.get("status") in {"BLOCKED", "TIMED_OUT", "CONTINUED_UNSIGNED"}:
+        return {}
+    return state.get("delivery") or {}
+
+
 def disk_path(path, *, long_children=False):
     path = Path(path).absolute()
     if os.name == "nt" and (long_children or len(str(path)) >= 245) and not str(path).startswith("\\\\?\\"):
@@ -32,11 +40,11 @@ def check_download(folder, delivery):
         path = disk_path(folder / _relative(ref["name"]))
         if not path.is_file() or not _matches(path.read_bytes(),ref):
             raise ValueError(f"The local copy of {ref['name']} is missing or changed. "
-                             "Use /files to retrieve the reviewed version before signing.")
+                             "Use /files to retrieve the offered version before signing.")
 
 
 def fetch_delivery(bridge, group, state, root):
-    delivery = state["delivery"]
+    delivery = current_packet(state)
     receipt = delivery["delivery_id"]
     if not re.fullmatch("[a-f0-9]{64}", receipt):
         raise ValueError("Invalid delivery receipt.")

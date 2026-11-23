@@ -23,8 +23,13 @@ function Convert-TeamPath([string]$PathName) {
 }
 $script = Convert-TeamPath (Join-Path $PSScriptRoot 'scenario-team.sh')
 $forward = @($command, [string]$args[1])
+$decision = $null
 for ($i = 2; $i -lt $args.Count; $i++) {
     $value = [string]$args[$i]
+    if ($command -eq 'review-delivery') {
+        if ($value -ceq '--decision') { $decision = $args[$i+1] }
+        elseif ($value.StartsWith('--decision=')) { $decision = $value.Substring('--decision='.Length) }
+    }
     if (($command -eq 'create' -and $i -eq 2) -or
         ($i -gt 2 -and $args[$i-1] -in @('--material','--goal-file','--message-file','--answer-file','--download-dir','--feedback-file','--explain-file','--work-change-file','--case'))) {
         $value = Convert-TeamPath $value
@@ -32,7 +37,7 @@ for ($i = 2; $i -lt $args.Count; $i++) {
     $forward += $value
 }
 $wslArgs = @('-d','Ubuntu-24.04','--exec','bash',$script) + $forward
-if ($command -in @('prepare','status','export','artifact','update')) {
+if ($command -in @('prepare','status','export','artifact','update') -or $decision -ceq 'accept-current') {
     & "$env:SystemRoot\System32\wsl.exe" @wslArgs
 } else {
     & (Join-Path $PSScriptRoot 'Invoke-RoleBWithKey.ps1') -Provider hkgai -WslArguments $wslArgs

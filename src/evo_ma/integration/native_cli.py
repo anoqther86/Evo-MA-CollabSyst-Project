@@ -32,6 +32,19 @@ def private(team,args):
     return handle_private(team,args)
 
 
+def _download_packet(team, state, receipt):
+    packet = state["receipts"].get(receipt)
+    if packet:
+        return packet
+    # Stopped work can be inspected before the requester decides whether to sign.
+    # Recompute eligibility from this snapshot rather than promoting a staged file.
+    for run in team.view(state, history=True).get("runs", []):
+        candidate = run.get("human_override_offer")
+        if candidate and candidate["delivery_id"] == receipt:
+            return candidate
+    raise ValueError("This delivery is no longer available. Check the current file versions.")
+
+
 def dispatch(args, settings):
     team=NativeTeam(settings,args.session)
     cmd=args.team_command
@@ -96,18 +109,20 @@ def dispatch(args, settings):
         result=ask(team,_read(args.message_file) if args.message_file else args.message)
     elif cmd=="review-delivery":
         result=team.review_delivery(args.run_id,args.delivery_id,args.decision,args.feedback or "",args.target_ref)
+        if args.decision=="accept-current" and result.get("signoff",{}).get("delivery_id")==args.delivery_id:
+            return result,0
     elif cmd=="export":
         state=read(team.path)
         if args.delivery_id or args.download_dir:
             if not args.delivery_id or not args.download_dir:
                 raise ValueError("Specify both --delivery-id and --download-dir")
-            packet=state["receipts"].get(args.delivery_id)
-            if not packet:
-                raise ValueError("Unknown delivery for this session")
-            space=team.space(state)
-            files={r["name"]:space.inspect(r)["text"] for r in packet["files"]}
+            packet = _download_packet(team,state,args.delivery_id)
+            files={ref["name"]:team.archived_file(ref)["text"] for ref in packet["files"]}
             result={"status":packet["status"],"documents":documents(packet["files"]),
                     "saved_to":_save(args.download_dir,"delivery-"+args.delivery_id+".zip",_archive(files))}
+            if packet.get("acceptance_mode") == "human_override":
+                result.update(delivery_id=args.delivery_id, acceptance_mode=packet["acceptance_mode"],
+                              missing=packet["missing"], warnings=packet["warnings"])
         else:
             result=team.view(state,history=True)
     elif cmd=="artifact":
@@ -116,7 +131,7 @@ def dispatch(args, settings):
                   if (r["artifact_id"],r["version"])==(args.artifact_id,args.version)),None)
         if ref is None:
             raise ValueError("This version has not been returned to the group")
-        row=team.space(state).inspect(ref)
+        row=team.archived_file(ref)
         result={"ref":ref,"files":{ref["name"]:row["text"]}}
         if args.download_dir:
             result={"ref":ref,"saved_to":download_file(args.download_dir,result)}

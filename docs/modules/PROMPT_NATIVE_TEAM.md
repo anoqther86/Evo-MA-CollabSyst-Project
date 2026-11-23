@@ -17,10 +17,14 @@
 | See task progress | `/status` shows the current task, time and who is expected to act. `/debug` asks for work-order and event detail. |
 | Read the offer | `/open` opens the downloaded folder. `/files` retrieves the current delivery; `/files 1` retrieves Task 1's delivery. `/staged` retrieves available submissions, including on an incomplete task. |
 | Sign this version | Read the downloaded files and enter `/accept`. Then use `/start` for the next assignment in this same group. |
+| Accept files from a stopped task | Enter `/accept` to see its submitted customer files, versions, missing items and unresolved findings. Open the downloaded files with `/open`. If you accept the listed versions, enter `/confirm`. The receipt records your decision and the outstanding findings. |
+| Sign an earlier task that you continued unsigned | Enter `/accept 1` for Task 1, inspect its files and enter `/confirm`. The original decision to continue and the later signature both remain in the history. A task that already started keeps its original inputs. |
 | Request another version | `/reject Explain how visitors can obtain a replacement slip.` returns the offer with your feedback. To target one numbered file use `/revise 2 Put the opening time in the first paragraph.` Check the new offer before signing. |
 | Continue with an unsigned result | `/continue` records that decision. Use `/start` to issue the next task. |
 
 Use `/help` for the command list. Each delivery is saved under **Downloads\EvoCollab** in your Windows profile, grouped by team, task and version. `/exit` leaves the room. After relaunch, choose **Reopen a group** to return. This checkout's recent group list and imported ZIP folders are under `%LOCALAPPDATA%\EvoCollab\TeamChat`.
+
+When you sign before the next task starts, the new task receives the accepted files and any outstanding review qualifications. You can record a signature after the work clock expires. The original time limit still governs agent work. A file receipt requires at least one submitted customer file. Use `/continue` to record an unsigned outcome if a stopped task produced none.
 
 ## PowerShell commands for direct operation
 

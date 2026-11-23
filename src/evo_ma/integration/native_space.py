@@ -30,6 +30,25 @@ def _identity(*parts):
     return _sha(json.dumps(parts, ensure_ascii=False).encode())
 
 
+def _read_handoff(path, ref):
+    try:
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+            row = db.execute("SELECT owner,name,sha256,body FROM artifact WHERE id=? AND version=?",
+                             (ref["artifact_id"], ref["version"])).fetchone()
+    except sqlite3.Error as exc:
+        raise ValueError("The submitted-file archive could not be read.") from exc
+    if (not row or row[:3] != (ref["owner"],ref["name"],ref["sha256"])
+            or _sha(row[3]) != row[2] or len(row[3]) != ref["size"]):
+        raise ValueError("Handoff does not match an exact version available in this group.")
+    return {"artifact_id":ref["artifact_id"], "version":ref["version"], "owner":row[0],
+            "name":row[1], "sha256":row[2], "size":len(row[3]), "text":row[3].decode()}
+
+
+def archived_handoff(data_dir, session_id, ref):
+    path = Path(data_dir).resolve() / "native-files" / safe_id(session_id) / "handoffs.sqlite"
+    return _read_handoff(path, ref)
+
+
 def verified_native_launcher(launcher):
     if launcher is None:
         raise ValueError("Set EVO_TEAM_ROLE_LAUNCHER using the prompt-native branch's prepare_team_roles.py.")
@@ -132,13 +151,7 @@ class NativeSpace:
         return self._record("requester", name, text)
 
     def inspect(self, ref):
-        with closing(sqlite3.connect(self.db)) as db:
-            row = db.execute("SELECT owner,name,sha256,body FROM artifact WHERE id=? AND version=?",
-                             (ref["artifact_id"],ref["version"])).fetchone()
-        if not row or row[:3] != (ref["owner"],ref["name"],ref["sha256"]) or _sha(row[3]) != row[2]:
-            raise ValueError("Handoff does not match an exact version available in this group.")
-        return {"artifact_id":ref["artifact_id"], "version":ref["version"], "owner":row[0],
-                "name":row[1], "sha256":row[2], "size":len(row[3]), "text":row[3].decode()}
+        return _read_handoff(self.db, ref)
 
     def publish(self, actor, name, text, *, grants):
         self._allowed(actor,"files.write",grants)

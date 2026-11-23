@@ -49,6 +49,24 @@ def _file_summary(refs, limit=5):
     return ", ".join(names)
 
 
+def override_lines(state, packet):
+    stage = packet.get("source_status",state["status"])
+    lines = [f"Task {state['task_number']} · {_STAGES.get(stage,stage)}. Requester sign-off covers these versions:"]
+    for ref in packet["files"]:
+        owner = _member(state, ref.get("owner")) if ref.get("owner") else None
+        by = f" · {owner}" if owner else ""
+        lines.append(f"  {safe_line(ref['name'])} (v{ref['version']}){by}")
+    if packet.get("missing"):
+        lines.append("Missing from this delivery: " + ", ".join(safe_line(name) for name in packet["missing"]))
+    for warning in packet.get("warnings", []):
+        # Tool errors may include content hashes from internal version checks.
+        text = re.sub(r"\b[0-9a-fA-F]{64}\b", "[version digest]", safe_line(warning))
+        lines.append("Review note: " + text)
+    if packet.get("late"):
+        lines.append("The time limit expired. Your signature will be recorded after the deadline.")
+    return lines
+
+
 def status_lines(state):
     """A point-in-time public status including both clocks and the current owner."""
     status = state["status"]
@@ -136,6 +154,8 @@ class GroupFeed:
         elif status in {"SIGNED", "CONTINUED_UNSIGNED"}:
             signed = status == "SIGNED"
             text = "signed" if signed else "closed without sign-off"
+            if (state.get("delivery") or {}).get("acceptance_mode") == "human_override" and signed:
+                text = "signed by requester with the recorded review limitations"
             next_task = state.get("task_count") and state["task_number"] < state["task_count"]
             next_step = " Use /start for the next task." if next_task else ""
             add(status, f"{task} {text}.{next_step}")
@@ -148,8 +168,14 @@ class GroupFeed:
         elif status in {"TIMED_OUT", "BLOCKED"}:
             available = bool(state.get("staged_files"))
             tail = " Use /files to retrieve the available work." if available else " No files have been submitted."
+            override = state.get("human_override_offer")
+            if override:
+                tail = " Use /accept to inspect and sign the submitted deliverables yourself."
             text = "reached its time limit." if status == "TIMED_OUT" else "stopped. Use /debug for the reason."
-            add((status, str(state.get("error", ""))), f"{task} {text}{tail}")
+            ident = override["delivery_id"] if override else None
+            add((status, str(state.get("error", "")), ident), f"{task} {text}{tail}")
+            if override and download:
+                add(("override-saved",ident,str(download)),f"Saved to {safe_line(download)}. Use /open to read the files.")
         chat = state.get("chat", [])
         for idx, turn in enumerate(chat):
             chat_key = ("chat", state.get("session_id"), turn.get("run_id"), turn["id"])

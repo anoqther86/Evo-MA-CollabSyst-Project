@@ -37,7 +37,21 @@ if [[ "$command" == create ]]; then
     exec "$python" -m evo_ma team create --session "$group" --roster "$folder/01_role_initialization.md" \
          --task-pack "$folder" --mode live --source-mode local_only --require-delivery-approval "$@"
 fi
-case "$command" in
+service_command=$command
+if [[ "$command" == review-delivery ]]; then
+    # Signing an archived version is a requester action with no agent execution.
+    decision=
+    previous=
+    for arg in "$@"; do
+        case "$arg" in
+            --decision=*) decision=${arg#--decision=} ;;
+            *) [[ "$previous" != --decision ]] || decision=$arg ;;
+        esac
+        previous=$arg
+    done
+    if [[ "$decision" == accept-current ]]; then service_command=; fi
+fi
+case "$service_command" in
     prepare|start|post|resume|reply|review-delivery)
         # Each group has its own short Unix socket. Callers can supply their own
         # verified service (e.g. a course-specific public behavior test suite).

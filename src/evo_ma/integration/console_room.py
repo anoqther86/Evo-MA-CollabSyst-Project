@@ -6,8 +6,8 @@ import os
 from pathlib import Path
 
 from .console_bridge import validate_material
-from .console_events import GroupFeed, debug_lines, status_lines
-from .console_files import check_download, fetch_delivery, fetch_staged
+from .console_events import GroupFeed, debug_lines, override_lines, status_lines
+from .console_files import check_download, current_packet, fetch_delivery, fetch_staged
 from .console_private import open_private_window
 
 
@@ -16,7 +16,8 @@ HELP = (
     "Type a group question, or /ask TEXT. To change the work, use /update TEXT.",
     "/answer TEXT · answer the team   /explain TEXT · ask them to clarify",
     "/dm MEMBER · open a private window   /members · see the four members",
-    "/accept · sign this version      /reject REASON · return it for revision",
+    "/accept [TASK] · sign or inspect a stopped task   /confirm · sign the displayed override",
+    "/reject REASON · return a formal offer for revision",
     "/revise NUMBER REASON · return one file   /continue · advance unsigned",
     "/files [TASK] · save delivery    /open · open its folder    /staged [TASK] · save available drafts",
     "/status · time and who's up      /debug · work details   /exit · leave",
@@ -39,6 +40,8 @@ class Room:
         self.last_poll_error = None
         self.materials = []
         self.offers = {}
+        self.pending_override = None
+        self.override_request = 0
         self.tried = set()
         self.need_resume = False
         self.after_work = None
@@ -99,14 +102,18 @@ class Room:
         if self.state and order(state) < order(self.state):
             return
         self.state = state
-        packet = state.get("delivery") or {}
+        packet = current_packet(state)
         receipt = packet.get("delivery_id")
+        if self.pending_override and self.pending_override["run_id"] == state.get("run_id"):
+            if receipt != self.pending_override["delivery_id"] or packet.get("status") != "AWAITING_OVERRIDE":
+                self.pending_override = None
         path = self.offers.get(receipt)
         for line in self.feed.observe(state, download=str(path) if path else None):
             self.write(line)
-        if receipt and not path and receipt not in self.tried and state["status"] in {"AWAITING_HUMAN","SIGNED"}:
+        if receipt and not path and receipt not in self.tried:
             self.save(state)
-        if state.get("pending_updates") and "work" not in self.running:
+        confirming_this_run = self.pending_override and self.pending_override["run_id"] == state.get("run_id")
+        if state.get("pending_updates") and "work" not in self.running and not confirming_this_run:
             stamp = (state["run_id"], len(state.get("events", [])), state.get("status"))
             if self.waking != stamp:
                 self.waking = stamp
@@ -115,30 +122,35 @@ class Room:
             self.waking = None
 
     def save(self, state, *, staged=False):
-        if staged or not state.get("delivery"):
+        packet = current_packet(state)
+        if staged or not packet:
             self.job("drafts:"+state["run_id"], lambda: fetch_staged(self.bridge,self.group,state,self.downloads),
                      lambda path: self.write(f"Submitted versions saved in {path}"))
             return
-        receipt = state["delivery"]["delivery_id"]
+        receipt = packet["delivery_id"]
         self.tried.add(receipt)
         def saved(path):
             self.offers[receipt] = path
-            if (self.state.get("delivery") or {}).get("delivery_id") == receipt:
+            if current_packet(self.state).get("delivery_id") == receipt:
                 self.observe(self.state)
             else:
                 self.write(f"Task {state['task_number']} files saved in {path}")
+            if self.pending_override and self.pending_override["delivery_id"] == receipt:
+                self.override_prompt(path)
         self.job("save:"+receipt, lambda: fetch_delivery(self.bridge,self.group,state,self.downloads), saved)
 
-    def work(self, command, *args, follow=False, on_success=None):
+    def work(self, command, *args, follow=False, on_success=None, on_result=None):
         def done(state):
             if on_success:
                 on_success()
             self.observe(state)
+            if on_result:
+                on_result(state)
             if follow and state["status"] in BUSY:
                 self.work("resume")
         if "work" in self.running and command in {"reply","review-delivery"}:
             if self.after_work is None:
-                self.after_work = lambda: self.work(command,*args,follow=follow,on_success=on_success)
+                self.after_work = lambda: self.work(command,*args,follow=follow,on_success=on_success,on_result=on_result)
                 self.write("Your response is queued for this exact question or delivery.")
             else:
                 self.write("A response to the current request is already queued.")
@@ -153,15 +165,16 @@ class Room:
             raise ValueError("Start the first task to see its files.")
         if not argument or argument == str(self.state.get("task_number")):
             state = self.state
-            known = self.offers.get((state.get("delivery") or {}).get("delivery_id"))
+            packet = current_packet(state)
+            known = self.offers.get(packet.get("delivery_id"))
             if known and not staged:
                 try:
-                    check_download(known,state["delivery"])
+                    check_download(known,packet)
                 except ValueError:
                     self.save(state)
                     return
                 self.write(str(known))
-                for n,ref in enumerate(state["delivery"]["files"],1):
+                for n,ref in enumerate(packet["files"],1):
                     self.write(f"{n}. {ref['name']} (v{ref['version']})")
             else:
                 self.save(state, staged=staged)
@@ -172,6 +185,58 @@ class Room:
         else:
             raise ValueError("Use a task number that this group has already started.")
 
+    def override_prompt(self, path):
+        n = self.pending_override["task_number"]
+        self.write(f"Read Task {n} in {path}. Use /open, then /confirm to sign these versions with the stated limitations.")
+
+    def preview_override(self, state):
+        packet = state.get("human_override_offer") or {}
+        number = state["task_number"]
+        if not packet.get("files"):
+            self.write(f"Task {number} has no submitted customer deliverable to sign.")
+            if state.get("staged_files"):
+                self.write(f"Use /staged {number} to retrieve intermediate work.")
+            return
+        self.pending_override = {"run_id":state["run_id"],"task_number":number,
+                                 "delivery_id":packet["delivery_id"],"packet":packet}
+        for line in override_lines(state,packet):
+            self.write(line)
+        path = self.offers.get(packet["delivery_id"])
+        if path:
+            try:
+                check_download(path,packet)
+            except ValueError:
+                path = None
+        if path:
+            self.override_prompt(path)
+        elif "save:"+packet["delivery_id"] in self.running:
+            self.write("Retrieving the files for inspection…")
+        else:
+            self.save(state)
+
+    def confirm_override(self, note):
+        selected = self.pending_override
+        if selected is None:
+            raise ValueError("Use /accept or /accept TASK to inspect a current version first.")
+        rid,receipt = selected["run_id"],selected["delivery_id"]
+        path = self.offers.get(receipt)
+        if not path:
+            raise ValueError("Wait for the verified files or use /files "+str(selected["task_number"])+".")
+        check_download(path,selected["packet"])
+        if "work" in self.running:
+            raise ValueError("A task operation is finishing. Confirm again once it returns.")
+        def signed(state):
+            signoff = state.get("signoff") or {}
+            if signoff.get("delivery_id") == receipt and signoff.get("run_id") == rid and signoff.get("status") == "SIGNED":
+                if state.get("run_id") != rid:
+                    self.write(f"Task {selected['task_number']} signed by requester with the recorded review limitations.")
+            else:
+                self.write("The requester signature could not be verified. Use /status before retrying.")
+        args = ["--feedback",note] if note else []
+        if self.work("review-delivery","--run-id",rid,"--delivery-id",receipt,
+                     "--decision","accept-current",*args,on_result=signed):
+            self.pending_override = None
+
     def command(self, line):
         line = line.strip()
         if not line:
@@ -181,7 +246,7 @@ class Room:
         state = self.state
         status = state.get("status")
         question = state.get("question") or {}
-        packet = state.get("delivery") or {}
+        packet = current_packet(state)
         receipt = packet.get("delivery_id")
         rid = state.get("run_id")
         if not line.startswith("/"):
@@ -257,13 +322,37 @@ class Room:
         elif verb in {"/files","/staged"}:
             self.files(arg,staged=verb=="/staged")
         elif verb == "/open":
-            folder = self.offers.get(receipt)
+            folder = self.offers.get(self.pending_override["delivery_id"] if self.pending_override else receipt)
             if not folder:
-                raise ValueError("Use /files to download this task's delivery first.")
+                raise ValueError("Use /files or /files TASK to retrieve the selected delivery first.")
             if os.name == "nt":
                 os.startfile(folder)
             self.write(f"Delivery folder: {folder}")
+        elif verb == "/confirm":
+            self.confirm_override(arg)
+        elif verb == "/accept" and arg and arg != str(state.get("task_number")):
+            if not arg.isdecimal() or not 1 <= int(arg) < state.get("tasks_started",0):
+                raise ValueError("Use /accept or /accept TASK with an issued task number.")
+            self.pending_override = None
+            self.override_request += 1
+            sequence = self.override_request
+            index = int(arg)-1
+            def inspect_prior(history):
+                if self.override_request != sequence:
+                    return
+                prior = history["runs"][index]
+                if prior["status"] == "SIGNED":
+                    self.write(f"Task {index+1} is already signed. Use /files {index+1} to see its delivery.")
+                else:
+                    self.preview_override(prior)
+            self.job(f"inspect-task-{sequence}",lambda:self.bridge.call("export",self.group),inspect_prior)
+        elif verb == "/accept" and (state.get("human_override_offer") or status in {"BLOCKED","TIMED_OUT","CONTINUED_UNSIGNED"}):
+            self.override_request += 1
+            self.pending_override = None
+            self.preview_override(state)
         elif verb in {"/accept","/reject","/revise","/continue"}:
+            self.override_request += 1
+            self.pending_override = None
             unsigned = verb=="/continue"
             if not rid or status in CLOSED or (not unsigned and (status!="AWAITING_HUMAN" or not receipt)):
                 raise ValueError("There is no current offer to sign or return.")
@@ -285,7 +374,10 @@ class Room:
                 if not arg.strip():
                     raise ValueError("Include what is wrong and what you want changed.")
                 options.extend(["--feedback",arg.strip()])
-            if self.work("review-delivery","--run-id",rid,"--delivery-id",receipt or state["partial_id"],
+            selected_receipt = receipt
+            if unsigned:
+                selected_receipt = (state.get("delivery") or {}).get("delivery_id") or state["partial_id"]
+            if self.work("review-delivery","--run-id",rid,"--delivery-id",selected_receipt,
                          "--decision",decision,*options) and verb in {"/reject","/revise"}:
                 self.write("Returning your feedback to the team for revision and independent review.")
         elif verb=="/resume":
