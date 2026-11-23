@@ -22,7 +22,7 @@ ANSWER = "Keep the two-terminal requirement; a single-terminal demonstration is 
 def test_shared_custody_uses_requester_scope_at_assignment_and_handoff(tmp_path, monkeypatch):
     question = "Only one terminal has been demonstrated. Would a single-terminal prototype be acceptable?"
     decisions = iter([
-        {"kind": "plan", "payload": {"items": [{"local_key": "trial", "proposed_agent": "researcher",
+        {"kind": "plan", "payload": {"items": [{"local_key": "trial", "proposed_agent": "coder",
             "goal": "Check the sample handoff from both terminals.", "acceptance": [CRITERION]}],
             "updates": [], "wait_for": [{"local_key": "trial"}]}},
         {"kind": "submit", "payload": {"result_type": "answer", "summary": LIMIT,

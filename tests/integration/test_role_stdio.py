@@ -66,11 +66,29 @@ def test_installed_worker_exchanges_one_model_frame_and_one_validated_result():
 
 
 def test_private_actor_does_not_receive_other_actors_in_model_prompt():
-    role = "researcher"  # The equipment analyst uses the declared persona implementation.
+    role = "researcher"
     code, (model, terminal) = _exchange(role, _lines(_initial(role, private=True), _response()))
     assert code == 0 and terminal["result"]["reply"]["kind"] == "submit"
     prompt = json.dumps(model["messages"])
     assert "records_analyst" in prompt and "desk_lead" not in prompt and "builder" not in prompt
+
+
+@pytest.mark.parametrize("role,worker", [
+    ("coordinator", "ModelCoordinator"), ("researcher", "TeamResearcher"),
+    ("coder", "TeamCoder"), ("reviewer", "TeamReviewer"),
+])
+def test_actual_worker_receipts_from_legacy_roster_keep_fixed_slot_and_teacher_instructions(role, worker):
+    frame = _initial(role, private=True)
+    scenario = frame["request"]["context"]["scenario"]
+    actor = scenario["actors"][0]
+    actor.update(implementation="persona", instructions="Follow the archive team's accession policy.")
+    scenario.update(actor)
+    code, (model, terminal) = _exchange(role, _lines(frame, _response()))
+    assert code == 0
+    result = RoleExecutionResult.model_validate(terminal["result"])
+    assert result.implementation == worker and result.reply.kind == "submit"
+    assert actor["instructions"] in json.dumps(model["messages"])
+    assert actor["actor_id"] in json.dumps(model["messages"])
 
 
 @pytest.mark.parametrize("mismatch", ["mode", "slot", "scope", "actor_id", "message", "participants"])

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from evo_ma.contracts import AgentContext, BoundToolRequest, Observation, RoleExecutionRequest, TaskInput
-from evo_ma.integration.coordinator import ModelCoordinator, ModelPersona
+from evo_ma.integration.coordinator import ModelCoordinator
 from evo_ma.integration.gateway import PhaseToolGateway
 from evo_ma.integration.team import TeamBackend, build_team_registry
 from evo_ma.providers import MockModelClient
@@ -32,7 +32,7 @@ def test_live_specialist_offer_is_a_bound_choice_before_work(tmp_path, slot, sta
             assert "observations" not in messages[1]["content"]
             return super().generate_json(messages, schema, budget)
 
-    registry = build_team_registry(ModelCoordinator(), ModelPersona(), source_mode="local_only")
+    registry = build_team_registry(ModelCoordinator(), source_mode="local_only")
     gateway = PhaseToolGateway(tmp_path)
     model = OfferModel([{"kind": choice, "payload": {"reason": "The assignment has been considered."}}])
     result = TeamBackend(registry, model, gateway, mode="mock").run_role(RoleExecutionRequest(
@@ -59,7 +59,7 @@ def test_team_local_specialists_evaluate_the_same_supplied_evidence(tmp_path, st
                         "actors": [{"slot": task.assigned_agent, "actor_id": "assigned-class-member"},
                                    {"slot": "coder", "actor_id": "foreign-class-member",
                                     "instructions": "Prepare a budget spreadsheet."}]}
-    registry = build_team_registry(ModelCoordinator(), ModelPersona(), source_mode="local_only")
+    registry = build_team_registry(ModelCoordinator(), source_mode="local_only")
     prompts = []
 
     class Capture(MockModelClient):

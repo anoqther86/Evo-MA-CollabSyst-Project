@@ -190,7 +190,7 @@ class _Links(HTMLParser):
         if tag in {"script", "style", "template"}:
             self.hidden += 1
         if tag == "a" and not self.hidden:
-            classes = attrs.get("class", "").split()
+            classes = (attrs.get("class") or "").split()
             if not self.search_only or "result-link" in classes or "result__a" in classes:
                 self.active = {"url": attrs.get("href", ""), "parts": []}
 
@@ -226,7 +226,7 @@ container the complete visible text is retained as a transparent fallback.
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        classes = attrs.get("class", "").split()
+        classes = (attrs.get("class") or "").split()
         hidden = tag in {"script", "style", "template", "nav"} or "t-navbar" in classes or "mw-editsection" in classes
         main = tag in {"main", "article"} or attrs.get("role") == "main" or attrs.get("id") in {
             "mw-content-text", "main-content", "content-main"}

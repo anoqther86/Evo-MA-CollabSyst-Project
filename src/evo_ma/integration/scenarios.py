@@ -9,21 +9,22 @@ from zipfile import ZipFile
 
 from evo_ma.contracts import ROLES
 from evo_ma.runtime.store import safe_id
+from .work_orders import SUPPLEMENTAL_TOOLS
 
 # Keys are classroom actor IDs; values are the slot used in the stable worker
-# protocol and the implementation which supplies that actor's capabilities.
+# protocol. The slot always selects its own installed specialist.
 TEACHER = {
     "software": ("scenario_1_software_engineering", {
-        "lead": ("coordinator", "coordinator"), "dev": ("coder", "coder"),
-        "qa": ("reviewer", "reviewer"), "release": ("researcher", "persona"),
+        "lead": "coordinator", "dev": "coder",
+        "qa": "reviewer", "release": "researcher",
     }),
     "newsroom": ("scenario_2_newsroom", {
-        "chief_editor": ("coordinator", "coordinator"), "reporter": ("researcher", "researcher"),
-        "fact_checker": ("reviewer", "reviewer"), "editor": ("coder", "persona"),
+        "chief_editor": "coordinator", "reporter": "researcher",
+        "fact_checker": "reviewer", "editor": "coder",
     }),
     "fund": ("scenario_3_securities_fund", {
-        "fund_manager": ("coordinator", "coordinator"), "research": ("researcher", "researcher"),
-        "risk": ("reviewer", "reviewer"), "marketing": ("coder", "persona"),
+        "fund_manager": "coordinator", "research": "researcher",
+        "risk": "reviewer", "marketing": "coder",
     }),
 }
 
@@ -32,7 +33,7 @@ EQUIPMENT = {
     "actors": [
         {"slot": "coordinator", "actor_id": "desk_lead", "name": "Service desk lead",
          "instructions": "Coordinate the equipment desk's work. Clarify consequential policy choices with the requester; use the available specialists and deliver their checked work."},
-        {"slot": "researcher", "implementation": "persona", "actor_id": "records_analyst", "name": "Records analyst",
+        {"slot": "researcher", "actor_id": "records_analyst", "name": "Records analyst",
          "instructions": "Interpret the team's assigned records and handed-off files. Distinguish recorded facts, agreed policy, and assumptions; report evidence."},
         {"slot": "coder", "actor_id": "builder", "name": "Implementation specialist",
          "instructions": "Create and update working deliverables for the service desk. Read authorized prior files, verify the changes, and hand off the exact artifact versions."},
@@ -65,7 +66,7 @@ def _teacher_definition(profile: str, source: Path) -> dict:
         raise ValueError("Roster roles must match the selected instructor scenario")
     return {
         "profile": profile, "source_sha256": hashlib.sha256(raw).hexdigest(),
-        "actors": [{"slot": mapping[actor][0], "implementation": mapping[actor][1],
+        "actors": [{"slot": mapping[actor],
                     "actor_id": actor, "name": name.strip(), "instructions": prompt}
                    for name, actor, prompt in prompts],
     }
@@ -75,6 +76,8 @@ def build_scenario(session_id: str, profile: str = "equipment", *,
                    roster: Path | None = None, profile_file: Path | None = None,
                    researcher_implementation: str | None = None) -> dict:
     """Resolve actor identities once at creation, outside the model/task channel."""
+    if researcher_implementation not in {None, "researcher"}:
+        raise ValueError("The research slot always runs the fixed Researcher.")
     safe_id(session_id)
     if len(session_id) > 64:
         raise ValueError("Session ID is limited to 64 characters")
@@ -103,20 +106,23 @@ def build_scenario(session_id: str, profile: str = "equipment", *,
     for actor in actors:
         if not isinstance(actor, dict) or not {"slot", "actor_id", "name", "instructions"} <= actor.keys():
             raise ValueError("Actor requires a slot, actor_id, name and instructions")
-        if set(actor) - {"slot", "actor_id", "name", "instructions", "implementation"}:
+        if set(actor) - {"slot", "actor_id", "name", "instructions", "implementation", "grantable_tools"}:
             raise ValueError("Unknown actor profile field")
+        if "grantable_tools" in actor:
+            tools = actor["grantable_tools"]
+            if (not isinstance(tools, list) or not all(isinstance(name, str) for name in tools)
+                    or len(tools) != len(set(tools)) or not set(tools) <= SUPPLEMENTAL_TOOLS):
+                raise ValueError("Invalid supplemental tool ceiling in actor profile")
         slot = actor["slot"]
         actor_id = safe_id(actor["actor_id"])
         if actor_id in {"human", "system"} or (actor_id in ROLES and actor_id != slot):
             raise ValueError("Ambiguous or reserved actor ID")
         impl = actor.get("implementation", slot)
-        if slot == "researcher" and researcher_implementation is not None:
-            impl = researcher_implementation
-        if slot not in ROLES or (impl != slot and not (slot in {"coder","researcher"} and impl == "persona")):
+        if slot not in ROLES or impl not in {slot, "persona"}:
             raise ValueError("Unsupported implementation for actor slot")
         if not all(isinstance(actor[key], str) and actor[key].strip() for key in ("name", "instructions")):
             raise ValueError("Actor name and instructions cannot be empty")
-        resolved.append({**actor, "implementation": impl})
+        resolved.append({**actor, "implementation": slot})
     if {a["slot"] for a in resolved} != set(ROLES) or len({a["actor_id"] for a in resolved}) != 4:
         raise ValueError("Each actor must have a distinct slot and identity")
     result = {"session_id":session_id, "scope_id":"group:" + session_id,

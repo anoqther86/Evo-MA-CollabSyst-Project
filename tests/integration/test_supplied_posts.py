@@ -27,8 +27,6 @@ def test_source_policy_survives_reopen_and_rejects_override(tmp_path):
     assert Sessions(tmp_path, None).export("desk")["source_mode"] == "local_only"
     with pytest.raises(ValueError, match="Unsupported"):
         store.post("desk", "Read this.", run_id="can-retry", options={"source_mode": "web"})
-    with pytest.raises(ValueError, match="specialist Researcher"):
-        store.post("desk", "Read this.", run_id="can-retry", options={"author": "researcher"})
     with pytest.raises(ValueError, match="completed in this team"):
         store.post("desk", "Read this.", run_id="can-retry",
                    options={"report": {"name": "draft.md", "text": "Draft"}, "source_run_id": "other-team"})

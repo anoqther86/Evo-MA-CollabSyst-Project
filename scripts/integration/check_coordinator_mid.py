@@ -138,6 +138,12 @@ def run(args, directory):
             current = sessions.resume(args.session)
         progress(run_id, current["status"])
         atomic_json(directory / "transcript.json", sessions.export(args.session))
+        if i < len(goals) and i >= len(previous):
+            review = current.get("delivery_review")
+            if current["status"] != "DONE" or (review and review["status"] != "APPROVED"):
+                progress(run_id, review["status"] if review else current["status"],
+                         delivery_id=review.get("delivery_id") if review else None)
+                return 3
     progress(run_id, "BOTH_ROUNDS_RECORDED")
     return 0
 

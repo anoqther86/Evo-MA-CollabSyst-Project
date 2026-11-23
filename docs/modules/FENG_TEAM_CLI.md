@@ -32,6 +32,21 @@ python -m evo_ma team export --session desk-demo
 python -m evo_ma team artifact --session desk-demo --artifact-id ARTIFACT_ID --version 1
 ```
 
+Each displayed file has its original project path, a versioned `download_name`, and an exact
+`target_selector` for requesting edits. The download name includes the artifact version, a short
+content hash and a short identifier of its source artifact. Two independent authors can both produce
+a v1. The original path and full immutable reference remain authoritative for the group.
+
+```bash
+python -m evo_ma team artifact --session desk-demo --artifact-id ARTIFACT_ID --version 1 --download-dir downloads
+python -m evo_ma team export --session desk-demo --delivery-id DELIVERY_ID --download-dir downloads
+```
+
+Use the first command to save an individual version with its displayed download name. For runnable
+projects, the second command saves the whole delivery as a ZIP with the commissioned paths inside,
+so imports and relative HTML links continue to work. The returned status identifies the signature
+state. Use `--target-ref` with the displayed selector or download name when requesting a revision.
+
 读取时再次校验该群已完成顶层任务的交付引用、来源 run、版本和内容摘要，输出 `ref` 和 `files`。相同 session 的新任务自动接收之前各轮已交付的引用和群内可见的对话；其他群与私聊的内容保持各自可见范围。恢复同一次任务使用 `resume`，向同一群分配新任务使用 `post`。分配和回复可分别从 `--goal-file`、`--answer-file` 读取，也可重复使用 `--accept` 指定公开验收条件，使用 `--review` 请求框架安排版本审查。
 
 ## Final-test supplied-materials mode

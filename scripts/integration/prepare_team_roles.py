@@ -49,22 +49,28 @@ def _prepare(root, repo, apptainer):
     root.mkdir(mode=0o700)
     image = root / "rootfs"
     _rootfs(image, base)
-    subprocess.run([sys.executable, "-IB", "-m", "venv", "--without-pip", str(root / "venv")], check=True)
+    subprocess.run([str(Path(sys.executable).resolve()), "-IB", "-m", "venv", "--without-pip",
+                    str(root / "venv")], check=True)
     site, = (root / "venv/lib").glob("python*/site-packages")
     (site / "worker.pth").write_text("/pkg\n/deps\n")
     private = root / "private"
     private.mkdir()
-    for role in ROLES:
-        space = private / role
-        space.mkdir(mode=0o700)
-        (space / f"sentinel-{role}").write_text(f"private-{role}\n")
+    team_key = hashlib.sha256(b"role-preflight").hexdigest()
+    other_key = hashlib.sha256(b"role-preflight-other").hexdigest()
+    for key in (team_key, other_key):
+        for role in ROLES:
+            space = private / key / role
+            space.mkdir(mode=0o700, parents=True)
+            (space / f"sentinel-{role}").write_text(f"{key}-{role}\n")
+            (space / f"group-{key}").touch()
     host_only = root / "controller-only"
     host_only.write_text("host-only probe marker\n")
     probe = root / "probe-files"
     probe.mkdir()
     shutil.copyfile(Path(__file__).with_name("check_role_space.py"), probe / "check.py")
     (probe / "expected.json").write_text(json.dumps({
-        "host_canary": str(host_only), "host_spaces": str(private),
+        "host_canary": str(host_only), "host_spaces": str(private / team_key),
+        "team_key": team_key, "other_key": other_key, "other_spaces": str(private / other_key),
         "host_ns": {name: os.readlink(f"/proc/self/ns/{name}") for name in ("pid", "net", "mnt")},
     }))
     home = root / "launch-home"
@@ -84,15 +90,19 @@ def _prepare(root, repo, apptainer):
         selection = 'case "$1" in coordinator|researcher|coder|reviewer) ;; *) exit 2 ;; esac'
         launcher = root / name
         launcher.write_text(
-            '#!/bin/sh\nset -eu\n[ "$#" -eq 1 ] || exit 2\n' + selection + "\nexec " +
-            shlex.join(command) + " --bind " + shlex.quote(str(private)) + '/"$1":/work:rw ' +
+            '#!/bin/sh\nset -eu\numask 077\n[ "$#" -eq 1 ] || exit 2\n' + selection +
+            '\nkey=${EVO_TEAM_WORKSPACE_ID:?}\n[ "${#key}" -eq 64 ] || exit 2\n' +
+            'case "$key" in *[!0-9a-f]*) exit 2 ;; esac\n' +
+            'space=' + shlex.quote(str(private)) + '/"$key"/"$1"\nmkdir -p -- "$space"\nexec ' +
+            shlex.join(command) + ' --bind "$space":/work:rw ' +
             shlex.quote(str(image)) + " /runtime/bin/python -IB " + program + "\n"
         )
         launcher.chmod(0o500)
 
 
 def _check_space(root, role):
-    env = {"PATH": "/usr/bin:/bin", "LANG": "C", "EVO_LLM_API_KEY": "synthetic-role-isolation-marker"}
+    env = {"PATH": "/usr/bin:/bin", "LANG": "C", "EVO_LLM_API_KEY": "synthetic-role-isolation-marker",
+           "EVO_TEAM_WORKSPACE_ID": hashlib.sha256(b"role-preflight").hexdigest()}
     with (root / f"probe-{role}.stderr").open("wb") as errors:
         proc = subprocess.run([str(root / "space-probe"), role], stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE, stderr=errors, cwd=root, env=env, timeout=30)

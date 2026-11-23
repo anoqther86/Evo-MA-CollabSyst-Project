@@ -15,12 +15,25 @@ import subprocess
 import tempfile
 import time
 
+from .shared_acceptance import MANIFEST
+from evo_ma.contracts import ROLES
+
+SHARED_DRIVER = Path(__file__).with_name('shared_probe.py').read_text(encoding='utf-8')
+
 
 MAX_FILES = 16
 MAX_FILE_BYTES = 1024 * 1024
 MAX_SOURCE_BYTES = 4 * MAX_FILE_BYTES
 MAX_MESSAGE = 6 * MAX_FILE_BYTES
 MAX_OUTPUT = 32 * 1024
+
+
+def entry_arguments(values):
+    if (not isinstance(values, list) or len(values) > 32
+            or any(not isinstance(value, str) or "\x00" in value or len(value.encode("utf-8")) > 1024
+                   for value in values)):
+        raise ValueError("Provide at most 32 text arguments of up to 1024 bytes for the Python entry.")
+    return values
 
 
 def _send(stream, message):
@@ -68,6 +81,8 @@ def _same_user(sock):
 class VerifiedCodeRunner:
     """Gateway adapter. Source bytes come only from the gateway's pinned snapshot."""
 
+    supports_shared_probe = True
+
     def __init__(self, path):
         self.path = Path(path)
         self.isolation_verified = False
@@ -85,6 +100,8 @@ class VerifiedCodeRunner:
             raise ValueError("Cannot connect to verified Linux code runner.") from exc
         runner.verification_id = identity
         runner.isolation_verified = True
+        runner.work_order_execution = reply.get("work_order_execution") is True
+        runner.supports_entry_arguments = reply.get("entry_arguments") is True
         return runner
 
     def _exchange(self, payload, timeout):
@@ -97,15 +114,17 @@ class VerifiedCodeRunner:
                 _send(stream, payload)
                 return _read(stream)
 
-    def run_snapshot(self, request, files):
+    def run_snapshot(self, request, files, *, check_shared=False):
         from evo_ma.contracts import ErrorInfo, ToolResult
 
         start = time.monotonic()
         timeout = request.arguments.get("timeout_s", 60)
         payload = {"action": request.tool_name, "verification_id": self.verification_id,
                    "request_id": request.request_id, "role": request.caller, "timeout": timeout,
-                   "entry": request.arguments.get("entry"),
+                   "entry": request.arguments.get("entry"), "check_shared":check_shared,
                    "files": {name: base64.b64encode(data).decode() for name, data in files.items()}}
+        if request.tool_name == "code.run" and "args" in request.arguments:
+            payload["args"] = entry_arguments(request.arguments["args"])
         try:
             reply = self._exchange(payload, timeout + 10)
             if reply.get("verification_id") != self.verification_id or reply.get("request_id") != request.request_id:
@@ -177,7 +196,7 @@ sys.path.append(str(root))
 action, *args = sys.argv[1:]
 if action == 'code.run':
     entry = root / args[0]
-    sys.argv = [str(entry)]
+    sys.argv = [str(entry), *args[1:]]
     sys.path.insert(0, str(entry.parent))
     runpy.run_path(str(entry), run_name='__main__')
 else:
@@ -342,7 +361,7 @@ class Sandbox:
             raise ValueError(f"Code runner isolation verification failed: {output[-1200:]}")
         with self.image.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        self.identity = _digest(json.dumps([digest, self.hashes, PROBE, DRIVER], sort_keys=True).encode())
+        self.identity = _digest(json.dumps([digest, self.hashes, PROBE, DRIVER, SHARED_DRIVER], sort_keys=True).encode())
 
     def _image_unchanged(self):
         current = self.image.stat()
@@ -351,12 +370,13 @@ class Sandbox:
 
     def handle(self, message):
         if message.get("action") == "hello":
-            return {"verified": self._image_unchanged(), "verification_id": self.identity, "suite_hashes": self.hashes}
+            return {"verified": self._image_unchanged(), "verification_id": self.identity,
+                    "suite_hashes": self.hashes, "work_order_execution": True, "entry_arguments": True}
         receipt = {"request_id": message.get("request_id"), "verification_id": self.identity, "data": {}}
         try:
             role, action, timeout = message["role"], message["action"], message["timeout"]
-            if (message.get("verification_id") != self.identity or role not in ("reviewer", "coder")
-                    or action not in ("code.test", "code.run") or (action == "code.run" and role != "coder")
+            if (message.get("verification_id") != self.identity or role not in ROLES
+                    or action not in ("code.test", "code.run")
                     or type(timeout) is not int or not 1 <= timeout <= 120):
                 raise ValueError("Invalid execution request.")
             if not self._image_unchanged():
@@ -373,6 +393,7 @@ class Sandbox:
                     if entry not in files or not entry.endswith(".py"):
                         raise ValueError("Expected a pinned Python entry.")
                     args.append(entry)
+                    args.extend(entry_arguments(message.get("args", [])))
                 else:
                     marker = "RUNNER_RESULT_" + secrets.token_hex(16) + " "
                     args.append(marker)
@@ -385,7 +406,24 @@ class Sandbox:
                         args.append("/" + group)
                         hashes.update({f"{group}/{name}": self.hashes[f"{group}/{name}"] for name in suite})
                     receipt["data"]["suite_hashes"] = hashes
+                started = time.monotonic()
                 code, output, status = _container(self.image, bindings, DRIVER, args, timeout)
+                mode = message.get('check_shared')
+                if action == 'code.test' and (mode or MANIFEST in files):
+                    mode = 'exclusive' if mode is True else mode or 'declared'
+                    if mode not in {'exclusive','independent_updates','interval','interval_release','calendar_interval',
+                                    'calendar_interval_release','declared'}:
+                        raise ValueError('Unknown shared operation invariant.')
+                    proof = {'status':'inconclusive','reason':'No time remained for the shared-state check.'}
+                    remaining = timeout - (time.monotonic() - started)
+                    if not status and remaining >= 1:
+                        rc, report, stop = _container(self.image, [(source,'/candidate')], SHARED_DRIVER, [mode], remaining)
+                        if rc == 0 and not stop:
+                            proof = json.loads(report)
+                        elif stop or rc:
+                            proof = {'status':'inconclusive','reason':'The isolated two-client probe did not finish.'}
+                    proof['file_hashes'] = {name:_digest(data) for name,data in files.items()}
+                    receipt['data']['shared_contention'] = proof
                 if not self._image_unchanged():
                     raise ValueError("The verified execution image changed.")
             receipt["data"].update(exit_code=code, output=output)
@@ -401,6 +439,9 @@ class Sandbox:
                     count = record["tests_run"]
                     passed = code == 0 and type(count) is int and count > 0 and record["passed"] is True
                     receipt["data"]["output"] = "\n".join(lines[:-1])
+                if (proof := receipt['data'].get('shared_contention')) and proof.get('status') != 'passed':
+                    passed = False
+                    receipt['data']['exit_code'] = 1
                 receipt["data"].update(tests_run=count, passed=passed)
                 if not status and count and not passed:
                     rows = verified_assertion_failures({**receipt["data"], "assertion_failures":record.get("assertion_failures")})

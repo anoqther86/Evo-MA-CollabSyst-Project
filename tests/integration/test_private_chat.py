@@ -3,6 +3,7 @@ from functools import partial
 import json
 import multiprocessing
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 
@@ -80,7 +81,7 @@ def test_private_cli_answers_while_real_group_command_owns_writer(tmp_path):
 
 
 def test_provider_receives_only_selected_private_history_and_roster(tmp_path, monkeypatch):
-    import evo_ma.integration.private_chat as private
+    import evo_ma.integration.engine as integration_engine
 
     captured = []
     from time import time
@@ -93,9 +94,12 @@ def test_provider_receives_only_selected_private_history_and_roster(tmp_path, mo
         return httpx.Response(200, json={"model": "course-test", "choices": [
             {"finish_reason": "stop", "message": {"content": json.dumps({"answer": "Local provider reply."})}}],
             "usage": {"prompt_tokens": 4, "completion_tokens": 3, "total_tokens": 7}})
-    monkeypatch.setattr(private, "TrustedModelClient", partial(TrustedModelClient, transport=httpx.MockTransport(mock_http)))
+    monkeypatch.setattr(integration_engine, "TrustedModelClient", partial(TrustedModelClient, transport=httpx.MockTransport(mock_http)))
+    launcher = tmp_path / "fixture-role-worker"
+    launcher.write_text("#!/bin/sh\nexec " + shlex.quote(sys.executable) + ' -I -m evo_ma.role_worker --team-role "$1"\n')
+    launcher.chmod(0o700)
     settings = Settings(data_dir=tmp_path, mode="real", api_key="fixture-only", model="course-test",
-                        provider="hkgai", base_url="https://api1.hkgai.net")
+                        provider="hkgai", base_url="https://api1.hkgai.net", team_role_launcher=launcher)
     engine = TeamEngine(settings)
     engine.ledger = tmp_path / "mock-http-ledger.json"
     groups = Sessions(tmp_path, engine)
@@ -110,6 +114,7 @@ def test_provider_receives_only_selected_private_history_and_roster(tmp_path, mo
     assert all(a["turn"] == 1 and a["included_status"] is None for a in (first, other, parallel, second))
     assert followup["scope_id"] == first["scope_id"] and followup["turn"] == 2
     assert followup["provider"] == "hkgai" and followup["model"] == "course-test"
+    assert first["implementation"] == "TeamResearcher" and other["implementation"] == "TeamReviewer"
     assert followup["usage"]["calls"] == 1
     for turn, received in zip((first, other, parallel, second, followup), received_at, strict=True):
         assert turn["started_at_epoch"] <= received <= turn["finished_at_epoch"]

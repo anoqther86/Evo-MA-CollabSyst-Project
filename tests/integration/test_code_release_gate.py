@@ -66,6 +66,29 @@ def test_root_cannot_release_original_static_or_empty_and_researcher_keeps_selec
     assert [o["payload"]["data"]["artifact_ref"] for o in research["observations"]] == [policy]
 
 
+def test_usage_error_prompts_a_changed_invocation_on_the_same_snapshot(session):
+    runtime, root = session
+    class ArgumentRunner(ReceiptRunner):
+        supports_entry_arguments = True
+        def run_snapshot(self, request, files):
+            success = request.arguments.get("args") == ["inspect", "blue bin"]
+            return ToolResult(request_id=request.request_id, ok=True, data={
+                "exit_code": 0 if success else 2, "output":"24" if success else "usage: convert.py inspect LABEL"})
+    runtime.tools.code_runner = ArgumentRunner()
+    order = runtime._new_task("coder", "Inspect the blue bin.", root["input"]["scope_id"],
+                              root["input"]["task_id"], [], [])
+    code = next(ref for ref in order["input"]["inputs"] if ref["media_type"] == "text/x-python")
+    args = {"entry":"convert.py","artifact_refs":[code]}
+    first = tool(runtime, order, "code.run", **args)
+    assert first["payload"]["data"]["exit_code"] == 2
+    before = len(runtime.state["requests"])
+    runtime._apply(order, {"kind":"tool","payload":{"tool_name":"code.run","arguments":args},"resume_state":{}})
+    assert order["observations"][-1]["payload"]["code"] == "CHANGE_CLI_ARGUMENTS"
+    assert len(runtime.state["requests"]) == before
+    fixed = tool(runtime, order, "code.run", **args, args=["inspect", "blue bin"])
+    assert fixed["payload"]["data"]["output"] == "24"
+
+
 def test_release_requires_an_active_independent_pass_on_exact_complete_snapshot(session):
     runtime, root = session
     scope = root["input"]["scope_id"]

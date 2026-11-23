@@ -7,6 +7,21 @@ import sys
 
 import pytest
 
+
+@pytest.mark.parametrize("args", ["peek", [1], ["a" * 1025], ["a"] * 33, ["\x00"]])
+def test_entry_arguments_reject_invalid_values(args):
+    with pytest.raises(ValueError):
+        code_runner.entry_arguments(args)
+
+
+def test_entry_arguments_reach_the_pinned_program_verbatim(tmp_path):
+    entry = tmp_path / "read_args.py"
+    entry.write_text("import json,sys\nprint(json.dumps(sys.argv[1:]))")
+    expected = ["show", "Hall A", "--at", "10:15", ";literal", ""]
+    result = subprocess.run([sys.executable, "-I", "-B", "-c", code_runner.DRIVER, "code.run",
+                             str(entry), *expected], capture_output=True, text=True, check=True)
+    assert json.loads(result.stdout) == expected
+
 from evo_ma.integration import code_runner
 
 

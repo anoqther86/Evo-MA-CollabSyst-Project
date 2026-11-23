@@ -168,7 +168,7 @@ def offline_cases(args, common, run_id):
     from evo_ma.agents.local_materials import local_material_context
     from evo_ma.agents.researcher.proposal_audit import statement_fragments
     from evo_ma.contracts import AgentContext, RoleExecutionRequest, TaskInput
-    from evo_ma.integration.coordinator import ModelCoordinator, ModelPersona
+    from evo_ma.integration.coordinator import ModelCoordinator
     from evo_ma.integration.gateway import PhaseToolGateway
     from evo_ma.integration.team import TeamBackend, build_team_registry
     from evo_ma.providers import MockModelClient
@@ -213,7 +213,7 @@ def offline_cases(args, common, run_id):
                 "rationale": "The three separate findings reproduce the supplied notices."}
                 for axis in ("source_entailment", "recommendation_preconditions", "task_preservation", "handoff_completeness")],
             "issues": []}
-        registry = build_team_registry(ModelCoordinator(), ModelPersona(), actors=state["scenario"]["actors"], source_mode="local_only")
+        registry = build_team_registry(ModelCoordinator(), actors=state["scenario"]["actors"], source_mode="local_only")
         model = MockModelClient([proposal, critic])
         gateway = PhaseToolGateway(scratch, local_policy_hash=registry.resolve("researcher").evidence_policy_hash)
         response = TeamBackend(registry, model, gateway, mode="mock").run_role(RoleExecutionRequest(

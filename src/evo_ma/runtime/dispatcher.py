@@ -217,6 +217,9 @@ class Dispatcher:
             reply = validate_reply(result.reply, task_input, context)
             self._event("role_step", task_input.task_id, task_input.scope_id,
                         execution_id=execution_id, usage=result.usage.model_dump(), elapsed_ms=result.elapsed_ms,
+                        **({"implementation": result.implementation} if result.implementation else {}),
+                        **({"model_memory_ids": sorted(self.sandbox.last_model_memory_ids)}
+                           if getattr(self.sandbox, "last_model_memory_ids", None) else {}),
                         retrieved_memory_ids=[m.memory_id for m in context.memories])
             before = deepcopy(self.state)
             try:
@@ -281,18 +284,29 @@ class Dispatcher:
         else:
             raise ValueError("Unknown action")
 
+    def _work_order(self, parent, target, order):
+        if order is not None:
+            raise ValueError("This dispatcher does not support work-order grants")
+        return None
+
+    def _check_plan_owner(self, parent, target, order):
+        if target == parent["input"]["assigned_agent"]:
+            raise ValueError("Self-delegation is forbidden")
+
     def _plan(self, task, payload):
         task_id, scope = task["input"]["task_id"], task["input"]["scope_id"]
         local = {}
         for item in payload["items"]:
+            order = self._work_order(task, item["proposed_agent"], item.get("work_order"))
             if item["local_key"] in local:
                 raise ValueError("Duplicate local_key")
             if item["proposed_agent"] not in self.state["scopes"][scope]:
                 raise ValueError("Private scope needs a share-approved delegate")
-            if item["proposed_agent"] == task["input"]["assigned_agent"]:
-                raise ValueError("Self-delegation is forbidden")
+            self._check_plan_owner(task, item["proposed_agent"], order)
             child = self._new_task(item["proposed_agent"], item["goal"], scope, task_id,
                                    item["input_refs"], item["acceptance"])
+            if order is not None:
+                child["work_order"] = order
             local[item["local_key"]] = child["input"]["task_id"]
         def resolve(ref):
             target = local.get(ref.get("local_key")) if ref.get("local_key") else ref.get("task_id")
@@ -304,6 +318,11 @@ class Dispatcher:
         for update in payload["updates"]:
             child = self._reoffer_target(task, update["task_id"])
             old_role = child["input"]["assigned_agent"]
+            if update.get("work_order") is not None or update.get("proposed_agent") not in {None, old_role}:
+                order = self._work_order(task, update.get("proposed_agent") or old_role, update.get("work_order"))
+                child.pop("work_order", None)
+                if order is not None:
+                    child["work_order"] = order
             for field, target in (("proposed_agent", "assigned_agent"), ("goal", "goal"),
                                   ("input_refs", "inputs"), ("acceptance", "acceptance")):
                 if update.get(field) is not None:
@@ -312,8 +331,7 @@ class Dispatcher:
                 child["dependencies"] = [resolve(x) for x in update["depends_on"]]
             if child["input"]["assigned_agent"] not in self.state["scopes"][scope]:
                 raise ValueError("Role is outside this scope")
-            if child["input"]["assigned_agent"] == task["input"]["assigned_agent"]:
-                raise ValueError("Self-delegation is forbidden")
+            self._check_plan_owner(task, child["input"]["assigned_agent"], child.get("work_order"))
             self._check_refs(child["input"]["inputs"], scope)
             TaskInput.model_validate(child["input"])
             if old_role != child["input"]["assigned_agent"]:
@@ -371,6 +389,7 @@ class Dispatcher:
 
     def _delegate(self, parent, payload, approved_scope=None):
         role = payload["target_agent"]
+        order = self._work_order(parent, role, payload.get("work_order"))
         parent_id = parent["input"]["task_id"]
         if role == parent["input"]["assigned_agent"]:
             raise ValueError("Self-delegation is forbidden")
@@ -403,6 +422,9 @@ class Dispatcher:
             self._reoffer(child)
         else:
             child = self._new_task(role, payload["goal"], scope, parent_id, payload["input_refs"], payload["acceptance"])
+        child.pop("work_order", None)
+        if order is not None:
+            child["work_order"] = order
         request_id = self._id("req")
         child["parent_request_id"] = request_id
         self.state["requests"][request_id] = {"request_id": request_id, "type": "child", "task_id": parent_id,
@@ -652,7 +674,7 @@ class Dispatcher:
                     changed = True
                 elif all(d["status"] == "DONE" for d in dependencies):
                     for dep in dependencies:
-                        for ref in dep["artifact_refs"]:
+                        for ref in task.get("source_handoffs", {}).get(dep["input"]["task_id"], dep["artifact_refs"]):
                             self._check_refs([ref], task["input"]["scope_id"])
                             if ref not in task["input"]["inputs"]:
                                 task["input"]["inputs"].append(ref)
@@ -684,6 +706,10 @@ class Dispatcher:
                     task["status"] = "READY"
                     changed = True
         return changed
+
+    def _next_ready(self, ready):
+        """Pick the next role step, or stop at a durable deployment checkpoint."""
+        return min(ready, key=lambda t: t["step_seq"])
 
     def _check_entry(self, state):
         if self.mode != state["mode"] or self.team_session != ("scenario" in state):
@@ -730,8 +756,9 @@ class Dispatcher:
                 ready = [t for t in self.state["tasks"].values() if t["status"] == "READY" or
                          (t["status"] == "OFFERED" and not t["offer_answered"])]
                 if ready:
-                    # Round-robin by step count prevents a repeated role from monopolizing execution.
-                    selected = min(ready, key=lambda t: t["step_seq"])
+                    selected = self._next_ready(ready)
+                    if selected is None:
+                        break
                     # Disable external tracing even if inherited shell settings enable it.
                     with tracing_context(enabled=False):
                         self.graph.invoke({"task_id": selected["input"]["task_id"]})

@@ -92,6 +92,26 @@ def test_timezone_conversion_uses_explicit_utc_date_boundary():
     assert assess(published_at="2025-06-30T23:30:00-02:00")["status"] == "future"
 
 
+def test_publisher_local_time_is_usable_only_if_all_possible_utc_days_pass():
+    from evo_ma.agents.evidence_policy import resolve_temporal_policy
+    meta = dict(source_origin="public_web_fetch", body_fetched=True,
+                date_metadata_origin="fetched_html_publisher_metadata")
+    day = "2025-06-20T06:30:00"
+    result = assess(published_at=day, **meta)
+    assert result["status"] == "usable" and result["reported_dates"]["published_at"] == day
+    assert "published_at" not in result["normalized_dates"]
+    assert result["possible_utc_days"]["published_at"] == ["2025-06-19","2025-06-21"]
+    assert assess(published_at="2025-06-30T06:30:00", **meta)["blocks_completion"]
+    assert assess(published_at="2025-07-04T06:30:00", **meta)["status"] == "future"
+    assert assess(TemporalPolicy("2025-06-30", max_age_days=10), published_at=day, **meta)["blocks_completion"]
+    assert assess(published_at=day, updated_at="2025-06-19", **meta)["blocks_completion"]
+    assert assess(published_at="2025-04-31T06:30:00", **meta)["status"] == "invalid"
+    assert assess(published_at=day, body_fetched=False)["status"] == "invalid"
+    strict = resolve_temporal_policy(TemporalPolicy("2025-06-30"), source_mode="local_only")
+    assert strict.as_dict()["version"] == "source-time-v1"
+    assert assess(strict, published_at=day, **meta)["blocks_completion"]
+
+
 def test_source_date_fields_are_bound_to_actual_receipts_not_model_resume_values():
     ctx = context(published_at="2025-07-01")
     ctx.resume_state = {"published_at": "2020-01-01", "temporal_policy": {"as_of": "2099-01-01"}}

@@ -39,9 +39,15 @@ def test_live_private_recipient_and_history_stay_bound_after_restart(tmp_path, m
     prompts = []
     def respond(request):
         messages = json.loads(request.content)["messages"]
-        prompts.append(json.loads(messages[-1]["content"]))
+        visible = {}
+        for message in messages:
+            if message["role"] == "user" and message["content"].startswith("{"):
+                visible.update(json.loads(message["content"]))
+        prompts.append(visible)
+        binding = visible.get("current_control", {}).get("task_binding", visible["task"])
+        reply = {**answer("Received."), "task_id": binding["task_id"], "resume_state": {}}
         return httpx.Response(200, json={"model": "synthetic", "choices": [
-            {"finish_reason": "stop", "message": {"content": json.dumps(answer("Received."))}}]})
+            {"finish_reason": "stop", "message": {"content": json.dumps(reply)}}]})
 
     def local_client(settings, ledger):
         return TrustedModelClient(settings, tmp_path / "usage.json", transport=httpx.MockTransport(respond))
@@ -58,22 +64,22 @@ def test_live_private_recipient_and_history_stay_bound_after_restart(tmp_path, m
     sessions.create(build_scenario("group-c"), "live")
     assert sessions.post("group-c", "Read this group note.")["status"] == "DONE"
     assert [p["task"]["assigned_agent"] for p in prompts] == ["researcher", "researcher", "researcher", "coordinator"]
-    assert prompts[0]["scenario"]["participants"] == ["human", "researcher"]
-    assert all(("instructions" in a) == (a["slot"] == "researcher") for a in prompts[0]["scenario"]["actors"])
-    assert "Private label plum." in json.dumps(prompts[1]["messages"])
+    assert prompts[0]["current_control"]["context"]["scenario"]["participants"] == ["human", "researcher"]
+    assert all(("instructions" in a) == (a["slot"] == "researcher") for a in prompts[0]["current_control"]["context"]["scenario"]["actors"])
+    assert "Private label plum." in json.dumps(prompts[1])
     assert "Private label plum." not in json.dumps(prompts[2:])
     assert "Private label plum." not in json.dumps(sessions.export("group-c"))
 
 
 def test_human_approval_binds_only_delegated_inputs_and_returns_checked_file(tmp_path):
     sessions = Sessions(tmp_path, engine.TeamEngine(Settings(data_dir=tmp_path)))
-    sessions.create(build_scenario("notes"), "offline", private_agent="coder")
-    delegation = {"kind": "delegate", "payload": {"target_agent": "researcher", "goal": "Read the shared note.",
+    sessions.create(build_scenario("notes"), "offline", private_agent="coordinator")
+    delegation = {"kind": "delegate", "payload": {"target_agent": "coder", "goal": "Read the shared note.",
                   "input_refs": "$OBSERVATION_ARTIFACTS", "acceptance": ["Return a receipt."], "reason": "Verify the note."}}
     options = {"scripts": {
-        "coder": [tool("files.write", path="input.txt", content="Approved input"), tool("artifacts.export", paths=["input.txt"]),
+        "coordinator": [tool("files.write", path="input.txt", content="Approved input"), tool("artifacts.export", paths=["input.txt"]),
                   delegation, answer("The receipt is attached.", "$OBSERVATION_ARTIFACTS")],
-        "researcher": [tool("files.read", artifact_ref="$FIRST_INPUT"), {"kind": "ask_human", "payload": {
+        "coder": [tool("files.read", artifact_ref="$FIRST_INPUT"), {"kind": "ask_human", "payload": {
             "question_type": "clarification", "question": "Which receipt label?", "options": []}},
             tool("files.write", path="receipt.txt", content="Shared receipt"), tool("artifacts.export", paths=["receipt.txt"]),
             answer("Checked note.", "$OBSERVATION_ARTIFACTS")],
@@ -84,16 +90,16 @@ def test_human_approval_binds_only_delegated_inputs_and_returns_checked_file(tmp
     waiting = sessions.post("notes", "Private reminder pepper.", run_id="receipt", options=options)
     approval, = waiting["pending_requests"]
     assert waiting["status"] == "WAITING_HUMAN" and len(waiting["tasks"]) == 1
-    assert approval["prepared_action"]["recipient"] == "researcher"
+    assert approval["prepared_action"]["recipient"] == "coder"
     assert "Private reminder pepper." not in json.dumps(approval["prepared_action"])
     sessions.reply("notes", approval["request_id"], decision="approve", action_hash=approval["prepared_action"]["action_hash"])
     question, = sessions.resume("notes")["pending_requests"]
-    assert question["scope_id"].startswith("share:") and question["actor_id"] == "records_analyst"
+    assert question["scope_id"].startswith("share:") and question["actor_id"] == "builder"
     sessions.reply("notes", question["request_id"], answer="Internal receipt label.")
     result = sessions.resume("notes")
     assert result["status"] == "DONE"
     snapshot = sessions.engine.snapshot("receipt")
-    child, = [t for t in snapshot["tasks"].values() if t["input"]["assigned_agent"] == "researcher"]
+    child, = [t for t in snapshot["tasks"].values() if t["input"]["assigned_agent"] == "coder"]
     assert child["status"] == "DONE"
     child_scope = child["input"]["scope_id"]
     assert all("Private reminder pepper." not in m["content"] for m in snapshot["messages"] if m["scope_id"] == child_scope)

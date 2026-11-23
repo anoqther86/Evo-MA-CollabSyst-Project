@@ -10,7 +10,7 @@ from evo_ma.contracts import (
     ROLES, ErrorInfo, ModelResult, RoleExecutionRequest, RoleExecutionResult, canonical_json,
 )
 
-from .coordinator import ModelCoordinator, ModelPersona
+from .coordinator import ModelCoordinator
 from .team import TeamBackend, build_team_registry
 
 
@@ -49,12 +49,16 @@ def _send(stream, frame):
 
 
 def step_call_limit(request):
+    if request.context.phase == "work" and request.context.scenario.get("material_assessment") is True:
+        return 2
     # A specialist may repair its draft once. Each draft can receive an
     # independent evidence check with one format repair under the same lease.
     role = request.task.assigned_agent
-    if (request.context.phase == "work" and request.context.scenario.get("implementation", role) == role
+    if (request.context.phase == "work"
             and (role == "researcher" or role == "reviewer" and request.task.task_kind == "review")):
         return 6
+    if role == "reviewer" and request.context.phase == "work":
+        return 2  # Allow the specialist one invalid-action repair.
     return 1
 
 
@@ -99,7 +103,7 @@ class _Catalog:
             raise PermissionError("Mismatched task")
 
 
-def _implementations(role, request):
+def _fixed_slots(role, request):
     task = request.task
     scenario = request.context.scenario
     if (request.mode != "real" or task.assigned_agent != role or scenario.get("slot") != role
@@ -129,7 +133,7 @@ def _implementations(role, request):
             raise PermissionError("Role is outside the task scope")
     # build_team_registry selects installed implementations for four slots. Only
     # the CLI-bound role runs; hidden slots never enter the step's actual context.
-    return [{"slot": slot, "implementation": rows.get(slot, {}).get("implementation", slot)} for slot in ROLES]
+    return [{"slot": slot} for slot in ROLES]
 
 
 def run_worker(role: str, reader: BinaryIO, writer: BinaryIO) -> int:
@@ -138,13 +142,13 @@ def run_worker(role: str, reader: BinaryIO, writer: BinaryIO) -> int:
         frame = _receive(reader, {"request", "tool_catalog"})
         request = RoleExecutionRequest.model_validate(frame["request"])
         execution_id = request.execution_id
-        actors = _implementations(role, request)
+        actors = _fixed_slots(role, request)
         gateway = _Catalog(role, frame["tool_catalog"])
         # The controller projects only public tool names for this conversation.
         # The worker's executable catalog remains confined to its own role.
         catalogs = request.context.scenario.get("team_tool_access", {role: gateway.catalog(role)})
         with redirect_stdout(None), redirect_stderr(None):
-            registry = build_team_registry(ModelCoordinator(), ModelPersona(), actors=actors,
+            registry = build_team_registry(ModelCoordinator(), actors=actors,
                                            source_mode=request.context.scenario.get("source_mode", "web"))
             backend = TeamBackend(registry, _BrokerModel(reader, writer, step_call_limit(request)), gateway,
                                   mode="real", coordinator_catalogs=catalogs)

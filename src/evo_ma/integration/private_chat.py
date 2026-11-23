@@ -1,15 +1,16 @@
 """Ordinary questions to one roster member, outside the group's task and writer lock."""
 from __future__ import annotations
 
-from dataclasses import replace
 from hashlib import sha256
 import json
 import time
+from uuid import uuid4
 
-from evo_ma.contracts import Budget, ModelUsage, canonical_json
+from evo_ma.contracts import AgentContext, Budget, ModelUsage, RoleExecutionRequest, TaskInput, canonical_json
 from evo_ma.runtime.store import atomic_json, safe_id
-from .model import TrustedModelClient
 from .session import _locked, _now
+from .gateway import PhaseToolGateway
+from .member_changes import can_edit, change_snapshot, enqueue_change, local_edit, work_evidence
 
 
 ANSWER_SCHEMA = {"type": "object", "required": ["answer"], "additionalProperties": False,
@@ -28,10 +29,12 @@ def _messages(actor, turns, question, status):
     identity = {field: actor[field] for field in ("actor_id", "slot", "name", "instructions")}
     instructions = (
         "You are speaking privately with the user as this classroom team member: " + canonical_json(identity)
-        + ". Answer their question directly in their language. This is a conversation, with no tool or group "
+        + ". Answer their question directly in plain English. This is a conversation, with no tool or group "
         "actions. Other tasks, shared files and other people's private conversations are outside this context. "
-        "The optional authenticated status covers only your own public assignment states. "
-        "Return a JSON object with one nonempty string field named answer.")
+        "The optional authenticated status and work-order evidence cover your own group assignments. "
+        "For a request to change work without an authorized_public_amendment, explain how to submit the "
+        "exact public amendment with --work-change, --run-id and --work-order. "
+        "Answer using the JSON fields specified for this turn.")
     # Preserve whole recent Q&A pairs. Keep the current question and roster even
     # when the stored transcript is longer than one provider request can carry.
     current = {"question": question}
@@ -66,14 +69,50 @@ def _status(sessions, group, slot):
     return {"run_id": entry["run_id"], "status": state["status"], "assignments": assignments}
 
 
-def ask_private(sessions, session_id, agent, thread, question, *, include_status=False):
+def _turn(sessions, group, actor, scope, messages, action, *, offline_decision=None, offline_operation=None,
+          timeout_s=None):
+    slot = actor["slot"]
+    if group["mode"] == "offline":
+        return {"answer": f"Offline rehearsal. {actor['name']} received your private question.",
+                "decision": offline_decision, "provider": "mock", "model": "offline-fixture",
+                "operation": offline_operation, "single_local_edit": offline_operation not in {None, "other"},
+                "implementation": "offline-fixture", "usage": ModelUsage().model_dump()}
+    engine = sessions.engine
+    if engine.settings.team_role_launcher is None:
+        raise ValueError("Live member conversations require the team's configured private worker launcher.")
+    runtime = engine._dispatcher(group["scenario"], "live", {"source_mode": group.get("source_mode", "local_only")})
+    token = uuid4().hex
+    task = TaskInput(run_id="dm-" + token, task_id="turn-" + token, scope_id=scope,
+                     assigned_agent=slot, goal="Respond to the requester's private message.")
+    context = AgentContext(scenario={"session_id": group["scenario"]["session_id"], "slot": slot,
+        "actor_id": actor["actor_id"], "scope_id": scope, "actors": [actor], "participants": [slot],
+        "instructions": actor["instructions"], "source_mode": group.get("source_mode", "local_only"),
+        "member_dialogue": {"action": action, "messages": messages}},
+        remaining_budget=Budget(steps_remaining=1, remaining_seconds=(
+            engine.settings.timeout_s if timeout_s is None else min(timeout_s, engine.settings.timeout_s))))
+    result = runtime.sandbox.run_role(RoleExecutionRequest(execution_id="dm-" + token, task=task, context=context,
+                                                            mode="real"))
+    if not result.ok:
+        raise RuntimeError(f"Private role step failed ({result.error.code}): {result.error.message}")
+    return {"answer": result.reply.payload.summary, **result.reply.resume_state,
+            "provider": engine.settings.provider, "model": engine.settings.model, "implementation": result.implementation,
+            "usage": result.usage.model_dump()}
+
+
+def ask_private(sessions, session_id, agent, thread, question, *, include_status=False,
+                run_id=None, work_order=None, work_change=None):
     thread = safe_id(thread)
     if not isinstance(question, str) or not question.strip() or len(question.encode()) > 65536:
         raise ValueError("Supply a nonempty private question of at most 64 KiB.")
     group = sessions._load(session_id)
+    sessions.check_deployment(group)
     if group["scenario"].get("private_agent"):
         raise ValueError("Use team post to speak to the recipient of this private session.")
     actor = _actor(group["scenario"], agent)
+    if bool(run_id) != bool(work_order) or (work_change is not None and not work_order):
+        raise ValueError("Select a run and its member's work order together for an assignment discussion.")
+    if work_change is not None and (not work_change.strip() or len(work_change.encode()) > 4096):
+        raise ValueError("Supply 1..4096 bytes of amendment text authorized for the group.")
     identity = {"session_id": session_id, "actor_id": actor["actor_id"], "slot": actor["slot"], "thread": thread}
     token = sha256(canonical_json(identity).encode()).hexdigest()
     header = {**identity, "scope_id": "private:" + actor["slot"] + ":" + token, "mode": group["mode"]}
@@ -90,29 +129,56 @@ def ask_private(sessions, session_id, agent, thread, question, *, include_status
             raise ValueError("Private conversation identity mismatch.")
         turns = record["turns"]
         status = _status(sessions, group, actor["slot"]) if include_status else None
-        if group["mode"] == "live":
-            settings = replace(sessions.engine.settings, mode="real")
-            model = TrustedModelClient(settings, sessions.engine.ledger)
-            messages = _messages(actor, turns, question, status)
-            budget = Budget(steps_remaining=1, remaining_seconds=settings.timeout_s)
-            started_at_epoch = time.time()
-            result = model.generate_json(messages, ANSWER_SCHEMA, budget)
-            finished_at_epoch = time.time()
-            if not result.ok:
-                raise RuntimeError(f"Private question failed ({result.error.code}): {result.error.message}")
-            content = result.content or {}
-            if set(content) != {"answer"} or not isinstance(content["answer"], str) or not content["answer"].strip():
-                raise ValueError("The provider returned no valid private answer.")
-            answer, provider, model_name, usage = content["answer"].strip(), result.provider, result.model, result.usage
-        else:
-            started_at_epoch = time.time()
-            answer = f"Offline rehearsal. {actor['name']} received your private question."
-            provider, model_name, usage = "mock", "offline-fixture", ModelUsage()
-            finished_at_epoch = time.time()
-        row = {"question": question, "answer": answer, "at": _now(), "provider": provider, "model": model_name,
+        binding, evidence = None, None
+        if work_order:
+            state, target, binding = change_snapshot(sessions, group, actor, run_id, work_order,
+                                                       active=work_change is not None)
+            evidence = work_evidence(state, target, PhaseToolGateway(sessions.engine.settings.data_dir))
+        messages = _messages(actor, turns, question, status)
+        if evidence is not None:
+            data = json.loads(messages[-1]["content"])
+            data["assigned_work_order"] = evidence
+            if work_change is not None:
+                data["authorized_public_amendment"] = work_change
+            messages[-1]["content"] = canonical_json(data)
+        started_at_epoch = time.time()
+        action = "answer" if work_change is None else "classify"
+        if action == "classify":
+            messages[0]["content"] += (" Also return decision=direct only for an unambiguous local, reversible "
+                "presentation edit within your assignment. For scope, facts, tests, approvals, other roles, "
+                "dependencies or uncertainty return escalate. The controller will queue authorized work. "
+                "Classify the requested operation by meaning in the user's language. Set single_local_edit=true "
+                "only when that operation describes the entire request and the identified change applies to the "
+                "deliverable YOU are assigned to author. Mark all other cases as other or escalate. "
+                "Explain your judgment; never claim the change has already happened.")
+        fixture_operation = local_edit(work_change) if work_change else None
+        turn = _turn(sessions, group, actor, header["scope_id"], messages, action, offline_operation=fixture_operation,
+                     offline_decision="direct" if fixture_operation not in {None, "other"} else "escalate")
+        change = None
+        if work_change is not None:
+            decision = turn["decision"]
+            if not can_edit(target, work_change, turn):
+                leader = _actor(group["scenario"], "coordinator")
+                prompt = [{"role": "system", "content": "As team leader, decide before any change is made. "
+                    "Return decision=approve or decline and answer with a short reason. Preserve required review, "
+                    "requester sign-off and permissions. Assess feasibility, conflicts and the scope of this "
+                    "member's assignment. Decline incompatible requests. Your assigned role: " + leader["instructions"]},
+                    {"role": "user", "content": canonical_json({"project_goal": state["tasks"][state["root_task_id"]]["input"]["goal"],
+                        "project_criteria": state["tasks"][state["root_task_id"]]["input"]["acceptance"],
+                        "member": actor["actor_id"], "work_order": evidence, "public_request": work_change})}]
+                leader_scope = "private:coordinator:" + sha256(canonical_json([session_id, run_id, work_order]).encode()).hexdigest()
+                verdict = _turn(sessions, group, leader, leader_scope, prompt, "decide",
+                                offline_decision="decline")
+                decision = verdict["decision"]
+            else:
+                verdict = None
+            change = enqueue_change(sessions, group, actor, run_id, work_order, work_change, binding, decision, verdict,
+                                    operation=turn.get("operation"))
+        finished_at_epoch = time.time()
+        row = {"question": question, "at": _now(), **{k: turn[k] for k in ("answer", "provider", "model", "implementation", "usage")},
                "started_at_epoch": started_at_epoch, "finished_at_epoch": finished_at_epoch,
-               "usage": usage.model_dump(), "included_status": status}
+               "included_status": status, "change": change}
         turns.append(row)
         atomic_json(path, record)
         return {**header, "status": "ANSWERED", "turn": len(turns), **{k: row[k] for k in
-                ("answer", "provider", "model", "usage", "included_status", "started_at_epoch", "finished_at_epoch")}}
+                ("answer", "provider", "model", "usage", "implementation", "change", "included_status", "started_at_epoch", "finished_at_epoch")}}

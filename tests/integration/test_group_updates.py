@@ -7,6 +7,7 @@ import httpx
 import pytest
 
 from evo_ma.config import Settings
+from evo_ma.agents.requirements import human_requirement_control
 from evo_ma.contracts import ErrorInfo
 from evo_ma.integration import engine
 from evo_ma.integration.model import TrustedModelClient
@@ -84,7 +85,9 @@ def test_question_answer_reaches_asking_agent_while_sibling_and_original_post_ar
     def observe(self, request):
         role, context = request.task.assigned_agent, request.context
         if role in seen and context.phase == "work":
-            seen[role].append([m.content for m in context.messages if m.sender == "human"])
+            active = human_requirement_control(request.task, context).get("requests", [])
+            seen[role].append(({m.message_id: (m.sender, m.content) for m in context.messages},
+                               {r["message_id"]: r["content"] for r in active}))
             if role == "coder" and len(seen[role]) == 1:
                 busy.set()
                 assert release.wait(8), "The second command was blocked behind the running post"
@@ -125,8 +128,19 @@ def test_question_answer_reaches_asking_agent_while_sibling_and_original_post_ar
             release.set()
         result = future.result(timeout=15)
     assert result["status"] == "DONE" and not result["pending_requests"]
-    assert all(len(calls) == 2 and "centimetres" not in str(calls[0]) and "centimetres" in str(calls[1])
-               for calls in seen.values())
+    answer_id = one["reply_id"]
+    for calls in seen.values():
+        assert len(calls) == 2
+        (first_messages, first_requirements), (second_messages, _) = calls
+        assert answer_id not in first_messages and answer_id not in first_requirements
+        assert answer_id in second_messages
+    asker_messages, asker_requirements = seen["researcher"][1]
+    assert asker_messages[answer_id] == ("human", "centimetres")
+    assert asker_requirements[answer_id] == "centimetres"
+    sibling_messages, sibling_requirements = seen["coder"][1]
+    sender, guidance = sibling_messages[answer_id]
+    assert sender == "system" and "centimetres" in guidance and ask["payload"]["question"] not in guidance
+    assert answer_id not in sibling_requirements
     state = sessions.engine.snapshot("display")
     assert state["consumed_replies"] == [one["reply_id"]]
     assert state["requests"][request_id]["answer"]["answer"] == "centimetres"

@@ -57,6 +57,10 @@ def test_coder_retry_and_parent_receive_the_actual_call_outcome(tmp_path, monkey
     coder_calls, leads = [], []
 
     def decision(context, system):
+        if "candidate" in context:
+            assert "three units" in context["candidate"]["summary"]
+            assert any("three units" in c["result"] for c in context["outcomes"])
+            return {"verdict": "complete", "reason": "The same count was returned by the recovered assignment."}
         task = context["task"]
         if task["assigned_agent"] == "coder":
             coder_calls.append(context)
@@ -79,7 +83,7 @@ def test_coder_retry_and_parent_receive_the_actual_call_outcome(tmp_path, monkey
                 return _delegate(small_goal)
             return {"kind": "fail", "payload": {"error_code": "MODEL_ERROR", "recoverable": False,
                                                 "message": "No attributable child failure was visible."}}
-        return _answer("Verified the first crate count.")
+        return _answer("The first crate contains three units.")
 
     team, scenario = _team(tmp_path, monkeypatch, isolated, decision)
     sessions = Sessions(team.settings.data_dir, team)

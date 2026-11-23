@@ -128,6 +128,9 @@ def test_team_report_destination_excludes_inputs_and_never_overwrites_from_write
     assert team_report_paths(task, context) == []
     task.goal += " Deliver the result to notice.md."
     assert team_report_paths(task, context) == ["notice.md"]
+    task.goal = "Review the previous notes.txt and update the findings."
+    task.acceptance = ["Deliver: notes.txt with the corrected findings."]
+    assert team_report_paths(task, context) == ["notes.txt"]
     context.scenario["team_report_paths"] = ["notice.md"]
     args = {"mode":"write"}
     prepare_team_write(args, context)

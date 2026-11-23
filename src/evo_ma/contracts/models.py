@@ -168,7 +168,31 @@ class TaskSelector(Contract):
         return self
 
 
-class PlanItem(Contract):
+class WorkOrder(Contract):
+    """Temporary duties and supplemental tools for one child assignment."""
+    capability: Literal["primary", "author", "assess"] = "primary"
+    extra_tools: list[Identifier] = Field(default_factory=list, max_length=12)
+
+    @field_validator("extra_tools")
+    @classmethod
+    def distinct_tools(cls, value):
+        if len(value) != len(set(value)):
+            raise ValueError("Duplicate work-order tool")
+        return value
+
+
+class Commission(Contract):
+    work_order: WorkOrder | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_absent_order(self, handler: SerializerFunctionWrapHandler):
+        result = handler(self)
+        if self.work_order is None:
+            result.pop("work_order", None)
+        return result
+
+
+class PlanItem(Commission):
     local_key: Identifier
     proposed_agent: RoleId
     goal: Text
@@ -177,7 +201,7 @@ class PlanItem(Contract):
     depends_on: list[TaskSelector] = Field(default_factory=list)
 
 
-class PlanUpdate(Contract):
+class PlanUpdate(Commission):
     task_id: Identifier
     proposed_agent: RoleId | None = None
     goal: Text | None = None
@@ -187,15 +211,31 @@ class PlanUpdate(Contract):
 
     @model_validator(mode="after")
     def some_update(self) -> PlanUpdate:
-        if not any(getattr(self, name) is not None for name in ("proposed_agent", "goal", "input_refs", "acceptance", "depends_on")):
+        if not any(getattr(self, name) is not None for name in ("proposed_agent", "goal", "input_refs", "acceptance", "depends_on", "work_order")):
             raise ValueError("a plan update must change at least one field")
         return self
+
+
+class CustomerProduct(Contract):
+    requested_item: str = Field(min_length=1, max_length=180)
+    filename: str = Field(min_length=1, max_length=240)
+    owner: RoleId
+    sources: list[str] = Field(default_factory=list, max_length=24)
+    use_check: str = Field(default="", max_length=550, description="Who uses this product, how, and what observable outcome demonstrates success.")
 
 
 class PlanPayload(Contract):
     items: list[PlanItem]
     updates: list[PlanUpdate]
     wait_for: list[TaskSelector]
+    customer_products: list[CustomerProduct] | None = Field(default=None, max_length=48)
+
+    @model_serializer(mode="wrap")
+    def omit_unset_products(self, handler: SerializerFunctionWrapHandler):
+        result = handler(self)
+        if self.customer_products is None:
+            result.pop("customer_products", None)
+        return result
 
     @model_validator(mode="after")
     def distinct_items(self) -> PlanPayload:
@@ -234,7 +274,7 @@ class ToolPayload(Contract):
         return value
 
 
-class DelegatePayload(Contract):
+class DelegatePayload(Commission):
     target_agent: RoleId
     goal: Text
     input_refs: list[ArtifactRef] = Field(default_factory=list)
@@ -423,6 +463,7 @@ class RoleExecutionRequest(Contract):
 
 class RoleExecutionResult(Contract):
     execution_id: Identifier
+    implementation: Identifier | None = None
     ok: bool
     reply: AgentReply | None = None
     error: ErrorInfo | None = None

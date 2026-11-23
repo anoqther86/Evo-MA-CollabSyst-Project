@@ -16,7 +16,7 @@ ROSTER = Path(__file__).resolve().parents[2] / "fixtures/dev/team_roleb_final/01
 
 def test_gateway_binds_real_audit_to_written_bytes_and_rejects_changed_text(tmp_path):
     from evo_ma.contracts import AgentContext, BoundToolRequest, Observation, RoleExecutionRequest
-    from evo_ma.integration.coordinator import ModelCoordinator, ModelPersona
+    from evo_ma.integration.coordinator import ModelCoordinator
     from evo_ma.integration.gateway import PhaseToolGateway
     from evo_ma.integration.team import TeamBackend, build_team_registry
     from evo_ma.providers import MockModelClient
@@ -24,7 +24,7 @@ def test_gateway_binds_real_audit_to_written_bytes_and_rejects_changed_text(tmp_
     fixture = json.loads((step / "public/input.json").read_bytes())
     task = TaskInput.model_validate(fixture["task"])
     context = AgentContext.model_validate(fixture["context"])
-    registry = build_team_registry(ModelCoordinator(), ModelPersona(), source_mode="local_only")
+    registry = build_team_registry(ModelCoordinator(), source_mode="local_only")
     gateway = PhaseToolGateway(tmp_path, local_policy_hash=registry.resolve("researcher").evidence_policy_hash)
     model = MockModelClient([json.loads(p.read_bytes())["content"] for p in sorted(step.glob("call-*-result.json"))])
     result = TeamBackend(registry, model, gateway, mode="mock").run_role(

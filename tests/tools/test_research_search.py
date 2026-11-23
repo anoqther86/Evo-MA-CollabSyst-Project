@@ -336,6 +336,15 @@ def test_no_main_container_retains_visible_fallback(monkeypatch):
     assert result["text"] == "Visible condition" and result["content_extraction"] == "visible_text"
 
 
+def test_valueless_html_class_in_article_and_discovery(monkeypatch):
+    html = '<main class><a class href="/source">Primary account</a></main>'
+    monkeypatch.setattr(search_module, "fetch_discovery_public", lambda u, n: raw(html, content_type="text/html"))
+    assert fetch_research_public("https://example.org/docs")["text"] == "Primary account"
+    parser = search_module._Links()
+    parser.feed(html)
+    assert parser.links == [{"url": "/source", "title": "Primary account"}]
+
+
 def test_character_windows_and_offsets_are_explicit_and_keep_original_hash():
     content = "A" * 25000 + "LAST-CONDITION"
     tools = ResearchSearchTools(backends=[], fetcher=lambda u, n: {**body(u, n), "text": content, "sha256": "sourcehash"})

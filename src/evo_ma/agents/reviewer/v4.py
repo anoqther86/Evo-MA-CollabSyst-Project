@@ -188,7 +188,7 @@ a mandatory deliverable or a ban on useful optional research advice.
         if type(cache_layout) is not bool:
             raise TypeError("cache_layout must be a trusted boolean startup option")
         self.cache_layout = cache_layout
-        self.temporal_policy = resolve_temporal_policy(temporal_policy)
+        self.temporal_policy = resolve_temporal_policy(temporal_policy, source_mode=self.source_mode)
         self.evidence_policy = evidence_policy_binding(semantic_screen, self.temporal_policy)
         self.semantic_screen = semantic_screen
         if type(quote_preflight) is not bool:

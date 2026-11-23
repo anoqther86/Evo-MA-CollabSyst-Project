@@ -1,5 +1,6 @@
 """Trusted startup evidence settings, separate from model-authored state."""
 from datetime import datetime, timezone
+from dataclasses import replace
 import hashlib
 
 from evo_ma.contracts import canonical_json
@@ -7,11 +8,15 @@ from .citation_semantics import SEMANTIC_SCREEN_VERSION
 from .temporal_evidence import TemporalPolicy
 
 
-def resolve_temporal_policy(policy):
+def resolve_temporal_policy(policy, *, source_mode="web"):
     if policy is None:
-        return TemporalPolicy(as_of=datetime.now(timezone.utc).date().isoformat())
+        policy = TemporalPolicy(as_of=datetime.now(timezone.utc).date().isoformat())
     if not isinstance(policy, TemporalPolicy):
         raise TypeError('temporal_policy must be a trusted TemporalPolicy or None.')
+    if source_mode == "local_only":
+        # Supplied materials have no public publisher fetch. Keep their original strict
+        # behavior and its fingerprint so a valid, current audited write remains usable.
+        return replace(policy, allow_publisher_local_clock=False)
     return policy
 
 

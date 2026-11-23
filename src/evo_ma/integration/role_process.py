@@ -12,12 +12,32 @@ import tempfile
 import time
 
 from evo_ma.contracts import (
-    ErrorInfo, ModelUsage, RoleExecutionRequest, RoleExecutionResult, ToolResult, canonical_json, validate_reply,
+    ROLES, ErrorInfo, ModelUsage, RoleExecutionRequest, RoleExecutionResult, ToolResult, canonical_json, validate_reply,
 )
 from evo_ma.runtime.fakes import _RoleDeadline, _RoleStepTimeout, _TimerUnavailable
 
 from .role_stdio import MAX_FRAME_BYTES, _reject_constant, _unique_keys, step_call_limit
 from .team import model_transport_failure
+from .model_memory import presented_ids
+
+
+def verified_role_launcher(launcher):
+    if launcher is None or not launcher.is_absolute() or not launcher.is_file() or not os.access(launcher, os.X_OK):
+        raise ValueError("Set EVO_TEAM_ROLE_LAUNCHER to the verified launcher from prepare_team_roles.py.")
+    report_path = launcher.parent / "verification.json"
+    if not report_path.is_file():
+        raise ValueError("Prepare and verify the four private worker environments before using this group.")
+    report = json.loads(report_path.read_bytes())
+    with launcher.open("rb") as handle:
+        digest = hashlib.file_digest(handle, "sha256").hexdigest()
+    if (report.get("passed") is not True or report.get("launcher_sha256") != digest
+            or report.get("host") != os.uname().nodename
+            or any(report.get(table, {}).get(role, {}).get("passed") is not True
+                   for role in ROLES for table in ("spaces", "channels"))
+            or any(report["spaces"][role].get("checks", {}).get("other_team_private_spaces_absent") is not True
+                   for role in ROLES)):
+        raise ValueError("The current four-role launcher does not match its local isolation results.")
+    return digest
 
 
 def _remaining(deadline):
@@ -84,6 +104,7 @@ class FixedRoleBackend:
 
     def run_role(self, request):
         self.last_model_failure = None
+        self.last_model_memory_ids = set()
         model_failure = None
         request = RoleExecutionRequest.model_validate(request)
         start = time.monotonic()
@@ -100,12 +121,16 @@ class FixedRoleBackend:
         if budget.steps_remaining <= 0 or deadline <= start:
             return failure("BUDGET_EXCEEDED", "No role step budget remains.")
         role = request.task.assigned_agent
-        catalog = self.gateway.catalog(role)
+        team = request.context.scenario.get("session_id") or request.task.scope_id
+        workspace_id = hashlib.sha256(team.encode("utf-8")).hexdigest()
+        from .work_orders import assigned_catalog
+        catalog = assigned_catalog(self.gateway, request.task, request.context)
         self.gateway.bind_task(request.task, context=request.context)
         try:
             with tempfile.TemporaryDirectory(prefix="evo-role-") as directory:
                 proc = subprocess.Popen([str(self.launcher), role], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                    stderr=subprocess.DEVNULL, cwd=directory, env={"PATH": os.defpath, "LANG": "C.UTF-8"},
+                    stderr=subprocess.DEVNULL, cwd=directory, env={"PATH": os.defpath, "LANG": "C.UTF-8",
+                                                                 "EVO_TEAM_WORKSPACE_ID": workspace_id},
                     close_fds=True, start_new_session=True)
                 self.active[request.execution_id] = proc
                 try:
@@ -131,6 +156,8 @@ class FixedRoleBackend:
                             if not lease.timer_enabled:
                                 return failure("SANDBOX_UNAVAILABLE", "A hard provider deadline is unavailable.")
                             response = self.model.generate_json(frame["messages"], frame["schema"], limited)
+                        if response.ok:
+                            self.last_model_memory_ids.update(presented_ids(request, frame["schema"], frame["messages"]))
                         usage = ModelUsage(**{name: getattr(usage, name) + count
                                               for name, count in response.usage.model_dump().items()})
                         model_failure = model_transport_failure(self.model, response, request.execution_id)

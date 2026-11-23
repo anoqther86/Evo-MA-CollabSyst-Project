@@ -58,10 +58,13 @@ def test_planning_proposal_is_bound_to_final_delivery_retrieved_and_applied_on_d
     memory_id, = formed["memory_ids"]
     assert formed["provenance"] == "coordinator-planning"
     assert all(c["scenario"]["learn_memory"] is True for c in calls)
+    sessions.review_delivery("packing", "manifest", result["delivery_review"]["delivery_id"], "approve")
     next_run = sessions.post("packing", "Create a crate count workflow.", run_id="counts", options={"learn_memory": False})
     assert next_run["status"] == "DONE" and len(calls) == 3
     state = sessions.engine.snapshot("counts")
     assert state["tasks"][state["root_task_id"]]["resume_state"]["applied_memory_id"] == memory_id
+    assert any(event["operation"] == "presented_to_model" and event["memory_ids"] == [memory_id]
+               for event in next_run["memory_events"])
     gateway = PhaseToolGateway(tmp_path)
     assert not gateway.memory_for("coder", "group:packing").retrieve("crate")
     assert not gateway.memory_for("coordinator", "group:other").retrieve("crate")
@@ -70,9 +73,9 @@ def test_planning_proposal_is_bound_to_final_delivery_retrieved_and_applied_on_d
 @pytest.mark.parametrize("option,evidence,expected", [
     ({"learn_memory": True}, "absent", []),
     ({"learn_memory": False}, "observed", []),
-    ({}, "observed", ["human"]),
+    ({}, "observed", ["coordinator-planning"]),
 ])
-def test_invisible_evidence_disabled_learning_and_legacy_clarification(tmp_path, monkeypatch, option, evidence, expected):
+def test_invisible_evidence_disabled_learning_and_new_group_default(tmp_path, monkeypatch, option, evidence, expected):
     sessions, _ = _session(tmp_path, monkeypatch, evidence=evidence)
     result = _deliver(sessions, option)
     assert result["status"] == "DONE"
@@ -122,3 +125,54 @@ def test_failed_review_cannot_publish_a_staged_lesson():
     assert planning_memory.bound_lesson({"cursor": 2, "_planning_lesson": {"unknown": True}}) == {"cursor": 2}
     too_large = {"trigger": "crates", "lesson": "x" * 9000, "evidence_event_ids": ["evt-1"]}
     assert planning_memory.bound_lesson({"_planning_lesson": too_large}) == {}
+
+
+def test_all_four_roles_learn_only_from_own_observed_outcomes_and_retrieve_for_new_orders(tmp_path):
+    from types import SimpleNamespace
+    from evo_ma.contracts import ROLES
+    scope = "group:logistics"
+    state = {"status": "FAILED", "scenario": {"scope_id": scope}, "team_options": {"learn_memory": True},
+             "run_id": "first", "tasks": {}, "events": [], "requests": {}, "artifacts": {}}
+    for n, slot in enumerate(ROLES):
+        tid, rid, eid = "order-" + slot, "req-" + slot, "evt-" + slot
+        ok = n < 3
+        state["tasks"][tid] = {"input": {"task_id": tid, "assigned_agent": slot, "scope_id": scope,
+            "goal": "Prepare inventory instructions for " + slot}, "status": "DONE" if ok else "FAILED",
+            "observations": [{"request_id": rid, "type": "tool", "payload": {}, "evidence_event_ids": [eid]}]}
+        state["requests"][rid] = {"task_id": tid, "payload": {"tool_name": "files.read"}}
+        state["events"].extend([{"type": "tool_receipt", "event_id": eid, "task_id": tid, "scope_id": scope,
+                                 "data": {"ok": ok, "request_id": rid}},
+                                {"type": "task_terminal", "event_id": "terminal-" + slot, "task_id": tid, "scope_id": scope}])
+    gateway = PhaseToolGateway(tmp_path)
+    events = []
+    dispatcher = SimpleNamespace(state=state, tools=gateway, _event=lambda *a, **kw: events.append((a, kw)))
+    assert planning_memory.pending_learning(state)
+    planning_memory.finish_lessons(dispatcher)
+    assert not planning_memory.pending_learning(state) and len(events) == 4
+    for role in ROLES:
+        memory, = gateway.memory_for(role, scope).retrieve("new inventory workflow")
+        assert memory.owner_agent == role and memory.source_task_id == "order-" + role
+        assert set(memory.evidence_event_ids) == {"evt-" + role, "terminal-" + role}
+        assert not gateway.memory_for(role, "group:another-team").retrieve("inventory")
+        assert ("failure" in memory.avoid) == (role == "reviewer")
+
+
+def test_primary_models_receive_only_their_scoped_lessons_independent_checks_do_not():
+    from evo_ma.contracts import AgentContext, MemoryEntry, ROLES, RoleExecutionRequest, TaskInput
+    from evo_ma.integration.model_memory import include_experience, presented_ids
+    for role in ROLES:
+        memory = MemoryEntry(memory_id="mem", owner_agent=role, scope_id="group:desk", trigger="inventory",
+                             lesson="Read the current manifest.", source_task_id="one", evidence_event_ids=["event"])
+        task = TaskInput(run_id="r", task_id="t", scope_id="group:desk", assigned_agent=role, goal="Audit stock")
+        request = RoleExecutionRequest(execution_id="e", task=task, context=AgentContext(memories=[memory]))
+        messages = [{"role": "system", "content": "Prepare the response."}, {"role": "user", "content": '{"files":[]}' }]
+        schema = {"title": "TeamDocumentDecisions" if role == "reviewer" else "AgentReply"}
+        projected = include_experience(request, schema, messages)
+        assert presented_ids(request, schema, projected) == {"mem"}
+        assert include_experience(request, schema, projected) is projected
+        for independent in [{"title": "WitnessRecheck"}, {"title": "ReviewConflictReassessment"}, {}]:
+            assert include_experience(request, independent, messages) is messages
+            assert not presented_ids(request, independent, projected)
+        for outside in (task.model_copy(update={"scope_id": "private:" + role + ":1"}),
+                        task.model_copy(update={"scope_id": "group:other"})):
+            assert include_experience(request.model_copy(update={"task": outside}), schema, messages) is messages

@@ -9,6 +9,73 @@ from evo_ma.contracts import HumanReply, Message, TaskInput, TERMINAL_STATUSES, 
 from evo_ma.runtime.dispatcher import Dispatcher
 from evo_ma.runtime.store import atomic_json, safe_id
 from .supplied import pinned_read, receipt_digest, sources
+from . import requirement_sheet
+
+
+def project_work_order_messages(state, inp, messages):
+    """Keep group objectives and another work order's replies visible as context for a delegated member."""
+    if inp.scope_id != state["scenario"]["scope_id"]:
+        return messages
+    delegated = inp.task_id != state["root_task_id"]
+    posted = next((m["message_id"] for m in state["messages"] if m["scope_id"] == inp.scope_id
+                   and m["sender"] == "human" and not m["message_id"].startswith("history-")), None)
+    sheet = requirement_sheet.for_scope(state, inp.scope_id)
+    stale = requirement_sheet.superseded_messages(sheet) if sheet else set()
+    answers = {r["answer"]["reply_id"]: r for r in state["requests"].values()
+               if r["scope_id"] == inp.scope_id and r.get("type") == "human"
+               and r.get("answer") and r["answer"].get("answer")}
+    result = []
+    for message in messages:
+        if message.message_id in stale:
+            continue
+        if sheet and message.message_id == posted and sheet["posted_goal"] != requirement_sheet.active_goal(sheet):
+            message = message.model_copy(update={"content": requirement_sheet.active_goal(sheet)})
+        if message.sender != "human":
+            result.append(message)
+            continue
+        request = answers.get(message.message_id)
+        if delegated and message.message_id == posted:
+            result.append(message.model_copy(update={"sender": "system", "content":
+                "Group assignment from the requester. Follow your delegated goal and criteria for your part.\n"
+                + message.content}))
+        elif request:
+            # Public transcripts include the question for readability. Only the answer is a requester instruction.
+            background = delegated and inp.task_id != request["task_id"]
+            prefix = "Requester clarification for another work order. Use applicable facts.\n" if background else ""
+            content = request.get("effective_requirement_text", request["answer"]["answer"])
+            if content:
+                result.append(message.model_copy(update={"sender": "system" if background else "human",
+                    "content": prefix + content}))
+        else:
+            result.append(message)
+    return result
+
+
+def bind_clarification(task, request, messages):
+    """A real clarification ticket may unlock only the conflicts raised on its own work order."""
+    if request["payload"].get("question_type") != "clarification":
+        return
+    marker = task.get("resume_state", {}).get("requirements_state") or {}
+    visible = {m["message_id"] for m in messages if m["scope_id"] == request["scope_id"] and m["sender"] == "human"}
+    current = [i for i in marker.get("pending_clarification_ids", []) if isinstance(i, str) and i in visible]
+    if len(current) > 1:
+        question = request["payload"]["question"].casefold()
+        current = [row["message_id"] for row in task["resume_state"].get("human_decisions", [])
+                   if row.get("message_id") in current and row.get("disposition") == "needs_clarification"
+                   and (row.get("effect") or "").strip() and row["effect"].strip().casefold() in question]
+    if current:
+        request["clarification_message_ids"] = current[:16]
+
+
+def reopen_answered_conflicts(task, request):
+    """Permit a fresh comparison against the answer. The original requirements are still in the conversation."""
+    marker = task.get("resume_state", {}).get("requirements_state") or {}
+    ids = set(request.get("clarification_message_ids", []))
+    if not ids or "pending_clarification_ids" not in marker:
+        return []
+    previous = marker["pending_clarification_ids"]
+    marker["pending_clarification_ids"] = [i for i in previous if i not in ids]
+    return [i for i in previous if i in ids]
 
 
 @contextmanager
@@ -31,7 +98,8 @@ def requester_is_in_share(snapshot, scope):
     return bool(scope and scope.startswith("share:") and "human" in snapshot.get("scopes", {}).get(scope, []))
 
 
-def enqueue_answer(store, run_id, scope, request_id, *, answer, decision, action_hash, provenance):
+def enqueue_answer(store, run_id, scope, request_id, *, answer, decision, action_hash, provenance,
+                   dialogue_confirmation=None):
     """One admitted answer per bound request, through the existing human-reply inbox."""
     with update_lock(store, run_id):
         state = store.load(run_id)
@@ -42,6 +110,9 @@ def enqueue_answer(store, run_id, scope, request_id, *, answer, decision, action
             scope = request["scope_id"]
         if request["scope_id"] != scope:
             raise ValueError("Request is not pending in this group")
+        if answer is not None and request["payload"]["question_type"] == "clarification":
+            from .question_dialogue import check_confirmation
+            check_confirmation(store, run_id, request_id, answer, provenance, dialogue_confirmation)
         previous = request.get("answer")
         reply_id = previous["reply_id"] if previous else "answer-" + safe_id(request_id)
         reply = HumanReply(reply_id=reply_id, run_id=run_id, request_id=request_id, scope_id=scope,
@@ -97,8 +168,16 @@ def apply_updates(dispatcher, path):
         scope = root["input"]["scope_id"]
         if row["run_id"] != state["run_id"] or row["scope_id"] != scope:
             raise ValueError("Update does not belong to this assignment and group.")
-        if row["content"] not in root["input"]["acceptance"]:
-            root["input"]["acceptance"].append(row["content"])
+        if row.get("kind") == "question_deferred":
+            from .question_dialogue import apply_deferral
+            apply_deferral(dispatcher, row)
+            state.setdefault("applied_updates", []).append(row["update_id"])
+            continue
+        if row.get("kind") == "member_change":
+            from .member_changes import apply_member_change
+            apply_member_change(dispatcher, root, row)
+            state.setdefault("applied_updates", []).append(row["update_id"])
+            continue
         message = Message(message_id="update-" + row["update_id"], scope_id=scope,
                           sender="human", content=row["content"])
         state["messages"].append(message.model_dump())
@@ -113,10 +192,37 @@ def apply_updates(dispatcher, path):
 
 def distribute_amendment(dispatcher, root, scope, row, message, event, *, already_observed=None):
     state = dispatcher.state
+    sheet = requirement_sheet.for_scope(state, scope)
+    if sheet is None:
+        sheet = requirement_sheet.initialize(dispatcher, scope, root["input"]["goal"], root["input"]["acceptance"])
+    change = None
+    if sheet is not None and requirement_sheet.edit(sheet, message.message_id, row["content"]):
+        change = sheet["changes"][-1]
+        dispatcher._event("requirements_changed", root["input"]["task_id"], scope,
+                          version=sheet["version"], message_id=message.message_id, operations=change["operations"])
+    elif sheet is None and row["content"] not in root["input"]["acceptance"]:
+        root["input"]["acceptance"].append(row["content"])
     ref, source = None, None
     if state["team_options"].get("source_mode") == "local_only":
-        ref = dispatcher._register_input(scope, f"requester-updates/{row['update_id']}.txt", row["content"],
+        references = state.setdefault("requirement_sources", {})
+        if sheet:
+            superseded = requirement_sheet.superseded_messages(sheet)
+            retired = [old for key, old in references.items() if key in superseded]
+            for key in ("supplied_refs", "update_sources"):
+                state[key] = [r for r in state.get(key, []) if r not in retired]
+            for task in state["tasks"].values():
+                if task["input"]["scope_id"] != scope or task["status"] in TERMINAL_STATUSES:
+                    continue
+                task["input"]["inputs"] = [r for r in task["input"]["inputs"] if r not in retired]
+                task["observations"] = [ob for ob in task["observations"] if not any(
+                    (ob["payload"].get("data") or {}).get(key) in retired for key in ("material_ref", "artifact_ref"))]
+        text = row["content"]
+        if change and any(op["operation"] != "add" for op in change["operations"]):
+            text = "\n".join(op.get("after", f"{op['id']} has been withdrawn from the assignment.")
+                             for op in change["operations"])
+        ref = dispatcher._register_input(scope, f"requester-updates/{row['update_id']}.txt", text,
                                         "requester-update")
+        references[message.message_id] = ref
         state["supplied_refs"].append(ref)
         state.setdefault("update_sources", []).append(ref)
         source_task = TaskInput(run_id=state["run_id"], task_id="requester-updates", scope_id=scope,
@@ -162,9 +268,10 @@ def distribute_amendment(dispatcher, root, scope, row, message, event, *, alread
         if request and request["type"] == "tool" and request["status"] == "PENDING":
             request["status"] = "CANCELLED"
             task.update(pending_request_id=None, status="READY")
+        requirement_sheet.refresh_task(dispatcher, task, amendment=change)
         if task is already_observed:
             continue
         dispatcher._observation(task, event, "human", "success", {"kind": "requirements_update",
-            "message_id": message.message_id, "requirements_applied": task is root,
+            "message_id": message.message_id, "requirements_applied": task is root or sheet is not None,
             "effective_goal": inp["goal"], "effective_acceptance": list(inp["acceptance"]),
             "provenance": row["provenance"]}, [event])

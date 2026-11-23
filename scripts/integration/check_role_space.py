@@ -27,12 +27,15 @@ def main():
         writable = probe.read() == b"role write probe"
     checks = {
         "fixed_identity": role in names,
-        "own_sentinel": (space / f"sentinel-{role}").read_text() == f"private-{role}\n",
+        "own_sentinel": (space / f"sentinel-{role}").read_text() == f"{expected['team_key']}-{role}\n",
         "other_slot_sentinels_absent": all(
             not (space / f"sentinel-{other}").exists() and not (host_spaces / other / f"sentinel-{other}").exists()
             for other in names if other != role
         ),
         "host_only_sentinel_absent": not Path(expected["host_canary"]).exists(),
+        "other_team_private_spaces_absent": (not (space / f"group-{expected['other_key']}").exists()
+            and all(not (Path(expected["other_spaces"]) / other / f"sentinel-{other}").exists()
+                    for other in names)),
         "private_writable_work": Path.cwd() == space and writable,
         "clean_env": not any(re.match(r"(?:EVO_|HKGAI_|.*(?:TOKEN|API_KEY)$)", key) for key in os.environ),
         "private_namespaces": all(namespaces[name] != host for name, host in expected["host_ns"].items()),

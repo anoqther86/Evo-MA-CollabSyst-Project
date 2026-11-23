@@ -133,6 +133,9 @@ class ReviewerAgent:
     def _repair_finished(self, guarded, services, attempt, code=None):
         pass
 
+    def _system_instructions(self, task):
+        return self.system_prompt
+
     def _model_data(self, data):
         """Prompt-only view; guards and identity checks always receive the original."""
         return data
@@ -160,7 +163,7 @@ class ReviewerAgent:
         model_data = self._model_data(data)
         if model_data.get("source_context_view", {}).get("budget_exceeded"):
             return _failure(task, "BUDGET_EXCEEDED", "Complete artifact or control context exceeds the model input budget; no current artifact text was omitted.")
-        messages = [{"role": "system", "content": self.system_prompt},
+        messages = [{"role": "system", "content": self._system_instructions(task)},
                     {"role": "user", "content": canonical_json(model_data)}]
         reply = None
         repair_candidate = None

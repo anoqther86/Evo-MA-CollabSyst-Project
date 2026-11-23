@@ -115,3 +115,63 @@ def test_active_human_request_and_nonrelease_do_not_enter_compact_recovery():
             context.scenario.clear()
         answer, model = review(task, context, [{}, {}, {"checks": [ROW]}])
         assert answer.kind == "fail" and len(model.prompts) == 2
+
+
+def test_repair_uses_one_replacement_row_without_regrading_a_bound_criterion():
+    task, context = inputs()
+    task.acceptance.append("Deliver the policy with the sorting program.")
+    context.scenario["review_exports"] = [{"ref": ref.model_dump(), "filename": name, "producer": "coder",
+        "task_id": "build"} for ref, name in zip(task.inputs, ["arrange.py", "policy.md"])]
+    second = {**ROW, "criterion": 2, "code_id": "D1", "code_excerpt": "@L1", "evidence_id": "E5",
+              "evidence_excerpt": "incorrect copy", "rationale": "Both named products are in the current tested set.",
+              "counterexample": "Checked the current set for a missing policy file."}
+    answer, model = review(task, context, [{}, {}, {"checks": [ROW, second]},
+                                           {"checks": [{**second, "evidence_excerpt": "@L1"}]}])
+    assert answer.payload.verdict == "pass" and len(model.prompts) == 4
+    assert answer.resume_state["review_checks"][1]["evidence_excerpt"] == (
+        "Current exported and tested set: arrange.py v2, policy.md v2")
+    assert "evidence_excerpt is not bound to E5" in model.prompts[-1][0][0]["content"]
+
+
+@pytest.mark.parametrize("change,expected", [(False,"changes_requested"), (True,"blocked")])
+def test_incorrect_tie_break_must_survive_rebinding_and_produce_actionable_rework(change, expected):
+    task, context = inputs()
+    task.acceptance = ["Sort ties by the secondary column."]
+    correction = "Use the secondary column to order equal first fields and regress on (1,9), (1,2)."
+    adverse = {**ROW, "decision": "contradicted", "code_excerpt": "mistyped line", "rationale":
+               "Only column zero is included, so the input order can defeat the secondary sort.",
+               "repair": correction}
+    repaired = {**adverse, "code_excerpt": "@L2"}
+    if change:
+        repaired.update(decision="pass", repair="")
+    answer, _ = review(task, context, [{}, {}, {"checks": [adverse]}, {"checks": [repaired]}])
+    assert answer.payload.verdict == expected
+    if not change:
+        assert answer.payload.issues[0].expected == correction and "evt-sort" in answer.payload.issues[0].evidence_event_ids
+
+
+@pytest.mark.parametrize("stale", [False, True])
+def test_only_current_verified_behavior_is_available_as_a_selectable_anchor(stale):
+    task, context = inputs()
+    proof = {"status": "passed", "clients": 2, "rounds": 3, "mode": "exclusive",
+             "file_hashes": {"arrange.py": task.inputs[0].sha256, "policy.md": task.inputs[1].sha256},
+             "observed": [{"stable_merge": True} for _ in range(3)]}
+    if stale:
+        proof["file_hashes"]["arrange.py"] = "a" * 64
+    context.observations[-1].payload["data"]["shared_contention"] = proof
+    row = {**ROW, "evidence_id": "E3", "evidence_excerpt": "@L1"}
+    answer, model = review(task, context, [{}, {}, {"checks":[row]}])
+    assert answer.payload.verdict == ("blocked" if stale else "pass")
+    packet = json.loads(model.prompts[2][0][1]["content"])
+    assert ("E3" in packet["evidence"]) is not stale
+
+
+def test_a_bound_defect_reaches_author_even_when_another_criterion_is_still_open():
+    task, context = inputs()
+    task.acceptance = ["Sort ties by the secondary column.", "Deliver a help page."]
+    repair = "Add the secondary key and regress on reversed ties."
+    defect = {**ROW, "decision": "contradicted", "repair": repair,
+              "rationale": "The key reads only the first field."}
+    answer, _ = review(task, context, [{}, {}, {"checks": [defect]}, {"checks": []}])
+    assert answer.payload.verdict == "changes_requested" and answer.payload.issues[0].expected == repair
+    assert [check["assessment"] for check in answer.resume_state["review_checks"]] == ["contradicted", "insufficient"]

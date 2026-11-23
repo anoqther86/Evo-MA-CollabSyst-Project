@@ -464,15 +464,29 @@ lexical warning does not demonstrate a code bug or factual contradiction.
             return reply
         if not payload.issues or not findings:
             return self._invalid(task, "CODE_FINDING", "Request changes with a concrete issue and matching code_finding.")
+        # An exported companion named in its own acceptance criterion may be assessed
+        # as a deliverable. A separate policy read cannot locate an implementation bug.
+        companion_targets = {}
+        for record in context.scenario.get("review_exports", []):
+            for obs in context.observations:
+                data = obs.payload.get("data", {})
+                if data.get("tool_name") == "files.read" and data.get("artifact_ref") == record.get("ref"):
+                    for criterion in criteria:
+                        if record.get("filename") and record["filename"].casefold() in criterion.casefold():
+                            companion_targets.setdefault(criterion, set()).update(set(obs.evidence_event_ids) & set(current["reads"]))
         for finding in findings:
+            anchor_reads = current["code_reads"]
+            if isinstance(finding, dict) and companion_targets and isinstance(finding.get("criterion"), str):
+                eligible = companion_targets.get(finding["criterion"], set())
+                anchor_reads = {**anchor_reads, **{event: current["reads"][event] for event in eligible}}
             if (not isinstance(finding, dict) or not isinstance(finding.get("criterion"), str) or finding.get("criterion") not in assessed
                     or assessed[finding["criterion"]]["assessment"] != "contradicted"
                     or ("issue_index" in finding and (type(finding["issue_index"]) is not int
                         or not 0 <= finding["issue_index"] < len(payload.issues)
                         or payload.issues[finding["issue_index"]].criterion != finding["criterion"]))
-                    or not isinstance(finding.get("read_event_id"), str) or finding.get("read_event_id") not in current["code_reads"]
+                    or not isinstance(finding.get("read_event_id"), str) or finding.get("read_event_id") not in anchor_reads
                     or not _nonempty(finding.get("code_excerpt"))
-                    or finding["code_excerpt"] not in current["code_reads"][finding["read_event_id"]]
+                    or finding["code_excerpt"] not in anchor_reads[finding["read_event_id"]]
                     or not _nonempty(finding.get("explanation"))
                     or not _events(finding.get("test_event_ids", []), set(current["tests"]))):
                 return self._invalid(task, "CODE_FINDING", "Each defect needs a contradicted current criterion, actual code-read event, literal code excerpt and explanation.")

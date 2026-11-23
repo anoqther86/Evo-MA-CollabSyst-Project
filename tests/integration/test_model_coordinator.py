@@ -161,6 +161,10 @@ def test_leader_clarifies_then_plans_for_actual_roster_and_submits_child_referen
     class CaptureModel(MockModelClient):
         def generate_json(self, messages, schema, budget):
             observed.append(json.loads(messages[-1]["content"]))
+            for name in ("PlanItem", "PlanUpdate", "DelegatePayload"):
+                field = schema["$defs"][name]["properties"]["input_refs"]
+                array = next(option for option in field.get("anyOf", [field]) if option.get("type") == "array")
+                assert array.get("maxItems") == (None if observed[-1]["available_refs"] else 0)
             return super().generate_json(messages, schema, budget)
 
     model = CaptureModel([

@@ -11,6 +11,9 @@ from .v3 import _latest_mutable_hash, compact_evidence
 
 
 _REPORT_PATH = re.compile(r"(?<![\w./\\:-])[\w-]+(?:/[\w-]+)*\.(?:md|txt)(?![\w/\\-])", re.I)
+_DESTINATION = re.compile(r"\b(?:deliver|export|save|submit|write|revise|update|correct|rewrite|edit)\s*"
+                          r"(?:(?:the|a|an|file|result|as|to|named|called)\s+)*[:(\s`'\"“‘]*$",
+                          re.I)
 
 
 def team_report_paths(task, context):
@@ -20,7 +23,11 @@ def team_report_paths(task, context):
               if ob.type == "tool" and ob.status in {"success", "ok"}
               and ob.payload.get("data", {}).get("tool_name") == "files.read"
               and ob.payload["data"].get("artifact_ref") in assigned_refs}
-    return sorted(set(_REPORT_PATH.findall("\n".join([task.goal, *task.acceptance]))) - inputs)
+    instructions = "\n".join([task.goal, *task.acceptance])
+    # A follow-up commonly assigns a new edition of a previously delivered file
+    # under its original name. A verified input does not cancel an explicit destination.
+    return sorted({m[0] for m in _REPORT_PATH.finditer(instructions)
+                   if m[0] not in inputs or _DESTINATION.search(instructions[max(0, m.start()-100):m.start()])})
 
 
 class TeamWriteError(ValueError):
@@ -48,8 +55,8 @@ def prepare_team_write(arguments, context):
                          "latest verified expected_sha256. Read the current path if that hash is unknown.")
 
 
-def release_candidate(task, context, gap_char_limit):
-    """Select only one current audited file explicitly named by the assignment.
+def release_candidate(task, context, gap_char_limit, *, web_team=False, topic_date=None):
+    """Select only one current research output bound to this assignment.
 
     The caller runs the ordinary guard, including the exact audit, evidence and human
     decision bindings. No selected action is an execution receipt.
@@ -64,12 +71,17 @@ def release_candidate(task, context, gap_char_limit):
     index, data, write_events = writes[-1]
     path = _path(data.get("path"))
     requested = set(_REPORT_PATH.findall("\n".join([task.goal, *task.acceptance])))
-    if "team_report_paths" in context.scenario:
+    if web_team:
+        from evo_ma.agents.requirements import STAMP_KEY, requirement_fingerprint
+        if (not task.parent_task_id or data.get(STAMP_KEY) != requirement_fingerprint(task, context)):
+            return None
+        requested = set(team_report_paths(task, context)) or {path}
+    elif "team_report_paths" in context.scenario:
         # With no requested filename the single audited output is authoritative.
         # Its exact digest, current requirements and evidence still need verification.
         requested = set(context.scenario["team_report_paths"]) or {path}
     if (requested != {path} or any(previous["path"] != path for _, previous, _ in writes)
-            or not isinstance(data.get("validated_proposal_audit"), dict)
+            or (not web_team and not isinstance(data.get("validated_proposal_audit"), dict))
             or data.get("sha256") != _latest_mutable_hash(path, context)):
         return None
     digest = data["sha256"]
@@ -87,6 +99,9 @@ def release_candidate(task, context, gap_char_limit):
         rows = [claim.model_dump() for claim in claims]
         body = render_research_report(REPORT_SENTINEL, rows, enabled=True, context=context)
         rendered = body.rstrip() + "\n\n" + compact_evidence(rows, body, task, context) + "\n"
+        if web_team and topic_date:
+            from .recent_topics import recency_note
+            rendered += recency_note(rows, topic_date)
         if sha256(rendered.encode("utf-8")).hexdigest() != digest:
             return None
     else:
@@ -112,8 +127,14 @@ def release_candidate(task, context, gap_char_limit):
         return None
     ref, export_events = next(iter(refs.values()))
     evidence = write_events | export_events | {claim.evidence_event_id for claim in claims}
-    summary = ("Partial research handoff exported; unresolved criteria are recorded in the report."
-               if handoff and handoff["status"] == "partial" else "The audited research report has been exported.")
+    if handoff and handoff["status"] == "partial":
+        summary = "Partial research handoff exported; unresolved criteria are recorded in the report."
+    elif web_team:
+        summary = ("Research findings exported with checked source links and excerpts. " +
+                   ("See the coverage recorded in the report." if handoff else
+                    "Coverage of the parent assignment requires downstream assessment."))
+    else:
+        summary = "The audited research report has been exported."
     return AgentReply(task_id=task.task_id, kind="submit", resume_state=state,
                       payload={"result_type": "research", "artifact_refs": [ref.model_dump()],
                                "summary": summary, "evidence_event_ids": sorted(evidence)})

@@ -87,3 +87,66 @@ def test_new_artifact_version_allows_materially_different_recovery(tmp_path):
     ref, = state["tasks"][second]["input"]["inputs"]
     assert ref["version"] == 1 and len(ref["sha256"]) == 64
     assert not any(e["type"] == "repeated_assignment_rejected" for e in state["events"])
+
+
+@pytest.mark.parametrize("followup", ["repeat", "independent-draft", "new-requirements", "final-audit"])
+def test_limit_on_unanswered_preparatory_review_across_new_sources_and_task_ids(tmp_path, followup):
+    sessions = Sessions(tmp_path, TeamEngine(Settings(tmp_path)))
+    sessions.create(build_scenario("training"), "offline")
+    criteria = ["Name a supporting passage", "List unresolved matters"]
+    def advice(key):
+        proposed = plan(key, role="reviewer", goal="Assess the training records. Return your findings.",
+                        acceptance=criteria)
+        if key == "training-2":
+            proposed["payload"]["items"][0]["goal"] = "Please evaluate training records and provide your findings."
+        proposed["payload"]["items"][0].update(input_refs="$LAST_EXPORT_ARTIFACTS",
+                                               work_order={"capability":"assess", "extra_tools":[]})
+        return proposed
+    actions = []
+    for n in range(3):
+        name = f"support-{n}.txt"
+        actions.extend([
+            {"kind": "tool", "payload": {"tool_name": "files.write", "arguments":
+                                        {"path": name, "content": f"Training observation {n}."}}},
+            {"kind": "tool", "payload": {"tool_name": "artifacts.export", "arguments": {"paths":[name]}}},
+            advice(f"training-{n}")])
+    if followup == "repeat":
+        actions.append(advice("renamed-again"))
+    elif followup == "new-requirements":
+        actions.extend([{"kind":"ask_human","payload":{"question_type":"clarification","options":[],
+                        "question":"What additional evidence should the assessment address?"}}, advice("new-basis"), FAIL])
+    elif followup == "independent-draft":
+        actions.extend([plan("draft", role="coder", goal="Write a provisional summary of the training records. "
+                    "Disclose that the independent assessment was unavailable.", acceptance=["State the limitation."]), SUBMIT])
+    else:
+        audit = plan("audit", role="reviewer", goal="Inspect the finished report and return a release verdict.",
+                     acceptance=criteria)
+        audit["payload"]["items"][0]["input_refs"] = "$LAST_EXPORT_ARTIFACTS"
+        actions.extend([audit, FAIL])
+    result = sessions.post("training", "Prepare a training summary.", run_id="training-session", options={
+        "scripts": {"coordinator": actions, "reviewer":[FAIL], "coder":[SUBMIT]},
+        "budget":{"max_steps":30}})
+    if followup == "new-requirements":
+        sessions.reply("training", result["pending_requests"][0]["request_id"], answer="Check the course attendance figures.")
+        result = sessions.resume("training")
+    state = sessions.engine.snapshot("training-session")
+    parent = state["tasks"][state["root_task_id"]]
+    created = [state["tasks"][key] for key in parent["children"]]
+    assert created[0]["input"]["inputs"] != created[1]["input"]["inputs"]
+    alarms = [e["data"] for e in state["events"] if e["type"] == "advisory_retry_limit"]
+    assert alarms[0]["attempts"] == [t["input"]["task_id"] for t in created[:2]]
+    if followup == "repeat":
+        assert result["status"] == "BLOCKED" and len(created) == len(alarms) == 2
+        assert not any(task.get("formal_review") for task in created)
+    else:
+        assert len(created) == 3 and len(alarms) == 1
+        if followup == "independent-draft":
+            assert result["status"] == "DONE" and created[-1]["input"]["assigned_agent"] == "coder"
+            runtime = sessions.engine._for_run("training-session")
+            runtime.state = state
+            limits = runtime._context(created[-1]).scenario["unavailable_assessments"]
+            assert len(limits) == 1 and not limits[0]["clearance"] and limits[0]["attempts"] == alarms[0]["attempts"]
+        elif followup == "new-requirements":
+            assert created[-1]["requirement_version"] == 2
+        else:
+            assert "finished report" in created[-1]["input"]["goal"]

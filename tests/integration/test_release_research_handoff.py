@@ -112,7 +112,7 @@ def test_existing_coder_read_prevents_second_automatic_receipt(release):
 
 
 @pytest.mark.parametrize("condition", ["waiting_for_approval", "stale_approval", "missing_handoff",
-                                       "unrelated_parent", "private_recipient", "classroom_persona"])
+                                       "unrelated_parent", "private_recipient"])
 def test_report_does_not_cross_handoff_boundaries(release, condition):
     runtime, author, coder, superseded, approved = release
     if condition != "waiting_for_approval":
@@ -122,9 +122,6 @@ def test_report_does_not_cross_handoff_boundaries(release, condition):
         runtime.state["tasks"][author["review_task_id"]]["formal_review"]["reviewed_artifacts"] = [superseded]
     elif condition == "missing_handoff":
         author["resume_state"].pop("handoff")
-    elif condition == "classroom_persona":
-        actor = next(a for a in runtime.state["scenario"]["actors"] if a["slot"] == "researcher")
-        actor["implementation"] = "persona"
     elif condition == "unrelated_parent":
         other = runtime._new_task("coordinator", "Coordinate a separate feature.", scope,
                                   runtime.state["root_task_id"], [], [])

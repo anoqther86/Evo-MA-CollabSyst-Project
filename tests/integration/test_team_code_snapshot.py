@@ -8,7 +8,7 @@ import pytest
 from evo_ma.agents.reviewer.code_review import CodeReviewer, evidence
 from evo_ma.contracts import AgentContext, AgentServices, ArtifactRef, Observation, RoleExecutionRequest, TaskInput
 from evo_ma.integration.coder import TeamCoder
-from evo_ma.integration.coordinator import ModelCoordinator, ModelPersona, _bind_payload
+from evo_ma.integration.coordinator import ModelCoordinator, _bind_payload
 from evo_ma.integration.gateway import PhaseToolGateway
 from evo_ma.integration.team import TeamBackend, build_team_registry
 from evo_ma.providers import MockModelClient
@@ -37,7 +37,7 @@ def test_coordinator_sees_actual_team_capabilities_without_acquiring_them(tmp_pa
     task = TaskInput(task_id="lead", assigned_agent="coordinator", run_id="check", scope_id="group:team",
                      goal="Verify and deliver the software.")
     context = AgentContext(scenario={"formal_review_enabled": True, "team_tool_access": {"fake": ["code.run"]}})
-    backend = TeamBackend(build_team_registry(ModelCoordinator(), ModelPersona()),
+    backend = TeamBackend(build_team_registry(ModelCoordinator()),
                           Planner([{"kind": "submit", "payload": {"result_type": "answer", "summary": "Test.",
                                     "artifact_refs": [], "evidence_event_ids": []}}]),
                           PhaseToolGateway(tmp_path, code_runner=Runner() if runner_configured else None), mode="mock")
