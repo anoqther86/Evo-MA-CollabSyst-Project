@@ -1,10 +1,10 @@
-# 项目开发指南：公共契约、三人实施步骤与 Codex 工作说明
+# 四角色原型的接口与评测设计
 
 ARIN 5202 · FENG Fuzhao · v0.2 · 2026-11-14
 
-**用途：** 供三位组员及各自的 Codex 会话执行开发。小组讨论先读 [精简设计与执行计划](01_system_design_and_execution_plan.md)。本文把该计划展开为可分开实现、测试和集成的工程任务。
+这份设计记录了四个角色如何交换任务、保存状态和申请工具权限。整体分工见[初期系统设计](01_system_design_and_execution_plan.md)。
 
-**状态：** 本文保留完整课程系统的目标规范；当前实施范围仅为 §6.1 A0–A6 的候选接口 v1 和 mock 骨架。实际入口和接入方式见 [骨架接入说明](../modules/GETTING_STARTED.md)。是否通过以阶段报告和对应版本的真实测试输出为准；B/C 尚未接入时不能称为全组三人共同冻结。不得把 mock 通过写成真实 API、工具、隔离或正式评测结果。
+首轮原型用固定回复验证调度和恢复流程。[运行示例](../modules/GETTING_STARTED.md)对应这一阶段，各模块的实测结果见[阶段报告](../reports/)。
 
 <a id="reading"></a>
 ## 1. 如何使用本文
@@ -26,10 +26,10 @@ ARIN 5202 · FENG Fuzhao · v0.2 · 2026-11-14
 | --- | --- | --- |
 | 全组 | 第 1–5 节：范围、边界、目录、契约和运行规则 | 同一版公共类型和示例 |
 | FENG | 第 6 节，随后第 9–11 节 | 骨架交付清单、mock 链路、集成入口 |
-| 组员 B | 第 7、9 节和自己的 Codex 提示词 | Task/Reply 类型、模拟工具、事件与产物样例 |
-| 组员 C | 第 8 节和自己的 Codex 提示词 | Tool/Sandbox 类型、工作区规则、发布授权样例 |
+| 组员 B | 第 7、9 节 | Task/Reply 类型、模拟工具、事件与产物样例 |
+| 组员 C | 第 8 节 | Tool/Sandbox 类型、工作区规则、发布授权样例 |
 
-**目录：** [架构边界](#architecture) · [目录与所有权](#ownership) · [公共契约](#contracts) · [调度与恢复](#runtime) · [FENG 指导](#feng) · [组员 B 指导](#member-b) · [组员 C 指导](#member-c) · [评测](#evaluation) · [一周集成](#schedule) · [Codex 提示词](#codex) · [参考资料](#sources)
+**目录：** [架构边界](#architecture) · [目录与所有权](#ownership) · [公共契约](#contracts) · [调度与恢复](#runtime) · [FENG 指导](#feng) · [组员 B 指导](#member-b) · [组员 C 指导](#member-c) · [评测](#evaluation) · [一周集成](#schedule) · [参考资料](#sources)
 
 <a id="architecture"></a>
 ## 2. 最小架构与执行边界
@@ -713,72 +713,8 @@ Subtask TCR   = 独立判定成功的正式子任务数 / 正式登记子任务�
 
 遇到权限、API 或平台阻塞时写清具体失败及剩余工作，继续可独立完成的模块。不能通过移除 Reviewer、关闭隔离、替换禁用模型供应商或用 mock 成绩来宣布交付。
 
-<a id="codex"></a>
-## 11. 可直接交给 Codex 的开工提示词
-
-下面三段分别用于三人的独立会话。它们是开发任务说明；公共契约以本指南及仓库中的当前契约文件为准。首先读取现有代码和适用的仓库指引，再执行，不默认重新创建已有项目。
-
-### 11.1 FENG：骨架与 Coordinator
-
-```text
-请读取 docs/design/01_system_design_and_execution_plan.md 和
-docs/design/02_development_guide_for_codex.md，检查当前仓库状态。
-我是 FENG Fuzhao，负责公共框架、Coordinator 和集成。
-
-保留 Coordinator、Researcher、Coder、Reviewer 四个 Agent；只使用 DeepSeek/HKGAI。
-先按第 6.1 节交付可安装骨架、公共类型 v1、八类动作样例、四角色注册和 mock。
-提供单 Agent 测试入口，让 B/C 能用模拟队友独立开发；不要抢写他们的完整模块。
-首版单控制进程，state.json 为权威状态，LangGraph 运行有界 step。
-随后实现调度、scope 过滤、HITL、恢复与 Coordinator。
-
-修改范围以第 3 节 FENG 主责为准。接口变更先说明字段与兼容影响并更新 fixtures。
-现有未提交修改先识别和保留，不覆盖队友工作。
-每次交付说明改了什么、运行了哪些真实或 mock 验证、剩余依赖及下一步。
-不要把设计命令当成现成代码，不伪造搜索/测试/发布/评测结果。
-文档中文、commit message 英文；只使用我自己的真实 Git 身份。
-```
-
-### 11.2 组员 B：研究、审查、记忆与评测
-
-```text
-请读取两份设计文档，重点阅读详细指南第 3–5、7、9 节及当前 contracts。
-我是组员 B，负责 Researcher、Reviewer、搜索、记忆和独立评测。
-
-使用 FENG 的 Agent.step / AgentReply v1，不复制或另造公共类型。
-先分别实现 Researcher 和 Reviewer，均可通过固定任务与模拟工具独立测试。
-Coder/沙箱未完成时使用其 ToolResult fixture，不直接访问队友实现或私有目录。
-两个 Agent 复用基类，但实例、上下文、记忆和工作区独立。
-Reviewer 审查指定版本并返回意见，由框架处理返工；不读取隐藏评分数据。
-记忆先做按 Agent/scope 隔离的 JSONL 与简单检索，验证后续不同任务的使用。
-评测按第 9 节计算逻辑任务完成率与完整耗时，Reviewer pass 不能直接计成功。
-
-只推进自己的主责目录；公共接口缺项提出具体最小修改。
-为各角色提供 3–5 个样例和运行说明，区分 mock 与真实结果。
-不训练模型、不加入额外角色、不引入 OpenAI/Anthropic 调用。
-文档中文、commit message 英文；提交使用本人真实 Git 身份。
-```
-
-### 11.3 组员 C：编程、沙箱与发布
-
-```text
-请读取两份设计文档，重点阅读详细指南第 2–5、8 节及当前 contracts。
-我是组员 C，负责 Coder、文件/执行工具、沙箱、产物和受控 Git 发布。
-
-先核查目标 SuperPOD 环境；按学校允许方式验证 Apptainer、挂载、网络和限制。
-四个角色都要有私有执行环境，生成代码使用另一个受限工具沙箱。
-不要在宿主机或角色 worker 中执行模型生成代码，不把 venv 当成隔离已通过。
-实现标准 ToolResult、路径约束、超时/输出限制和授权产物复制。
-Coder 通过公共动作委派 Researcher；用模拟队友/Reviewer 回复独立调试。
-Git 准备和发布分开，批准绑定固定 diff、产物、目标与 base SHA；不强推、不重复副作用。
-
-只推进自己的主责目录；与 FENG 对齐 SandboxBackend/固定 role_worker 接口。
-权限或平台不支持时记录具体阻塞并保留 mock 开发，不绕过访问控制。
-交付真实隔离证据、文件 CRUD、代码测试和发布样例，标明未验证项。
-文档中文、commit message 英文；提交使用本人真实 Git 身份。
-```
-
 <a id="sources"></a>
-## 12. 实现时使用的一手资料
+## 11. 参考资料
 
 以下资料用于核验框架/平台行为；模块划分、协议和预算是本组工程设计。查阅日期：2026-11-13。锁定依赖后以对应版本文档和实际验证结果为准。
 

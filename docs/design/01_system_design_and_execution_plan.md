@@ -1,19 +1,19 @@
-# 多智能体协作系统：设计与执行计划（精简版）
+# 初期系统设计与分工
 
 ARIN 5202 · FENG Fuzhao · v0.4 · 2026-11-14
 
-本文是实施计划；功能是否完成，以代码和实际测试为准。
+这份计划记录了团队最初的四角色设计。当前分支的内容见[分支首页](../../README.md)。
 
-**开发指导：** 公共接口、三人实施步骤和 Codex 开工提示词见 [详细开发指南](02_development_guide_for_codex.md)。
+[技术设计](02_development_guide_for_codex.md)列出了各角色共用的接口、任务状态和评测方法。
 
 <a id="overview"></a>
 ## 1. 摘要与目录
 
-**本周目标：完成可交付的课程基础版。** 系统保留 Coordinator、Researcher、Coder（原文称 Engineer）、Reviewer 四个 Agent，分别负责协调、研究、编程和审查，并支持人类确认与经验复用。本体协作机制留到课程项目完成后研究。
+最初的方案采用四个固定角色。Coordinator 分派任务，Researcher 核对资料，Coder 编写和测试代码，Reviewer 独立审查交付物。
 
-**开发方式：FENG Fuzhao 先搭框架、固定接口；三人再按角色模块独立开发和调优。** 四个 Agent 分配给三人维护，各模块可单独运行，最后集中集成验收。
+FENG Fuzhao 负责搭建框架和定义接口。三位成员分别开发和测试各自的模块，再共同集成。
 
-**技术路线：** Python 3.11 + LangGraph + JSONL/SQLite + 简单 CLI；模型统一使用 DeepSeek 或 HKGAI。拟在 SuperPOD Linux 环境开发，沙箱采用平台允许的容器方案。
+团队计划用 Python 3.11 和 LangGraph 实现命令行原型，用 JSONL 或 SQLite 保存记录，并在 SuperPOD 上验证容器隔离。
 
 **目录：** [基础版本](#scope) · [三人分工](#roles) · [统一接口](#contracts) · [一周计划](#execution) · [验收与交付](#validation)
 
@@ -61,7 +61,7 @@ ARIN 5202 · FENG Fuzhao · v0.4 · 2026-11-14
 | **组员 B：Researcher + Reviewer** | Researcher 负责搜索、来源核验与摘要；Reviewer 负责交付条件、引用和测试检查 | `agents/researcher/`、`agents/reviewer/`；搜索工具、共用记忆存取实现、独立评测器与指标汇总 |
 | **组员 C：Coder** | 代码生成、测试修复、资料求助、编码经验 | `agents/coder/`；文件/执行工具、沙箱适配、受控 Git 发布和产物检查工具 |
 
-以上目录为拟建目录，B、C 的姓名由小组填写。公共模块各有一个维护者；其他人通过接口使用。B 的两个 Agent 复用公共基类，但模块、上下文、记忆和沙箱各自独立。记忆存取代码可以共用，数据按 Agent 和会话可见范围隔离；每人负责所维护角色的经验策略。
+表中目录为早期规划。公共模块各有一个维护者；其他人通过接口使用。B 的两个 Agent 复用公共基类，但模块、上下文、记忆和沙箱各自独立。记忆存取代码可以共用，数据按 Agent 和会话可见范围隔离；每人负责所维护角色的经验策略。
 
 **独立开发约定：**
 
