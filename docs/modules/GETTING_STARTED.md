@@ -1,8 +1,8 @@
-# A0–A6 骨架：安装、CLI 与 B/C 接入
+# 初期框架的安装与离线示例
 
 署名：FENG Fuzhao。接口版本：候选 v1（`schema_version="1"`）。
 
-本文对应第一阶段骨架。四角色采用固定 mock 回复；没有真实模型调用、搜索、生成代码执行或操作系统沙箱验证。`DONE` 表示流程结束，`grading=ungraded` 表示尚未独立判分。不能把这些输出写成课程完成率或演化成果。实际验证记录见 `docs/reports/` 中的阶段报告。
+四个角色使用固定回复演示协作流程。`DONE` 表示流程结束，`grading=ungraded` 表示尚未独立评分。 [示例任务](../../fixtures/dev/end_to_end/)涵盖任务委派、私聊分享授权和会话恢复。
 
 ## 1. 安装与配置
 
@@ -14,7 +14,7 @@ python3.11 -m venv .venv
 .venv/bin/python -m pip install --no-deps --no-build-isolation -e .
 ```
 
-运行时数据位于仓库外，可用 `EVO_DATA_DIR` 或每条命令的 `--data-dir` 指定。源码 checkout 的默认位置是仓库父目录中的 `runtime_data/`。当前 SuperPOD 路径为 `/home/ffengad/projects/NLP_Project/runtime_data/`。不要把该目录、私聊、记忆、`.env` 或环境目录提交到 Git。
+示例将运行记录保存在仓库外。可用 `EVO_DATA_DIR` 指定目录，或通过 `--data-dir` 只更改本次运行的位置。
 
 `config.py` 只自动读取本源码 checkout 根目录的 `.env`，不会向上遍历查找其他项目凭据。安装 wheel 后如需配置文件，显式使用 `--env-file /path/to/project.env`。只支持简单的 `KEY=value`、全行 `#` 注释和成对引号，不执行 shell、变量替换或命令替换。进程环境变量优先于配置文件，CLI `--data-dir` 优先于两者。
 
@@ -22,7 +22,7 @@ python3.11 -m venv .venv
 
 ```dotenv
 EVO_MODE=mock
-EVO_DATA_DIR=/home/ffengad/projects/NLP_Project/runtime_data
+EVO_DATA_DIR=~/.local/share/evo_ma/framework
 EVO_LLM_PROVIDER=
 EVO_MODEL=
 EVO_LLM_BASE_URL=
@@ -31,7 +31,7 @@ EVO_LLM_TIMEOUT_S=30
 EVO_LLM_MAX_OUTPUT_TOKENS=2048
 ```
 
-将来接入真实 API 时，provider 只能是 `deepseek` 或 `hkgai`。设置 key 不会自动启用真实模型；本阶段真实 transport 尚未实现，不能回退到其他供应商。`.env.example` 是可提交模板，本地 `.env` 用于以后填写真实配置。
+这个示例使用 `mock` 模式。把 `.env.example` 复制为本地 `.env` 即可使用示例配置。请勿提交 `.env` 或运行记录。
 
 ## 2. 运行位置与基本命令
 
