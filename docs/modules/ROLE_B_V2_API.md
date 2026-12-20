@@ -95,7 +95,7 @@ HKUST 公开文档确认 OpenAI-compatible，但没有逐项保证上述 OpenRou
 
 HKUST 探针合计 **2 次、8,941 token**，发送的是 `reasoning.enabled=false`；官方合计 **2 次、8,893 token**，发送的是 `thinking.type=disabled`。两端账本都核对到 `temperature=0`、`max_tokens=2048`、JSON object 格式和非流式参数。官方本批次的 2 次调用额度已经用尽，不再进行官方生成请求；学校探针占用其原 24 次总额度，后续实验沿用该账本，未重置。
 
-本机详细记录：[HKUST 探针报告](/home/aurora/evocollab-sandbox/reports/role-b-v2/hkust-pilot-20261114/report.md)、[官方兼容报告](/home/aurora/evocollab-sandbox/reports/role-b-v2/direct-compat-20261114/report.md)。这些是仓库外的本机文件。报告记录的实际货币费用仍为 `not_queried`。
+HKUST 探针和官方接口兼容性测试的明细仅保存在当时的实验机上。两份报告的费用字段均为 `not_queried`。
 
 四次成功仅证明这个案例的接口和输出可处理。官方仍返回模型别名，学校返回带日期的 ID；相同公开案例的 token 数和输出也不同。此次没有覆盖坏报告识别、完整 Researcher 流程、重复运行稳定性或隐藏测试集，不能据此宣称平台完全等价或 v2 质量提升。完整小评测的结论由后续独立报告记录，入口见 [v2 交接](ROLE_B_V2_HANDOFF.md)。
 

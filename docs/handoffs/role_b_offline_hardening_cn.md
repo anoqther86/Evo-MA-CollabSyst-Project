@@ -1,8 +1,8 @@
-# Role B 本地优化：队友简版交接
+# Researcher 和 Reviewer 的离线测试与集成
 
 日期：2026-11-19。基于已发布 v4.2；本轮只在本地开发与离线测试，未 push、未调用付费 API。
 
-给负责接线的 Codex 请直接看 [详细英文交接](role_b_offline_hardening_en.md)。测试结果与限制见 [本轮报告](../reports/role_b_offline_hardening_20261119/README.md)。以下框架问题只针对我们本地这份代码，尚未检查队友其他分支。
+[英文说明](role_b_offline_hardening_en.md)列出了接口和接入步骤。[测试报告](../reports/role_b_offline_hardening_20261119/README.md)记录了本地版本的结果和限制。
 
 ## 我们已经处理的部分
 

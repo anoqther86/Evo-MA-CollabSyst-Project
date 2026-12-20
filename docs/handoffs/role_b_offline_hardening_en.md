@@ -1,6 +1,6 @@
-# Role B offline hardening: framework integration handoff
+# Integrating the Researcher and Reviewer
 
-Date: 2026-11-19. Audience: the teammate Codex implementing the public framework, with the tools/deliverables owner and Role B owner. This is an implementation contract and acceptance plan, not a record of completed framework integration or a teacher-task score.
+19 November 2026. This note covers the interfaces and offline checks we used to prepare both agents for integration.
 
 ## 1. Scope and verification status
 
@@ -11,7 +11,7 @@ Final integrated offline regression: **1,873 passed in 101.90 seconds, no failur
 Read these alongside the current source before implementing:
 
 - [Mid-term integration audit](../reports/midterm_offline_20261119/INTEGRATION_AUDIT.md): source-confirmed gaps in this local checkout and the teacher's actual workflow.
-- [Development ownership and public interfaces](../design/02_development_guide_for_codex.md).
+- [Role responsibilities and shared interfaces](../design/02_development_guide_for_codex.md#contracts).
 - [Framework getting started](../modules/GETTING_STARTED.md).
 - [Historical v4.2 recovery handoff](../reports/role_b_v42_research_recovery/INTEGRATION_HANDOFF.md): useful provenance; its version and write checks predate the new evidence policy.
 
