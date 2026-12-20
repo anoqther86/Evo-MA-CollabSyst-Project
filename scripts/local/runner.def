@@ -1,0 +1,13 @@
+Bootstrap: docker
+From: python:3.11-slim-trixie
+
+%post
+    set -eu
+    apt-get -o Acquire::Retries=2 update
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends chromium-headless-shell fonts-liberation
+    mkdir -p /candidate /work /control /input /tests /sys/fs/cgroup
+    apt-get clean
+
+%test
+    python -I -B -c 'import json, sqlite3, socket, sys; assert sys.version_info[:2] == (3, 11)'
+    test -x /usr/bin/chromium-headless-shell
